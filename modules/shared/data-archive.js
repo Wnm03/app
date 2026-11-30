@@ -48,6 +48,10 @@ let archiveSelectedYears=new Set();
 let archiveExportedYears=null;
 let archiveExportSnapshot=null;
 function archiveGetYear(dateStr){
+// Tahun diambil dari prefix YYYY-MM-DD apa adanya; new Date('YYYY-MM-DD') dibaca UTC sehingga
+// di zona waktu negatif (mis. UTC-5) '2024-01-01' jatuh ke 2023 dan hitungan per tahun meleset.
+const m=/^(\d{4})-\d{2}-\d{2}/.exec(String(dateStr==null?'':dateStr));
+if(m)return Number(m[1]);
 const d=new Date(dateStr);
 return isNaN(d)?null:d.getFullYear();
 }
@@ -79,7 +83,7 @@ hintEl.textContent='Belum ada data riwayat yang bisa diarsip.';
 } else {
 hintEl.textContent=years.includes(curYear)?'⚠️ Tahun berjalan ('+curYear+') tetap bisa dipilih, tapi hati-hati kalau masih aktif dipakai.':'';
 listEl.innerHTML=years.map(y=>{
-const counts=ARCHIVE_MODULES.reduce((s,m)=>s+(D[m.key]||[]).filter(it=>archiveGetYear(it.date)===y).length,0);
+const counts=Object.values(archivePrepareDataByYears(new Set([y])).data).reduce((s,arr)=>s+arr.length,0);
 return `<label class="u-flex u-aic u-gap10 u-r10 u-pointer" style="padding:10px 12px;background:var(--surface3);border:1px solid var(--border2)">
         <input type="checkbox" style="width:18px;height:18px" data-onchange="toggleArchiveYear" data-onchange-args='[${y},"$el"]'>
         <span class="u-flex1">${y}</span>

@@ -426,3 +426,22 @@ test('R12 #81: JSON arsip diberi backupScope parsial agar restore penuh menolakn
   assert.deepEqual(Array.from(payload.backupScope.years), [2024]);
   assert.equal(ctx.PWAProductionHardening.isPartialBackupPayload(payload), true);
 });
+
+// ================= Zona waktu & konsistensi hitungan (S2930 audit) =================
+test('archiveGetYear() memakai prefix YYYY-MM-DD, bukan parsing UTC (tidak geser tahun di zona negatif)', () => {
+  const { ctx } = makeArchive({ transactions: [], cobek: [], bbmLogs: [], servisLogs: [], kmLogs: [], jalanLogs: [] });
+  assert.equal(ctx.archiveGetYear('2024-01-01'), 2024);
+  assert.equal(ctx.archiveGetYear('2024-12-31'), 2024);
+  assert.equal(ctx.archiveGetYear('2024-01-01T00:00:00Z'), 2024);
+  assert.equal(ctx.archiveGetYear('bukan-tanggal'), null);
+});
+
+test('archiveCollectByYears() modul non-transaksi sama persis dengan hitungan manual per tahun', () => {
+  const D = { transactions: [], cobek: [{ id: 'c1', date: '2024-01-01' }, { id: 'c2', date: '2023-12-31' }],
+    bbmLogs: [{ id: 'b1', date: '2024-01-01' }], servisLogs: [], kmLogs: [], jalanLogs: [] };
+  const { ctx } = makeArchive(D);
+  const out = ctx.archiveCollectByYears(new Set([2024]));
+  for (const k of ['cobek', 'bbmLogs', 'servisLogs', 'kmLogs', 'jalanLogs']) {
+    assert.equal(out[k].length, D[k].filter(x => String(x.date).slice(0, 4) === '2024').length, k);
+  }
+});
