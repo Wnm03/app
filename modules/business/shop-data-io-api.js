@@ -234,30 +234,44 @@ const ShopDataIO = {
       catatan: header.indexOf('catatan'),
     };
     if (idx.nama === -1) return [];
-    const toInt = (v) => {
+    // R4 #67: parser angka Indonesia bersama (parseIdNumber, kalkulator-input.js). Dulu semua non-digit dibuang:
+    // '12.500,50' -> 1250050, '-5000' -> 5000. Sel berisi tapi tak terbaca/negatif/> 999 miliar -> undefined (field TIDAK diubah
+    // oleh commitShopRows) + catatan di row.peringatan; kolom tanpa header menjadi undefined agar tidak menimpa data lama.
+    const _legacyInt = (v) => {
       const digits = String(v || '').replace(/[^\d]/g, '');
       return digits ? parseInt(digits, 10) : 0;
     };
-    const toFloat = (v) => {
+    const _legacyFloat = (v) => {
       const s = String(v || '').trim().replace(',', '.');
       const n = parseFloat(s.replace(/[^\d.]/g, ''));
       return Number.isFinite(n) ? n : 0;
+    };
+    const _num = (v, kolom, warn, opt) => {
+      const s = String(v == null ? '' : v).trim();
+      if (!s) return 0;
+      if (typeof parseIdNumber !== 'function') return opt.int ? _legacyInt(s) : _legacyFloat(s);
+      const n = parseIdNumber(s, { money: !!opt.money, min: 0, max: 999000000000 });
+      if (!Number.isFinite(n)) { warn.push(kolom + ' "' + s + '" tidak valid (bukan angka, minus, atau terlalu besar) — dilewati'); return undefined; }
+      return opt.int ? Math.round(n) : n;
     };
     const rows = [];
     for (let i = 1; i < lines.length; i++) {
       const cols = this._splitCsvLine(lines[i]);
       const nama = (cols[idx.nama] || '').trim();
       if (!nama) continue;
-      rows.push({
+      const peringatan = [];
+      const row = {
         nama,
         kategori: idx.kategori > -1 ? (cols[idx.kategori] || '').trim() : '',
-        hargaBeli: idx.hargaBeli > -1 ? toInt(cols[idx.hargaBeli]) : 0,
-        hargaJual: idx.hargaJual > -1 ? toInt(cols[idx.hargaJual]) : 0,
-        stok: idx.stok > -1 ? toInt(cols[idx.stok]) : 0,
+        hargaBeli: idx.hargaBeli > -1 ? _num(cols[idx.hargaBeli], 'harga_beli', peringatan, { int: true, money: true }) : undefined,
+        hargaJual: idx.hargaJual > -1 ? _num(cols[idx.hargaJual], 'harga_jual', peringatan, { int: true, money: true }) : undefined,
+        stok: idx.stok > -1 ? _num(cols[idx.stok], 'stok', peringatan, { int: false }) : undefined,
         satuan: idx.satuan > -1 ? (cols[idx.satuan] || '').trim() : '',
-        berat: idx.berat > -1 ? toFloat(cols[idx.berat]) : 0,
+        berat: idx.berat > -1 ? _num(cols[idx.berat], 'berat_kg', peringatan, { int: false }) : 0,
         catatan: idx.catatan > -1 ? (cols[idx.catatan] || '').trim() : '',
-      });
+      };
+      if (peringatan.length) row.peringatan = peringatan;
+      rows.push(row);
     }
     return rows;
   },
@@ -306,6 +320,8 @@ const ShopDataIO = {
     const payload = {
       products: D.products,
       produsen: D.produsen,
+      purchaseOrders: Array.isArray(D.purchaseOrders) ? D.purchaseOrders : [],
+      purchaseQuotes: Array.isArray(D.purchaseQuotes) ? D.purchaseQuotes : [],
       version: SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
     };
@@ -327,9 +343,13 @@ const ShopDataIO = {
   // products/produsen (kalau ada) harus array.
   validateShopJSON(imp) {
     if (!imp || typeof imp !== 'object') return { ok: false, msg: 'File tidak dikenali (bukan format JSON yang valid).' };
-    if (imp.products === undefined && imp.produsen === undefined) return { ok: false, msg: 'File ini sepertinya bukan file backup Shop (tidak ada data products/produsen).' };
+    if (imp.products === undefined && imp.produsen === undefined && imp.purchaseOrders === undefined && imp.purchaseQuotes === undefined) return { ok: false, msg: 'File ini sepertinya bukan file backup Shop (tidak ada data Shop).' };
     if (imp.products !== undefined && !Array.isArray(imp.products)) return { ok: false, msg: 'Field "products" di file ini bukan format yang valid.' };
     if (imp.produsen !== undefined && !Array.isArray(imp.produsen)) return { ok: false, msg: 'Field "produsen" di file ini bukan format yang valid.' };
+    if (imp.purchaseOrders !== undefined && !Array.isArray(imp.purchaseOrders)) return { ok: false, msg: 'Field \"purchaseOrders\" di file ini bukan format yang valid.' };
+    if (imp.purchaseQuotes !== undefined && !Array.isArray(imp.purchaseQuotes)) return { ok: false, msg: 'Field \"purchaseQuotes\" di file ini bukan format yang valid.' };
+    if (imp.purchaseOrders !== undefined && !Array.isArray(imp.products)) return { ok: false, msg: 'PO Shop memerlukan snapshot produk agar referensinya tetap utuh.' };
+    if (imp.purchaseQuotes !== undefined && (!Array.isArray(imp.products) || !Array.isArray(imp.produsen))) return { ok: false, msg: 'Penawaran Shop memerlukan snapshot produk dan supplier agar referensinya tetap utuh.' };
     return { ok: true };
   },
 
@@ -350,8 +370,14 @@ const ShopDataIO = {
     const products = Array.isArray(imp.products) ? imp.products : [];
     const produsenList = Array.isArray(imp.produsen) ? imp.produsen : [];
     if (mode === 'timpa') {
+      const productIds=new Set(products.filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+      const supplierIds=new Set(produsenList.filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+      if(Array.isArray(imp.purchaseQuotes)&&imp.purchaseQuotes.some(q=>!q||!productIds.has(String(q.productId))||!supplierIds.has(String(q.supplierId))))return{ok:false,msg:'Penawaran ditolak: ada referensi produk/supplier yang tidak ditemukan.'};
+      if(Array.isArray(imp.purchaseOrders)&&imp.purchaseOrders.some(po=>!po||!productIds.has(String(po.productId))||(po.supplierId&&!supplierIds.has(String(po.supplierId)))))return{ok:false,msg:'PO ditolak: ada referensi produk/supplier yang tidak ditemukan.'};
       if(typeof ShopCanonicalWriter!=='undefined'){const _wr=ShopCanonicalWriter.replaceSnapshot(JSON.parse(JSON.stringify(products)));if(!_wr.ok)throw new Error(_wr.reason||'Gagal memulihkan produk');}else D.products = JSON.parse(JSON.stringify(products));
       D.produsen = JSON.parse(JSON.stringify(produsenList));
+      if (Array.isArray(imp.purchaseOrders)) D.purchaseOrders = JSON.parse(JSON.stringify(imp.purchaseOrders));
+      if (Array.isArray(imp.purchaseQuotes)) D.purchaseQuotes = JSON.parse(JSON.stringify(imp.purchaseQuotes));
       save();
       return { ok: true, mode: 'timpa', productCount: D.products.length, produsenCount: D.produsen.length };
     }
@@ -474,8 +500,27 @@ const ShopDataIO = {
         produsenCreated++;
       }
     });
+    const appendUnique = (target, incoming, valid) => {
+      if (!Array.isArray(target) || !Array.isArray(incoming)) return { added:0, skipped:0 };
+      const ids = new Set(target.filter(x => x && x.id != null).map(x => String(x.id)));
+      let added=0,skipped=0;
+      incoming.forEach(x => {
+        if(!x||x.id==null||!valid(x)){skipped++;return;}
+        if(ids.has(String(x.id)))return;
+        target.push(JSON.parse(JSON.stringify(x)));ids.add(String(x.id));added++;
+      });
+      return {added,skipped};
+    };
+    if (!Array.isArray(D.purchaseOrders)) D.purchaseOrders = [];
+    if (!Array.isArray(D.purchaseQuotes)) D.purchaseQuotes = [];
+    const productIds=new Set((D.products||[]).filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+    const supplierIds=new Set((D.produsen||[]).filter(x=>x&&x.id!=null).map(x=>String(x.id)));
+    const poImport=appendUnique(D.purchaseOrders,imp.purchaseOrders,po=>productIds.has(String(po.productId))&&(!po.supplierId||supplierIds.has(String(po.supplierId))));
+    const quoteImport=appendUnique(D.purchaseQuotes,imp.purchaseQuotes,q=>productIds.has(String(q.productId))&&supplierIds.has(String(q.supplierId)));
+    const purchaseOrdersAdded=poImport.added,purchaseQuotesAdded=quoteImport.added;
+    const purchaseOrdersSkipped=poImport.skipped,purchaseQuotesSkipped=quoteImport.skipped;
     save();
-    return { ok: true, mode: 'gabung', created, updated, produsenCreated };
+    return { ok: true, mode: 'gabung', created, updated, produsenCreated, purchaseOrdersAdded, purchaseQuotesAdded, purchaseOrdersSkipped, purchaseQuotesSkipped };
   },
 };
 
@@ -530,8 +575,11 @@ const ShopCsvImport = {
         : D.products.find((p) => p.name.toLowerCase() === r.nama.toLowerCase());
       if (exists) updated++; else created++;
       const statusLabel = exists ? '🔄 update' : '🆕 baru';
-      const sub = (r.stok || 0) + (r.satuan ? ' ' + r.satuan : '') + ' · ' + fmtFull(r.hargaJual || 0) + (r.berat ? ' · ' + r.berat + ' kg' : '');
-      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px"><span>${escapeHtml(r.nama)}</span><span style="white-space:nowrap">${escapeHtml(sub)} <span class="u-t2">(${statusLabel})</span></span></div>`;
+      const fields = ['hargaBeli','hargaJual','stok','berat','satuan','kategori'].filter((k) => r[k] !== undefined && r[k] !== null && r[k] !== '');
+      const preserved = exists ? ['hargaBeli','hargaJual','stok'].filter((k) => r[k] === undefined || r[k] === null).length : 0;
+      const sub = (r.stok === undefined ? 'stok dipertahankan' : r.stok) + (r.satuan ? ' ' + r.satuan : '') + ' · ' + (r.hargaJual === undefined ? 'harga jual dipertahankan' : fmtFull(r.hargaJual)) + (r.berat ? ' · ' + r.berat + ' kg' : '');
+      const fieldNote = 'Kolom diimpor: ' + (fields.length ? fields.join(', ') : 'tidak ada selain nama') + (preserved ? ' · data lama yang kolomnya tidak ada dipertahankan' : '');
+      return `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:12px"><div style="display:flex;justify-content:space-between;gap:8px"><span>${escapeHtml(r.nama)}</span><span class="u-t2">(${statusLabel})</span></div><div>${escapeHtml(String(sub))}</div><div class="u-t2">${escapeHtml(fieldNote)}</div></div>`;
     }).join('');
     const moreNote = this.parsedRows.length > 50 ? `<div class="u-fs11 u-t2" style="margin-top:6px">+${this.parsedRows.length - 50} baris lain tidak ditampilkan di pratinjau (tetap ikut diimpor)</div>` : '';
     box.innerHTML = `<div class="u-fs12 u-t2 u-mb8">${this.parsedRows.length} baris kebaca — ${created} baru, ${updated} update.</div>${rowsHtml}${moreNote}`;

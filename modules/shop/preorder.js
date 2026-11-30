@@ -115,8 +115,14 @@ const Preorder={
     if(po.status!=='open')return{ok:false,message:'Preorder sudah '+(po.status==='fulfilled'?'dipenuhi':'dibatalkan')};
     const p=this._product(po.productId);
     if(!p)return{ok:false,message:'Produk preorder sudah tidak ada di Etalase'};
-    if(Array.isArray(items)&&!items.some(it=>it&&String(it.productId)===String(po.productId)))
-      return{ok:false,message:'Keranjang tidak memuat produk preorder ('+po.productName+')'};
+    if(Array.isArray(items)){
+      const matching=items.filter(it=>it&&String(it.productId)===String(po.productId));
+      if(!matching.length)return{ok:false,message:'Keranjang tidak memuat produk preorder ('+po.productName+')'};
+      const cartQty=matching.reduce((sum,it)=>{const q=Number(it.qty);return sum+(Number.isFinite(q)&&q>0?q:0);},0);
+      const requiredQty=Number(po.qty);
+      if(!Number.isFinite(requiredQty)||requiredQty<=0||cartQty<requiredQty)
+        return{ok:false,message:'Kuantitas produk preorder kurang ('+cartQty+' dari '+(Number.isFinite(requiredQty)?requiredQty:0)+')'};
+    }
     return{ok:true,preorder:po,product:p};
   },
   beginFulfil(id){

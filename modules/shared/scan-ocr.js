@@ -167,11 +167,24 @@ return withTimeout(worker2.recognize(scaled),30000,'recognize-retry');
 }
 const _bulanIndoMap={jan:1,januari:1,feb:2,februari:2,mar:3,maret:3,apr:4,april:4,mei:5,jun:6,juni:6,jul:7,juli:7,agu:8,agt:8,agustus:8,sep:9,sept:9,september:9,okt:10,oktober:10,nov:11,november:11,des:12,desember:12};
 function extractDateFromText(text){
+// S18-OCR-06: pola YYYY-MM-DD dicocokkan LEBIH DULU. Sebelumnya '2026-11-28' kena regex dd-mm-yy
+// (potongan '26-11-28') sehingga terbaca 2028-11-26. Bulan >12 / hari >31 ditolak eksplisit.
+const isoMatch=text.match(/(?<!\d)(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?!\d)/);
+if(isoMatch){
+const[,y,m,d]=isoMatch;
+if(+m>=1&&+m<=12&&+d>=1&&+d<=31){
+const iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+if(!isNaN(new Date(iso).getTime()))return iso;
+}
+}
 const numMatch=text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
 if(numMatch){
 let[,d,m,y]=numMatch;if(y.length===2)y='20'+y;
+// S18-OCR-06: tolak hari >31 / bulan >12 (mis. potongan angka nominal/nomor referensi).
+if(+m>=1&&+m<=12&&+d>=1&&+d<=31){
 const iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 if(!isNaN(new Date(iso).getTime()))return iso;
+}
 }
 const bulanRegex=new RegExp('(\\d{1,2})\\s+([A-Za-z]{3,10})\\s+(\\d{4})','i');
 const textMatch=text.match(bulanRegex);
@@ -206,6 +219,11 @@ const RECEIPT_TOTAL_LABEL_RE=/total\s*(belanja|tagihan|pembayaran|transaksi|baya
 // barang. Akibatnya catatan hasil scan jadi terisi teks acak, bukan nama produk yang dibeli.
 // Fix: skip baris "chrome" umum ini saat mencari firstLine, supaya jatuh ke baris nama produk.
 const RECEIPT_NOISE_LINE_RE=/^\d{1,2}[:.]\d{2}$|^\d{1,3}\s*%$|detail\s*pesanan|no\.?\s*pesanan|lihat\s*invoice|tanggal\s*pembelian|^selesai$|^diproses$|^dikirim$|^dibatalkan$|detail\s*produk|beli\s*lagi|chat\s*penjual|info\s*pengiriman|\bwib\b|\d{1,2}\s+(jan(?:uari)?|feb(?:ruari)?|mar(?:et)?|apr(?:il)?|mei|jun(?:i)?|jul(?:i)?|agu(?:stus)?|sep(?:t|tember)?|okt(?:ober)?|nov(?:ember)?|des(?:ember)?)\s+\d{4}/i;
+// Observation #1 (S18): satu helper baris-catatan untuk scanReceipt & scanReceiptBelanja --
+// saring RECEIPT_NOISE_LINE_RE (jam status bar dst) dan minta minimal 8 huruf, supaya '20:53' tidak jadi catatan.
+function _receiptNoteLine(text){
+return String(text).split('\n').map(l=>l.trim()).find(l=>l.length>3&&!/^\d+$/.test(l)&&!RECEIPT_NOISE_LINE_RE.test(l)&&(l.match(/[a-zA-Z]/g)||[]).length>=8);
+}
 function scanReceipt(amtId,dateId,noteId){
 const _btn=_scanBtnCapture();
 const inp=document.createElement('input');
@@ -226,7 +244,7 @@ const bestAmt=labeledTotal!=null?Math.round(labeledTotal):(nums.length?Math.roun
 if(bestAmt!=null&&amtId){const el=document.getElementById(amtId);if(el){el.value=bestAmt;if(el.oninput)el.oninput();}}
 const isoForBill=extractDateFromText(text);
 if(dateId&&isoForBill){const el=document.getElementById(dateId);if(el)el.value=isoForBill;}
-const firstLine=text.split('\n').map(l=>l.trim()).find(l=>l.length>3&&!/^\d+$/.test(l));
+const firstLine=_receiptNoteLine(text);
 if(firstLine){const el=document.getElementById(noteId);if(el)el.value=firstLine.slice(0,60);}
 toast(bestAmt!=null?'✅ Scan selesai, cek & koreksi hasilnya':'⚠️ Nominal tidak terbaca, isi manual ya');
 await maybeOfferPaylaterReminder(text,bestAmt,isoForBill);
@@ -251,6 +269,14 @@ if(next&&next.length>2&&!/^\d+$/.test(next))return next.slice(0,40);
 }
 return null;
 }
+// S18-Obs2: nominal bukti transfer — utamakan angka berlabel Rp/IDR/Jumlah/Nominal/Total/Amount; angka terbesar HANYA fallback
+// bila tidak ada yang berlabel (dulu nomor referensi 8-9 digit bisa terpilih sebagai nominal).
+function _pickLabeledTransferAmount(text,nums){
+const re=/(?:\brp\.?|\bidr|(?:jumlah|nominal|total|amount)(?:\s+[a-z]+)?)\s*[:.]?\s*(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{4,})/gi;
+const labeled=[];let m;
+while((m=re.exec(String(text)))){const n=parseFloat(m[1].replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.'));if(n>=1000&&n<500000000)labeled.push(n);}
+return labeled.length?Math.max(...labeled):Math.max(...nums);
+}
 function scanBuktiTransfer(nameId,amtId,dateId){
 const _btn=_scanBtnCapture();
 const inp=document.createElement('input');
@@ -266,7 +292,7 @@ if(_scanEpochStale(_scanEpoch))return;
 const text=result&&result.data?result.data.text:'';
 const rawNums=text.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{4,}/g)||[];
 const nums=rawNums.map(s=>parseFloat(s.replace(/[.,](?=\d{3}(\D|$))/g,'').replace(',','.'))).filter(n=>n>=1000&&n<500000000);
-if(nums.length&&amtId){const amt=Math.round(Math.max(...nums));const el=document.getElementById(amtId);if(el){el.value=amt;if(el.oninput)el.oninput();}}
+if(nums.length&&amtId){const amt=Math.round(_pickLabeledTransferAmount(text,nums));const el=document.getElementById(amtId);if(el){el.value=amt;if(el.oninput)el.oninput();}}
 if(dateId){
 const iso=extractDateFromText(text);
 if(iso){const el=document.getElementById(dateId);if(el)el.value=iso;}
@@ -345,14 +371,17 @@ const lines=String(text).split('\n');
 for(let i=0;i<lines.length;i++){
 if(!/\bkm\b/i.test(lines[i]))continue;
 for(const cl of [lines[i],lines[i-1]||'',lines[i+1]||'']){
-const m=cl.match(/\d{2,6}(?:[.,]\d{1,2})?/);
+// S18-OCR-07: kenali pemisah ribuan (\d{1,3}(?:[.,]\d{3})+) SEBELUM desimal 1-2 digit; '12.345 km' dulu terbaca 12.
+const m=cl.match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d{2,6}(?:[.,]\d{1,2})?/);
 if(m){
-const n=Math.round(parseFloat(m[0].replace(',','.')));
+const raw=/^\d{1,3}(?:[.,]\d{3})+$/.test(m[0])?m[0].replace(/[.,]/g,''):m[0].replace(',','.');
+const n=Math.round(parseFloat(raw));
 if(n>=1&&n<999999)return n;
 }
 }
 }
-const allNums=(String(text).match(/\d{3,6}(?:[.,]\d{1,2})?/g)||[]).map(s=>parseFloat(s.replace(',','.')));
+// S18-OCR-07: fallback memakai aturan pemisah ribuan yang sama.
+const allNums=(String(text).match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d{3,6}(?:[.,]\d{1,2})?/g)||[]).map(s=>parseFloat(/^\d{1,3}(?:[.,]\d{3})+$/.test(s)?s.replace(/[.,]/g,''):s.replace(',','.')));
 if(allNums.length)return Math.round(Math.max(...allNums));
 return null;
 }
@@ -569,8 +598,11 @@ openModal('quickScanModal');
 function applyQuickScan(id,n){
 const a=(D.assets||[]).find(x=>sameId(x.id,id));
 if(!a)return;
+// S18-OCR-09: simpan nilai lama & periksa save()===false; bila gagal kembalikan a.nilai, modal TETAP terbuka, toast gagal.
+// Sebelumnya hasil save() diabaikan sehingga modal tertutup dan toast sukses meski tidak tersimpan.
+const _oldNilai=a.nilai;
 a.nilai=n;
-save();
+if(save()===false){a.nilai=_oldNilai;toast('⚠️ Gagal menyimpan nilai aset — tidak ada perubahan');return false;}
 closeModal('quickScanModal');
 Aset.renderList();renderKekayaanBersih();hitungZakatMaal();
 toast('✅ '+escapeHtml(a.name)+' diupdate ke '+fmtFull(n));
@@ -597,9 +629,10 @@ const labeledTotal=extractLabeledAmount(text,RECEIPT_TOTAL_LABEL_RE);
 if(labeledTotal!=null){amt=Math.round(labeledTotal);const el=document.getElementById('txAmt');if(el){el.value=amt;if(el.oninput)el.oninput();}}
 else if(nums.length){amt=Math.round(Math.max(...nums));const el=document.getElementById('txAmt');if(el){el.value=amt;if(el.oninput)el.oninput();}}
 let isoDate=null;
-const dm=text.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
-if(dm){let[,d,m,y]=dm;if(y.length===2)y='20'+y;const iso=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(!isNaN(new Date(iso).getTime())){isoDate=iso;const el=document.getElementById('txDate');if(el)el.value=iso;}}
-const firstLine=text.split('\n').map(l=>l.trim()).find(l=>l.length>3&&!/^\d+$/.test(l)&&!RECEIPT_NOISE_LINE_RE.test(l)&&(l.match(/[a-zA-Z]/g)||[]).length>=8);
+// S18-OCR-06: pakai extractDateFromText() (satu sumber parser tanggal) menggantikan regex inline yang salah baca ISO.
+const dmIso=extractDateFromText(text);
+if(dmIso){isoDate=dmIso;const el=document.getElementById('txDate');if(el)el.value=dmIso;}
+const firstLine=_receiptNoteLine(text);
 if(firstLine){const el=document.getElementById('txNote');if(el)el.value=firstLine.slice(0,60);}
 const guessedCat=guessCategoryFromReceiptText(text);
 const catField=document.getElementById('txCat');
@@ -871,7 +904,15 @@ const PAYLATER_DUE_NEXT_MONTH_RE=/(gopay\s*later|shopee\s*pay\s*later|spaylater|
 function detectPaylaterDueNextMonth(text,alreadyCicilan){
 if(alreadyCicilan)return null; // sudah ditangani sbg cicilan multi-bulan, jangan dobel
 const full=String(text);
-const m=full.match(PAYLATER_DUE_NEXT_MONTH_RE);
+// S18-Obs3: kata kunci hanya dihitung bila BUKAN bagian daftar opsi pembayaran (baris "tersedia/pilihan/opsi" atau >=2 metode dipisah koma/garis miring).
+const _OPT_CUE=/tersedia|pilihan|opsi|available|metode\s+lain/i,_METHOD=/gopay|ovo|\bdana\b|shopee\s*pay|qris|transfer|virtual\s*account|\bcod\b|kartu|kredivo|akulaku|indodana|paylater|gopay\s*later|bca|bni|bri|mandiri/gi;
+let m=null;
+for(const ln of full.split(/\r?\n/)){
+const hit=ln.match(PAYLATER_DUE_NEXT_MONTH_RE);
+if(!hit)continue;
+if(_OPT_CUE.test(ln)||((ln.match(_METHOD)||[]).length>=2&&/[,\/]/.test(ln)))continue;
+m=hit;break;
+}
 if(!m)return null;
 const totalTagihan=guessCheckoutTotalTagihan(full);
 return{label:m[0].trim(),amount:totalTagihan};
@@ -1052,7 +1093,11 @@ nama=cand;
 break;
 }
 if(!nama)nama='(tanpa nama)';
-items.push({nama,tanggal,nominal:Math.round(nominal),checked:_billMultiDefaultChecked(nama)});
+// S18-OCR-08: tanda "+"/"-" sebelumnya dibuang (regex menangkapnya tapi tidak dipakai), sehingga kredit "+Rp" (refund/
+// pembayaran masuk) diimpor sebagai tagihan baru. Simpan tanda di item; kredit ("+") default TIDAK dicentang dan
+// hanya masuk bila pengguna mencentangnya manual. Bentuk item lain tidak berubah (field `sign` bersifat tambahan).
+const sign=amtMatch[1]==='+'?'+':'-';
+items.push({nama,tanggal,nominal:Math.round(nominal),sign,checked:sign==='+'?false:_billMultiDefaultChecked(nama)});
 }
 return items;
 }
@@ -1105,7 +1150,7 @@ box.innerHTML=this.items.map((it,i)=>`<div style="display:flex;align-items:flex-
 <input type="checkbox" ${it.checked?'checked':''} style="width:16px;height:16px;margin-top:2px;flex-shrink:0" data-action="BillMultiScan.toggle" data-args="${escapeHtml(JSON.stringify([i]))}">
 <div style="flex:1;font-size:12px">
 <div style="font-weight:700">${escapeHtml(it.nama)}</div>
-<div class="u-t2">${it.tanggal||'tanggal tidak terbaca'} · ${fmtFull(it.nominal)}</div>
+<div class="u-t2">${it.tanggal||'tanggal tidak terbaca'} · ${it.sign==='+'?'+':'−'}${fmtFull(it.nominal)}${it.sign==='+'?' <span class="u-t2">(kredit — tidak dicentang otomatis)</span>':''}</div>
 </div>
 </div>`).join('');
 },
@@ -1118,8 +1163,16 @@ this.render();
 importSelected(){
 const selected=this.items.filter(it=>it.checked);
 if(!selected.length){toast('⚠️ Pilih minimal 1 item dulu');return;}
-selected.forEach(it=>{
-BillDebtPiutangCanonicalWriter.add('bills',{
+// S18-OCR-03: ikuti pola UniversalScan.importSelected -- preflight stale-state, snapshot D.bills, periksa hasil
+// writer & save()===false, rollback + modal tetap terbuka + toast gagal jujur. Sebelumnya hasil save() diabaikan
+// lalu tetap menutup modal dan melapor sukses; exception writer (id ganda) meninggalkan tagihan separuh jadi.
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;
+const _snapBills=(()=>{try{return JSON.parse(JSON.stringify(D.bills||[]));}catch(_){return (D.bills||[]).slice();}})();
+// Rollback lewat canonical writer (replace), bukan menimpa D.bills langsung -- gerbang S2190/S2206 melarang penggantian koleksi kanonik di luar writer.
+const _fail=(why)=>{BillDebtPiutangCanonicalWriter.replace('bills',_snapBills);toast('⚠️ Gagal mengimpor tagihan'+(why?' ('+why+')':'')+' — tidak ada yang disimpan');return false;};
+try{
+for(const it of selected){
+const row=BillDebtPiutangCanonicalWriter.add('bills',{
 id:uid(),
 name:it.nama,
 amount:it.nominal,
@@ -1134,8 +1187,11 @@ shared:false,
 sharedPct:null,
 totalAmount:null
 });
-});
-save();
+if(!row)return _fail('penulisan tagihan ditolak');
+}
+}catch(e){return _fail(e&&e.message?e.message:'');}
+const _persisted=save();
+if(_persisted===false)return _fail('penyimpanan gagal');
 closeModal('billMultiScanModal');
 if(typeof refreshBillEverywhere==='function')refreshBillEverywhere();
 toast('✅ '+selected.length+' tagihan diimpor dari scan');

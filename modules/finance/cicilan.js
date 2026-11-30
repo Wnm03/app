@@ -15,12 +15,17 @@ function validateCicilanFields(){
 const totalEl=document.getElementById('txCicilanTotal');
 const tenorEl=document.getElementById('txCicilanTenor');
 const bungaEl=document.getElementById('txCicilanBunga');
-const total=parseFloat(totalEl.value);
+// Audit #12: jangan bergantung onblur -- parse STRIK (format Indonesia/ekspresi) lalu tulis balik
+// nilai bulat ke field supaya pembaca parseFloat() di transaksi-b.js (saveTx) ikut benar.
+const _totRaw=String(totalEl.value==null?'':totalEl.value).trim();
+const total=typeof parseAmtStrict==='function'?parseAmtStrict(_totRaw):parseFloat(_totRaw);
 const tenor=parseInt(tenorEl.value);
 const bungaRaw=bungaEl.value.trim();
 const bunga=bungaRaw===''?0:parseFloat(bungaRaw);
-if(!totalEl.value.trim()||isNaN(total)||total<=0){toast('⚠️ Total harga cicilan harus lebih dari 0');totalEl.focus();return false;}
-if(isNaN(tenor)||tenor<=0){toast('⚠️ Tenor cicilan tidak valid');return false;}
+if(!totalEl.value.trim()||isNaN(total)||total<=0){toast(_totRaw&&isNaN(total)?'⚠️ Total harga cicilan tidak terbaca. Tulis angka saja, mis. 6000000 atau 6000000,50':'⚠️ Total harga cicilan harus lebih dari 0');totalEl.focus();return false;}
+if(total>999000000000){toast('⚠️ Total harga cicilan melebihi batas (999 miliar)');totalEl.focus();return false;}
+totalEl.value=String(Math.round(total*100)/100);
+if(isNaN(tenor)||tenor<=0||tenor>600){toast('⚠️ Tenor cicilan tidak valid (1–600 bulan)');return false;}
 if(isNaN(bunga)||bunga<0){toast('⚠️ Bunga/biaya cicilan tidak boleh negatif');bungaEl.focus();return false;}
 return true;
 }

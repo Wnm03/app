@@ -172,20 +172,38 @@ async function aiLoad() {
   // Merge dgn default supaya field baru yg ditambah sesi selanjutnya
   // (mis. learningData isi baru di Sesi 2) tidak bikin `undefined` di
   // data lama user.
-  AIStore = Object.assign({}, AI_STORE_DEFAULT, raw || {});
+  // S18-AI-02: salin dalam default PER PEMUATAN. Object.assign dangkal membuat ruleCooldowns/learningData
+  // (dan array) menjadi referensi bersama AI_STORE_DEFAULT, sehingga mutasi in-place bocor ke default
+  // dan bertahan setelah aiInvalidateCache() + IDB kosong (mis. restore backup tanpa key ai:store).
+  const freshDefault = JSON.parse(JSON.stringify(AI_STORE_DEFAULT));
+  AIStore = Object.assign({}, freshDefault, raw || {});
   return AIStore;
 }
 
 let _aiLoaded = false;
+// S18-AI-01: dedup pemuatan konkuren (pola dbVehicleEnsureLoaded() di database-api.js). Tanpa ini dua pemanggil
+// bersamaan sebelum _aiLoaded=true memicu dua aiLoad(); load kedua mengganti AIStore dan membuang keputusan
+// yang sudah ditulis oleh pemanggil pertama.
+let _aiLoadPromise = null;
 // Dipanggil oleh SATU entry point (service Sesi 2+) — load dari IDBStore
 // SEKALI per sesi app, bukan tiap render, supaya tidak round-trip
 // IndexedDB tiap kali fitur AI dibuka.
 async function aiEnsureLoaded() {
-  if (!_aiLoaded) {
-    await aiLoad();
-    _aiLoaded = true;
+  if (_aiLoaded) return AIStore;
+  if (!_aiLoadPromise) {
+    const p = (async () => {
+      try {
+        await aiLoad();
+        _aiLoaded = true;
+      } finally {
+        // Jangan menghapus promise milik pemuatan yang lebih baru (setelah aiInvalidateCache()).
+        if (_aiLoadPromise === p) _aiLoadPromise = null;
+      }
+      return AIStore;
+    })();
+    _aiLoadPromise = p;
   }
-  return AIStore;
+  return _aiLoadPromise;
 }
 
 async function aiSave() {
@@ -205,6 +223,7 @@ function aiGetStore() {
  * check lain di app ini. Wiring pemanggilan sebenarnya baru di Sesi 6. */
 function aiInvalidateCache() {
   _aiLoaded = false;
+  _aiLoadPromise = null; // S18-AI-01: pemuatan berikutnya harus baca ULANG IDB, bukan memakai promise lama
 }
 
 if (typeof globalThis !== 'undefined') globalThis.aiReplayEventOutbox = aiReplayEventOutbox;

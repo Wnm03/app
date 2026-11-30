@@ -24,7 +24,22 @@
 // Object.assign() di file itu punya BusinessFlowPresenterInventoryMixin
 // yang sudah terisi.
 const BusinessFlowPresenterInventoryMixin = {
-  createPurchaseOrder({ productId, qty, unitCost, supplierId, supplier } = {}) {
+  // R8 #104: akun PO dibatasi ke akun SELF; gunakan akun terakhir kategori Bisnis sebagai default aman.
+  eligiblePurchaseAccounts() {
+    return (typeof D !== 'undefined' ? D.accounts || [] : []).filter(a => a && (typeof isAccOwnershipSelf !== 'function' || isAccOwnershipSelf(a)));
+  },
+  defaultPurchaseAccountId() {
+    const accounts=this.eligiblePurchaseAccounts();
+    const last=typeof D!=='undefined'&&D.lastAccByCategory&&D.lastAccByCategory.Bisnis;
+    const found=accounts.find(a=>String(a.id)===String(last));
+    return (found||accounts[0]||{}).id||'';
+  },
+  purchaseUnitCost(purchase) {
+    if(purchase&&purchase.orderedUnitCost!==undefined&&purchase.orderedUnitCost!==null&&purchase.orderedUnitCost!=='')return Number(purchase.orderedUnitCost);
+    const product=(D.products||[]).find(p=>p&&String(p.id)===String(purchase&&purchase.productId));
+    return Number(product&&product.hargaBeli)||0;
+  },
+  createPurchaseOrder({ productId, qty, unitCost, supplierId, supplier, quoteId, orderedTotalCost, quoteSnapshot, quotePackageCount, quotePurchaseUnit, quoteBaseUnit } = {}) {
     if (typeof D === 'undefined' || !D.products) return { ok: false, reason: 'D belum dimuat' };
     if (!D.purchaseOrders) D.purchaseOrders = [];
     const product = D.products.find((p) => p.id === productId);
@@ -39,9 +54,10 @@ const BusinessFlowPresenterInventoryMixin = {
       createdDate: new Date().toISOString(),
       receivedDate: null,
       receivedQty: 0,
-      orderedUnitCost: Number.isFinite(Number(unitCost)) && Number(unitCost) >= 0 ? Number(unitCost) : Math.max(0, Number(product.hargaBeli)||0),
+      orderedUnitCost: Number.isFinite(Number(unitCost)) && Number(unitCost) >= 0 ? (quoteId && typeof PurchaseCompareEngine !== 'undefined' ? PurchaseCompareEngine.roundRupiah(unitCost) : Number(unitCost)) : Math.max(0, Number(product.hargaBeli)||0),
       supplierId: supplierId || '',
       supplier: (supplier || '').trim(),
+      ...(quoteId ? { quoteId: String(quoteId), orderedTotalCost: Math.max(0, Number(orderedTotalCost) || 0), receivedCostAmount: 0, costRoundingDelta: (typeof PurchaseCompareEngine !== 'undefined' ? PurchaseCompareEngine.roundRupiah(((PurchaseCompareEngine.roundRupiah(unitCost)) * q) - Math.max(0, Number(orderedTotalCost)||0)) : Math.round(((Math.round(Number(unitCost)||0) * q) - Math.max(0, Number(orderedTotalCost)||0)))), quoteSnapshot: quoteSnapshot && typeof quoteSnapshot === 'object' ? JSON.parse(JSON.stringify(quoteSnapshot)) : null, quotePackageCount: Number(quotePackageCount) || 0, quotePurchaseUnit: String(quotePurchaseUnit || ''), quoteBaseUnit: String(quoteBaseUnit || '') } : {}),
     };
     D.purchaseOrders.push(purchase);
     if (typeof save === 'function') save();
@@ -53,10 +69,9 @@ const BusinessFlowPresenterInventoryMixin = {
   // receivePurchaseOrder(purchaseId) — Supplier -> Magelang Storage.
   // Idempotent by design (pola sama persis receiveTransfer(), S243) —
   // dipanggil 2x pada PO yg sudah RECEIVED balik ok:true+alreadyReceived:true
-  // TANPA menimpa ulang receivedDate. TIDAK PERNAH menyentuh
-  // D.products[idx].stock (stok tetap ditambah lewat alur restock yang
-  // SUDAH ADA — PO ini murni penanda status/lokasi, bukan input stok baru).
-  receivePurchaseOrder(purchaseId, qty) {
+  // TANPA menimpa ulang receivedDate. Penerimaan menambah stok melalui
+  // ProductRepository dan mencatat biaya modal pada akun SELF yang dipilih.
+  receivePurchaseOrder(purchaseId, qty, accountId) {
     if (typeof D === 'undefined' || !D.purchaseOrders) return { ok: false };
     const purchase = D.purchaseOrders.find((p) => p.id === purchaseId);
     if (!purchase) return { ok: false, reason: 'Purchase Order tidak ditemukan' };
@@ -70,29 +85,98 @@ const BusinessFlowPresenterInventoryMixin = {
     if (!Number.isFinite(requested) || requested <= 0) return {ok:false, reason:'Qty penerimaan harus lebih dari 0'};
     if (requested > remaining) return {ok:false, reason:`Penerimaan melebihi sisa PO (${remaining})`};
     const receiveQty = requested;
-    const movementKey = `po-receive:${purchase.id}:${already + receiveQty}`;
-    const r = (typeof ProductRepository !== 'undefined')
-      ? ProductRepository.mutateStockDelta(product, receiveQty, {source:'purchase-receiving',reason:'PO barang diterima',refType:'purchaseOrder',refId:purchase.id,idempotencyKey:movementKey})
-      : (() => { product.stock = Math.max(0, (Number(product.stock)||0) + receiveQty); return {ok:true,stock:product.stock,ledger:null}; })();
-    if (!r.ok) return r;
-    purchase.receivedQty = already + receiveQty;
-    purchase.status = purchase.receivedQty >= ordered ? 'RECEIVED' : 'PARTIAL';
-    purchase.receivedDate = new Date().toISOString();
-    if (!Array.isArray(purchase.receipts)) purchase.receipts = [];
-    const unitCost = Math.max(0, Number.isFinite(Number(purchase.orderedUnitCost)) ? Number(purchase.orderedUnitCost) : (Number(product.hargaBeli)||0));
-    const receipt = {id:'por_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),qty:receiveQty,unitCost,date:purchase.receivedDate,ledgerId:r.ledger&&r.ledger.entry?r.ledger.entry.id:null};
-    purchase.receipts.push(receipt);
-    if (unitCost > 0 && D.transactions) {
-      const txKey = `po-cost:${purchase.id}:${purchase.receivedQty}`;
-      if (!D.transactions.some(t => t && t.shopPurchaseId === purchase.id && t.stockQty === receiveQty && t.shopPurchaseReceiptKey === txKey)) {
-        const accId = (D.accounts || [])[0]?.id;
-        const _poTx={id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),type:'expense',amount:receiveQty*unitCost,category:'Bisnis',subcategory:'Cobek',accountId:accId,payMethod:'tunai',note:`Penerimaan PO ${product.name||purchase.productId} x${receiveQty} (modal shop)`,date:(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})()),stockProductId:product.id,stockQty:receiveQty,shopPurchaseId:purchase.id,shopPurchaseReceiptKey:txKey}; if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.create(_poTx); else throw new Error('FINANCE_TX_SOT_REQUIRED');
-      }
+    const quoteLinkedPreflight = !!purchase.quoteId;
+    const quoteLinked = quoteLinkedPreflight && Number.isFinite(Number(purchase.orderedTotalCost));
+    const quoteSupplierExists = quoteLinkedPreflight && (Array.isArray(D.produsen)?D.produsen:[]).some(s=>s&&String(s.id)===String(purchase.supplierId));
+    if (quoteLinkedPreflight) {
+      if (!Number.isFinite(Number(purchase.orderedTotalCost)) || Number(purchase.orderedTotalCost)<=0) return {ok:false,reason:'Total biaya quote-PO tidak valid'};
+      if (!Array.isArray(D.transactions) || typeof FinanceTxSOT==='undefined' || !FinanceTxSOT || typeof FinanceTxSOT.create!=='function') return {ok:false,reason:'Jalur transaksi keuangan belum siap; penerimaan quote-PO dibatalkan sebelum stok berubah'};
+      if (typeof ProductRepository === 'undefined' || typeof ProductRepository.validatePriceValue !== 'function' || typeof ProductRepository.mutateSetPrice !== 'function' || typeof ProductRepository.mutateStockDelta !== 'function') return { ok:false, reason:'Gerbang harga/stok belum tersedia; penerimaan quote-PO dibatalkan sebelum stok berubah' };
+      const quoteCostCheck = ProductRepository.validatePriceValue(Number(purchase.orderedUnitCost));
+      if (!quoteCostCheck.ok) return { ok:false, reason:'Biaya aktual quote tidak valid: ' + quoteCostCheck.reason };
+      if (quoteSupplierExists && (typeof ProductRepository.mutateSetHargaProdusen!=='function' || typeof ProductRepository.validateTextValue!=='function')) return {ok:false,reason:'Gerbang harga supplier belum tersedia; penerimaan quote-PO dibatalkan sebelum stok berubah'};
+      if (quoteSupplierExists) { const supplierCheck=ProductRepository.validateTextValue(purchase.supplierId); if(!supplierCheck.ok)return{ok:false,reason:'Supplier quote tidak valid'}; }
     }
-    if (typeof save === 'function') save();
-    this.renderMovement(purchase.productId);
-    if (typeof toast === 'function') toast(`✅ Barang diterima — ${receiveQty} pcs ${product.name || ''}`);
-    return { ok:true, purchase, receivedQty:receiveQty, ledger:r.ledger||null };
+    const rawUnitCost = this.purchaseUnitCost(purchase);
+    if (!Number.isFinite(rawUnitCost) || rawUnitCost < 0) return {ok:false,reason:'Harga modal PO tidak valid'};
+    const unitCost = rawUnitCost;
+    let receiptAmount = receiveQty * unitCost;
+    const costAlready = Math.max(0, Number(purchase.receivedCostAmount) || 0);
+    if (quoteLinked) {
+      // Biaya quote-PO dibagi proporsional per penerimaan; penerimaan terakhir menutup sisa total (selisih pembulatan HPP).
+      const totalCost = Math.max(0, Number(purchase.orderedTotalCost) || 0);
+      const receivedAfter = already + receiveQty;
+      const targetCost = receivedAfter >= ordered ? totalCost : (typeof PurchaseCompareEngine !== 'undefined' ? PurchaseCompareEngine.roundRupiah(totalCost * receivedAfter / ordered) : Math.round(totalCost * receivedAfter / ordered));
+      receiptAmount = Math.max(0, Math.min(totalCost - costAlready, targetCost - costAlready));
+    }
+    const expenseAmount = quoteLinked ? Math.round(receiptAmount) : Math.round(receiveQty * unitCost);
+    if(!Number.isFinite(expenseAmount)||expenseAmount<0||expenseAmount>999000000000)return {ok:false,reason:'Total biaya PO tidak valid atau melebihi batas transaksi'};
+    let resolvedAccountId = accountId || purchase.accountId || this.defaultPurchaseAccountId();
+    if (expenseAmount > 0) {
+      const account=this.eligiblePurchaseAccounts().find(a=>String(a.id)===String(resolvedAccountId));
+      if(!account)return {ok:false,reason:'Pilih akun SELF untuk mencatat pembayaran modal PO'};
+      if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)return {ok:false,reason:'FinanceTxSOT belum tersedia; stok belum diubah'};
+    }
+    // R8 #104: stok, ledger, status PO, transaksi kas, harga aktual quote, dan akun terakhir harus rollback bersama jika satu tahap gagal.
+    const snapshot={
+      purchaseOrders:JSON.parse(JSON.stringify(D.purchaseOrders||[])),
+      products:JSON.parse(JSON.stringify(D.products||[])),
+      transactions:JSON.parse(JSON.stringify(D.transactions||[])),
+      ledger:JSON.parse(JSON.stringify(D.shopInventoryLedger||[])),
+      audit:JSON.parse(JSON.stringify(D.shopAuditTrail||[])),
+      lastAccByCategory:JSON.parse(JSON.stringify(D.lastAccByCategory||{})),
+    };
+    let financeStage=false;
+    try {
+      const movementKey = `po-receive:${purchase.id}:${already + receiveQty}`;
+      const r = (typeof ProductRepository !== 'undefined')
+        ? ProductRepository.mutateStockDelta(product, receiveQty, {source:'purchase-receiving',reason:'PO barang diterima',refType:'purchaseOrder',refId:purchase.id,idempotencyKey:movementKey})
+        : {ok:false,reason:'ProductRepository wajib tersedia untuk penerimaan PO'};
+      if (!r.ok) throw new Error(r.reason||'Mutasi stok PO gagal');
+      if(r.duplicate||!r.ledger||r.ledger.ok!==true)throw new Error('Bukti stok PO sudah ada atau gagal dicatat; muat ulang dan rekonsiliasi sebelum mencoba lagi');
+      purchase.receivedQty = already + receiveQty;
+      purchase.status = purchase.receivedQty >= ordered ? 'RECEIVED' : 'PARTIAL';
+      purchase.receivedDate = new Date().toISOString();
+      if (!Array.isArray(purchase.receipts)) purchase.receipts = [];
+      if (quoteLinked) {
+        purchase.receivedCostAmount = costAlready + receiptAmount;
+        // Harga master dan harga supplier baru berubah setelah barang benar-benar diterima (sumber biaya aktual snapshot HPP berikutnya).
+        const actualUnitCost = Number(purchase.orderedUnitCost);
+        const masterCost = ProductRepository.mutateSetPrice(product, 'hargaBeli', actualUnitCost);
+        if (!masterCost.ok) throw new Error('Gagal memperbarui harga beli aktual: ' + masterCost.reason);
+        if (quoteSupplierExists) {
+          const supplierCost = ProductRepository.mutateSetHargaProdusen(product, purchase.supplierId, actualUnitCost);
+          if (!supplierCost.ok) throw new Error('Gagal memperbarui harga supplier aktual: ' + supplierCost.reason);
+        }
+      }
+      const receiptUnitCost = quoteLinked ? unitCost : (receiveQty > 0 ? receiptAmount / receiveQty : unitCost);
+      const receipt = {id:'por_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),qty:receiveQty,unitCost:receiptUnitCost,amount:receiptAmount,date:purchase.receivedDate,ledgerId:r.ledger&&r.ledger.entry?r.ledger.entry.id:null};
+      purchase.receipts.push(receipt);
+      if (expenseAmount > 0) {
+        const txKey = `po-cost:${purchase.id}:${purchase.receivedQty}`;
+        if (!(Array.isArray(D.transactions)?D.transactions:[]).some(t => t && t.shopPurchaseId === purchase.id && t.shopPurchaseReceiptKey === txKey)) {
+          const _poTx={id:'tx_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),type:'expense',amount:expenseAmount,category:'Bisnis',subcategory:'Cobek',accountId:resolvedAccountId,payMethod:'tunai',note:`Penerimaan PO ${product.name||purchase.productId} x${receiveQty} (modal shop)`,date:(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})()),stockProductId:product.id,stockQty:receiveQty,shopPurchaseId:purchase.id,shopPurchaseReceiptKey:txKey};
+          financeStage=true;
+          const financeResult=FinanceTxSOT.create(_poTx);
+          if(quoteLinked&&financeResult&&financeResult.ok===false)throw new Error(financeResult.reason||'FinanceTxSOT menolak transaksi PO');
+        }
+        purchase.accountId=resolvedAccountId;
+        if(typeof rememberLastAccForCat==='function')rememberLastAccForCat('Bisnis',resolvedAccountId);
+        else {if(!D.lastAccByCategory)D.lastAccByCategory={};D.lastAccByCategory.Bisnis=resolvedAccountId;}
+      }
+      const saved=typeof save==='function'?save():undefined;
+      if(saved===false)throw new Error('Penyimpanan penerimaan PO gagal');
+      this.renderMovement(purchase.productId);
+      if (typeof toast === 'function') toast(`✅ Barang diterima — ${receiveQty} pcs ${product.name || ''}`);
+      return { ok:true, purchase, receivedQty:receiveQty, ledger:r.ledger||null };
+    } catch(err) {
+      D.purchaseOrders=snapshot.purchaseOrders;D.products=snapshot.products;D.transactions=snapshot.transactions;
+      D.shopInventoryLedger=snapshot.ledger;D.shopAuditTrail=snapshot.audit;D.lastAccByCategory=snapshot.lastAccByCategory;
+      try{if(typeof save==='function')save();}catch{/* best-effort persist rollback; snapshot in-memory sudah dipulihkan */}
+      const failMsg=err&&err.message?err.message:'Penerimaan PO gagal; seluruh perubahan dibatalkan';
+      if(quoteLinked&&financeStage)return {ok:false,reason:'Transaksi keuangan gagal; stok, status PO, dan harga aktual quote berhasil di-rollback: '+failMsg};
+      return {ok:false,reason:failMsg};
+    }
   },
 
   // createPurchaseOrderBatch({items,note,supplier}) (Sesi 381, +supplier
@@ -150,14 +234,17 @@ const BusinessFlowPresenterInventoryMixin = {
   },
 
   // receivePurchaseOrderBatch(batchId) (Sesi 381) — terima SEMUA item dalam
-  // 1 batch sekaligus, delegasi PERSIS receivePurchaseOrder() per item (0
-  // logic status baru, idempotent by design sama seperti sumbernya).
-  receivePurchaseOrderBatch(batchId) {
+  // 1 batch sekaligus, delegasi receivePurchaseOrder() per item dengan satu
+  // akun SELF pilihan untuk seluruh biaya batch; hasil tiap PO tetap terpisah.
+  receivePurchaseOrderBatch(batchId, accountId) {
     if (typeof D === 'undefined' || !D.purchaseOrders) return { ok: false };
     const items = D.purchaseOrders.filter((p) => p.batchId === batchId);
     if (!items.length) return { ok: false, reason: 'Batch PO tidak ditemukan' };
-    items.forEach((p) => this.receivePurchaseOrder(p.id));
-    return { ok: true, batchId, purchases: items };
+    // S18-SHOP-03: hasil per PO dulu dibuang sehingga batch selalu ok:true walau ada PO yang gagal (mis. produk PO dihapus).
+    // Kumpulkan hasil tiap PO tanpa menghentikan PO lain; ok:false + daftar gagal bila ada yang gagal. Tanpa rollback lintas PO (default).
+    const results = items.map((p) => ({ id: p.id, result: this.receivePurchaseOrder(p.id, undefined, accountId) }));
+    const failed = results.filter((x) => !x.result || x.result.ok === false).map((x) => ({ id: x.id, reason: (x.result && x.result.reason) || 'Gagal diterima' }));
+    return { ok: failed.length === 0, batchId, purchases: items, failed, successCount: items.length - failed.length, failCount: failed.length };
   },
 
   // purchaseOrderBatches() (Sesi 381, +supplier S383 lanjutan) —
@@ -317,10 +404,16 @@ const BusinessFlowPresenterInventoryMixin = {
       return;
     }
     const purchase = this._latestPurchaseForProduct(productId);
-    if (purchase && purchase.status === 'ORDERED') {
+    if (purchase && (purchase.status === 'ORDERED' || purchase.status === 'PARTIAL')) {
       const tgl = purchase.createdDate ? new Date(purchase.createdDate).toLocaleDateString('id-ID') : '-';
-      el.innerHTML = `<div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:8px">🧾 ${purchase.qty} pcs sedang dipesan dari Supplier (dipesan ${esc(tgl)})</div>
-        <button type="button" class="btn btn-primary btn-full btn-sm" data-action="BusinessFlowPresenter.clickReceivePurchaseOrder" data-args='["${esc(purchase.id)}","${esc(productId)}"]'>✅ Terima Barang di Magelang</button>`;
+      const accounts=this.eligiblePurchaseAccounts();
+      const hasCost=this.purchaseUnitCost(purchase)>0;
+      const selected=accounts.some(a=>String(a.id)===String(purchase.accountId))?purchase.accountId:this.defaultPurchaseAccountId();
+      const accountOptions=accounts.map(a=>`<option value="${esc(a.id)}" ${String(a.id)===String(selected)?'selected':''}>${esc((a.emoji||'💳')+' '+a.name)}</option>`).join('');
+      const accountField=hasCost?`<div class="fg u-mb8"><label class="fl">Bayar modal PO dari akun SELF</label><select class="fs" id="pPoReceiveAccount">${accountOptions}</select></div>`:'';
+      el.innerHTML = `<div style="font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:8px">🧾 ${purchase.qty} ${esc(purchase.quoteBaseUnit||'pcs')} dipesan dari ${esc(purchase.supplier||'Supplier')} · diterima ${Number(purchase.receivedQty)||0} (dipesan ${esc(tgl)})${purchase.quoteId?' · Quote '+esc(purchase.quoteId):''}${purchase.quoteId&&purchase.costRoundingDelta?' · Selisih pembulatan HPP '+esc(purchase.costRoundingDelta)+' Rp':''}</div>${accountField}
+        <button type="button" class="btn btn-primary btn-full btn-sm" data-action="BusinessFlowPresenter.clickReceivePurchaseOrder" data-args='["${esc(purchase.id)}","${esc(productId)}"]' ${hasCost&&!accounts.length?'disabled':''}>✅ Terima Barang di Magelang</button>`;
+      if(hasCost&&!accounts.length)el.innerHTML+='<div class="u-hint10">Tambahkan akun milik sendiri sebelum menerima PO berbiaya.</div>';
       return;
     }
     el.innerHTML = `<div class="fg u-mb0"><label class="fl">Qty Dipesan dari Supplier</label><input type="number" class="fi" id="pPoQty" placeholder="10" inputmode="numeric" min="1"></div>
@@ -351,10 +444,10 @@ const BusinessFlowPresenterInventoryMixin = {
       const tglPesan = p.createdDate ? new Date(p.createdDate).toLocaleDateString('id-ID') : '-';
       const statusLabel = p.status === 'RECEIVED'
         ? `✅ Diterima${p.receivedDate ? ' ' + esc(new Date(p.receivedDate).toLocaleDateString('id-ID')) : ''}`
-        : '🧾 Dipesan (belum diterima)';
+        : p.status === 'PARTIAL' ? `⏳ Diterima sebagian (${Number(p.receivedQty)||0}/${Number(p.qty)||0})` : '🧾 Dipesan (belum diterima)';
       return `<div class="setting-item" style="padding:6px 0">
         <div class="setting-label" style="font-weight:600">${p.qty} pcs <span style="font-weight:400;color:var(--text2);font-size:11px">— dipesan ${esc(tglPesan)}</span></div>
-        <div class="setting-sub">${statusLabel}</div>
+        <div class="setting-sub">${statusLabel}${p.quoteId ? ` · Quote ${esc(p.quoteId)} · Total ${typeof fmtFull==='function'?fmtFull(p.orderedTotalCost||0):('Rp '+Math.round(p.orderedTotalCost||0))}${p.costRoundingDelta?` · Pembulatan HPP ${esc(p.costRoundingDelta)} Rp`:''}` : ''}</div>
       </div>`;
     }).join('');
     el.innerHTML = `<div style="font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin:10px 0 4px">📋 Riwayat Purchase Order (${list.length})</div>${rows}`;
@@ -409,10 +502,18 @@ const BusinessFlowPresenterInventoryMixin = {
   // (idempotent di sana), lalu re-render box + rantai movement supaya
   // langsung sinkron.
   clickReceivePurchaseOrder(purchaseId, productId) {
-    this.receivePurchaseOrder(purchaseId);
+    const accountEl=typeof document!=='undefined'?document.getElementById('pPoReceiveAccount'):null;
+    const accountId=accountEl&&accountEl.value||undefined;
+    const purchase=(typeof D!=='undefined'&&Array.isArray(D.purchaseOrders))?D.purchaseOrders.find(p=>p&&p.id===purchaseId):null;
+    const receive=()=>this.receivePurchaseOrder(purchaseId,undefined,accountId);
+    const result=purchase&&purchase.quoteId&&typeof withSaveGuard==='function'
+      ? withSaveGuard('shopPurchaseQuoteReceive',null,receive)
+      : receive();
+    if(result&&!result.ok&&typeof toast==='function')toast('⚠️ '+result.reason);
     this.renderPurchaseOrderBox(productId);
     this.renderPurchaseOrderHistory(productId);
     this.renderMovement(productId);
+    return result;
   },
 
   // clickMovementRow(productId, locationKey) — handler WIRE utk data-action di
@@ -638,6 +739,9 @@ const BusinessFlowPresenterInventoryMixin = {
     if (!D.inventoryTransfers) D.inventoryTransfers = [];
     const fromLoc = from || 'MAGELANG_STORAGE';
     const toLoc = to || 'PEKALONGAN_STORAGE';
+    // S18-SHOP-05: transfer ke lokasi yang sama tidak bermakna (stok "berpindah" ke tempat asalnya) dan merusak
+    // hitungan posisi; tolak. _availableAtSource() sengaja TIDAK diubah (perilaku terdokumentasi).
+    if (fromLoc === toLoc) return { ok: false, reason: 'Lokasi asal dan tujuan tidak boleh sama' };
 
     // S265 (Backend Hardening): SATU-SATUNYA titik masuk yang BOLEH
     // menulis D.inventoryTransfers — validasi qty (<=0/NaN/Infinity/null/
@@ -769,17 +873,26 @@ const BusinessFlowPresenterInventoryMixin = {
     const transfers = D.inventoryTransfers || [];
     const products = D.products || [];
     let onTripQty = 0;
-    let pekalonganQty = 0;
     let orphanQty = 0;
+    // S18-SHOP-05: posisi dihitung PER ARAH transfer (from/to), bukan menganggap semua RECEIVED masuk Pekalongan.
+    // Transfer Pekalongan -> Magelang yang diterima mengurangi Pekalongan (bukan menambahnya). Net per produk
+    // dilantai 0. Record lama tanpa from/to memakai default createInventoryTransfer (Magelang -> Pekalongan).
+    const pekIn = {};
+    const pekOut = {};
     transfers.forEach((t) => {
+      const fromLoc = t.from || 'MAGELANG_STORAGE';
+      const toLoc = t.to || 'PEKALONGAN_STORAGE';
       (t.items || []).forEach((it) => {
         const qty = it.qty || 0;
         const exists = products.some((p) => p.id === it.productId);
         if (!exists) { orphanQty += qty; return; }
         if (t.status === 'ON_TRIP') onTripQty += qty;
-        else if (t.status === 'RECEIVED') pekalonganQty += qty;
+        if ((t.status === 'ON_TRIP' || t.status === 'RECEIVED') && fromLoc === 'PEKALONGAN_STORAGE') pekOut[it.productId] = (pekOut[it.productId] || 0) + qty;
+        if (t.status === 'RECEIVED' && toLoc === 'PEKALONGAN_STORAGE') pekIn[it.productId] = (pekIn[it.productId] || 0) + qty;
       });
     });
+    const pekalonganQty = Object.keys(pekIn).concat(Object.keys(pekOut)).filter((k, i, a) => a.indexOf(k) === i)
+      .reduce((sum, k) => sum + Math.max(0, (pekIn[k] || 0) - (pekOut[k] || 0)), 0);
     const totalStockQty = products.reduce((s, p) => s + (p.stock || 0), 0);
     const magelangQty = Math.max(0, totalStockQty - onTripQty - pekalonganQty);
     return { ok: true, magelangQty, onTripQty, pekalonganQty, totalStockQty, orphanQty };
@@ -1239,8 +1352,21 @@ const BusinessFlowPresenterInventoryMixin = {
   // receivePurchaseOrderBatchFromUI(batchId) — tombol "📥 Terima Semua" di
   // list, 100% delegasi PERSIS receivePurchaseOrderBatch() (di atas) — 0
   // logic baru.
-  receivePurchaseOrderBatchFromUI(batchId) {
-    this.receivePurchaseOrderBatch(batchId);
+  async receivePurchaseOrderBatchFromUI(batchId) {
+    const items=(D.purchaseOrders||[]).filter(p=>p&&p.batchId===batchId&&p.status!=='RECEIVED');
+    const needsAccount=items.some(p=>this.purchaseUnitCost(p)>0);
+    let accountId=this.defaultPurchaseAccountId();
+    if(needsAccount){
+      const accounts=this.eligiblePurchaseAccounts();
+      if(!accounts.length){if(typeof toast==='function')toast('⚠️ Tambahkan akun SELF sebelum menerima PO berbiaya');return;}
+      const last=D.lastAccByCategory&&D.lastAccByCategory.Bisnis;
+      const ordered=accounts.slice().sort((a,b)=>String(a.id)===String(last)?-1:(String(b.id)===String(last)?1:0));
+      const picked=typeof showChoiceModal==='function'?await showChoiceModal({title:'Akun Pembayaran Purchase Order',message:'Satu akun SELF dipakai untuk seluruh biaya penerimaan dalam batch ini.',choices:ordered.map(a=>({label:(String(a.id)===String(last)?'⭐ Terakhir dipakai · ':'')+(a.emoji||'💳')+' '+a.name}))}):0;
+      if(picked===null||picked===undefined)return;
+      accountId=ordered[picked]&&ordered[picked].id;
+    }
+    const r = this.receivePurchaseOrderBatch(batchId,accountId);
+    if (r && r.failCount > 0 && typeof toast === 'function') toast('⚠️ ' + r.successCount + ' berhasil, ' + r.failCount + ' gagal — ' + r.failed.map((f) => f.reason).join('; '));
     this.renderPurchaseOrderBatchList();
   },
 };

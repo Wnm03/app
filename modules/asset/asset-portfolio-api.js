@@ -124,7 +124,7 @@ const AssetPortfolioAPI = {
       assetValue,
       investmentValue,
       totalValue,
-      assetCount: (typeof D !== 'undefined' && D && Array.isArray(D.assets)) ? D.assets.filter(typeof isAssetOwnershipSelf === 'function' ? isAssetOwnershipSelf : () => true).length : 0,
+      assetCount: (typeof D !== 'undefined' && D && Array.isArray(D.assets)) ? D.assets.filter(typeof isAssetOwnershipSelf === 'function' ? isAssetOwnershipSelf : () => true).filter((a) => a && !a._migratedToInvestmentId && !a.investmentId).length : 0,
       investmentHoldingsCount: investment.summary.holdingsCount || 0,
     };
   },
@@ -139,11 +139,16 @@ const AssetPortfolioAPI = {
     const pc = this.portfolioComposition();
     if (!pc.ok) return pc;
     const total = pc.totalValue;
-    const rows = [
+    // S19-C #64: kas negatif (overdraft) tidak boleh menggelembungkan persen kategori lain
+    // (mis. Aset Fisik 105%). Penyebut persen = jumlah kategori POSITIF saja; kategori negatif
+    // pct 0 dan diberi tanda `negatif:true` supaya presenter bisa melabelinya.
+    const items = [
       { category: 'Kas / Akun', value: pc.cashValue },
       { category: 'Aset Fisik', value: pc.assetValue },
       { category: 'Investasi', value: pc.investmentValue },
-    ].map((r) => ({ ...r, pct: total > 0 ? (r.value / total) * 100 : 0 }))
+    ];
+    const posBase = items.reduce((s, r) => s + (r.value > 0 ? r.value : 0), 0);
+    const rows = items.map((r) => ({ ...r, negatif: r.value < 0, pct: (r.value > 0 && posBase > 0) ? (r.value / posBase) * 100 : 0 }))
       .sort((a, b) => b.value - a.value);
     return { ok: true, totalValue: total, breakdown: rows };
   },

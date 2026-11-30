@@ -32,7 +32,9 @@ const BackupHistoryPresenter = {
   // _row(h) — h = 1 entri dari BackupHistoryAPI.list(), dipakai APA
   // ADANYA (0 recompute status/tanggal).
   _row(h) {
-    const dateStr = new Date(h.timestamp).toLocaleString('id-ID');
+    // S18-BACKUP-02 (Obs #7): timestamp tak valid tampil "-", bukan "Invalid Date".
+    const _ts = new Date(h.timestamp);
+    const dateStr = isNaN(_ts.getTime()) ? '-' : _ts.toLocaleString('id-ID');
     const icon = h.status === 'success' ? '✅' : h.status === 'partial' ? '⚠️' : '❌';
     const doneText = (h.done && h.done.length) ? h.done.join(', ') : (h.type || '-');
     return `

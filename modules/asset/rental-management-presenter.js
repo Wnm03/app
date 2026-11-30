@@ -81,6 +81,7 @@ const RentalManagementPresenter = {
   // recompute).
   _incomeCard(i) {
     const money = (n) => (typeof fmt === 'function') ? fmt(n) : ('Rp ' + Math.round(n || 0));
+    const moneySigned = (n) => (typeof fmtFullSigned === 'function') ? fmtFullSigned(n) : ((n < 0 ? '-' : '') + 'Rp ' + Math.round(Math.abs(n || 0)));
     const onClick = { action: 'dashHubNavigateToFeature', args: [RENTAL_MGMT_CARD_NAV_TARGETS.income] };
     if (!i || !i.ok) {
       return { icon: '🏘️', label: 'Pendapatan Sewa Bersih', value: '—', cls: '', sub: i && i.reason, onClick };
@@ -91,7 +92,7 @@ const RentalManagementPresenter = {
     return {
       icon: '🏘️',
       label: 'Pendapatan Sewa Bersih',
-      value: money(i.netIncome),
+      value: moneySigned(i.netIncome),
       cls: i.netIncome >= 0 ? 'green' : 'red',
       sub: `${i.unitCount} unit · Masuk ${money(i.totalIncome)} · Keluar ${money(i.totalExpense)}`,
       onClick,
@@ -103,6 +104,7 @@ const RentalManagementPresenter = {
   // tertinggi (pola sama _recommendationCard di DebtOptimizerPresenter).
   _unitsCard(u) {
     const money = (n) => (typeof fmt === 'function') ? fmt(n) : ('Rp ' + Math.round(n || 0));
+    const moneySigned = (n) => (typeof fmtFullSigned === 'function') ? fmtFullSigned(n) : ((n < 0 ? '-' : '') + 'Rp ' + Math.round(Math.abs(n || 0)));
     const onClick = { action: 'dashHubNavigateToFeature', args: [RENTAL_MGMT_CARD_NAV_TARGETS.units] };
     if (!u || !u.ok || !u.count) {
       return { icon: '🔑', label: 'Unit Sewa', value: 'Belum ada unit', cls: '', sub: '', onClick };
@@ -114,7 +116,7 @@ const RentalManagementPresenter = {
       label: 'Unit Sewa',
       value: `${u.count} unit dilacak`,
       cls: '',
-      sub: top ? `Tertinggi: ${top.name} (${money(top.netIncome)})` : '',
+      sub: top ? `Tertinggi: ${top.name} (${moneySigned(top.netIncome)})` : '',
       onClick,
     };
   },

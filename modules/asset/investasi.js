@@ -79,7 +79,43 @@ function _invUid() {
   return typeof uid === 'function' ? uid() : Date.now() + Math.random();
 }
 function _invSave() {
-  if (typeof save === 'function') save();
+  if (typeof save === 'function') return save();
+  return undefined;
+}
+
+// R8 #56: replay kronologi transaksi agar jual bertanggal mundur tidak memakai unit masa kini.
+function _invChronologyCheck(rows) {
+  let unit = 0;
+  const sorted = (rows || []).filter(t => t && (t.type === 'beli' || t.type === 'jual')).slice()
+    .sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')) || (Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+  for (const t of sorted) {
+    const qty = Number(t.qty);
+    if (!Number.isFinite(qty) || qty <= 0) return {ok:false,reason:'Jumlah unit transaksi tidak valid'};
+    if (t.type === 'beli') unit += qty;
+    else {
+      if (qty > unit + 1e-8) return {ok:false,reason:'Jual bertanggal '+t.date+' melebihi unit yang tersedia pada tanggal tersebut'};
+      unit = Math.max(0, unit - qty);
+    }
+  }
+  return {ok:true,unit};
+}
+function _invValidTxDate(value) {
+  const v=String(value||'');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;
+  const d=new Date(v+'T00:00:00');
+  if(!Number.isFinite(d.getTime())||[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')!==v)return false;
+  const today=typeof _invToday==='function'?_invToday():[new Date().getFullYear(),String(new Date().getMonth()+1).padStart(2,'0'),String(new Date().getDate()).padStart(2,'0')].join('-');
+  const max=new Date(today+'T00:00:00');max.setFullYear(max.getFullYear()+1);
+  const maxStr=[max.getFullYear(),String(max.getMonth()+1).padStart(2,'0'),String(max.getDate()).padStart(2,'0')].join('-');
+  return v>='1900-01-01' && v<=maxStr;
+}
+function _invRestoreDebts(rows) {
+  if(typeof BillDebtPiutangCanonicalWriter!=='undefined'&&BillDebtPiutangCanonicalWriter&&typeof BillDebtPiutangCanonicalWriter.replace==='function'){
+    BillDebtPiutangCanonicalWriter.replace('debts',rows);return;
+  }
+  const target=D.debts;
+  if(Array.isArray(target)){target.length=0;(rows||[]).forEach((row,i)=>{target[i]=row;});return;}
+  if(rows&&rows.length)throw new Error('BILL_DEBT_PIUTANG_WRITER_REQUIRED');
 }
 function _invToday() {
   return typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})();
@@ -173,6 +209,7 @@ const Investment = {
   updateHolding(id, patch = {}) {
     const h = Investment.getHolding(id);
     if (!h) throw new Error('Holding tidak ditemukan');
+    Investment._stampTitipanTargets(h); // S19-E #66c: sebelum fundSource/titipanOwner berubah
     if (patch.name !== undefined) h.name = String(patch.name).trim() || h.name;
     if (patch.type !== undefined) h.type = INVESTMENT_TYPES.includes(patch.type) ? patch.type : h.type;
     if (patch.currentPrice !== undefined && isFinite(patch.currentPrice) && patch.currentPrice >= 0) {
@@ -256,6 +293,7 @@ const Investment = {
     const h = Investment.getHolding(id);
     if (!h) throw new Error('Holding tidak ditemukan');
     if (typeof MultiOwnerEngine === 'undefined') throw new Error('MultiOwnerEngine belum dimuat');
+    Investment._stampTitipanTargets(h); // S19-E #66c: sebelum porsi/pemilik berubah
     const writer = typeof OwnershipCanonicalWriter !== 'undefined' ? OwnershipCanonicalWriter : null;
     const res = writer ? writer.set(h, owners) : MultiOwnerEngine.setOwners(h, owners);
     if (!res.ok) throw new Error(res.reason);
@@ -312,6 +350,7 @@ const Investment = {
     if (!h) throw new Error('Holding tidak ditemukan');
     if (typeof ownerId !== 'string' || !ownerId.trim()) throw new Error('ownerId wajib diisi');
     const norm = settlement === 'milik' ? 'milik' : 'titipan';
+    Investment._stampTitipanTargets(h); // S19-E #66c: sebelum status titipan/milik berubah
     h.ownerSettlement = (h.ownerSettlement && typeof h.ownerSettlement === 'object') ? h.ownerSettlement : {};
     if (norm === 'titipan') {
       delete h.ownerSettlement[ownerId];
@@ -359,6 +398,55 @@ const Investment = {
   // regresi. h.debtLinkId (pointer lama, dipakai deleteHolding()/kode lama) tetap
   // diisi id-nya KALAU cuma ada 1 entry, supaya 100% backward compatible dgn
   // pemanggil yang masih baca field itu.
+  // _titipanDebtPlan(debt, amount) — S19-E #66c. PURE: hitung {nilai, lunas} utang titipan yang
+  // SUDAH ada untuk `amount` (= biaya x porsi) baru tanpa membuang pembayaran.
+  //   target lama  = debt.titipanTargetNilai (kalau ada) | amount (utang lama tanpa penanda)
+  //   lunas        : pengguna sudah menandai lunas. Selama amount <= target lama, nilai & lunas
+  //                  dibiarkan. Kalau biaya naik (amount > target lama), selisihnya jadi utang baru
+  //                  (lunas=false, nilai=selisih).
+  //   belum lunas  : terbayar = max(0, target lama - nilai); nilai baru = max(0, amount - terbayar);
+  //                  lunas = nilai baru <= 0. Nilai di ATAS target (naik manual) dianggap tanpa
+  //                  pembayaran, jadi kembali ke amount seperti perilaku lama.
+  _titipanDebtPlan(debt, amount) {
+    const cur = Number(debt && debt.nilai) || 0;
+    const rawTarget = debt ? Number(debt.titipanTargetNilai) : NaN;
+    const hasMarker = !!(debt && debt.titipanTargetNilai != null && Number.isFinite(rawTarget));
+    // Utang TANPA penanda (data lama, belum sempat dipasangi _stampTitipanTargets()) tidak bisa
+    // dibedakan antara "biaya naik" dan "sudah dicicil" dari angka nilai saja, jadi dipakai perilaku
+    // lama: nilai = amount. Pengecualian lunas: lunas & nilai > 0 = ditandai lunas oleh pengguna
+    // (target lama = nilai itu); lunas & nilai 0 = lunas otomatis karena biaya 0 (target 0, jadi
+    // beli lagi membuka utang baru seperti perilaku sebelum patch).
+    const target = hasMarker ? rawTarget : (cur > 0 ? cur : 0);
+    if (debt && debt.lunas && amount > 0) {
+      if (amount <= target) return { nilai: debt.nilai, lunas: true };
+      const sisa = Math.round(amount - target);
+      return { nilai: sisa, lunas: sisa <= 0 };
+    }
+    const terbayar = hasMarker ? Math.max(0, target - cur) : 0;
+    const nilai = Math.max(0, Math.round(amount - terbayar));
+    return { nilai, lunas: nilai <= 0 };
+  },
+
+  // _stampTitipanTargets(h) — S19-E #66c. Pasang `titipanTargetNilai` pada utang titipan lama yang
+  // belum punya penanda, memakai biaya x porsi pada kondisi SEKARANG. WAJIB dipanggil SEBELUM
+  // biaya/porsi/pemilik holding diubah (updateHolding, setOwners, setOwnerSettlement,
+  // recomputeHolding, migrasi owner), karena sync selalu berjalan di tiap perubahan itu: pada saat
+  // sebelum perubahan, nilai utang lama == target kecuali ada pembayaran, jadi selisihnya BUKAN
+  // akibat kenaikan biaya. Idempoten; utang yang sudah punya penanda tidak disentuh.
+  _stampTitipanTargets(h) {
+    if (!h || typeof D === 'undefined' || !Array.isArray(D.debts)) return;
+    const pending = D.debts.filter((d) => d && d.linkedInvestmentId === h.id && (d.titipanTargetNilai == null || !Number.isFinite(Number(d.titipanTargetNilai))));
+    if (!pending.length) return;
+    const cost = Investment.holdingCost(h);
+    const owners = Investment.getOwners(h).filter((o) => !o.isSelf && o.porsi > 0 && Investment.getOwnerSettlement(h, o.ownerId) !== 'milik');
+    pending.forEach((d) => {
+      const o = owners.find((x) => (x.ownerId || 'titipan_investor') === (d.linkedOwnerId || 'titipan_investor'));
+      if (!o) return;
+      const target = Math.round(cost * (o.porsi / 100));
+      BillDebtPiutangCanonicalWriter.updateById('debts', d.id, (d0) => { d0.titipanTargetNilai = target; });
+    });
+  },
+
   _syncTitipanDebt(h) {
     if (!h || typeof D === 'undefined' || !D.debts) return;
     // S660: owner non-SELF dgn settlement==='milik' (pemilik sungguhan, mis.
@@ -376,9 +464,17 @@ const Investment = {
       const amount = Math.round(cost * (o.porsi / 100)); // S2819: rupiah utuh
       let debt = existingLinked.find((d) => (d.linkedOwnerId || 'titipan_investor') === ownerId);
       if (debt) {
-        BillDebtPiutangCanonicalWriter.updateById('debts',debt.id,d0=>Object.assign(d0,{name:o.ownerName,nilai:amount,catatan,lunas:amount<=0,linkedInvestmentId:h.id,linkedOwnerId:ownerId}));
+        // S19-E #66c: JANGAN menimpa pembayaran. Pembayaran utang tidak punya field sendiri: ia
+        // langsung mengurangi `nilai` (lihat syncDebtBalanceOnPaymentEdit) atau menandai `lunas`.
+        // Tanpa guard ini tiap sync (tiap transaksi beli/jual, tiap Simpan Porsi) memulihkan
+        // nilai = biaya x porsi dan membuang cicilan yang sudah dibayar.
+        // `titipanTargetNilai` = nilai yang ditulis sync TERAKHIR (angka "belum dibayar sama sekali").
+        // Terbayar = target lama - nilai sekarang. Utang lama tanpa penanda memakai `amount` sekarang
+        // sebagai target lama (asumsi: selisih = pembayaran; sync lama selalu menulis nilai = amount).
+        const plan = Investment._titipanDebtPlan(debt, amount);
+        BillDebtPiutangCanonicalWriter.updateById('debts',debt.id,d0=>Object.assign(d0,{name:o.ownerName,nilai:plan.nilai,catatan,lunas:plan.lunas,titipanTargetNilai:amount,linkedInvestmentId:h.id,linkedOwnerId:ownerId}));
       } else {
-        debt = { id: _invUid(), name: o.ownerName, nilai: amount, bunga: 0, cicilanBulanan: 0, tanggal: _invToday(), jatuhTempo: '', catatan, lunas: amount <= 0, linkedInvestmentId: h.id, linkedOwnerId: ownerId };
+        debt = { id: _invUid(), name: o.ownerName, nilai: amount, bunga: 0, cicilanBulanan: 0, tanggal: _invToday(), jatuhTempo: '', catatan, lunas: amount <= 0, titipanTargetNilai: amount, linkedInvestmentId: h.id, linkedOwnerId: ownerId };
         BillDebtPiutangCanonicalWriter.add('debts',debt);
       }
       keepIds.add(ownerId);
@@ -445,6 +541,7 @@ const Investment = {
     D.investments.forEach((h) => {
       if (!h || h.fundSource !== 'titipan' || Array.isArray(h.owners)) { skipped++; return; }
       const ownerName = (h.titipanOwner && String(h.titipanOwner).trim()) || 'Pemilik dana titipan';
+      Investment._stampTitipanTargets(h); // S19-E #66c: sebelum linkedOwnerId di-relabel
       const ownerId = OwnerRegistry.findOrCreate(ownerName);
       if (Array.isArray(D.debts)) {
         D.debts.forEach((d) => {
@@ -487,6 +584,7 @@ const Investment = {
       const resultIds = h.owners.map((o) => (o && !o.isSelf && plan.some((p) => p.row === o)) ? plan.find((p) => p.row === o).newId : (o ? o.ownerId : null));
       const nonSelfResultIds = h.owners.map((o, i) => ({ o, id: resultIds[i] })).filter((x) => x.o && !x.o.isSelf).map((x) => x.id);
       if (new Set(nonSelfResultIds).size !== nonSelfResultIds.length) { conflicts++; return; }
+      Investment._stampTitipanTargets(h); // S19-E #66c: sebelum linkedOwnerId di-relabel
       plan.forEach(({ row, oldId, newId }) => {
         if (Array.isArray(D.debts)) {
           D.debts.forEach((d) => { if (d && d.linkedInvestmentId === h.id && (d.linkedOwnerId || 'titipan_investor') === oldId) BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedOwnerId=newId;}); });
@@ -503,9 +601,12 @@ const Investment = {
   // 'beli'/'jual' (metode average cost), diurutkan berdasarkan tanggal lalu
   // createdAt sebagai tie-breaker supaya urutan input yang tanggalnya sama
   // tetap deterministik.
-  recomputeHolding(investmentId) {
+  recomputeHolding(investmentId, options = {}) {
     const h = Investment.getHolding(investmentId);
     if (!h) return null;
+    // S19-E #66c: pasang penanda target utang titipan lama pada biaya SEBELUM dihitung ulang di bawah
+    // (supaya kenaikan biaya dari transaksi beli tidak terbaca sebagai "pembayaran").
+    Investment._stampTitipanTargets(h);
     const txs = Investment.getTransactions({ investmentId })
       .filter((t) => t.type === 'beli' || t.type === 'jual')
       .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.createdAt || 0) - (b.createdAt || 0)));
@@ -530,7 +631,7 @@ const Investment = {
     h.unit = unit;
     h.avgPrice = avgPrice;
     Investment._syncTitipanDebt(h);
-    _invSave();
+    if (options.persist !== false) _invSave();
     return h;
   },
 
@@ -559,75 +660,90 @@ const Investment = {
     const h = Investment.getHolding(investmentId);
     if (!h) throw new Error('Holding tidak ditemukan');
     if (!['beli', 'jual', 'dividen'].includes(type)) throw new Error('Jenis transaksi tidak valid');
-    if ((type === 'beli' || type === 'jual') && (!isFinite(qty) || qty <= 0)) {
-      throw new Error('Jumlah unit wajib diisi & lebih dari 0');
-    }
-    if (type === 'jual' && qty > h.unit) {
-      throw new Error(`Jumlah jual (${qty}) melebihi unit yang dipegang (${h.unit})`);
-    }
-    if (type === 'dividen' && (!isFinite(amount) || amount <= 0)) {
-      throw new Error('Nominal dividen wajib diisi & lebih dari 0');
-    }
-    D.investmentTx = D.investmentTx || [];
     const txDate = date || _invToday();
-    const txFee = fee || 0;
+    if (!_invValidTxDate(txDate)) throw new Error('Tanggal transaksi tidak valid atau terlalu jauh di masa depan');
+    const txQty = (type === 'beli' || type === 'jual') ? Number(qty) : 0;
+    const txPrice = (type === 'beli' || type === 'jual') ? Number(price) : 0;
+    const txFee = fee === undefined || fee === null || fee === '' ? 0 : Number(fee);
+    const txAmount = type === 'dividen' ? Number(amount) : 0;
+    if (!Number.isFinite(txFee) || txFee < 0) throw new Error('Biaya transaksi tidak boleh negatif atau tidak valid');
+    if ((type === 'beli' || type === 'jual') && (!Number.isFinite(txQty) || txQty <= 0)) throw new Error('Jumlah unit wajib diisi & lebih dari 0');
+    if ((type === 'beli' || type === 'jual') && (!Number.isFinite(txPrice) || txPrice <= 0)) throw new Error('Harga per unit wajib lebih dari 0');
+    if (type === 'dividen' && (!Number.isFinite(txAmount) || txAmount <= 0)) throw new Error('Nominal dividen wajib diisi & lebih dari 0');
+
+    D.investmentTx = D.investmentTx || [];
     const tx = {
-      id: _invUid(),
-      investmentId: h.id,
-      type,
-      date: txDate,
-      qty: (type === 'beli' || type === 'jual') ? qty : 0,
-      price: (type === 'beli' || type === 'jual') ? (price || 0) : 0,
-      fee: txFee,
-      amount: type === 'dividen' ? amount : 0,
-      notes: notes || '',
-      realizedGain: 0,
-      createdAt: Date.now(),
-      accountId: accountId || '',
-      linkedTxId: null,
+      id: _invUid(), investmentId: h.id, type, date: txDate,
+      qty: txQty, price: txPrice, fee: txFee, amount: txAmount,
+      notes: notes || '', realizedGain: 0, createdAt: Date.now(),
+      accountId: accountId || '', linkedTxId: null,
     };
-    if (accountId && (type === 'beli' || type === 'jual') && typeof D !== 'undefined' && D.accounts && D.accounts.some((a) => String(a.id) === String(accountId))) {
-      D.transactions = D.transactions || [];
-      // FIX B2 (audit browser 2026-11-11): kategori "Investasi" HARUS ada utk tipe
-      // transaksi yang dibuat (beli = expense, jual = income; kategori income
-      // "Investasi" tidak ada di default). Pastikan ada dulu, lalu subkategori
-      // dikosongkan -- dulu diisi nama holding, yang tidak pernah ada sbg subkategori
-      // "Investasi" sehingga FinanceTxSOT menolak (FINANCE_CATEGORY_UNRESOLVED) dan
-      // beli/jual dengan akun gagal total. Nama holding sudah ada di `note`.
-      if (typeof FinanceCategorySOT !== 'undefined' && typeof FinanceCategorySOT.ensureCategory === 'function') {
-        FinanceCategorySOT.ensureCategory(type === 'beli' ? 'expense' : 'income', { name: 'Investasi', emoji: '📈' });
+    // R8 #56: snapshot menjaga posisi, riwayat, utang titipan, dan kas tetap satu kesatuan bila salah satu tahap gagal.
+    const snapshot = {
+      investmentTx: JSON.parse(JSON.stringify(D.investmentTx)),
+      transactions: JSON.parse(JSON.stringify(D.transactions || [])),
+      debts: JSON.parse(JSON.stringify(D.debts || [])),
+      categories: D.categories===undefined?null:JSON.parse(JSON.stringify(D.categories)),
+      holding: JSON.parse(JSON.stringify(h)),
+    };
+    try {
+      const prior = D.investmentTx.filter(t => t && String(t.investmentId) === String(h.id) && (t.type === 'beli' || t.type === 'jual'));
+      if ((type === 'beli' || type === 'jual') && prior.length === 0 && Number(h.unit) > 0) {
+        D.investmentTx.push({id:_invUid(),investmentId:h.id,type:'beli',date:_invValidTxDate(h.purchaseDate)?h.purchaseDate:txDate,qty:Number(h.unit),price:Number(h.avgPrice)||0,fee:0,amount:0,notes:'Saldo awal (otomatis)',realizedGain:0,createdAt:Math.max(0,Number(tx.createdAt)-1),accountId:'',linkedTxId:null});
       }
-      const linked = {
-        id: _invUid(),
-        type: type === 'beli' ? 'expense' : 'income',
-        amount: (qty * (price || 0)) + (type === 'beli' ? txFee : -txFee),
-        category: 'Investasi',
-        subcategory: '',
-        accountId,
-        payMethod: 'tunai',
-        note: (type === 'beli' ? 'Beli Investasi: ' : 'Jual Investasi: ') + h.name + (notes ? ' (' + notes + ')' : ''),
-        date: txDate,
-        investmentTxLinkId: tx.id,
-      };
-      if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.create(linked); else throw new Error('FINANCE_TX_SOT_REQUIRED');
-      tx.linkedTxId = linked.id;
+      if (type === 'beli' || type === 'jual') {
+        const check = _invChronologyCheck(D.investmentTx.concat([tx]));
+        if (!check.ok) throw new Error(check.reason);
+      }
+      D.investmentTx.push(tx);
+      if (type === 'beli' || type === 'jual') Investment.recomputeHolding(h.id, {persist:false});
+      if (accountId && (type === 'beli' || type === 'jual') && typeof D !== 'undefined' && D.accounts && D.accounts.some(a => String(a.id) === String(accountId))) {
+        if (typeof FinanceCategorySOT !== 'undefined' && typeof FinanceCategorySOT.ensureCategory === 'function') FinanceCategorySOT.ensureCategory(type === 'beli' ? 'expense' : 'income', {name:'Investasi',emoji:'📈'});
+        const linkedAmount = (txQty * txPrice) + (type === 'beli' ? txFee : -txFee);
+        if (!Number.isFinite(linkedAmount) || linkedAmount <= 0 || linkedAmount > 999000000000) throw new Error('Nilai transaksi setelah biaya harus lebih dari 0 dan maksimal Rp999 miliar');
+        const linked = {id:_invUid(),type:type==='beli'?'expense':'income',amount:linkedAmount,category:'Investasi',subcategory:'',accountId,payMethod:'tunai',note:(type==='beli'?'Beli Investasi: ':'Jual Investasi: ')+h.name+(notes?' ('+notes+')':''),date:txDate,investmentTxLinkId:tx.id};
+        if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.create(linked); else throw new Error('FINANCE_TX_SOT_REQUIRED');
+        tx.linkedTxId=linked.id;
+      }
+      const saved = _invSave();
+      if (saved === false) throw new Error('Penyimpanan transaksi investasi gagal');
+      return tx;
+    } catch (err) {
+      D.investmentTx = snapshot.investmentTx;
+      D.transactions = snapshot.transactions;
+      _invRestoreDebts(snapshot.debts);
+      if(snapshot.categories===null)delete D.categories;else D.categories=snapshot.categories;
+      Object.keys(h).forEach(k=>delete h[k]);Object.assign(h,snapshot.holding);
+      try { _invSave(); } catch { /* snapshot in-memory tetap dipulihkan */ }
+      throw err;
     }
-    D.investmentTx.push(tx);
-    if (type === 'beli' || type === 'jual') Investment.recomputeHolding(h.id);
-    else _invSave();
-    return tx;
   },
 
   deleteTransaction(id) {
-    const tx = (D.investmentTx || []).find((t) => String(t.id) === String(id));
+    const tx = (D.investmentTx || []).find(t => String(t.id) === String(id));
     if (!tx) return false;
-    if (tx.linkedTxId && typeof D !== 'undefined' && D.transactions) {
-      if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.removeWhere(t=>t&&String(t.id)===String(tx.linkedTxId)); else throw new Error('FINANCE_TX_SOT_REQUIRED');
+    const h = Investment.getHolding(tx.investmentId);
+    const remaining = (D.investmentTx || []).filter(t => String(t.id) !== String(id));
+    // R8 #56: jangan hapus pembelian bila transaksi jual sesudahnya jadi kekurangan unit.
+    if ((tx.type === 'beli' || tx.type === 'jual') && !_invChronologyCheck(remaining).ok) throw new Error('Transaksi tidak dapat dihapus karena riwayat jual setelahnya membutuhkan unit dari transaksi ini');
+    const snapshot = {investmentTx:JSON.parse(JSON.stringify(D.investmentTx||[])),transactions:JSON.parse(JSON.stringify(D.transactions||[])),debts:JSON.parse(JSON.stringify(D.debts||[])),categories:D.categories===undefined?null:JSON.parse(JSON.stringify(D.categories)),holding:h?JSON.parse(JSON.stringify(h)):null};
+    try {
+      D.investmentTx = remaining;
+      if (tx.type === 'beli' || tx.type === 'jual') Investment.recomputeHolding(tx.investmentId,{persist:false});
+      if (tx.linkedTxId) {
+        if (typeof FinanceTxSOT === 'undefined' || !FinanceTxSOT) throw new Error('FINANCE_TX_SOT_REQUIRED');
+        FinanceTxSOT.removeWhere(t => t && String(t.id) === String(tx.linkedTxId));
+      }
+      const saved=_invSave();
+      if(saved===false)throw new Error('Penyimpanan penghapusan transaksi investasi gagal');
+      return true;
+    } catch(err) {
+      D.investmentTx=snapshot.investmentTx;D.transactions=snapshot.transactions;_invRestoreDebts(snapshot.debts);
+      if(snapshot.categories===null)delete D.categories;else D.categories=snapshot.categories;
+      if(h&&snapshot.holding){Object.keys(h).forEach(k=>delete h[k]);Object.assign(h,snapshot.holding);}
+      try{_invSave();}catch{/* best-effort persist rollback; snapshot in-memory sudah dipulihkan */}
+      throw err;
     }
-    D.investmentTx = (D.investmentTx || []).filter((t) => String(t.id) !== String(id));
-    if (tx.type === 'beli' || tx.type === 'jual') Investment.recomputeHolding(tx.investmentId);
-    else _invSave();
-    return true;
   },
 
   // ---------- Nilai / Capital Gain-Loss / ROI ----------
@@ -657,7 +773,9 @@ const Investment = {
     if (!(cost > 0)) return null;
     const value = Investment.holdingValue(h);
     const days = (new Date(todayStr()).getTime() - new Date(h.purchaseDate).getTime()) / 86400000;
-    if (!(days >= 1)) return null;
+    // S19-C #65: CAGR hanya bermakna untuk umur >= 1 tahun (1% dalam 1 hari tampil 3678%/tahun).
+    // Umur < 365 hari -> null (UI: "belum cukup data"); ROI total tetap tampil lewat roiPct.
+    if (!(days >= 365)) return null;
     const years = days / 365;
     const cagr = (Math.pow(value / cost, 1 / years) - 1) * 100;
     return isFinite(cagr) ? cagr : null;
@@ -689,7 +807,8 @@ const Investment = {
   portfolioSummary() {
     const holdings = Investment.getHoldings().filter(isHoldingOwnershipSelf);
     const totalValue = holdings.reduce((s, h) => s + (typeof MultiOwnerEngine !== 'undefined' ? MultiOwnerEngine.selfOwnedValue(h, Investment.holdingValue(h)) : Investment.holdingValue(h)), 0);
-    const totalCost = holdings.reduce((s, h) => s + Investment.holdingCost(h), 0);
+    // S19-B-17: biaya diskalakan dengan porsi SELF yang sama seperti nilai (sebelumnya biaya penuh -> untung/ROI patungan salah).
+    const totalCost = holdings.reduce((s, h) => s + (typeof MultiOwnerEngine !== 'undefined' ? MultiOwnerEngine.selfOwnedValue(h, Investment.holdingCost(h)) : Investment.holdingCost(h)), 0);
     const totalGainLoss = totalValue - totalCost;
     const roiPct = totalCost > 0 ? (totalGainLoss / totalCost) * 100 : 0;
     const totalDividend = holdings.reduce((s, h) => s + Investment.dividendTotal(h.id), 0);
@@ -726,7 +845,8 @@ const Investment = {
   // isHoldingOwnershipSelf() dulu (0 rumus baru, cuma nambah 1 filter).
   assetAllocation() {
     const holdings = Investment.getHoldings().filter(isHoldingOwnershipSelf);
-    const totalValue = holdings.reduce((s, h) => s + Investment.holdingValue(h), 0);
+    // S19-B-18: penyebut = nilai porsi SELF (sama dengan pembilang byType), bukan nilai penuh.
+    const totalValue = holdings.reduce((s, h) => s + (typeof MultiOwnerEngine !== 'undefined' ? MultiOwnerEngine.selfOwnedValue(h, Investment.holdingValue(h)) : Investment.holdingValue(h)), 0);
     const byType = new Map();
     for (const h of holdings) {
       const v = typeof MultiOwnerEngine !== 'undefined' ? MultiOwnerEngine.selfOwnedValue(h, Investment.holdingValue(h)) : Investment.holdingValue(h);

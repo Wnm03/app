@@ -287,11 +287,30 @@ const txNote=(o.customerName?o.customerName+' - ':'')+(o.itemSummary||'Penjualan
 const shopRecord=(D.cobek||[]).find(c=>c&&c.id===o.shopId);
 const existingPiutangId=o.existingPiutangId||null;
 const existingPiutang=existingPiutangId?(D.piutang||[]).find(p=>p&&p.id===existingPiutangId):null;
+const existingTxId=o.existingTxId||null;
+// S19 #99/#101: piutang yang sudah lunas mengunci dimensi pembayaran.
+// Edit catatan boleh, tetapi total/DP/akun/tanggal tidak boleh mengubah kas
+// atau membuka kembali piutang yang sudah ditutup.
+if(existingPiutang&&existingPiutang.lunas){
+  const payoffTx=existingPiutang.linkedPayoffTxId?(D.transactions||[]).find(t=>t&&t.id===existingPiutang.linkedPayoffTxId):null;
+  if(!payoffTx)return {ok:false,reason:'PAID_RECEIVABLE_LEDGER_MISSING',message:'Piutang ditandai lunas tetapi transaksi pelunasannya tidak ditemukan. Rekonsiliasi dulu sebelum mengedit.'};
+  const dpTx=existingTxId?(D.transactions||[]).find(t=>t&&t.id===existingTxId):null;
+  if(existingTxId&&!dpTx)return {ok:false,reason:'PAID_DP_LEDGER_MISSING',message:'Transaksi DP Shop tidak ditemukan. Rekonsiliasi dulu sebelum mengedit.'};
+  const sameOutstanding=sisa>0&&Math.round(Number(existingPiutang.nilai))===Math.round(sisa);
+  const sameDp=!dpTx||Math.round(Number(dpTx.amount))===Math.round(dp);
+  const sameAccount=!dpTx||String(dpTx.accountId||'')===String(o.accountId||'');
+  const sameDate=!dpTx||String(dpTx.date||'')===String(o.date||'');
+  const sameShopAccount=!shopRecord||String(shopRecord.accountId||'')===String(o.accountId||'');
+  const sameShopDate=!shopRecord||String(shopRecord.date||'')===String(o.date||'');
+  if(!sameOutstanding||!sameDp||!sameAccount||!sameDate||!sameShopAccount||!sameShopDate)
+    return {ok:false,reason:'PAID_RECEIVABLE_AMOUNT_LOCKED',message:'Piutang Shop sudah lunas. Total, DP, akun, dan tanggal pembayaran tidak dapat diubah; ubah catatan saja.'};
+  if(shopRecord&&shopRecord.dpAmount==null)shopRecord.dpAmount=dp;
+  return {ok:true,dp,sisa,txNote,piutangId:existingPiutang.id,preservedPaid:true};
+}
 // Jangan membuat piutang pengganti otomatis jika Order membawa tautan lama
 // tetapi record piutangnya hilang; kondisi ini ambigu dan perlu rekonsiliasi.
 if(sisa>0&&existingPiutangId&&!existingPiutang)return {ok:false,reason:'LINKED_RECEIVABLE_MISSING'};
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
-const existingTxId=o.existingTxId||null;
 if(existingTxId){
   const tx=FinanceTxSOT.findById?FinanceTxSOT.findById(existingTxId):(D.transactions||[]).find(t=>t&&t.id===existingTxId);
   if(tx){if(!FinanceTxSOT.updateById)throw new Error('FINANCE_TX_SOT_REQUIRED');FinanceTxSOT.updateById(existingTxId,{amount:dp,accountId:o.accountId,note:txNote,date:o.date,cobekLinkId:o.shopId});}
@@ -319,6 +338,7 @@ if(sisa>0){
   BillDebtPiutangCanonicalWriter.removeById('piutang',existingPiutangId);
   if(shopRecord)shopRecord.piutangLinkId=null;
 }
+if(shopRecord)shopRecord.dpAmount=dp;
 return {ok:true,dp,sisa,txNote,piutangId:shopRecord&&shopRecord.piutangLinkId||null};
 }
 
@@ -372,7 +392,7 @@ if(!t.items||!t.items.length){toast('⚠️ Transaksi lama (format lama) belum b
 const _missingHistoricalProducts=t.items.filter(it=>!D.products.some(p=>p.id===it.productId));
 if(_missingHistoricalProducts.length){const _snapshotNames=[...new Set(_missingHistoricalProducts.map(it=>it.name||it.productName||'Produk terhapus'))].join(', ');toast('⚠️ Riwayat tetap tersimpan: '+_snapshotNames+'. Pulihkan/tambahkan produk terkait sebelum mengedit transaksi ini.');return;}
 Order.editId=id;
-Order.items=t.items.map(it=>({productId:it.productId,qty:it.qty,hargaOverride:(it.harga!=null?it.harga:null)}));
+Order.items=t.items.map(it=>({productId:it.productId,qty:it.qty,hargaOverride:(it.harga!=null?it.harga:null),unitCost:it.unitCost!=null?it.unitCost:(Number(it.qty)>0&&Number.isFinite(Number(it.cogs))?Number(it.cogs)/Number(it.qty):undefined)}));
 document.getElementById('oDate').value=t.date||(typeof todayStr==='function'?todayStr():'');
 document.getElementById('oCustName').value=(t.customer&&t.customer.name)||'';
 document.getElementById('oCustPhone').value=(t.customer&&t.customer.phone)||'';
@@ -384,7 +404,7 @@ if(document.getElementById('oDP')){
 // kw-shop-dp: kalau ada Piutang terhubung, DP yg sudah masuk = Total tercatat - sisa Piutang.
 // Tidak ada Piutang terhubung = dianggap lunas penuh dulu, field dikosongkan (biar default = Total).
 const linkedPiutang=t.piutangLinkId?D.piutang.find(p=>p.id===t.piutangLinkId):null;
-document.getElementById('oDP').value=linkedPiutang?Math.max(0,(t.total||0)-linkedPiutang.nilai):'';
+document.getElementById('oDP').value=t.dpAmount!=null?Math.max(0,Number(t.dpAmount)||0):(linkedPiutang?Math.max(0,(t.total||0)-linkedPiutang.nilai):'');
 }
 document.getElementById('oPriceType').value=t.priceType==='reseller'?'reseller':'jual';
 const oCustHintEl=document.getElementById('oCustHint'); if(oCustHintEl){oCustHintEl.style.display='none';oCustHintEl.innerHTML='';}
@@ -464,10 +484,20 @@ if(!p)return null;
 // Rumus diskon (baris di bawah) TIDAK diubah, cuma sumber field-nya.
 const hargaResellerP=(typeof PricingService!=='undefined')?PricingService.getReseller(p):p.hargaReseller;
 const hargaJualP=(typeof PricingService!=='undefined')?PricingService.getRetail(p):p.hargaJual;
-const hargaBeliP=(typeof PricingService!=='undefined')?PricingService.getCost(p):p.hargaBeli;
-let hargaDefault=priceType==='reseller'&&hargaResellerP?hargaResellerP:hargaJualP;
-if(p.diskonPersen)hargaDefault=hargaDefault-(hargaDefault*p.diskonPersen/100);
-const harga=(it.hargaOverride!=null&&it.hargaOverride>0)?it.hargaOverride:hargaDefault;
+const hargaBeliCurrent=(typeof PricingService!=='undefined')?PricingService.getCost(p):p.hargaBeli;
+// R7 #100: edit order memakai HPP snapshot per baris. Baris lama tanpa snapshot
+// hanya dapat memakai HPP katalog saat ini; baris baru menyimpan unitCost saat checkout.
+const _costSnapshot=it.unitCost!=null?Number(it.unitCost):(Number(hargaBeliCurrent)||0);
+const hargaBeliP=Number.isFinite(_costSnapshot)&&_costSnapshot>=0?_costSnapshot:0;
+// R17 #102: data katalog lama/impor yang korup tidak boleh membuat harga atau
+// lineTotal negatif; diskon produk dinormalisasi ke rentang 0..100 sebelum dihitung.
+const _basePrice=Number(priceType==='reseller'&&hargaResellerP!=null&&hargaResellerP!==0?hargaResellerP:hargaJualP);
+const _safeBasePrice=Number.isFinite(_basePrice)?Math.max(0,_basePrice):0;
+const _rawProductDiscount=Number(p.diskonPersen);
+const _productDiscount=Number.isFinite(_rawProductDiscount)?Math.max(0,Math.min(100,_rawProductDiscount)):0;
+const hargaDefault=Math.max(0,_safeBasePrice*(1-_productDiscount/100));
+const _override=Number(it.hargaOverride);
+const harga=it.hargaOverride!=null&&Number.isFinite(_override)&&_override>0?Math.max(0,_override):hargaDefault;
 const lineTotal=harga*it.qty;
 subtotal+=lineTotal;modal+=hargaBeliP*it.qty;
 return{...it,product:p,harga,hargaDefault,lineTotal,modalUnit:hargaBeliP};
@@ -524,7 +554,7 @@ _saveInner(){
 if(Order._preorderSubmitted){toast('ℹ️ Preorder ini sudah diproses; tidak dibuat penjualan kedua.');return;}
 if(!Order.items.length){toast('⚠️ Keranjang masih kosong');return;}
 const{lines,subtotal,diskonEfektif:diskon,ongkir,total,profit}=Order.computeTotals();
-const items=lines.map(l=>({productId:l.productId,name:l.product.name,qty:l.qty,harga:l.harga,lineTotal:l.lineTotal}));
+const items=lines.map(l=>({productId:l.productId,name:l.product.name,qty:l.qty,harga:l.harga,lineTotal:l.lineTotal,unitCost:l.modalUnit}));
 const customer={name:document.getElementById('oCustName').value.trim(),phone:document.getElementById('oCustPhone').value.trim(),address:document.getElementById('oCustAddr').value.trim()};
 const accId=document.getElementById('oAcc')?document.getElementById('oAcc').value:D.accounts[0]?.id;
 const date=document.getElementById('oDate').value;
@@ -548,9 +578,18 @@ const existingPiutangIdPreflight=existing&&existing.piutangLinkId;
 if(existingPiutangIdPreflight&&total-dpPreflight>0&&!(D.piutang||[]).some(p=>p&&p.id===existingPiutangIdPreflight)){
   toast('⚠️ Piutang terkait Order tidak ditemukan. Transaksi tidak diubah; rekonsiliasi piutang terlebih dahulu.');return;
 }
+const _paidPiutangPreflight=existingPiutangIdPreflight?(D.piutang||[]).find(p=>p&&p.id===existingPiutangIdPreflight):null;
+if(_paidPiutangPreflight&&_paidPiutangPreflight.lunas){
+  if(!_paidPiutangPreflight.linkedPayoffTxId||!(D.transactions||[]).some(t=>t&&t.id===_paidPiutangPreflight.linkedPayoffTxId)){toast('⚠️ Piutang ditandai lunas tetapi transaksi pelunasannya tidak ditemukan. Rekonsiliasi dulu sebelum mengedit.');return;}
+  const _paidTx=existing&&existing.txLinkId?(D.transactions||[]).find(t=>t&&t.id===existing.txLinkId):null;
+  if(existing&&existing.txLinkId&&!_paidTx){toast('⚠️ Transaksi DP Shop tidak ditemukan. Rekonsiliasi dulu sebelum mengedit.');return;}
+  const _samePaid=total-dpPreflight>0&&Math.round(total-dpPreflight)===Math.round(Number(_paidPiutangPreflight.nilai))&&(!_paidTx||Math.round(Number(_paidTx.amount))===Math.round(dpPreflight))&&String(existing.accountId||'')===String(accId||'')&&String(existing.date||'')===String(date||'');
+  if(!_samePaid){toast('⚠️ Piutang Shop sudah lunas. Total, DP, akun, dan tanggal tidak dapat diubah; ubah catatan saja.');return;}
+}
 // Nilai DP dan sisa dihitung ulang oleh syncShopSalePayment() bersama Kasir.
 // kw-shop-edit: existingShopId->recordShopSale() (di cobek-tx-cart.js) yg kembalikan stok lama
 // & apply stok baru, engine sama persis dgn yg sudah dipakai applyTxShopSaleFromTx().
+const _shopSnapEdit=isEdit&&typeof captureShopSaleSnapshot==='function'?captureShopSaleSnapshot():null;
 const result=recordShopSale({
 items,subtotal,diskon,ongkir,total,profit,date,note,customer,priceType,delivered,
 accountId:accId,txId,existingShopId:isEdit?Order.editId:null
@@ -561,7 +600,7 @@ let payment;
 try{
 payment=syncShopSalePayment({shopId:result.shopId,txId,existingTxId:existing&&existing.txLinkId,existingPiutangId:existing&&existing.piutangLinkId,dpRaw,total,accountId:accId,customerName:customer.name,date,itemSummary});
 }catch(err){
-if(isEdit)throw err;
+if(isEdit){if(_shopSnapEdit)restoreShopSaleSnapshot(_shopSnapEdit);throw err;}
 if(!isEdit){
 try{if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.removeById==='function')FinanceTxSOT.removeById(txId);}catch(_e){void _e;}
 const failedRow=(D.cobek||[]).find(c=>c&&c.id===result.shopId);
@@ -572,6 +611,7 @@ D.cobek=(D.cobek||[]).filter(c=>c&&c.id!==result.shopId);
 toast('⚠️ Pembayaran gagal'+(!isEdit?', penjualan baru dibatalkan':'')+': '+(err&&err.message||err));return;
 }
 if(!payment||!payment.ok){
+if(isEdit&&_shopSnapEdit)restoreShopSaleSnapshot(_shopSnapEdit);
 if(!isEdit){
 try{if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.removeById==='function')FinanceTxSOT.removeById(txId);}catch(_e){void _e;}
 const failedRow=(D.cobek||[]).find(c=>c&&c.id===result.shopId);
@@ -722,15 +762,18 @@ const t=D.cobek.find(x=>x.id===id);
 // bikin delete() aman dipanggil ulang utk id yg sudah tidak ada (idempotent
 // no-op, tidak mengembalikan stok 2x / tidak crash).
 if(!t){toast('⚠️ Transaksi tidak ditemukan');return;}
-if(t.items)rollbackShopItems(t.items,1,t.txLinkId||t.id);
-if(t.txLinkId){if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.removeById(t.txLinkId); else throw new Error('FINANCE_TX_SOT_REQUIRED');}
-// S209-210 (Wire Return->Refund): piutang terhubung (sisa tagihan yg belum
-// dibayar dari order ini) ikut dibersihkan saat order-nya diretur, reuse
-// PERSIS pola filter yg sudah ada di Order._saveInner() (bukan rumus baru).
-if(t&&t.piutangLinkId){reverseShopReceivablePayoff((D.piutang||[]).find(p=>p&&p.id===t.piutangLinkId));BillDebtPiutangCanonicalWriter.removeById('piutang',t.piutangLinkId);}// S2726: pemasukan pelunasan ikut dibatalkan
-D.cobek=D.cobek.filter(t=>t.id!==id);
+const _deleteSnap=typeof captureShopSaleSnapshot==='function'?captureShopSaleSnapshot():null;
+try{
+const _remaining=typeof shopSaleItemsRemaining==='function'?shopSaleItemsRemaining(t):(t.items||[]);
+if(_remaining.length)rollbackShopItems(_remaining,1,t.txLinkId||t.id);
+if(t.txLinkId){if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT)FinanceTxSOT.removeById(t.txLinkId);else throw new Error('FINANCE_TX_SOT_REQUIRED');}
+// Piutang tertaut dan pembayaran pelunasan dibatalkan dalam transaksi yang sama.
+if(t.piutangLinkId){reverseShopReceivablePayoff((D.piutang||[]).find(p=>p&&p.id===t.piutangLinkId));const _removed=BillDebtPiutangCanonicalWriter.removeById('piutang',t.piutangLinkId);if(_removed===false)throw new Error('PIUTANG_REMOVE_FAILED');}
+D.cobek=D.cobek.filter(x=>x.id!==id);
 if(typeof Preorder!=='undefined'&&typeof Preorder.onSaleRemoved==='function')Preorder.onSaleRemoved(id);
-save();this.render();renderShopRecent();renderProductList();
+if(save()===false)throw new Error('PERSISTENCE_FAILED');
+}catch(_deleteErr){if(_deleteSnap&&typeof restoreShopSaleSnapshot==='function')restoreShopSaleSnapshot(_deleteSnap);toast('⚠️ Gagal membatalkan transaksi Shop — semua perubahan dipulihkan');return;}
+this.render();renderShopRecent();renderProductList();
 if(typeof ShopInsight!=='undefined')ShopInsight.render();
 if(typeof BusinessFlowPresenter!=='undefined')BusinessFlowPresenter.renderTab();
 // S213-214 (Audit fix): stok dikembalikan & piutang bisa terhapus di atas —
@@ -783,11 +826,13 @@ if(revenueNote){
     :'Pilihan ini hanya mengubah laporan; transaksi tersimpan tidak diubah.';
 }
 const omzet=inRangeSelf.reduce((s,t)=>s+this.revenueAmount(t),0);
+// R5 #103: ongkir tetap tercermin pada omzet yang ditampilkan, tetapi bukan dasar margin atau modal barang.
+const omzetTanpaOngkir=inRangeSelf.reduce((s,t)=>s+this.revenueAmount(t,'exclude-shipping'),0);
 const untung=inRangeSelf.reduce((s,t)=>s+(t.profit||0),0);
 const elTrip=document.getElementById('lapTrip');if(elTrip)elTrip.textContent=inRangeSelf.length;
 const elOmzet=document.getElementById('lapOmzet');if(elOmzet)elOmzet.textContent=fmt(omzet);
 const elUntung=document.getElementById('lapUntung');if(elUntung)elUntung.textContent=fmt(untung);
-const elMargin=document.getElementById('lapMargin');if(elMargin)elMargin.textContent=(omzet>0?Math.round((untung/omzet)*100):0)+'%';
+const elMargin=document.getElementById('lapMargin');if(elMargin)elMargin.textContent=(omzetTanpaOngkir>0?Math.round((untung/omzetTanpaOngkir)*100):0)+'%';
 // S337 (konsistensi pola badge/progress-bar Dashboard Hub & Laporan
 // Keuangan): 0 kalkulasi baru — reuse omzet/untung yang sudah dihitung di
 // atas. Modal = omzet-untung (identitas yang sudah berlaku dari cara
@@ -798,12 +843,12 @@ if(elUntungBox)elUntungBox.classList.toggle('stat-box--warn',untung<0);
 if(elUntungBadge)elUntungBadge.classList.toggle('u-dnone',untung>=0);
 const elOmzetBar=document.getElementById('lapOmzetBar');
 if(elOmzetBar){
-const modal=omzet-untung;
-const showBar=omzet>0&&untung>=0;
+const modal=omzetTanpaOngkir-untung;
+const showBar=omzetTanpaOngkir>0&&untung>=0;
 elOmzetBar.classList.toggle('u-dnone',!showBar);
 if(showBar){
-document.getElementById('lapOmzetBarUntung').style.width=Math.round((untung/omzet)*100)+'%';
-document.getElementById('lapOmzetBarModal').style.width=Math.round((modal/omzet)*100)+'%';
+document.getElementById('lapOmzetBarUntung').style.width=Math.round((untung/omzetTanpaOngkir)*100)+'%';
+document.getElementById('lapOmzetBarModal').style.width=Math.round((modal/omzetTanpaOngkir)*100)+'%';
 }
 }
 this.renderGrafik('lapGrafikBars');

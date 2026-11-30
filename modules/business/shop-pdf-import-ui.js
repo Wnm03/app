@@ -125,8 +125,10 @@ function shopPdfImportUiToggleRow(idx) {
 function shopPdfImportUiEditField(idx, field, value) {
   if (!_shopPdfImportRows[idx]) return;
   if (field === 'harga') {
-    const num = parseInt(String(value).replace(/[^\d]/g, ''), 10);
-    _shopPdfImportRows[idx].harga = isNaN(num) ? 0 : num;
+    // R4 #67: parser angka Indonesia bersama. Tak terbaca/minus -> nilai lama dipertahankan (pratinjau digambar ulang), bukan 0/abs.
+    const num = typeof parseIdNumber === 'function' ? parseIdNumber(String(value), { money: true, min: 0, max: 999000000000 }) : parseInt(String(value).replace(/[^\d]/g, ''), 10);
+    if (Number.isFinite(num)) _shopPdfImportRows[idx].harga = Math.round(num);
+    else if (typeof toast === 'function') toast('⚠️ Harga "' + String(value).trim() + '" tidak valid — nilai lama dipertahankan');
   } else {
     _shopPdfImportRows[idx][field] = value;
   }
@@ -176,8 +178,10 @@ function shopPdfImportUiCommit() {
   if (!rowsToImport.length) { toast('⚠️ Belum ada baris yang dicentang'); return; }
   const mapped = rowsToImport.map((r) => {
     const row = { nama: r.nama, kategori: r.kategori || '' };
-    if (_shopPdfImportTarget === 'jual') row.hargaJual = r.harga || 0;
-    else row.hargaBeli = r.harga || 0;
+    if (r.harga !== undefined && r.harga !== null && String(r.harga).trim() !== '') {
+      if (_shopPdfImportTarget === 'jual') row.hargaJual = r.harga;
+      else row.hargaBeli = r.harga;
+    }
     return row;
   });
   const res = ShopDataIO.commitShopRows(mapped);

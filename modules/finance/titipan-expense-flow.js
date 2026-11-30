@@ -39,7 +39,7 @@ const TitipanExpenseFlow = {
     if (typeof DanaTitipanPortfolioAPI === 'undefined') return null;
     if (typeof DanaTitipanPortfolioAPI.listExistingOwners !== 'function') return null;
     const list = DanaTitipanPortfolioAPI.listExistingOwners() || [];
-    return list.find((o) => o && o.ownerId === ownerId) || null;
+    return list.find((o) => o && String(o.ownerId) === String(ownerId)) || null;
   },
 
   // computeSplitRows(nominal, owners) — Design Lock §9-10. `owners` di sini
@@ -92,7 +92,8 @@ const TitipanExpenseFlow = {
       return { ok: false, reason: 'Input tidak valid' };
     }
     const nominal = input.nominal;
-    if (typeof nominal !== 'number' || !isFinite(nominal) || nominal <= 0) {
+    // Audit #31: cek SETELAH pembulatan (0,4 -> 0 ditolak).
+    if (typeof nominal !== 'number' || !isFinite(nominal) || Math.round(nominal) <= 0) {
       return { ok: false, reason: 'Nominal harus berupa angka lebih dari 0' };
     }
     const MAX_AMOUNT = 999000000000;
@@ -132,6 +133,9 @@ const TitipanExpenseFlow = {
     if (!input.category) return { ok: false, reason: 'Kategori wajib diisi' };
     if (!input.accountId) return { ok: false, reason: 'Akun wajib dipilih' };
     if (!input.date) return { ok: false, reason: 'Tanggal wajib diisi' };
+    if (typeof isTxDateImplausible === 'function' && isTxDateImplausible(String(input.date).slice(0, 10))) {
+      return { ok: false, reason: 'Tanggal ' + input.date + ' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000)' };
+    }
 
     const split = this.computeSplitRows(nominal, resolved);
     if (!split.ok) return split;
@@ -199,6 +203,8 @@ const TitipanExpenseFlow = {
           // owner sudah tervalidasi lewat resolveOwner()/validate() di
           // atas), TIDAK perlu divalidasi ulang terhadap owners akun.
           deductionOwnerId: row.ownerId,
+          // R7 #32: flag utang harus ikut transaksi sebelum createMany dan linkage di boundary atomic.
+          ...(input.pinjamUtang===true?{titipanPinjamUtang:true}:{}),
         };
         if (talangan) tx.titipanTalangan = true;
         return tx;

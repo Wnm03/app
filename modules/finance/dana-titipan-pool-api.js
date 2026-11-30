@@ -65,10 +65,15 @@ getEntries() {
 //     hanya bertambah lewat entry positif, berkurang lewat
 //     `deleteEntry()`, bukan entry bertanda negatif — MASTER_HANDOFF §5).
 _validateAmount(amount) {
-  const n = Number(amount);
+  // Audit #26: input kosong tidak lagi terbaca 0; dibulatkan; batas atas 999 miliar.
+  if (amount === null || amount === undefined || (typeof amount === 'string' && !amount.trim())) {
+    throw new Error('Nominal dana titipan wajib diisi');
+  }
+  const n = Math.round(Number(amount));
   if (!isFinite(n) || n < 0) {
     throw new Error('Nominal dana titipan harus berupa angka >= 0');
   }
+  if (n > 999000000000) throw new Error('Nominal dana titipan melebihi batas (999 miliar)');
   return n;
 },
 
@@ -86,6 +91,9 @@ _addEntry(type, input) {
     if (typeof _financeMutationBlockedByStaleState==='function' && _financeMutationBlockedByStaleState()) return {ok:false,code:'STALE_CROSS_TAB'};
   const params = input || {};
   const amount = this._validateAmount(params.amount);
+  if (params.date && typeof isTxDateImplausible === 'function' && isTxDateImplausible(String(params.date).slice(0, 10))) {
+    throw new Error('Tanggal ' + params.date + ' tidak wajar. Periksa tahunnya.');
+  }
   D.titipanPool = D.titipanPool || [];
   const record = {
     id: (typeof uid === 'function') ? uid() : ('tp_' + Date.now()),
@@ -147,7 +155,7 @@ deleteEntry(id) {
     if (typeof _financeMutationBlockedByStaleState==='function' && _financeMutationBlockedByStaleState()) return {ok:false,code:'STALE_CROSS_TAB'};
   if (!(D && Array.isArray(D.titipanPool))) return false;
   if (!id) return false;
-  const idx = D.titipanPool.findIndex((e) => e && e.id === id);
+  const idx = D.titipanPool.findIndex((e) => e && String(e.id) === String(id));
   if (idx === -1) return false;
   const beforePool = D.titipanPool.slice();
   D.titipanPool.splice(idx, 1);

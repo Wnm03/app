@@ -226,7 +226,7 @@ if(customRangeEl)customRangeEl.style.display=prefs.periode==='custom'?'block':'n
 if(prefs.from&&document.getElementById('txListFrom'))document.getElementById('txListFrom').value=prefs.from;
 if(prefs.to&&document.getElementById('txListTo'))document.getElementById('txListTo').value=prefs.to;
 }
-const hasActive=['tipe','classification','kat','sub','acc','method'].some(k=>prefs[k]&&prefs[k]!=='semua')||prefs.search;
+const hasActive=['tipe','classification','kat','sub','acc','method','proyek','sumber','serviceCategory','serviceComponent'].some(k=>prefs[k]&&prefs[k]!=='semua')||prefs.search;
 if(hasActive){const panel=document.getElementById('keuFilterPanel');if(panel)panel.style.display='block';}
 }
 function updateKfBadge(){
@@ -500,7 +500,11 @@ const sorted=[...txs].sort((a,b)=>_lapTxDateMs(b)-_lapTxDateMs(a));
 // user tetap lihat catatannya) -- yang di-guard cuma agregat moneter (total & split per
 // pemilik di bawah), konsisten dgn arti toggle "Hitung ke Saldo & Laporan" dan kartu
 // ringkasan lain yang sudah pakai guard ini.
-const total=sorted.reduce((s,t)=>s+(t.hitungKas!==false?(t.type==='income'?t.amount:-t.amount):0),0);
+// Audit #20: transfer_in = uang masuk (positif, bukan dikurangi); scope dashboard/keuangan/
+// laporan menyaring aliran klien (isAliranKlienSafe) seperti kartu asalnya (modules-render.js)
+// supaya total modal sama dengan angka kartu. Scope 'account' tetap lengkap (riwayat akun).
+const _skipKlien=scope==='dashboard'||scope==='keuangan'||scope==='laporan';
+const total=sorted.reduce((s,t)=>{if(t.hitungKas===false)return s;if(_skipKlien&&typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))return s;const a=Number(t.amount)||0;return s+((t.type==='income'||t.type==='transfer_in')?a:-a);},0);
 document.getElementById('filterTxTitle').textContent=label||'Transaksi';
 document.getElementById('filterTxSummary').textContent=sorted.length+' transaksi · Total '+(total<0?'-':'')+fmt(Math.abs(total));
 // filterTxOwnerSplit (permintaan user: "riwayat transaksi ... tiap transaksi (modal/

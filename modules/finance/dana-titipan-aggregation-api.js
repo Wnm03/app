@@ -311,13 +311,13 @@ allocatedExcluding(ownerId, exclusion) {
     const holdings = Investment.getHoldings() || [];
     holdings.forEach((h) => {
       if (!h) return;
-      if (excludeHoldingId && h.id === excludeHoldingId) return;
+      if (excludeHoldingId && _dtAggIdEq(h.id, excludeHoldingId)) return;
       const splits = this._holdingSplits(h);
       if (!splits) return;
       const { owners, costSplit } = splits;
       owners.forEach((o, idx) => {
         if (!o || o.isSelf) return;
-        if (o.ownerId !== ownerId) return;
+        if (!_dtAggIdEq(o.ownerId, ownerId)) return;
         total += (costSplit[idx] && costSplit[idx].bagian) || 0;
       });
     });
@@ -327,13 +327,13 @@ allocatedExcluding(ownerId, exclusion) {
   if (canReadAssets) {
     D.assets.forEach((a) => {
       if (!a) return;
-      if (excludeAssetId && a.id === excludeAssetId) return;
+      if (excludeAssetId && _dtAggIdEq(a.id, excludeAssetId)) return;
       const splits = this._assetSplits(a);
       if (!splits) return;
       const { owners, costSplit } = splits;
       owners.forEach((o, idx) => {
         if (!o || o.isSelf) return;
-        if (o.ownerId !== ownerId) return;
+        if (!_dtAggIdEq(o.ownerId, ownerId)) return;
         total += (costSplit[idx] && costSplit[idx].bagian) || 0;
       });
     });
@@ -377,7 +377,7 @@ _renovExpenseTotalForOwner(o) {
     const resolved = resolveTxOwnerSplitForAccount(accountId);
     if (!resolved) return;
     const nonSelf = (resolved.owners || []).filter((ow) => ow && !ow.isSelf);
-    if (nonSelf.length !== 1 || nonSelf[0].ownerId !== o.ownerId) return;
+    if (nonSelf.length !== 1 || !_dtAggIdEq(nonSelf[0].ownerId, o.ownerId)) return;
     total += D.transactions
       .filter((t) => t && t.type === 'expense' && t.renovProjectLinkId && !t.titipanLinkId
         && String(t.accountId) === String(accountId) && !resolveTxOwnerAssignment(t, resolved.owners))
@@ -508,7 +508,7 @@ _linkedExpenseTotalForOwner(o) {
     seenAcc.add(String(accountId));
     const resolved = resolveTxOwnerSplitForAccount(accountId);
     if (!resolved) return;
-    const idx = resolved.owners.findIndex((ow) => ow && ow.ownerId === o.ownerId);
+    const idx = resolved.owners.findIndex((ow) => ow && _dtAggIdEq(ow.ownerId, o.ownerId));
     if (idx < 0) return;
     const ownerExpenseTotal = D.transactions
       .filter((t) => t && t.type === 'expense' && !t.titipanLinkId && String(t.accountId) === String(accountId) && resolveTxOwnerAssignment(t, resolved.owners) === o.ownerId)
@@ -534,7 +534,7 @@ _linkedExpenseTotalForOwner(o) {
       if (!acc || !acc.id || seenAcc.has(String(acc.id))) return;
       const resolved = resolveTxOwnerSplitForAccount(acc.id);
       if (!resolved) return;
-      const idx = resolved.owners.findIndex((ow) => ow && ow.ownerId === o.ownerId);
+      const idx = resolved.owners.findIndex((ow) => ow && _dtAggIdEq(ow.ownerId, o.ownerId));
       if (idx < 0) return;
       seenAcc.add(String(acc.id));
       const ownerExpenseTotal = D.transactions
@@ -710,10 +710,11 @@ build() {
   }
 
   const commitments = (D && Array.isArray(D.titipanCommitments)) ? D.titipanCommitments : [];
+  // S19-D #24/#27: SEMUA kunci Map di bawah dinormalkan String() -- ID bisa number di satu tempat & string di tempat lain.
   const commitMap = new Map();
   commitments.forEach((c) => {
     if (!c || !c.ownerId) return;
-    commitMap.set(c.ownerId, c);
+    commitMap.set(String(c.ownerId), c);
     if (!ownersMap.has(c.ownerId)) {
       const ownerName = (c.ownerName && String(c.ownerName).trim()) || 'Pemilik dana titipan';
       ownersMap.set(c.ownerId, { ownerId: c.ownerId, ownerName, allocatedPrincipal: 0, currentValue: 0, gain: 0, holdings: [] });
@@ -729,7 +730,7 @@ build() {
   returnsList.forEach((r) => {
     if (!r || !r.ownerId) return;
     const amt = isFinite(r.amount) ? Number(r.amount) : 0;
-    returnedMap.set(r.ownerId, (returnedMap.get(r.ownerId) || 0) + amt);
+    returnedMap.set(String(r.ownerId), (returnedMap.get(String(r.ownerId)) || 0) + amt);
   });
 
   // SESI 519 (LANJUTKAN-S519, Design Lock S518) — usedTotal/talanganTotal
@@ -745,10 +746,12 @@ build() {
   const talanganMap = new Map();
   txList.forEach((tx) => {
     if (!tx || tx.type !== 'expense' || !tx.titipanLinkId) return;
+    // S19-B-25: pengembalian mode "keluar" (titipanReturnId) sudah dihitung lewat baris titipanReturns -> bukan "dipakai".
+    if (tx.titipanReturnId) return;
     const amt = isFinite(tx.amount) ? Number(tx.amount) : 0;
-    usedMap.set(tx.titipanLinkId, (usedMap.get(tx.titipanLinkId) || 0) + amt);
+    usedMap.set(String(tx.titipanLinkId), (usedMap.get(String(tx.titipanLinkId)) || 0) + amt);
     if (tx.titipanTalangan === true) {
-      talanganMap.set(tx.titipanLinkId, (talanganMap.get(tx.titipanLinkId) || 0) + amt);
+      talanganMap.set(String(tx.titipanLinkId), (talanganMap.get(String(tx.titipanLinkId)) || 0) + amt);
     }
   });
 
@@ -766,7 +769,7 @@ build() {
   debtsList.forEach((d) => {
     if (!d || d.lunas === true || !d.autoTitipanOwnerId) return;
     const amt = isFinite(d.nilai) ? Number(d.nilai) : 0;
-    debtPinjamMap.set(d.autoTitipanOwnerId, (debtPinjamMap.get(d.autoTitipanOwnerId) || 0) + amt);
+    debtPinjamMap.set(String(d.autoTitipanOwnerId), (debtPinjamMap.get(String(d.autoTitipanOwnerId)) || 0) + amt);
   });
 
   // S2896: hak bagi hasil proyek renovasi yang belum dibayar (dana tertahan). MURNI tampilan: TIDAK masuk usedTotal/estimatedUnallocated/available.
@@ -775,21 +778,21 @@ build() {
   debtsList.forEach((d) => {
     if (!d || d.lunas === true || d.renovBagiProjectId == null || !d.linkedOwnerId) return;
     const amt = isFinite(d.nilai) ? Number(d.nilai) : 0;
-    bagiHasilMap.set(d.linkedOwnerId, (bagiHasilMap.get(d.linkedOwnerId) || 0) + amt);
+    bagiHasilMap.set(String(d.linkedOwnerId), (bagiHasilMap.get(String(d.linkedOwnerId)) || 0) + amt);
     // S2897: proyek yang laba diakuinya melebihi laba maks hidup (mis. pemasukan DP dihapus setelah laba diakui) -> nilai utang menunggu koreksi laba. Hanya penanda tampilan.
     try {
       const pr = (D && Array.isArray(D.renovProjects)) ? D.renovProjects.find((x) => x && String(x.id) === String(d.renovBagiProjectId)) : null;
-      if (pr && typeof renovLabaSummary === 'function' && renovLabaSummary(pr).koreksiDiperlukan) bagiHasilKoreksiSet.add(d.linkedOwnerId);
+      if (pr && typeof renovLabaSummary === 'function' && renovLabaSummary(pr).koreksiDiperlukan) bagiHasilKoreksiSet.add(String(d.linkedOwnerId));
     } catch (_e) { void _e; }
   });
 
   const owners = Array.from(ownersMap.values());
   owners.forEach((o) => {
-    o.bagiHasilTotal = bagiHasilMap.get(o.ownerId) || 0;
-    o.bagiHasilKoreksi = bagiHasilKoreksiSet.has(o.ownerId);
-    o.debtPinjamTotal = debtPinjamMap.get(o.ownerId) || 0;
+    o.bagiHasilTotal = bagiHasilMap.get(String(o.ownerId)) || 0;
+    o.bagiHasilKoreksi = bagiHasilKoreksiSet.has(String(o.ownerId));
+    o.debtPinjamTotal = debtPinjamMap.get(String(o.ownerId)) || 0;
     o.holdings.sort((x, y) => y.allocatedPrincipal - x.allocatedPrincipal);
-    const commit = commitMap.get(o.ownerId);
+    const commit = commitMap.get(String(o.ownerId));
     const principalAmount = commit ? (isFinite(commit.principalAmount) ? Number(commit.principalAmount) : 0) : null;
     // SESI 519 — usedTotal SELALU angka (default 0 — "belum ada transaksi
     // talangan" beda dari "belum ada data pokok"). talanganTotal SUBSET
@@ -798,9 +801,9 @@ build() {
     // (sebelumnya di bawah blok estimatedUnallocated) SESI PATCH-2026-08-14
     // supaya tersedia SEBELUM estimatedUnallocated dihitung (lihat catatan
     // di bawah) — 0 rumus usedTotal/talanganTotal itu sendiri diubah.
-    const usedTotal = usedMap.get(o.ownerId) || 0;
+    const usedTotal = usedMap.get(String(o.ownerId)) || 0;
     o.usedTotal = usedTotal;
-    o.talanganTotal = talanganMap.get(o.ownerId) || 0;
+    o.talanganTotal = talanganMap.get(String(o.ownerId)) || 0;
     // SESI PATCH-2026-08-14 (audit user, lihat catatan lengkap di
     // `_linkedExpenseTotalForOwner()` di atas) — pengeluaran akun tertaut
     // (mis. "Renov"/"Majoris") yang assignment-nya (`deductionOwnerId`)
@@ -866,7 +869,7 @@ build() {
     // (PRINCIPAL_NOT_SET — konsisten dgn `estimatedUnallocated`), kalau
     // tidak `max(0, principalAmount - returnedTotal)` (tidak pernah
     // negatif meski returnedTotal > principalAmount / kelebihan bayar).
-    const returnedTotal = returnedMap.get(o.ownerId) || 0;
+    const returnedTotal = returnedMap.get(String(o.ownerId)) || 0;
     o.returnedTotal = returnedTotal;
     o.outstandingPrincipal = (principalAmount !== null) ? Math.max(0, principalAmount - returnedTotal) : null;
     // available null kalau principalAmount null (konsisten allocationStatus
@@ -1168,6 +1171,7 @@ getOwnerLedger(ownerId) {
   const seenTx = new Set();
   txList.forEach((tx) => {
     if (!tx || tx.type !== 'expense') return;
+    if (tx.titipanReturnId) return; // S19-B-25: baris pengembalian sudah mewakili kejadian ini
     const direct = tx.titipanLinkId != null && String(tx.titipanLinkId) === key;
     let assigned = false;
     // Pengeluaran akun tertaut hanya masuk bila resolver SOT owner akun
@@ -1257,3 +1261,5 @@ listExistingOwners() {
   return result;
 },
 };
+// S19-D #24: pembanding ID lokal (String equality, setara sameId()); sengaja tidak memakai `sameId` global karena banyak test terisolasi tidak menyuntikkannya.
+function _dtAggIdEq(a, b) { return String(a) === String(b); }

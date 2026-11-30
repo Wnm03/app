@@ -83,6 +83,7 @@ const AssetPortfolioPresenter = {
   // — 0 recompute).
   _compositionCard(c) {
     const money = (n) => (typeof fmt === 'function') ? fmt(n) : ('Rp ' + Math.round(n || 0));
+    const moneySigned = (n) => (typeof fmtFullSigned === 'function') ? fmtFullSigned(n) : ((n < 0 ? '-' : '') + 'Rp ' + Math.round(Math.abs(n || 0)));
     const onClick = { action: 'dashHubNavigateToFeature', args: [ASSET_PORTFOLIO_CARD_NAV_TARGETS.composition] };
     if (!c || !c.ok) {
       return { icon: '💼', label: 'Total Portofolio', value: '—', cls: '', sub: c && c.reason, onClick };
@@ -95,7 +96,7 @@ const AssetPortfolioPresenter = {
       label: 'Total Portofolio',
       value: money(c.totalValue),
       cls: '',
-      sub: `Kas ${money(c.cashValue)} · Aset ${money(c.assetValue)} · Investasi ${money(c.investmentValue)}`,
+      sub: `Kas ${moneySigned(c.cashValue)} · Aset ${money(c.assetValue)} · Investasi ${money(c.investmentValue)}`,
       onClick,
     };
   },

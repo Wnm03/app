@@ -399,8 +399,11 @@ const TitipanExpenseUI = {
   _readAmount() {
     const amtEl = document.getElementById('titipanExpenseAmt');
     if (!amtEl) return NaN;
-    const raw = String(amtEl.value || '').replace(/[^\d.-]/g, '');
-    return raw === '' ? NaN : parseFloat(raw);
+    // S19-B-30: parser STRIK (koma = desimal; teks sembarang ditolak) -- dulu karakter non-angka dibuang lalu parseFloat ('1500,50' jadi 150050).
+    const raw = String(amtEl.value || '').replace(/^\s*rp\.?\s*/i, '').trim();
+    if (raw === '') return NaN;
+    if (typeof parseAmtStrict === 'function') return parseAmtStrict(raw);
+    return /^-?\d+(?:\.\d+)?$/.test(raw) ? parseFloat(raw) : NaN;
   },
 
   // _accountOwnerMismatch(accountId, ownersInput) — nama pemilik terpilih yang
@@ -443,7 +446,7 @@ const TitipanExpenseUI = {
     const ownersInput = this._selectedOwnersInput();
     if (!ownersInput.length || !nominal || !isFinite(nominal) || nominal <= 0) { previewEl.innerHTML = ''; return; }
     const resolved = ownersInput.map((o) => {
-      const known = this._draft.find((d) => d.ownerId === o.ownerId);
+      const known = this._draft.find((d) => String(d.ownerId) === String(o.ownerId));
       return { ownerId: o.ownerId, ownerName: known ? known.ownerName : o.ownerId, porsi: ownersInput.length === 1 ? 100 : o.porsi };
     });
     const split = TitipanExpenseFlow.computeSplitRows(nominal, resolved);
@@ -523,27 +526,12 @@ const TitipanExpenseUI = {
         date,
         note,
         talangan,
+        pinjamUtang,
       };
       const res = TitipanExpenseFlow.submit(input);
       if (!res || !res.ok) {
         if (typeof toast === 'function') toast('⚠️ ' + ((res && res.reason) || 'Gagal menyimpan pengeluaran dana titipan'));
         return;
-      }
-      // S714 — TitipanExpenseFlow.submit() (S521-A) belum tahu soal arah
-      // 'utang' (hanya 'talangan'/Piutang). Untuk arah Utang, set
-      // `tx.titipanPinjamUtang=true` manual ke tiap tx hasil submit() lalu
-      // panggil applyTxTitipanLinkageOnSave() ulang (pola SAMA PERSIS jalur
-      // EDIT owner existing, `prevTitipanLinkId` = titipanLinkId SAAT INI
-      // supaya ownerChanged=false, 0 cascade hapus/duplikasi) supaya
-      // `maybeCreateTitipanPinjamUtang()` (piutang-utang.js, S714)
-      // otomatis jalan -- 0 logic pembuatan utang ditulis ulang di sini.
-      if (pinjamUtang && Array.isArray(D.transactions) && typeof applyTxTitipanLinkageOnSave === 'function') {
-        res.txIds.forEach((txId) => {
-          const tx = D.transactions.find((t) => t.id === txId);
-          if (!tx) return;
-          tx.titipanPinjamUtang = true;
-          applyTxTitipanLinkageOnSave(tx, tx.titipanLinkId);
-        });
       }
       if (typeof closeModal === 'function') closeModal('titipanExpenseModal');
       if (typeof DanaTitipanPortfolioPresenter !== 'undefined') DanaTitipanPortfolioPresenter.render();

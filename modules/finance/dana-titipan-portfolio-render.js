@@ -322,10 +322,10 @@ const DanaTitipanPortfolioPresenter = {
     const accountNames = [];
     const _renovAdd = (accountId, resolved) => {
       const nonSelf = (resolved.owners || []).filter((ow) => ow && !ow.isSelf);
-      if (nonSelf.length !== 1 || nonSelf[0].ownerId !== o.ownerId) return 0;
+      if (nonSelf.length !== 1 || !_dtRenderIdEq(nonSelf[0].ownerId, o.ownerId)) return 0;
       return D.transactions
         .filter((t) => t && t.type === 'expense' && t.renovProjectLinkId && !t.titipanLinkId
-          && sameId(t.accountId, accountId) && !resolveTxOwnerAssignment(t, resolved.owners))
+          && _dtRenderIdEq(t.accountId, accountId) && !resolveTxOwnerAssignment(t, resolved.owners))
         .reduce((s, t) => s + (isFinite(t.amount) ? Number(t.amount) : 0), 0);
     };
     (o.holdings || []).forEach((h) => {
@@ -344,9 +344,9 @@ const DanaTitipanPortfolioPresenter = {
       if (!accountId) {
         let asset = null;
         if (h.type === 'aset' && h.linkedAssetId) {
-          asset = D.assets.find((a) => a && sameId(a.id, h.linkedAssetId));
+          asset = D.assets.find((a) => a && _dtRenderIdEq(a.id, h.linkedAssetId));
         } else if (h.linkedInvestmentId) {
-          asset = D.assets.find((a) => a && sameId(a.investmentId, h.linkedInvestmentId));
+          asset = D.assets.find((a) => a && _dtRenderIdEq(a.investmentId, h.linkedInvestmentId));
         }
         accountId = asset && asset.accountId;
         accountLabel = asset && asset.name;
@@ -355,7 +355,7 @@ const DanaTitipanPortfolioPresenter = {
       seenAcc.add(accountId);
       const resolved = resolveTxOwnerSplitForAccount(accountId);
       if (!resolved) return;
-      const idx = resolved.owners.findIndex((ow) => ow && ow.ownerId === o.ownerId);
+      const idx = resolved.owners.findIndex((ow) => ow && _dtRenderIdEq(ow.ownerId, o.ownerId));
       if (idx < 0) return;
       // FIX SESI S608 (audit user "apakah data dari akun transaksi yg
       // ditautkan dari dana titipan sync otomatis ke dashboard Dana
@@ -381,7 +381,7 @@ const DanaTitipanPortfolioPresenter = {
       // lagi. `MultiOwnerEngine`/`splitByPorsi` TIDAK dipakai lagi di
       // fungsi ini (baris lama dibuang, bukan cuma tidak dipanggil).
       const ownerExpenseTotal = D.transactions
-        .filter((t) => t && t.type === 'expense' && sameId(t.accountId, accountId) && resolveTxOwnerAssignment(t, resolved.owners) === o.ownerId)
+        .filter((t) => t && t.type === 'expense' && _dtRenderIdEq(t.accountId, accountId) && _dtRenderIdEq(resolveTxOwnerAssignment(t, resolved.owners), o.ownerId))
         .reduce((s, t) => s + (isFinite(t.amount) ? Number(t.amount) : 0), 0);
       total += ownerExpenseTotal + _renovAdd(accountId, resolved);
       accountNames.push(accountLabel || 'Akun');
@@ -399,11 +399,11 @@ const DanaTitipanPortfolioPresenter = {
         if (!acc || !acc.id || seenAcc.has(acc.id)) return;
         const resolved = resolveTxOwnerSplitForAccount(acc.id);
         if (!resolved) return;
-        const idx = resolved.owners.findIndex((ow) => ow && ow.ownerId === o.ownerId);
+        const idx = resolved.owners.findIndex((ow) => ow && _dtRenderIdEq(ow.ownerId, o.ownerId));
         if (idx < 0) return;
         seenAcc.add(acc.id);
         const ownerExpenseTotal = D.transactions
-          .filter((t) => t && t.type === 'expense' && sameId(t.accountId, acc.id) && resolveTxOwnerAssignment(t, resolved.owners) === o.ownerId)
+          .filter((t) => t && t.type === 'expense' && _dtRenderIdEq(t.accountId, acc.id) && _dtRenderIdEq(resolveTxOwnerAssignment(t, resolved.owners), o.ownerId))
           .reduce((s, t) => s + (isFinite(t.amount) ? Number(t.amount) : 0), 0);
         total += ownerExpenseTotal + _renovAdd(acc.id, resolved);
         accountNames.push(acc.name || 'Akun');
@@ -536,13 +536,13 @@ const DanaTitipanPortfolioPresenter = {
       .filter((a) => a && !a._migratedToInvestmentId && !a.investmentId)
       .forEach((a) => {
         if (!a || !a.id) return;
-        opts.push('<option value="' + a.id + '">' + escapeHtml(a.name || '?') + '</option>');
+        opts.push('<option value="' + escapeHtml(String(a.id)) + '">' + escapeHtml(a.name || '?') + '</option>');
       });
     const holdings = (typeof D !== 'undefined' && Array.isArray(D.investments)) ? D.investments : [];
     holdings.forEach((h) => {
       if (!h || !h.id) return;
       const label = '📈 ' + (h.name || '?') + (h.custodian ? ' (' + h.custodian + ')' : '');
-      opts.push('<option value="h:' + h.id + '">' + escapeHtml(label) + '</option>');
+      opts.push('<option value="h:' + escapeHtml(String(h.id)) + '">' + escapeHtml(label) + '</option>');
     });
     return opts.join('');
   },
@@ -576,7 +576,7 @@ const DanaTitipanPortfolioPresenter = {
   // cuma labelnya generic.
   _custodianName(custodianId) {
     if (typeof CustodianRegistry === 'undefined' || typeof CustodianRegistry.listAll !== 'function') return 'Kustodian';
-    const found = CustodianRegistry.listAll().find((c) => c && c.id === custodianId);
+    const found = CustodianRegistry.listAll().find((c) => c && _dtRenderIdEq(c.id, custodianId));
     return (found && found.name && String(found.name).trim()) || 'Kustodian';
   },
 
@@ -1126,13 +1126,13 @@ const DanaTitipanPortfolioPresenter = {
     try {
       if (hh.linkedAssetId != null) {
         if (typeof D === 'undefined' || !Array.isArray(D.assets)) return 'titipan';
-        const a = D.assets.find((x) => x && x.id === hh.linkedAssetId);
+        const a = D.assets.find((x) => x && _dtRenderIdEq(x.id, hh.linkedAssetId));
         if (!a || typeof Aset === 'undefined' || typeof Aset.getOwnerSettlement !== 'function') return 'titipan';
         return Aset.getOwnerSettlement(a, hh.linkedOwnerId);
       }
       if (hh.linkedInvestmentId != null) {
         if (typeof Investment === 'undefined' || typeof Investment.getHoldings !== 'function' || typeof Investment.getOwnerSettlement !== 'function') return 'titipan';
-        const h = Investment.getHoldings().find((x) => x && x.id === hh.linkedInvestmentId);
+        const h = Investment.getHoldings().find((x) => x && _dtRenderIdEq(x.id, hh.linkedInvestmentId));
         if (!h) return 'titipan';
         return Investment.getOwnerSettlement(h, hh.linkedOwnerId);
       }
@@ -1533,3 +1533,5 @@ const DanaTitipanPortfolioPresenter = {
 // dipindah ke modules/finance/dana-titipan-portfolio-render-b.js (audit
 // ukuran file, sesi lanjutan split scan-ocr.js — lihat docs/CLAUDE.md).
 // Object global verbatim, tetap dipanggil sama persis dari sini/HTML.
+// S19-D #24: pembanding ID lokal (String equality, setara sameId()); sengaja tidak memakai `sameId` global karena banyak test terisolasi tidak menyuntikkannya.
+function _dtRenderIdEq(a, b) { return String(a) === String(b); }

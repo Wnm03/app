@@ -46,6 +46,7 @@ const ARCHIVE_MODULES=[
 ];
 let archiveSelectedYears=new Set();
 let archiveExportedYears=null;
+let archiveExportSnapshot=null;
 function archiveGetYear(dateStr){
 const d=new Date(dateStr);
 return isNaN(d)?null:d.getFullYear();
@@ -65,6 +66,7 @@ return Array.from(years).sort((a,b)=>b-a);
 function openArchiveModal(){
 archiveSelectedYears=new Set();
 archiveExportedYears=null;
+archiveExportSnapshot=null;
 document.getElementById('archiveStep1').style.display='block';
 document.getElementById('archiveStep2').style.display='none';
 const years=archiveAvailableYears();
@@ -92,33 +94,117 @@ function toggleArchiveYear(year,el){
 if(el.checked) archiveSelectedYears.add(year); else archiveSelectedYears.delete(year);
 updateArchivePreview();
 }
-function archiveCollectByYears(years){
+function _archiveTodayKey(){
+return typeof todayStr==='function'?todayStr():(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
+}
+function _archiveIsFutureTx(t,today){const d=String(t&&t.date!=null?t.date:'');return /^\d{4}-\d{2}-\d{2}/.test(d)&&d.slice(0,10)>today;}
+function _archiveClone(value){return JSON.parse(JSON.stringify(value));}
+function archiveBuildJSONPayload(years,data){
+const yearsSorted=Array.from(years||[]).sort((a,b)=>a-b);
+const modules=Object.keys(data||{}).filter(k=>Array.isArray(data[k])&&data[k].length).sort();
+const createdAt=new Date().toISOString();
+return {schemaVersion:SCHEMA_VERSION,archivedAt:createdAt,archivedYears:yearsSorted,...data,backupScope:{kind:'archive-export',partial:true,modules,years:yearsSorted,createdAt}};
+}
+function _archiveTxEffect(t){
+if(!t||t.hitungKas===false)return 0;
+const amount=Number(t.amount);
+if(!Number.isFinite(amount))return 0;
+if(t.type==='income'||t.type==='transfer_in')return amount;
+if(t.type==='expense'||t.type==='transfer_out')return -amount;
+return 0;
+}
+function _archiveValidTransferPair(rows){
+if(!Array.isArray(rows)||rows.length!==2)return false;
+const out=rows.find(t=>t&&t.type==='transfer_out'),inc=rows.find(t=>t&&t.type==='transfer_in');
+return !!(out&&inc&&out.accountId!=null&&inc.accountId!=null&&out.accountId!==inc.accountId&&Number.isFinite(Number(out.amount))&&Number(out.amount)>0&&Number(out.amount)===Number(inc.amount));
+}
+function _archiveBuildLinkContext(data){
+const refs=new Set(),keys=new Set(['linkedPayoffTxId','autoTxId','linkedTxId','txId','transactionId','txLinkId']);
+const seen=new Set();
+const visit=value=>{
+if(!value||typeof value!=='object'||seen.has(value))return;seen.add(value);
+if(Array.isArray(value)){value.forEach(visit);return;}
+Object.keys(value).forEach(key=>{const v=value[key];if(keys.has(key)&&v!=null)refs.add(String(v));if(v&&typeof v==='object')visit(v);});
+};
+Object.keys(D||{}).forEach(key=>{if(key==='transactions'||key==='accounts'||key==='servisLogs'||key==='cobek')return;visit(D[key]);});
+return {refs,serviceIds:new Set((data.servisLogs||[]).map(x=>String(x&&x.id))),cobekIds:new Set((data.cobek||[]).map(x=>String(x&&x.id)))};
+}
+function _archiveTxHasExternalLink(tx,context){
+if(!tx)return false;
+// Domain yang tidak ikut diekspor bersama transaksi harus tetap punya transaksi sumbernya.
+if(['billLinkId','titipanLinkId','renovProjectLinkId','renovItemLinkId','deductionOwnerId','talanganPiutangId','wishlistLinkId','sewaKiosLinkId'].some(k=>tx[k]!=null&&tx[k]!==''))return true;
+if(tx.titipanTalangan===true||tx.titipanPinjamUtang===true)return true;
+const id=String(tx.id==null?'':tx.id);
+if(id&&context&&context.refs.has(id))return true;
+if(tx.servisLinkId!=null&&!(context&&context.serviceIds.has(String(tx.servisLinkId))))return true;
+if(tx.cobekLinkId!=null&&!(context&&context.cobekIds.has(String(tx.cobekLinkId))))return true;
+if(id&&tx.servisLinkId==null&&(D.servisLogs||[]).some(s=>s&&s.txLinkId!=null&&String(s.txLinkId)===id&&!(context&&context.serviceIds.has(String(s.id)))))return true;
+return false;
+}
+function archivePrepareDataByYears(years){
 const out={};
-ARCHIVE_MODULES.forEach(m=>{
-out[m.key]=(D[m.key]||[]).filter(it=>years.has(archiveGetYear(it.date)));
+ARCHIVE_MODULES.forEach(m=>{out[m.key]=(D[m.key]||[]).filter(it=>years.has(archiveGetYear(it.date)));});
+const allTx=Array.isArray(D.transactions)?D.transactions:[];
+const today=_archiveTodayKey();
+const selected=allTx.filter(t=>years.has(archiveGetYear(t&&t.date))&&!_archiveIsFutureTx(t,today));
+const selectedSet=new Set(selected);
+const pairIds=new Set(selected.filter(t=>t&&t.transferPairId).map(t=>String(t.transferPairId)));
+const blockedPairs=new Set();
+// Transfer berpasangan harus diarsip sebagai satu unit walau tanggalnya beda tahun.
+// Transfer legacy tanpa pair ID ditahan agar tidak menciptakan kaki yatim.
+selected.forEach(t=>{
+if(!t||t.type!=='transfer_out'&&t.type!=='transfer_in')return;
+if(!t.transferPairId){selectedSet.delete(t);return;}
+const pid=String(t.transferPairId),pair=allTx.filter(x=>x&&String(x.transferPairId||'')===pid);
+if(!_archiveValidTransferPair(pair)||pair.some(x=>_archiveIsFutureTx(x,today))){blockedPairs.add(pid);return;}
+pair.forEach(x=>selectedSet.add(x));
 });
-return out;
+blockedPairs.forEach(pid=>allTx.forEach(t=>{if(t&&String(t.transferPairId||'')===pid)selectedSet.delete(t);}));
+// Domain yang tidak ikut arsip harus mempertahankan transaksi sumber/tautannya.
+const heldLinkedPairs=new Set();let heldLinkedTransactions=0;
+const linkContext=_archiveBuildLinkContext(out);
+Array.from(selectedSet).forEach(t=>{if(_archiveTxHasExternalLink(t,linkContext)){heldLinkedTransactions++;if(t&&t.transferPairId)heldLinkedPairs.add(String(t.transferPairId));else selectedSet.delete(t);}});
+heldLinkedPairs.forEach(pid=>allTx.forEach(t=>{if(t&&String(t.transferPairId||'')===pid)selectedSet.delete(t);}));
+// Jika pasangan ditambahkan dari tahun lain, ia ikut file arsip yang sama.
+out.transactions=allTx.filter(t=>selectedSet.has(t));
+return {data:out,heldTransfers:allTx.filter(t=>t&&(t.type==='transfer_out'||t.type==='transfer_in')&&(!t.transferPairId||blockedPairs.has(String(t.transferPairId)))&&years.has(archiveGetYear(t.date))).length,heldLinkedTransactions,futureTransactions:allTx.filter(t=>years.has(archiveGetYear(t&&t.date))&&_archiveIsFutureTx(t,today)).length};
+}
+function archiveCollectByYears(years){return archivePrepareDataByYears(years).data;}
+function _archiveFingerprint(value){try{return JSON.stringify(value);}catch(_e){return null;}}
+function _archiveRemoveSnapshotRows(current,snapshot){
+const counts=new Map();(snapshot||[]).forEach(row=>{const key=_archiveFingerprint(row);if(key!==null)counts.set(key,(counts.get(key)||0)+1);});
+const removed=[];const kept=[];(current||[]).forEach(row=>{const key=_archiveFingerprint(row),n=key===null?0:(counts.get(key)||0);if(n>0){removed.push(row);counts.set(key,n-1);}else kept.push(row);});
+return {kept,removed};
+}
+function _archiveBalanceSnapshot(accounts,transactions,today){
+const result={};(accounts||[]).forEach(a=>{if(!a||a.id==null)return;let balance=a.baseBalance!==undefined?a.baseBalance:(a.balance||0);(transactions||[]).forEach(t=>{if(!t||t.accountId!==a.id||t.hitungKas===false||_archiveIsFutureTx(t,today))return;const effect=_archiveTxEffect(t);balance+=effect;});result[String(a.id)]=Number(balance);});return result;
+}
+function _archiveSameBalances(before,after){
+const ids=new Set([...Object.keys(before||{}),...Object.keys(after||{})]);for(const id of ids){const a=Number(before[id]),b=Number(after[id]);if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>0.01)return false;}return true;
 }
 function updateArchivePreview(){
 const el=document.getElementById('archivePreview');
 if(!el)return;
 if(!archiveSelectedYears.size){ el.textContent='Pilih minimal 1 tahun dulu.'; return; }
-const data=archiveCollectByYears(archiveSelectedYears);
+const prepared=archivePrepareDataByYears(archiveSelectedYears);
+const data=prepared.data;
 const total=Object.values(data).reduce((s,arr)=>s+arr.length,0);
 const yearsSorted=Array.from(archiveSelectedYears).sort();
-el.textContent=`Akan mengarsip ${total.toLocaleString('id-ID')} data dari tahun ${yearsSorted.join(', ')} (semua modul riwayat di atas).`;
+const notes=[];if(prepared.heldTransfers)notes.push(prepared.heldTransfers+' kaki transfer tidak lengkap/legacy ditahan');if(prepared.heldLinkedTransactions)notes.push(prepared.heldLinkedTransactions+' transaksi tertaut ditahan');if(prepared.futureTransactions)notes.push(prepared.futureTransactions+' transaksi masa depan tidak ikut');
+el.textContent=`Akan mengarsip ${total.toLocaleString('id-ID')} data dari tahun ${yearsSorted.join(', ')} (semua modul riwayat di atas).${notes.length?' '+notes.join('; ')+'.':''}`;
 }
 function archiveExportStep(){
 if(!archiveSelectedYears.size){ toast('⚠️ Pilih minimal 1 tahun dulu'); return; }
 const years=new Set(archiveSelectedYears);
-const data=archiveCollectByYears(years);
+const prepared=archivePrepareDataByYears(years);
+const data=prepared.data;
 const total=Object.values(data).reduce((s,arr)=>s+arr.length,0);
 if(!total){ toast('⚠️ Tidak ada data di tahun terpilih'); return; }
 const format=document.getElementById('archiveFormat').value;
 const yearsTag=Array.from(years).sort().join('-');
 const dateTag=todayStr();
 if(format==='json'){
-const out={schemaVersion:SCHEMA_VERSION,archivedAt:new Date().toISOString(),archivedYears:Array.from(years).sort(),...data};
+const out=archiveBuildJSONPayload(years,data);
 const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
 const url=URL.createObjectURL(blob);
 const a=document.createElement('a');a.href=url;a.download='arsip-W-'+yearsTag+'-'+dateTag+'.json';a.click();
@@ -142,26 +228,85 @@ if(typeof a.remove==='function')a.remove();else if(a.parentNode&&typeof a.parent
 if(typeof URL.revokeObjectURL==='function')setTimeout(()=>URL.revokeObjectURL(url),0);
 }
 archiveExportedYears=years;
+archiveExportSnapshot=_archiveClone(data);
 document.getElementById('archiveStep1').style.display='none';
 document.getElementById('archiveStep2').style.display='block';
-toast('✅ File arsip sudah di-download ('+total.toLocaleString('id-ID')+' data)');
+toast('✅ File arsip sudah di-download ('+total.toLocaleString('id-ID')+' data)'+(prepared.heldTransfers?' · '+prepared.heldTransfers+' kaki transfer ditahan':'')+(prepared.heldLinkedTransactions?' · '+prepared.heldLinkedTransactions+' transaksi tertaut ditahan':'')+(prepared.futureTransactions?' · '+prepared.futureTransactions+' transaksi masa depan dilewati':''));
 }
 async function archiveDeleteStep(){
-if(!archiveExportedYears||!archiveExportedYears.size){ toast('⚠️ Export dulu sebelum hapus'); return; }
+if(!archiveExportedYears||!archiveExportedYears.size||!archiveExportSnapshot){toast('⚠️ Export dulu sebelum hapus');return;}
 const years=archiveExportedYears;
-const data=archiveCollectByYears(years);
-const total=Object.values(data).reduce((s,arr)=>s+arr.length,0);
 const yearsSorted=Array.from(years).sort();
-const ok=await askConfirm(`Hapus ${total.toLocaleString('id-ID')} data tahun ${yearsSorted.join(', ')} dari HP? File arsip sudah kamu download — pastikan file itu aman sebelum lanjut. Ini TIDAK BISA dibatalkan.`,{title:'Hapus Data Arsip',danger:true,okText:'Ya, Hapus dari HP',icon:'🗑️'});
+const exportedTotal=Object.values(archiveExportSnapshot).reduce((sum,arr)=>sum+(Array.isArray(arr)?arr.length:0),0);
+const ok=await askConfirm(`Hapus ${exportedTotal.toLocaleString('id-ID')} data tahun ${yearsSorted.join(', ')} dari HP? File arsip yang sudah diunduh akan dipakai sebagai acuan penghapusan. Saldo akun akan dipertahankan.`,{title:'Hapus Data Arsip',danger:true,okText:'Ya, Hapus dari HP',icon:'🗑️'});
 if(!ok)return;
-ARCHIVE_MODULES.forEach(m=>{
-if(!D[m.key])return;
-D[m.key]=D[m.key].filter(it=>!years.has(archiveGetYear(it.date)));
+const currentYear=new Date().getFullYear();
+const includesCurrentYear=years.has(currentYear)||(archiveExportSnapshot.transactions||[]).some(t=>archiveGetYear(t&&t.date)===currentYear);
+if(includesCurrentYear){
+const currentOk=await askConfirm('⚠️ Arsip mencakup tahun berjalan. Data tahun ini mungkin masih aktif dipakai. Pastikan file hasil ekspor sudah dibuka dan diverifikasi sebelum menghapus.',{title:'Konfirmasi Tahun Berjalan',danger:true,okText:'Saya sudah memeriksa file'});
+if(!currentOk)return;
+}
+const snapshot=archiveExportSnapshot;
+const currentTx=Array.isArray(D.transactions)?D.transactions:[];
+const txRemoval=_archiveRemoveSnapshotRows(currentTx,snapshot.transactions||[]);
+const newlyLinkedPairs=new Set();
+const currentLinkContext=_archiveBuildLinkContext(snapshot);
+for(let i=txRemoval.removed.length-1;i>=0;i--){const t=txRemoval.removed[i];if(_archiveTxHasExternalLink(t,currentLinkContext)){if(t&&t.transferPairId)newlyLinkedPairs.add(String(t.transferPairId));txRemoval.removed.splice(i,1);}}
+newlyLinkedPairs.forEach(pid=>{for(let i=txRemoval.removed.length-1;i>=0;i--)if(txRemoval.removed[i]&&String(txRemoval.removed[i].transferPairId||'')===pid)txRemoval.removed.splice(i,1);});
+// Jika salah satu kaki transfer berubah/hilang setelah ekspor, tahan kedua kaki.
+const selectedPairs=new Set((snapshot.transactions||[]).filter(t=>t&&t.transferPairId).map(t=>String(t.transferPairId)));
+const removedPairIds=new Set(txRemoval.removed.filter(t=>t&&t.transferPairId).map(t=>String(t.transferPairId)));
+selectedPairs.forEach(pid=>{
+const snapPair=(snapshot.transactions||[]).filter(t=>t&&String(t.transferPairId||'')===pid);
+const currentPair=currentTx.filter(t=>t&&String(t.transferPairId||'')===pid);
+const removedPair=txRemoval.removed.filter(t=>t&&String(t.transferPairId||'')===pid);
+if(!_archiveValidTransferPair(snapPair)||!_archiveValidTransferPair(currentPair)||removedPair.length!==2){
+for(let i=txRemoval.removed.length-1;i>=0;i--)if(txRemoval.removed[i]&&String(txRemoval.removed[i].transferPairId||'')===pid)txRemoval.removed.splice(i,1);
+}
 });
+// Rebuild kept transactions from the exact set approved for deletion.
+const removeFingerprints=new Map();txRemoval.removed.forEach(t=>{const k=_archiveFingerprint(t);removeFingerprints.set(k,(removeFingerprints.get(k)||0)+1);});
+const keptTx=[];currentTx.forEach(t=>{const k=_archiveFingerprint(t),n=removeFingerprints.get(k)||0;if(n>0)removeFingerprints.set(k,n-1);else keptTx.push(t);});
+const removalByModule={transactions:{kept:keptTx,removed:txRemoval.removed}};
+ARCHIVE_MODULES.filter(m=>m.key!=='transactions').forEach(m=>{removalByModule[m.key]=_archiveRemoveSnapshotRows(Array.isArray(D[m.key])?D[m.key]:[],snapshot[m.key]||[]);});
+const actualTx=txRemoval.removed;
+const today=_archiveTodayKey();
+const beforeBalances=_archiveBalanceSnapshot(D.accounts||[],currentTx,today);
+const effects={};actualTx.forEach(t=>{if(_archiveIsFutureTx(t,today))return;const delta=_archiveTxEffect(t);if(!delta||t.accountId==null)return;const key=String(t.accountId);effects[key]=(effects[key]||0)+delta;});
+const accountsBefore=_archiveClone(D.accounts||[]);
+const arraysBefore={};ARCHIVE_MODULES.forEach(m=>{arraysBefore[m.key]=_archiveClone(Array.isArray(D[m.key])?D[m.key]:[]);});
+const historyBefore=_archiveClone(D.archiveHistory||[]);
+try{
+// Capitalize efek transaksi yang dihapus ke baseBalance; saldo aktual tetap sama.
+(D.accounts||[]).forEach(a=>{if(!a||a.id==null)return;const delta=effects[String(a.id)]||0;if(!delta)return;const base=a.baseBalance!==undefined?a.baseBalance:(a.balance||0);a.baseBalance=Number(base)+delta;});
+ARCHIVE_MODULES.forEach(m=>{if(m.key==='transactions')D[m.key]=removalByModule[m.key].kept;else if(Array.isArray(D[m.key]))D[m.key]=removalByModule[m.key].kept;});
+const afterBalances=_archiveBalanceSnapshot(D.accounts||[],D.transactions||[],today);
+if(!_archiveSameBalances(beforeBalances,afterBalances))throw new Error('Verifikasi saldo gagal: saldo akun berubah setelah arsip.');
 if(!D.archiveHistory)D.archiveHistory=[];
-D.archiveHistory.push({date:new Date().toISOString(),years:yearsSorted,totalItems:total});
-save();
-renderStorageUsage();
-closeModal('archiveModal');
-toast(`✅ ${total.toLocaleString('id-ID')} data tahun ${yearsSorted.join(', ')} berhasil diarsip & dihapus dari HP`,4000);
+const total=Object.values(removalByModule).reduce((sum,x)=>sum+x.removed.length,0);
+const includedYears=Array.from(new Set(Object.values(removalByModule).flatMap(x=>x.removed.map(t=>archiveGetYear(t&&t.date)).filter(Boolean)))).sort((a,b)=>a-b);
+D.archiveHistory.push({date:new Date().toISOString(),years:yearsSorted,includedYears,totalItems:total,accountEffects:effects,transferPairs:actualTx.filter(t=>t&&t.transferPairId).length/2});
+if(typeof save!=='function'||typeof saveFlush!=='function')throw new Error('Jalur penyimpanan tidak tersedia; arsip dibatalkan.');
+const scheduled=save({financeMutation:false});
+if(scheduled===false)throw new Error('Penyimpanan diblokir; perubahan arsip dibatalkan.');
+const persisted=saveFlush();
+if(persisted===false)throw new Error('Penyimpanan gagal atau diblokir; perubahan arsip dibatalkan.');
+if(typeof _savePersistChain!=='undefined'&&_savePersistChain&&typeof _savePersistChain.then==='function')await _savePersistChain;
+if(typeof _readSavePersistMeta==='function'&&typeof _saveQueuedStamp==='number'&&_saveQueuedStamp>0){
+let metaReadable=false;try{if(typeof localStorage!=='undefined'){localStorage.getItem('kw_v4_persist_meta');metaReadable=true;}}catch(_metaErr){metaReadable=false;}
+if(metaReadable){const meta=_readSavePersistMeta();if(Math.max(Number(meta.localTs)||0,Number(meta.idbTs)||0)<_saveQueuedStamp)throw new Error('Snapshot arsip belum mendapat tanda persistensi; perubahan dibatalkan.');}
+}
+const persistedBalances=_archiveBalanceSnapshot(D.accounts||[],D.transactions||[],today);
+if(!_archiveSameBalances(beforeBalances,persistedBalances))throw new Error('Verifikasi saldo setelah penyimpanan gagal; arsip dibatalkan.');
+if(typeof renderStorageUsage==='function')renderStorageUsage();
+if(typeof closeModal==='function')closeModal('archiveModal');
+const held=archivePrepareDataByYears(years);
+toast('✅ '+total.toLocaleString('id-ID')+' data berhasil diarsip. Saldo akun tetap; '+(held.heldTransfers?'transfer ditahan: '+held.heldTransfers+'. ':'')+(held.heldLinkedTransactions?'transaksi tertaut ditahan: '+held.heldLinkedTransactions+'. ':'')+'transfer berpasangan tetap utuh.',5000);
+archiveExportedYears=null;archiveExportSnapshot=null;
+}catch(err){
+D.accounts=accountsBefore;ARCHIVE_MODULES.forEach(m=>{D[m.key]=arraysBefore[m.key];});D.archiveHistory=historyBefore;
+try{if(typeof save==='function')save({financeMutation:false});if(typeof saveFlush==='function')saveFlush();if(typeof _savePersistChain!=='undefined'&&_savePersistChain&&typeof _savePersistChain.then==='function')await _savePersistChain;}catch(_rollbackErr){console.warn('[Archive] rollback persistence flush failed:',_rollbackErr);}
+console.error('[Archive] rollback:',err);
+toast('⚠️ Arsip dibatalkan: '+(err&&err.message?err.message:'gagal memverifikasi penyimpanan'),6000);
+}
 }

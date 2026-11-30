@@ -374,8 +374,12 @@ if(a&&a.autoCreatedFromVehicleId===v.id){a.ownership=ownership;a.name=v.name;}
 return;
 }
 if(ownership!=='SELF')return;
+// R5 #48: pulihkan tautan aset otomatis yang sama agar pilihan "Tidak terhubung" tidak menggandakan kendaraan di Buku Aset.
+const prior=(D.assets||[]).find(a=>a&&String(a.autoCreatedFromVehicleId)===String(v.id));
+if(prior){v.assetId=prior.id;prior.ownership='SELF';prior.name=v.name;return'relinked';}
 const nilaiEl=document.getElementById('vehNilai');
 const nilai=nilaiEl&&nilaiEl.value!==''?(typeof calcPreviewValue==='function'?calcPreviewValue(nilaiEl.value):(parseFloat(nilaiEl.value)||0)):0;
+if(!Number.isFinite(nilai)||nilai<=0||nilai>999000000000)return'invalid';
 // zakatable:false -- keputusan eksplisit (bukan lupa isi), bukan default netral:
 // kendaraan pakai-pribadi (bukan barang dagangan/investasi) bukan objek zakat
 // maal secara fiqih, sama seperti default toggle "Kena Zakat" saat user
@@ -384,6 +388,7 @@ const nilai=nilaiEl&&nilaiEl.value!==''?(typeof calcPreviewValue==='function'?ca
 const autoAsset={id:uid(),name:v.name,jenis:'Kendaraan',lokasi:'',nilai:nilai||0,tanggal:typeof todayStr==='function'?todayStr():'',zakatable:false,accountId:'',ownership:'SELF',vehTahun:null,vehCc:null,vehBbm:null,autoCreatedFromVehicleId:v.id};
 D.assets.push(autoAsset);
 v.assetId=autoAsset.id;
+return'created';
 }
 async function saveVehicle(){
 const name=document.getElementById('vehName').value.trim();
@@ -453,14 +458,14 @@ if(typeof ServiceIntervalSOT!=='undefined'&&ServiceIntervalSOT&&typeof ServiceIn
   if(oilCat&&oilCat.item&&interval>0)ServiceIntervalSOT.setManual({serviceComponentId:'oli-mesin',masterCategoryId:oilCat.item.masterCategoryId,name:oilCat.item.name},v.id,interval,null);
   if(jenis==='mobil'&&oliTrans>0){const tx=(typeof ServiceInputCatalog!=='undefined'&&ServiceInputCatalog&&typeof ServiceInputCatalog.infer==='function'&&ServiceInputCatalog.infer('Oli Transmisi'));ServiceIntervalSOT.setManual(tx&&tx.item?tx.item:{name:'Oli Transmisi'},v.id,oliTrans,null);}
 }
-_autoCreateVehicleAsset(v,ownership);
+const _autoAssetAction=_autoCreateVehicleAsset(v,ownership);
 vehEditIdx=null;
 save();
 // S2471: post-commit vehicle event must survive consumer failure.
 const _vehicleEditEvent={kind:"vehicle",action:"edit",vehicleId:v.id};
 try{if(typeof AIBus!=="undefined"&&AIBus&&typeof AIBus.emit==='function')AIBus.emit("vehicle.updated",_vehicleEditEvent);}
 catch(_vehicleEditEventErr){if(typeof ServiceEventOutbox!=="undefined")ServiceEventOutbox.enqueue({type:'vehicle.updated',payload:_vehicleEditEvent});}
-renderVehicleManageList();renderVehicleSelect();renderCarImportVehicleSelect();renderServisList();toast('✅ Kendaraan diperbarui');
+renderVehicleManageList();renderVehicleSelect();renderCarImportVehicleSelect();renderServisList();toast(_autoAssetAction==='relinked'?'ℹ️ Aset otomatis kendaraan tetap tertaut ke Buku Aset agar tidak dibuat duplikat.':_autoAssetAction==='invalid'?'⚠️ Kendaraan tersimpan, tetapi aset otomatis tidak dibuat karena nilai awal harus lebih dari Rp 0 dan maksimal Rp 999 miliar.':'✅ Kendaraan diperbarui');
 return;
 }
 const kmAwalEl=document.getElementById('vehKmAwal');
@@ -752,7 +757,8 @@ else if(dSpt<=7)items.push(`🔔 Batas lapor SPT Tahunan ${dSpt===0?'HARI INI':'
 const m=now.getMonth(),y=now.getFullYear();
 const pz=D.pajakZakat;
 if(pz){
-const incM=(D.transactions||[]).filter(t=>{const dd=new Date(t.date);return dd.getMonth()===m&&dd.getFullYear()===y&&t.type==='income';}).reduce((s,t)=>s+t.amount,0);
+// S19-B-43: pemasukan zakat = pemasukan pribadi saja (tanpa "Catatan saja" dan aliran klien), sama seperti pajak-pbb-zakat.js.
+const incM=(D.transactions||[]).filter(t=>{const dd=new Date(t.date);return dd.getMonth()===m&&dd.getFullYear()===y&&t.type==='income'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t));}).reduce((s,t)=>s+(Number(t.amount)||0),0);
 if(incM>=pz.nisabPenghasilanBulan){
 items.push(`💰 Zakat penghasilan bulan ini sudah WAJIB (≈${fmtFull(Math.round(incM*0.025))}), pemasukan udah lewat nisab`);
 }
@@ -822,21 +828,42 @@ renderVehTaxList();
 toast('✅ Pajak & Uji Kelayakan diperbarui');
 }
 async function bayarPajakKendaraan(vehicleId,jenis){
-const v=D.vehicles.find(x=>x.id===vehicleId);
+const v=D.vehicles.find(x=>sameId(x.id,vehicleId));
 const cfg=VEHTAX_ITEMS[jenis];
 if(!v||!cfg)return;
-const biaya=v[cfg.biayaKey]||0;
-if(biaya<=0){toast('⚠️ Isi dulu estimasi biaya '+cfg.label+' lewat ✏️');return;}
+const biaya=Number(v[cfg.biayaKey]||0);
+if(!Number.isFinite(biaya)||biaya<=0){toast('⚠️ Isi dulu estimasi biaya '+cfg.label+' lewat ✏️');return;}
 if(!await askConfirm('Bayar '+cfg.label+' untuk '+v.name+' sebesar '+fmtFull(biaya)+'? Otomatis tercatat sebagai pengeluaran di Keuangan & jadwal diperbarui.',{danger:false,okText:'Ya, Bayar',icon:'🚦'}))return;
-const vehBillTx={id:uid(),type:'expense',amount:biaya,category:'Tagihan',subcategory:'',accountId:D.accounts[0]?.id||'',payMethod:'tunai',note:cfg.label.replace(/^\S+\s/,'')+' - '+v.name,date:typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})()}; if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.create(vehBillTx); else throw new Error('FINANCE_TX_SOT_REQUIRED');
-const base=v[cfg.tglKey]?new Date(v[cfg.tglKey]):new Date();
+// R8 #47: pilih rekening yang benar-benar dipakai; akun non-SELF tidak boleh menjadi sumber pengeluaran pribadi.
+const eligible=(D.accounts||[]).filter(a=>a&& (typeof isAccOwnershipSelf!=='function'||isAccOwnershipSelf(a)));
+if(!eligible.length){toast('⚠️ Tidak ada akun milik sendiri yang bisa dipakai untuk pembayaran pajak kendaraan');return;}
+const last=(D.lastAccByCategory||{}).Tagihan;
+const ordered=eligible.slice().sort((a,b)=>String(b.id)===String(last)?1:(String(a.id)===String(last)?-1:0));
+const picked=await showChoiceModal({title:'Bayar dari Akun Mana?',message:'Pilih akun yang benar-benar digunakan untuk membayar '+cfg.label+'.',choices:ordered.map(a=>({label:(String(a.id)===String(last)?'⭐ Terakhir dipakai · ':'')+(a.emoji||'💳')+' '+a.name}))});
+if(picked===null||picked===undefined)return;
+const account=ordered[picked];
+if(!account||!eligible.some(a=>sameId(a.id,account.id)))return;
+const base=v[cfg.tglKey]?new Date(v[cfg.tglKey]+'T00:00:00'):new Date();
+if(!Number.isFinite(base.getTime())){toast('⚠️ Tanggal pajak kendaraan tidak valid; perbaiki jadwal terlebih dahulu');return;}
 cfg.advance(base);
-v[cfg.tglKey]=(typeof localISO==='function'?localISO(base):(base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0')));
-save();
+const nextDue=typeof localISO==='function'?localISO(base):(base.getFullYear()+'-'+String(base.getMonth()+1).padStart(2,'0')+'-'+String(base.getDate()).padStart(2,'0'));
+const key='vehtax:'+vehicleId+':'+jenis;
+const linkedBill=(D.bills||[]).find(b=>b&&b.taxLink&&b.taxLink.key===key);
+const snapshot={transactions:JSON.parse(JSON.stringify(D.transactions||[])),bills:JSON.parse(JSON.stringify(D.bills||[])),billsArchive:JSON.parse(JSON.stringify(D.billsArchive||[])),lastAccByCategory:JSON.parse(JSON.stringify(D.lastAccByCategory||{})),date:v[cfg.tglKey]};
+try{
+const tx={id:uid(),type:'expense',amount:Math.round(biaya),category:'Tagihan',subcategory:'',accountId:account.id,payMethod:'tunai',note:cfg.label.replace(/^\S+\s/,'')+' - '+v.name,date:typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})()};
+if(typeof FinanceTxSOT!=='undefined')FinanceTxSOT.create(tx);else throw new Error('FINANCE_TX_SOT_REQUIRED');
+v[cfg.tglKey]=nextDue;
+// Reminder aktif dipindahkan ke periode berikutnya, sehingga tidak tetap menunggak dan tidak mendorong pembayaran ganda.
+if(linkedBill){if(typeof BillDebtPiutangCanonicalWriter==='undefined'||!BillDebtPiutangCanonicalWriter)throw new Error('BILL_DEBT_PIUTANG_WRITER_REQUIRED');const updated=BillDebtPiutangCanonicalWriter.updateById('bills',linkedBill.id,b=>{b.amount=Math.round(biaya);b.nextDue=nextDue;b.accountId=account.id;});if(!updated)throw new Error('Tagihan pajak kendaraan tertaut tidak ditemukan saat sinkronisasi');}
+if(!D.lastAccByCategory)D.lastAccByCategory={};D.lastAccByCategory.Tagihan=account.id;
+const saved=save();if(saved===false)throw new Error('Penyimpanan pembayaran pajak kendaraan gagal');
+}catch(err){D.transactions=snapshot.transactions;D.bills=snapshot.bills;D.billsArchive=snapshot.billsArchive;D.lastAccByCategory=snapshot.lastAccByCategory;v[cfg.tglKey]=snapshot.date;try{save();}catch{/* best-effort persist rollback; in-memory snapshot sudah dipulihkan */}toast('⚠️ Pembayaran dibatalkan: '+(err&&err.message||'gagal menyimpan'));return;}
 renderVehTaxList();
 if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
-toast('✅ Tercatat di Keuangan & jadwal diperpanjang ke '+fmtDateID(v[cfg.tglKey]));
+toast('✅ Tercatat di akun '+account.name+' & jadwal diperpanjang ke '+fmtDateID(v[cfg.tglKey]));
 }
+
 let editSimId=null;
 // Perkiraan biaya perpanjangan per jenis SIM (KW-164/165) — angka umum PNBP SIM di Indonesia
 // (per 5 tahun, di luar biaya tes/asuransi opsional), murni titik awal buat diisi otomatis di

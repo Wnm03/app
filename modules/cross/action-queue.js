@@ -47,6 +47,15 @@ const ActionQueue = {
     return { service: '🔧', tax: '📋', fuel: '⛽' }[type] || '⛔';
   },
 
+  // S18-CROSS-02: ikon per-kind (lihat LifePriorityPanel._itemIcon). Kendaraan saja yang
+  // memakai _vehicleIcon(); kind lain pakai peta kecil dengan fallback netral 📌.
+  _itemIcon(item) {
+    if (item && item.kind === 'finance') return '💰';
+    if (item && item.kind === 'vehicle') return this._vehicleIcon(item.vehicleType);
+    const kindIcons = { tagihan: '🧾', piutangUtang: '🤝', shopRestock: '📦', danaTitipan: '🏦', financialRisk: '⚠️', zakat: '🕌' };
+    return kindIcons[item && item.kind] || '📌';
+  },
+
   // _label(item) — teks 1 item, MURNI pemetaan field yang SUDAH FINAL
   // dari PriorityEngine.getItems() (item.name utk finance, item.message
   // apa adanya utk vehicle) — TIDAK ada logic keputusan.
@@ -86,7 +95,7 @@ const ActionQueue = {
     // el.innerHTML ke-assign, antrean tetap nampilin render sukses SEBELUMNYA.
     const rows = priorityItems.map((item, idx) => {
       try {
-        const icon = item.kind === 'finance' ? '💰' : this._vehicleIcon(item.vehicleType);
+        const icon = this._itemIcon(item); // S18-CROSS-02
         return `
       <div class="u-fs12 u-lh15 u-t2 u-mb6" style="border-left:3px solid var(--accent4);padding-left:8px;">
         ${idx + 1}. ${icon} ${this._label(item)}

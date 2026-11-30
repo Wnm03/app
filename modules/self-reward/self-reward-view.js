@@ -199,7 +199,7 @@ const SelfRewardView = {
     if (typeof document === 'undefined' || typeof SelfReward === 'undefined') return;
     const readNum = (id, fallback) => {
       const el = document.getElementById(id);
-      const v = el ? parseFloat(el.value) : NaN;
+      const v = el ? parseFloat(String(el.value).replace(',', '.')) : NaN; // S19-C #79: "2,5" terbaca 2,5 (bukan 2)
       return isFinite(v) ? v : fallback;
     };
     const current = SelfReward.getSettings();

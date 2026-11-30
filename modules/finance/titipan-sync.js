@@ -180,7 +180,11 @@ reconcileAccounts(opts) {
     const existingLinked = linkedDebtsByAccount.get(String(acc.id)) || [];
     const keepIds = new Set();
     nonSelfOwners.forEach((o) => {
-      const amount = Math.round(balance * (o.porsi / 100)); // S2819: rupiah utuh
+      // S19-C #33: saldo non-finite (mis. amount string hasil restore) tidak boleh jadi nilai NaN;
+      // baris utang yang sudah ada dibiarkan apa adanya, baris baru tidak dibuat. Saldo negatif -> nilai 0 (lunas).
+      const _rawAmt = balance * (o.porsi / 100);
+      if (!Number.isFinite(_rawAmt)) { keepIds.add(String(o.ownerId)); return; }
+      const amount = Math.max(0, Math.round(_rawAmt)); // S2819: rupiah utuh
       const catatan = 'Dana titipan akun: ' + (acc.name || '');
       let debt = existingLinked.find((d) => String(d.linkedOwnerId) === String(o.ownerId));
       if (debt) {

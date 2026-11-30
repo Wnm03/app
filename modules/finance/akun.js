@@ -112,10 +112,13 @@ return out;
 // "modern"/Ledger Pro, kolom "saldo berjalan" di tabel transaksi #allTx).
 // PURE, read-only, 0 mutasi & 0 cache (dipanggil hanya saat render tabel
 // modern utk 1 akun terpilih, bukan tiap siklus penuh spt recalcAccBalance).
-// Rumus PERSIS SAMA dgn recalcAccBalance() (income+/expense-/transfer_out-/
-// transfer_in+, seed dari acc.baseBalance!==undefined?...:acc.balance||0) --
-// 0 rumus baru, cuma direkam PER LANGKAH (balance-after tiap transaksi)
-// bukan cuma totalnya. List transaksi diurutkan naik berdasar tanggal
+// Rumus dasar SAMA dgn recalcAccBalance() (income+/expense-/transfer_out-/
+// transfer_in+, seed dari acc.baseBalance!==undefined?...:acc.balance||0), cuma
+// direkam PER LANGKAH (balance-after tiap transaksi) bukan cuma totalnya.
+// BEDA (S19-D #7): recalcAccBalance() MELEWATI transaksi bertanggal setelah hari ini
+// (_accTxIsFuture), sedangkan saldo berjalan ini ikut menghitungnya -- seperti
+// recalcAccProjectedBalance(). Baris masa depan ditandai "proyeksi" di
+// txTableRowHTML (tx-list-cashflow.js), jadi saldo baris terakhir bisa berbeda dari saldo akun. List transaksi diurutkan naik berdasar tanggal
 // (stable sort -- transaksi tanggal sama tetap urutan D.transactions asli,
 // konsisten dgn kovensi sort turun di renderKeuangan yg jg stable) supaya
 // akumulasi kronologis benar terlepas dari urutan tampil (visible di
@@ -783,7 +786,8 @@ const _accountDeleteSnapshot={
   cobek:JSON.stringify(D.cobek||[]),
   renovProjects:JSON.stringify(D.renovProjects||[]),
   eduFunds:JSON.stringify(D.eduFunds||[]),
-  sewaKiosUnits:JSON.stringify((D.sewaKios&&D.sewaKios.units)||[])
+  sewaKiosUnits:JSON.stringify((D.sewaKios&&D.sewaKios.units)||[]),
+  pensiunAccId:(D.pensiun&&D.pensiun.accId!==undefined)?JSON.stringify(D.pensiun.accId):undefined
 };
 try{
   D.accounts.splice(i,1);
@@ -803,6 +807,8 @@ try{
   ((D.sewaKios&&D.sewaKios.units)||[]).forEach(u=>{if(u&&u.accountId===acc.id)u.accountId=target.id;});
   // Proyek Renovasi: item.accountId & payments[].accountId menyalin accountId transaksi tertaut -> ikut dipindah (1 SOT dgn tx).
   (D.renovProjects||[]).forEach(p=>(p&&p.items||[]).forEach(it=>{if(it.accountId===acc.id)it.accountId=target.id;(Array.isArray(it.payments)?it.payments:[]).forEach(pay=>{if(pay&&pay.accountId===acc.id)pay.accountId=target.id;});}));
+  // Audit #5: Dana Pensiun menyimpan accId -> ikut dipindah ke akun tujuan.
+  if(D.pensiun&&D.pensiun.accId!==undefined&&D.pensiun.accId!==null&&sameId(D.pensiun.accId,acc.id))D.pensiun.accId=target.id;
   const _saved=save();
   if(_saved===false)throw new Error('save() menolak penghapusan akun');
 }catch(_accountDeleteErr){
@@ -818,6 +824,7 @@ try{
   D.renovProjects=JSON.parse(_accountDeleteSnapshot.renovProjects);
   D.eduFunds=JSON.parse(_accountDeleteSnapshot.eduFunds);
   if(D.sewaKios)D.sewaKios.units=JSON.parse(_accountDeleteSnapshot.sewaKiosUnits);
+  if(D.pensiun&&_accountDeleteSnapshot.pensiunAccId!==undefined)D.pensiun.accId=JSON.parse(_accountDeleteSnapshot.pensiunAccId);
   console.error('Hapus akun dibatalkan dan di-rollback:',_accountDeleteErr);
   toast('❌ Penghapusan akun dibatalkan: data dikembalikan');
   return false;

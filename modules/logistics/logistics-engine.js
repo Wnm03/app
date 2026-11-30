@@ -138,12 +138,17 @@ const LogisticsEngine = {
       // Jarak leg ini = selisih km dari stop sebelumnya (rute menuju
       // makin jauh), stop pertama = km dari titik awal.
       const legKm = i === 0 ? s.km : Math.max(0, s.km - ordered[i - 1].km);
-      const legOngkir = (typeof OngkirCalc !== 'undefined' && typeof OngkirCalc.leg === 'function')
+      // S18-LOG-03 (keputusan pemilik: default): OngkirCalc.leg() mengembalikan biaya PER-PCS (rp*km/pcs). Dulu nilai per-pcs
+      // dari stop dengan jumlah pcs berbeda dijumlahkan mentah (A 10km/10pcs=1000 + B 10km/1pcs=10000 = 11000), padahal
+      // biaya jalan penuh = 20km x 1000 = 20000. Sekarang tiap leg dikembalikan ke biaya jalan PENUH (per-pcs x pcs,
+      // pola sama dengan smartOngkir) sebelum dijumlahkan; legOngkirPerPcs disimpan sebagai rincian.
+      const legPerPcs = (typeof OngkirCalc !== 'undefined' && typeof OngkirCalc.leg === 'function')
         ? OngkirCalc.leg(rpKm, legKm, s.pcs)
-        : legKm * rpKm * s.pcs;
+        : (s.pcs > 0 ? (legKm * rpKm) / s.pcs : 0);
+      const legOngkir = legPerPcs * s.pcs;
       totalKm += legKm;
       totalOngkir += legOngkir;
-      return { urutan: i + 1, name: s.name, km: s.km, legKm, pcs: s.pcs, legOngkir };
+      return { urutan: i + 1, name: s.name, km: s.km, legKm, pcs: s.pcs, legOngkir, legOngkirPerPcs: legPerPcs };
     });
 
     const fuel = vehicleId ? this.fuel(vehicleId) : null;
@@ -283,6 +288,9 @@ const LogisticsEngine = {
       sisaVolumeM3,
       percentUsed: percentUsed !== null ? Math.round(percentUsed * 10) / 10 : null,
       status,
+      // S18-LOG-04 (keputusan pemilik: default): kapasitas tak diketahui tetap berstatus 'AMAN' (kontrak tiga nilai tidak
+      // berubah), tapi sekarang ditandai eksplisit supaya 'AMAN' karena tidak ada batas tidak terbaca sebagai 'terverifikasi aman'.
+      kapasitasDiketahui: percentUsed !== null,
       konsumsiKmPerLiter: fuel.konsumsiKmPerLiter,
       hargaBBM: fuel.hargaBBM,
     };
@@ -347,17 +355,25 @@ const LogisticsEngine = {
   // ongkir per produk; fungsi lama itu TIDAK diubah). Semua parameter
   // default 0 (boleh isi sebagian).
   // --------------------------------------------------------------------------
-  profitCalculator({ totalPenjualan, diskon, ongkir, biayaBBM, biayaOperasional } = {}) {
+  //
+  // S18-LOG-02 (keputusan pemilik: default) — DEFINISI TUNGGAL: `ongkir` = BIAYA pengiriman (konvensi sama dgn
+  // calculateProfit() lama), dikurangkan SEKALI dari penjualan. smartOngkir().totalOngkir SUDAH memuat BBM + sopir +
+  // operasional (+ margin tarif), jadi deliverySummary() memanggil ini dgn `ongkirSudahMemuatBiaya:true`: biayaBBM &
+  // biayaOperasional tetap DILAPORKAN (rincian informasi) tapi TIDAK dikurangkan lagi (dulu terpotong dua kali:
+  // BBM 100000 sudah ada di ongkir 200000 lalu dikurangi lagi). Pemanggil langsung yang memberi komponen terpisah
+  // (mis. simulate ctx.profit) tidak berubah: default false = perilaku lama.
+  profitCalculator({ totalPenjualan, diskon, ongkir, biayaBBM, biayaOperasional, ongkirSudahMemuatBiaya } = {}) {
     const penjualan = Math.max(0, parseFloat(totalPenjualan) || 0);
     const disc = Math.max(0, parseFloat(diskon) || 0);
     const ong = Math.max(0, parseFloat(ongkir) || 0);
     const bbm = Math.max(0, parseFloat(biayaBBM) || 0);
     const op = Math.max(0, parseFloat(biayaOperasional) || 0);
     const penjualanBersih = penjualan - disc;
-    const profitBersih = penjualanBersih - ong - bbm - op;
+    const profitBersih = penjualanBersih - ong - (ongkirSudahMemuatBiaya ? 0 : (bbm + op));
     const marginPct = penjualan > 0 ? (profitBersih / penjualan) * 100 : 0;
     return {
       totalPenjualan: penjualan, diskon: disc, ongkir: ong, biayaBBM: bbm, biayaOperasional: op,
+      ongkirSudahMemuatBiaya: !!ongkirSudahMemuatBiaya,
       penjualanBersih, profitBersih, marginPct: Math.round(marginPct * 100) / 100,
     };
   },
@@ -393,6 +409,7 @@ const LogisticsEngine = {
       ? this.profitCalculator({
         totalPenjualan, diskon, ongkir: ongkir.totalOngkir,
         biayaBBM: fuel.biayaBBM, biayaOperasional: operational.total - fuel.biayaBBM,
+        ongkirSudahMemuatBiaya: true, // S18-LOG-02: totalOngkir sudah memuat BBM+operasional (lihat profitCalculator)
       })
       : null;
     return {
@@ -400,6 +417,7 @@ const LogisticsEngine = {
       berat: capacity.totalBeratKg,
       volume: capacity.totalVolumeM3,
       statusKendaraan: capacity.status,
+      kapasitasDiketahui: capacity.kapasitasDiketahui, // S18-LOG-04: penanda ikut diteruskan ke ringkasan pengiriman
       capacity,
       estimasiBBM: fuel,
       biayaOperasional: operational,

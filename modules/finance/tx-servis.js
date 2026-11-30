@@ -231,6 +231,7 @@ if(partCat)return partCat&&partCat.id?partCat.id:partCat;
 return null;
 }
 function recordServisLog(opts){
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return null;
 const vehicleId=opts.vehicleId||null;
 const catIdForLog=_resolveServisCategoryId(opts.item,opts.purchasedPartId,vehicleId);
 const masterCategoryId=opts.masterCategoryId||null;

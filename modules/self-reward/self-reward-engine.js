@@ -36,11 +36,11 @@ const SelfReward = {
   getSettings() {
     const s = D.selfReward || {};
     return {
-      level1Pct: isFinite(s.level1Pct) && s.level1Pct >= 0 ? s.level1Pct : SelfRewardDefaults.level1Pct,
-      level2Pct: isFinite(s.level2Pct) && s.level2Pct >= 0 ? s.level2Pct : SelfRewardDefaults.level2Pct,
-      level3Pct: isFinite(s.level3Pct) && s.level3Pct >= 0 ? s.level3Pct : SelfRewardDefaults.level3Pct,
-      graceDaysUtang: isFinite(s.graceDaysUtang) && s.graceDaysUtang >= 0 ? s.graceDaysUtang : SelfRewardDefaults.graceDaysUtang,
-      graceDaysTagihan: isFinite(s.graceDaysTagihan) && s.graceDaysTagihan >= 0 ? s.graceDaysTagihan : SelfRewardDefaults.graceDaysTagihan,
+      level1Pct: isFinite(s.level1Pct) && s.level1Pct >= 0 ? Math.min(s.level1Pct, 100) : SelfRewardDefaults.level1Pct, // S19-C #79: batas atas 100
+      level2Pct: isFinite(s.level2Pct) && s.level2Pct >= 0 ? Math.min(s.level2Pct, 100) : SelfRewardDefaults.level2Pct, // S19-C #79: batas atas 100
+      level3Pct: isFinite(s.level3Pct) && s.level3Pct >= 0 ? Math.min(s.level3Pct, 100) : SelfRewardDefaults.level3Pct, // S19-C #79: batas atas 100
+      graceDaysUtang: isFinite(s.graceDaysUtang) && s.graceDaysUtang >= 0 ? Math.min(s.graceDaysUtang, 365) : SelfRewardDefaults.graceDaysUtang, // S19-C #79: batas atas 365
+      graceDaysTagihan: isFinite(s.graceDaysTagihan) && s.graceDaysTagihan >= 0 ? Math.min(s.graceDaysTagihan, 365) : SelfRewardDefaults.graceDaysTagihan, // S19-C #79: batas atas 365
     };
   },
 
@@ -79,8 +79,10 @@ const SelfReward = {
   checkDanaDarurat() {
     const t = (D.targets || []).find((x) => x.isDanaDarurat);
     if (!t) return { ok: false, hasTarget: false, pct: null };
-    const pct = t.amount > 0 ? Math.round((t.saved / t.amount) * 100) : 0;
-    return { ok: t.amount > 0 && t.saved >= t.amount, hasTarget: true, pct, target: t };
+    // R7 #77: target tertaut akun harus membaca saldo hidup; field saved hanya cache target manual.
+    const saved=t.accountId&&typeof recalcAccBalance==='function'?recalcAccBalance(t.accountId):(Number(t.saved)||0);
+    const pct = t.amount > 0 ? Math.round((saved / t.amount) * 100) : 0;
+    return { ok: t.amount > 0 && saved >= t.amount, hasTarget: true, pct, target: t };
   },
 
   // 4) Target investasi tercapai (semua Target selain Dana Darurat yang
@@ -89,11 +91,10 @@ const SelfReward = {
   // asumsi ini kalau perilaku ini perlu diubah nanti.
   checkTargetInvestasi() {
     const list = (D.targets || []).filter((x) => !x.isDanaDarurat && (x.amount || 0) > 0);
-    const detail = list.map((t) => ({
-      name: t.name,
-      pct: Math.round((t.saved / t.amount) * 100),
-      done: t.saved >= t.amount,
-    }));
+    const detail = list.map((t) => {
+      const saved=t.accountId&&typeof recalcAccBalance==='function'?recalcAccBalance(t.accountId):(Number(t.saved)||0);
+      return {name:t.name,pct:Math.round((saved/t.amount)*100),done:saved>=t.amount};
+    });
     const notDone = detail.filter((x) => !x.done);
     return { ok: notDone.length === 0, targets: detail, notDone };
   },

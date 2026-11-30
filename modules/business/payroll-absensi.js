@@ -308,6 +308,7 @@ const potonganEl=document.getElementById('whPotongan');
 const potongan=potonganEl?(parsePzNum(potonganEl.value)||0):0;
 const tambahanEl=document.getElementById('whTambahan');
 const tambahan=tambahanEl?(parsePzNum(tambahanEl.value)||0):0;
+if(potongan<0||tambahan<0){toast('⚠️ Potongan dan tambahan tidak boleh negatif');return;}
 const total=Math.max(0,Math.round(borTotal)+tambahan-potongan);
 if(Payroll.editId!==null){
 D.workDays=D.workDays.filter(w=>w.id!==Payroll.editId&&w.date!==date);
@@ -331,6 +332,7 @@ const potonganEl=document.getElementById('whPotongan');
 const potongan=potonganEl?(parsePzNum(potonganEl.value)||0):0;
 const tambahanEl=document.getElementById('whTambahan');
 const tambahan=tambahanEl?(parsePzNum(tambahanEl.value)||0):0;
+if(potongan<0||tambahan<0){toast('⚠️ Potongan dan tambahan tidak boleh negatif');return;}
 const total=Math.max(0,pokok+lembur+tambahan-potongan);
 if(Payroll.editId!==null){
 D.workDays=D.workDays.filter(w=>w.id!==Payroll.editId&&w.date!==date);

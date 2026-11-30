@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-2933';
+const MODULE_RENDER_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3009';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -475,25 +475,13 @@ const b=activeBill||(D.billsArchive||[]).find(x=>x.id===curBillHistoryId);
 const subEl=document.getElementById('billHistorySub');
 const listEl=document.getElementById('billHistoryList');
 if(!listEl)return;
-// Self-healing (saran #1 s306, fix s310) -- KHUSUS tagihan AKTIF (billsArchive
-// punya jalur self-heal sendiri lewat findFallbackBillPaymentTxId() di
-// openBillPaymentDateEdit, tidak disentuh di sini). Ditautkan langsung
-// (bukan cuma tampil sekali) supaya jalur sync 2 arah normal berlaku mulai
-// saat itu, pola sama seperti fallback arsip.
-let healedCount=0;
-if(activeBill){
-const fallbackIds=findFallbackBillPaymentTxIdsForActiveBill(activeBill,D.transactions);
-if(fallbackIds.length){
-fallbackIds.forEach(txId=>{
-const t=D.transactions.find(x=>x.id===txId);
-if(t&&!t.billLinkId){t.billLinkId=curBillHistoryId;healedCount++;}
-});
-if(healedCount&&typeof save==='function')save();
-}
-}
-const rows=D.transactions.filter(t=>t.billLinkId===curBillHistoryId).sort((a,b2)=>new Date(b2.date)-new Date(a.date));
+// R7 #80: render bersifat baca-saja. Cocokkan transaksi legacy untuk ditampilkan,
+// tetapi jangan menulis billLinkId atau memanggil save() dari proses render.
+const fallbackIds=activeBill?findFallbackBillPaymentTxIdsForActiveBill(activeBill,D.transactions):[];
+const fallbackSet=new Set(fallbackIds.map(String));
+const rows=D.transactions.filter(t=>t&&(t.billLinkId===curBillHistoryId||(!t.billLinkId&&fallbackSet.has(String(t.id))))).sort((a,b2)=>new Date(b2.date)-new Date(a.date));
 const lunasTag=activeBill?'':' · ✅ Lunas';
-const healedTag=healedCount?` · 🔗 ${healedCount} transaksi lama otomatis ditautkan`:'';
+const healedTag=fallbackIds.length?` · ℹ️ ${fallbackIds.length} transaksi lama cocok berdasarkan nama/nominal`:'';
 if(subEl)subEl.textContent=b?`${b.name} · ${rows.length}x pembayaran tercatat${lunasTag}${healedTag}`:`${rows.length}x pembayaran tercatat${healedTag}`;
 if(!rows.length){
 listEl.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada riwayat pembayaran</div></div>';
@@ -686,9 +674,10 @@ function renderBillItemHtml(b,today,icons){
 const due=new Date(b._dateForFilter);
 const diff=Math.ceil((due-today)/(1000*60*60*24));
 let cicilanBar='';
-if(b.kind==='cicilan'&&b.tenor&&b.sisaTenor!==null){
-const sudah=b.tenor-b.sisaTenor;
-const pct=Math.round((sudah/b.tenor)*100);
+if(b.kind==='cicilan'&&b.tenor&&b.sisaTenor!=null&&Number.isFinite(Number(b.sisaTenor))&&Number.isFinite(Number(b.tenor))){
+// S19-C #86: sisaTenor undefined/NaN tidak lagi tampil "NaN%"; sudah dijepit 0..tenor, pct 0..100.
+const sudah=Math.min(Math.max(Number(b.tenor)-Number(b.sisaTenor),0),Number(b.tenor));
+const pct=Math.min(100,Math.max(0,Math.round((sudah/b.tenor)*100)));
 // Warna progress ikut sisa tenor (S299 UI polish pt.4) — reuse class .prog-fill.green/
 // .orange yg SUDAH ADA (var(--accent)/--accent3/--accent4, 0 warna baru): hijau = masih
 // jauh dari akhir tenor (on-track), oranye = 2x cicilan terakhir (mepet akhir tenor,

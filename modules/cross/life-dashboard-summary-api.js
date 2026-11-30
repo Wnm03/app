@@ -100,11 +100,20 @@ summary() {
     ? ShopRestockReminder.summary()
     : { total: 0, overdueCount: 0, dueSoonCount: 0, all: [] };
 
-  const danaTitipanCheck = (typeof TitipanReconcile !== 'undefined' && typeof TitipanReconcile.checkAll === 'function')
-    ? TitipanReconcile.checkAll() : { ok: true };
+  // Audit #37: checkAll() (12 pemeriksaan) bisa melempar pada data rusak; ringkasan dasbor tidak boleh ikut gagal.
+  let danaTitipanCheck = { ok: true };
+  let danaTitipanCheckError = false;
+  try {
+    if (typeof TitipanReconcile !== 'undefined' && typeof TitipanReconcile.checkAll === 'function') danaTitipanCheck = TitipanReconcile.checkAll() || { ok: true };
+  } catch (_e) {
+    void _e;
+    danaTitipanCheck = { ok: true };
+    danaTitipanCheckError = true;
+  }
   const danaTitipanGap = !danaTitipanCheck.ok;
   const danaTitipan = {
     ok: danaTitipanCheck.ok,
+    checkError: danaTitipanCheckError,
     warningCount: danaTitipanGap ? 1 : 0,
     all: danaTitipanGap
       ? [{ type: 'danaTitipan', severity: 'warning', message: 'Ada gap data Dana Titipan yang perlu diperiksa (menu Perbaiki Gap Dana Titipan).' }]

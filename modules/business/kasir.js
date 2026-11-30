@@ -570,6 +570,9 @@ const delivered=document.getElementById('kasirDelivered')?document.getElementByI
 const date=todayStr();
 const note=(document.getElementById('kasirNote')?.value||'').trim();
 const txId=uid();
+const _checkoutSnap=typeof captureShopSaleSnapshot==='function'?captureShopSaleSnapshot():null;
+const _receiptBefore=Kasir.lastReceipt;
+if(!_checkoutSnap){toast('⚠️ Snapshot penjualan tidak tersedia — transaksi dibatalkan');return;}
 // S2725 (K1): preflight — tolak SEBELUM stok/D.cobek disentuh kalau total tidak bisa disinkronkan ke pembayaran.
 if(!Number.isFinite(total)||total<0){toast('⚠️ Total tidak valid — periksa diskon/ongkir. Transaksi tidak disimpan.');return;}
 const result=recordShopSale({
@@ -599,7 +602,11 @@ const dpVal=payment.dp,sisa=payment.sisa;
 // S2796: harga edit yang dicentang "Jadikan harga produk" menimpa Etalase HANYA setelah penjualan & pembayaran sukses (lewat gate ProductRepository.mutateSetPrice, sama dgn modal Transaksi).
 lines.forEach(l=>{if(!l.saveAsDefault||!(l.hargaOverride>0))return;const prod=D.products.find(x=>x.id===l.productId);if(!prod)return;const fld=(Kasir.priceType==='reseller'&&prod.hargaReseller)?'hargaReseller':'hargaJual';if(typeof ProductRepository!=='undefined'&&ProductRepository.mutateSetPrice)ProductRepository.mutateSetPrice(prod,fld,l.hargaOverride);else prod[fld]=l.hargaOverride;});
 Kasir.lastReceipt={txId,shopId:result.shopId,date,customerName:customer.name,accountId:accId,lines:lines.map(l=>({name:l.product.name,qty:l.qty,lineTotal:l.lineTotal,harga:l.harga,edited:l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault)})),diskon,ongkir,total,dp:dpVal,sisa,cashReceived:dpRaw===''?total:Math.max(0,Number.parseFloat(dpRaw)||0),change:Math.max(0,(Number.parseFloat(dpRaw)||0)-total)};
-save();
+let _checkoutPersisted=false;try{_checkoutPersisted=save()!==false;}catch(_persistErr){_checkoutPersisted=false;}
+if(!_checkoutPersisted){
+restoreShopSaleSnapshot(_checkoutSnap);Kasir.lastReceipt=_receiptBefore;
+toast('⚠️ Gagal menyimpan transaksi Kasir — stok, penjualan, pembayaran, dan struk dipulihkan. Keranjang tetap tersedia.');return;
+}
 renderProductList();renderShop();Order.renderRecent();if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});renderSiapPulang();
 if(typeof Piutang!=='undefined'&&Piutang.renderList)Piutang.renderList();
 toast(sisa>0?`✅ Tersimpan — DP ${fmtFull(dpVal)}, sisa ${fmtFull(sisa)} otomatis masuk Piutang`:'✅ Transaksi tersimpan & tersinkron ke Keuangan');

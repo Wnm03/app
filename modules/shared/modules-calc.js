@@ -1,6 +1,6 @@
 
 // Dipindah ke modules/shared/modules-calc.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-const MODULE_CALC_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-2933';
+const MODULE_CALC_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3009';
 // S1845 PERF: reuse the shared transaction-date cache when available. Keep a local
 // fallback so this file remains independently loadable in focused tests/legacy builds.
 function _calcTxDateMs(t){
@@ -106,7 +106,8 @@ if(!isFinite(target)||target<=0) return null;
 if(asset>=target) return 0;
 const monthlySurplus=FI.monthlySurplus();
 const {ret:retDefault,inf}=FI.getAssumptions();
-const ret=(retOverride!==undefined&&retOverride!==null&&isFinite(retOverride))?retOverride:retDefault;
+// S19-D #78: jepit ke rentang validasi asumsi (-20..30%) supaya CAGR ekstrem dari rentang pendek tidak menghasilkan estimasi absurd.
+const ret=(retOverride!==undefined&&retOverride!==null&&isFinite(retOverride))?Math.min(30,Math.max(-20,Number(retOverride))):retDefault;
 const realAnnual=(1+ret/100)/(1+inf/100)-1;
 const r=realAnnual/12;
 let bal=asset;
@@ -138,6 +139,8 @@ let note=`Skenario pakai return ±${range}%/th dari asumsi (${retPess.toFixed(1)
 const actual=typeof actualWealthCAGR==='function'?actualWealthCAGR():null;
 if(actual&&actual.reason){
 note+=' Growth rate AKTUAL belum bisa dibandingkan (Kekayaan Bersih sempat/sedang negatif) — lihat detail di panel Kekayaan Bersih.';
+} else if(actual&&actual.pendek){
+note+=` Growth rate AKTUAL belum dipakai: rentang snapshot baru ≈${Math.round(actual.years*365)} hari (kurang dari 1 tahun), dan kenaikan kekayaan masih memuat setoran, bukan hanya return.`;
 } else if(actual){
 const pctActual=actual.cagr*100;
 const mActual=FI.estimateMonthsToTarget(pctActual);
@@ -340,7 +343,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-months+1,1);
 // S2338: parse each transaction date once while summing eligible income.
 let total=0;
 D.transactions.forEach(t=>{
-if(t.type!=='income'||t.hitungKas===false)return;
+if(t.type!=='income'||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
 const d=new Date(_calcTxDateMs(t));
 if(d>=from&&d<=now)total+=(t.amount||0);
 });
@@ -377,7 +380,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-monthsAvail+1,1);
 // S2337: satu pemindaian transaksi untuk seluruh bulan yang dibutuhkan.
 // Batas akhir tiap bulan tetap 23:59:59 (tanpa mengubah perilaku historis).
 for(const t of D.transactions){
-if(t.type!=='income'||t.hitungKas===false)continue;
+if(t.type!=='income'||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))continue;
 const d=new Date(_calcTxDateMs(t));
 if(d<from||d>now)continue;
 const monthOffset=(now.getFullYear()-d.getFullYear())*12+(now.getMonth()-d.getMonth());
@@ -486,7 +489,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-months+1,1);
 let inc=0,exp=0;
 (D.transactions||[]).forEach(t=>{
 const d=new Date(_calcTxDateMs(t));
-if(d<from||d>now||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
+if(d<from||d>now||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
 if(t.type==='income')inc+=Number(t.amount)||0;
 else if(t.type==='expense')exp+=Number(t.amount)||0;
 });
@@ -518,7 +521,8 @@ return fv;
 },
 rekomendasiKontribusi(){
 const p=D.pensiun||{};
-const pct=Math.max(0,Math.min(100,Number(p.rekoPersen)||20));
+const _rp=(p.rekoPersen===''||p.rekoPersen==null)?NaN:Number(p.rekoPersen);
+const pct=Math.max(0,Math.min(100,Number.isFinite(_rp)?_rp:20));
 const {surplus,months}=Pensiun.avgSurplus();
 const reko=Math.max(0,Math.round((surplus*pct/100)/1000)*1000);
 return {reko,surplus,months,pct};
@@ -637,8 +641,11 @@ message:`Catat kontribusi ke ${toAcc.emoji} ${escapeHtml(toAcc.name)} — jumlah
 icon:'🏖️',inputType:'number',defaultValue:defaultAmt?Math.round(defaultAmt):''
 });
 if(amtStr===null) return;
-const amt=parseFloat(amtStr.replace(/[^0-9.]/g,''));
-if(!amt||amt<=0){toast('⚠️ Jumlah tidak valid');return;}
+// R7 #87: parser bersama mempertahankan tanda minus dan menolak nominal di luar batas.
+const rawAmt=String(amtStr).trim();
+const parsedAmt=typeof parseIdNumber==='function'?parseIdNumber(rawAmt,{money:true,min:1,max:999000000000}):(typeof parseAmtStrict==='function'?parseAmtStrict(rawAmt):(/^[+-]?\d+(?:\.\d+)?$/.test(rawAmt)?Number(rawAmt):NaN));
+const amt=Number.isFinite(parsedAmt)&&parsedAmt>=1&&parsedAmt<=999000000000?Math.round(parsedAmt):NaN;
+if(!Number.isFinite(amt)||amt<=0){toast('⚠️ Jumlah harus angka positif maksimal Rp 999.000.000.000');return;}
 let fromAcc=sumberOptions[0];
 if(sumberOptions.length>1){
 const idx=await showChoiceModal({
@@ -660,12 +667,15 @@ const date=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0')+'-'+
 // canonical yang SAMA PERSIS dgn saveTransfer() (1 uid() dibagi ke kedua
 // baris) -- 0 sistem pairing baru diciptakan di sini.
 const transferPairId=uid();
-const transferOut={id:uid(),type:'transfer_out',amount:amt,category:'Transfer',note:`Kontribusi Dana Pensiun → ${escapeHtml(toAcc.name)}`,date,accountId:fromAcc.id,transferPairId};
+const transferOut={id:uid(),type:'transfer_out',amount:amt,category:'Transfer',note:`Kontribusi Dana Pensiun → ${toAcc.name}`,date,accountId:fromAcc.id,transferPairId};
 const transferIn={id:uid(),type:'transfer_in',amount:amt,category:'Transfer',note:`Kontribusi Dana Pensiun ← ${fromAcc.name}`,date,accountId:toAcc.id,transferPairId};
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState()){toast('⚠️ Data berubah di tab lain; muat ulang sebelum mencatat kontribusi');return;}
+const hadHistory=Array.isArray(p.riwayatKontribusi),historyBefore=hadHistory?p.riwayatKontribusi.slice():[];
 if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.createMany([transferOut,transferIn]); else throw new Error('FINANCE_TX_SOT_REQUIRED');
 if(!p.riwayatKontribusi) p.riwayatKontribusi=[];
 p.riwayatKontribusi.push({id:uid(),date,amount:amt,fromAcc:fromAcc.id});
-save();if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
+if(save()===false){try{FinanceTxSOT.removeById(transferOut.id);FinanceTxSOT.removeById(transferIn.id);}catch(e){console.error('[Pensiun] rollback kontribusi gagal',e);}if(hadHistory)p.riwayatKontribusi=historyBefore;else delete p.riwayatKontribusi;toast('⚠️ Gagal menyimpan kontribusi; perubahan dibatalkan');return;}
+if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 toast(`✅ Kontribusi ${fmtFull(amt)} tercatat, saldo akun ter-update`);
 },
 renderDashMini(){
@@ -819,7 +829,7 @@ out.push({id:'shop-margin',level:'warning',icon:'🟠',text:`Margin profit Shop 
 }catch(e){console.warn('FinCoach: gagal cek margin Shop',e);}
 // 9. Target tabungan yang hampir tercapai (90-99%) — penguat positif, bukan cuma peringatan melulu
 try{
-const near=(D.targets||[]).filter(t=>t.amount>0).map(t=>({t,pct:Math.round((t.saved/t.amount)*100)})).filter(x=>x.pct>=90&&x.pct<100).sort((a,b)=>b.pct-a.pct)[0];
+const near=(D.targets||[]).filter(t=>t.amount>0).map(t=>{const saved=t.accountId&&typeof recalcAccBalance==='function'?recalcAccBalance(t.accountId):(Number(t.saved)||0);return{t,saved,pct:Math.round((saved/t.amount)*100)};}).filter(x=>x.pct>=90&&x.pct<100).sort((a,b)=>b.pct-a.pct)[0];
 if(near){
 out.push({id:'target-near-'+near.t.id,level:'good',icon:'🟢',text:`Target "${escapeHtml(near.t.name)}" sudah ${near.pct}% — tinggal sedikit lagi tercapai! 🎉`});
 }
@@ -1035,11 +1045,13 @@ const first=list[0],last=list[list.length-1];
 const days=(new Date(last.date)-new Date(first.date))/86400000;
 if(days<25)return null;
 const years=days/365;
+// S19-D #78: rentang < 365 hari = kenaikan murni jangka pendek (memuat setoran, bukan hanya return); jangan dianualkan sbg growth rate.
+const pendek=days<365;
 const basisCampur=Kekayaan.basisBeda(first,last);
-if(first.netWorth<=0)return {cagr:null,first,last,years,reason:'baseline-negative',basisCampur};
-if(last.netWorth<=0)return {cagr:null,first,last,years,reason:'latest-negative',basisCampur};
+if(first.netWorth<=0)return {cagr:null,first,last,years,pendek,reason:'baseline-negative',basisCampur};
+if(last.netWorth<=0)return {cagr:null,first,last,years,pendek,reason:'latest-negative',basisCampur};
 const cagr=Math.pow(last.netWorth/first.netWorth,1/years)-1;
-return {cagr,first,last,years,reason:null,basisCampur};
+return {cagr,first,last,years,pendek,reason:null,basisCampur};
 },
 renderSnapshots(){
 const listEl=document.getElementById('wealthSnapshotList');
@@ -1078,6 +1090,12 @@ const msg=result.reason==='latest-negative'
 ? `Kekayaan Bersih TERAKHIR (${result.last.date}: ${fmtFullSigned(result.last.netWorth)}) sedang negatif (utang > aset), jadi growth rate % tidak bisa dihitung. Lunasi/kurangi utang dulu supaya bisa dilihat lagi.`
 : `Snapshot AWAL (${result.first.date}: ${fmtFullSigned(result.first.netWorth)}) negatif/nol, jadi tidak bisa jadi basis hitungan growth rate %.`;
 document.getElementById('wealthCAGRNote').textContent=msg;
+} else if(result.pendek){
+summaryEl.classList.remove('u-dnone');summaryEl.style.display='block';
+const cagrEl=document.getElementById('wealthCAGR');
+cagrEl.textContent='—';
+cagrEl.className='stat-val';
+document.getElementById('wealthCAGRNote').textContent=`Rentang snapshot baru ≈${Math.round(result.years*365)} hari. Growth rate tahunan baru ditampilkan setelah ada rentang minimal 1 tahun, karena kenaikan jangka pendek memuat setoran dan hasilnya terlalu ekstrem bila dianualkan.`;
 } else {
 summaryEl.classList.remove('u-dnone');summaryEl.style.display='block';
 const pct=result.cagr*100;

@@ -54,8 +54,8 @@ hitung(){
 if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 const njopBumi=parsePzNum(document.getElementById('pbbNjopBumi').value);
 const njopBangunan=parsePzNum(document.getElementById('pbbNjopBangunan').value);
-const njoptkp=parsePzNum(document.getElementById('pbbNjoptkp').value);
-const tarif=parseFloat((document.getElementById('pbbTarif').value||'0').replace(',','.'))||0;
+const njoptkp=Math.max(0,parsePzNum(document.getElementById('pbbNjoptkp').value)||0); // S19-D #53: NJOPTKP >= 0
+const tarif=Math.min(100,Math.max(0,parseFloat((document.getElementById('pbbTarif').value||'0').replace(',','.'))||0)); // S19-D #53: tarif 0..100
 const asset=PBB.currentAsset();
 if(asset){
 asset.pbbNjoptkp=njoptkp;
@@ -109,14 +109,13 @@ const now=new Date();
 const _ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 const incomeBulan=D.transactions.filter(t=>t.type==='income'&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&String(t.date||'').slice(0,7)===_ym).reduce((s,t)=>s+(t.amount||0),0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(_ym):0);
 const nisab=D.pajakZakat.nisabPenghasilanBulan;
-document.getElementById('zpIncomeBulan').textContent=fmtFull(incomeBulan);
-document.getElementById('zpNisabBulan').textContent=fmtFull(nisab);
+const incomeEl=document.getElementById('zpIncomeBulan');if(incomeEl)incomeEl.textContent=fmtFull(incomeBulan);
+const nisabEl=document.getElementById('zpNisabBulan');if(nisabEl)nisabEl.textContent=fmtFull(nisab);
 const wajib=incomeBulan>=nisab;
 const zakat=wajib?Math.round(incomeBulan*0.025):0;
 const statusEl=document.getElementById('zpStatus');
-statusEl.textContent=wajib?'✅ Wajib Zakat':'⬜ Belum Wajib (di bawah nisab)';
-statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';
-document.getElementById('zpJumlah').textContent=fmtFull(zakat);
+if(statusEl){statusEl.textContent=wajib?'✅ Wajib Zakat':'⬜ Belum Wajib (di bawah nisab)';statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
+const jumlahEl=document.getElementById('zpJumlah');if(jumlahEl)jumlahEl.textContent=fmtFull(zakat);
 },
 hitungMaal(){
 const pz=D.pajakZakat;
@@ -142,14 +141,15 @@ const saldoAkun=(typeof saldoPribadiSafe==='function'?saldoPribadiSafe():totalSa
 // HOLDING (Atur Zakatable Investasi), bukan di sisi aset yg sudah ditautkan.
 const asetZakatable=(D.assets||[]).filter(a=>a.zakatable&&!a._migratedToInvestmentId&&!a.investmentId).reduce((s,a)=>s+(typeof MultiOwnerEngine!=='undefined'?MultiOwnerEngine.selfOwnedValue(a,a.nilai||0):(a.nilai||0)),0)+(typeof Investment!=='undefined'?Investment.zakatableValue():0);
 const piutangZakatable=totalPiutangValue();
-const utangManual=parsePzNum(document.getElementById('zmUtang').value);
+const utangInput=document.getElementById('zmUtang');
+const utangManual=parsePzNum(utangInput?utangInput.value:0);
 pz.utangJT=utangManual; save();
 renderKekayaanBersih();
 const utang=(typeof FI!=='undefined')?FI.totalDebt():(utangManual+totalDebtValue()+totalCicilanOutstanding());
 const totalHarta=Math.max(0,saldoAkun+asetZakatable+piutangZakatable-utang);
 const nisab=85*pz.hargaEmasPerGram;
-document.getElementById('zmTotalHarta').textContent=fmtFull(totalHarta);
-document.getElementById('zmNisab').textContent=fmtFull(nisab);
+const totalHartaEl=document.getElementById('zmTotalHarta');if(totalHartaEl)totalHartaEl.textContent=fmtFull(totalHarta);
+const nisabEl=document.getElementById('zmNisab');if(nisabEl)nisabEl.textContent=fmtFull(nisab);
 const cukupNisab=totalHarta>=nisab;
 let haulOk=false, haulMsg='';
 if(cukupNisab){
@@ -168,10 +168,9 @@ haulMsg='Harta belum mencapai nisab, haul belum dihitung.';
 }
 const statusEl=document.getElementById('zmStatus');
 const wajib=cukupNisab&&haulOk;
-statusEl.textContent=wajib?'✅ Wajib Zakat':(cukupNisab?'⏳ Sudah nisab, tunggu haul':'⬜ Belum Wajib');
-statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';
-document.getElementById('zmJumlah').textContent=fmtFull(wajib?Math.round(totalHarta*0.025):0);
-document.getElementById('zmHaulInfo').textContent=haulMsg;
+if(statusEl){statusEl.textContent=wajib?'✅ Wajib Zakat':(cukupNisab?'⏳ Sudah nisab, tunggu haul':'⬜ Belum Wajib');statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
+const jumlahEl=document.getElementById('zmJumlah');if(jumlahEl)jumlahEl.textContent=fmtFull(wajib?Math.round(totalHarta*0.025):0);
+const haulEl=document.getElementById('zmHaulInfo');if(haulEl)haulEl.textContent=haulMsg;
 },
 hitungFitrah(){
 const jiwa=Math.max(1,parseInt(document.getElementById('zfJiwa').value)||1);
@@ -211,16 +210,7 @@ save();
 if(typeof AIBus!=="undefined")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"zakat",action:"delete",deletedId:id});
 Zakat.renderLog();
 },
-renderDashMini(incomeBulan){
-const card=document.getElementById('dashZakatMiniCard');
-if(!card||!D.pajakZakat)return;
-const nisab=D.pajakZakat.nisabPenghasilanBulan||0;
-const wajib=incomeBulan>=nisab&&incomeBulan>0;
-const zakat=wajib?Math.round(incomeBulan*0.025):0;
-document.getElementById('dashZakatStatus').textContent=wajib?'✅ Wajib zakat bulan ini':'⬜ Belum wajib (di bawah nisab)';
-document.getElementById('dashZakatJumlah').textContent=fmt(zakat);
-card.style.display=wajib?'block':'none';
-}
+// Audit #2: renderDashMini() (kartu #dashZakatMiniCard) dihapus -- elemen tidak ada di HTML & tidak ada pemanggil.
 };
 const RefAI={
 _draft:null,

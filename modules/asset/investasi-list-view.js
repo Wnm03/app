@@ -117,13 +117,13 @@ const InvestmentListUI = {
     if (gainBox) {
       const cls = s.totalGainLoss >= 0 ? 'green' : 'red';
       gainBox.innerHTML = 'Untung/Rugi belum direalisasi: <b class="' + cls + '">'
-        + (s.totalGainLoss >= 0 ? '+' : '') + fmt(s.totalGainLoss)
+        + (s.totalGainLoss >= 0 ? '+' : '') + (typeof fmtFullSigned === 'function' ? fmtFullSigned : fmt)(s.totalGainLoss)
         + ' (' + (s.roiPct >= 0 ? '+' : '') + s.roiPct.toFixed(2) + '%)</b>';
     }
     const metaBox = document.getElementById('investSummaryMeta');
     if (metaBox) {
       metaBox.textContent = s.holdingsCount + ' holding · Dividen: ' + fmt(s.totalDividend)
-        + ' · Realized Gain: ' + fmt(s.totalRealizedGain);
+        + ' · Realized Gain: ' + (typeof fmtFullSigned === 'function' ? fmtFullSigned : fmt)(s.totalRealizedGain);
     }
     // investSummaryYield (s476a2) — CAGR tahunan tertimbang, setara "assetInvestasiYield"
     // yang dulu ada di dashboard Buku Aset lama (aset.js renderInvestasi()) supaya paritas
@@ -133,7 +133,7 @@ const InvestmentListUI = {
     const yieldBox = document.getElementById('investSummaryYield');
     if (yieldBox) {
       yieldBox.innerHTML = (s.yieldPct == null)
-        ? '<span class="u-t2">Yield/CAGR belum bisa dihitung (isi Tanggal Perolehan di holding masing-masing)</span>'
+        ? '<span class="u-t2">Yield/CAGR belum bisa dihitung (isi Tanggal Perolehan di holding masing-masing; CAGR baru tampil setelah umur holding minimal 1 tahun)</span>'
         : 'Setara ~<b class="' + (s.yieldPct >= 0 ? 'green' : 'red') + '">' + (s.yieldPct >= 0 ? '+' : '') + s.yieldPct.toFixed(2) + '%/tahun</b> (CAGR)';
     }
     // investSummaryFilterNote (S663, lanjutan S662) — baris kecil "Menampilkan: X
@@ -267,7 +267,7 @@ const InvestmentListUI = {
         + '<div class="tx-meta"><span class="acc-chip">' + escapeHtml(h.type || '-') + '</span> ' + (h.unit || 0) + ' unit · ROI ' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%</div>'
         + ownersLine
         + '</div>'
-        + '<div class="tx-amount"><div>' + fmt(value) + '</div><div class="u-fs11 ' + cls + '">' + (gain >= 0 ? '+' : '') + fmt(gain) + '</div></div>'
+        + '<div class="tx-amount"><div>' + fmt(value) + '</div><div class="u-fs11 ' + cls + '">' + (gain >= 0 ? '+' : '') + (typeof fmtFullSigned === 'function' ? fmtFullSigned : fmt)(gain) + '</div></div>'
         + '</div>';
     }).join('');
   },
@@ -800,6 +800,11 @@ const InvestmentListUI = {
         return;
       }
     }
+    // Audit #58: mode edit menulis unit/avgPrice manual -> wajib angka finite > 0 (batas atas 999 miliar).
+    if (InvestmentListUI.editId) {
+      if (!Number.isFinite(unit) || unit <= 0 || unit > 999000000000) { toast('⚠️ Jumlah unit harus lebih dari 0'); return; }
+      if (!Number.isFinite(avgPrice) || avgPrice <= 0 || avgPrice > 999000000000) { toast('⚠️ Harga rata-rata harus lebih dari 0'); return; }
+    }
     let h;
     try {
       if (InvestmentListUI.editId) {
@@ -814,6 +819,7 @@ const InvestmentListUI = {
     if (InvestmentListUI.editId && h) {
       h.unit = unit;
       h.avgPrice = avgPrice;
+      if (typeof Investment._syncTitipanDebt === 'function') Investment._syncTitipanDebt(h);
       if (typeof save === 'function') save();
     } else if (h) {
       // addHolding() (investasi.js) belum menerima custodianId/assetId lewat argumen

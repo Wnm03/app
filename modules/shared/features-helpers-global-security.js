@@ -120,11 +120,11 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's2854-chat-aksi-bayar-lunasi-titipan-renov-stok-2933';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's2854-chat-aksi-bayar-lunasi-titipan-renov-stok-2933';
+const APP_BUILD_VERSION = 's2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3009';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3009';
 let D = {
 schemaVersion:SCHEMA_VERSION,
-transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],productStockCorrections:[],
+transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
 catatan:{anak:[]},
 milestones:[false,false,false,false,false],
 nextPulang:'',lastBackup:null,lastResetPromptDate:null,
@@ -1495,7 +1495,7 @@ if(!D.inventoryTransfers) D.inventoryTransfers=[];
 if(!D.productMovementOverride) D.productMovementOverride={};
 // Sesi 378 — Purchase Order (record beli dari supplier, module Inventory
 // Movement lanjutan S377). Pola migration guard SAMA PERSIS inventoryTransfers.
-if(!D.purchaseOrders) D.purchaseOrders=[];
+if(!D.purchaseOrders) D.purchaseOrders=[];if(!Array.isArray(D.purchaseQuotes))D.purchaseQuotes=[];
 // Sesi s478 — Koreksi Stok / Stok Opname (module Inventory Movement lanjutan).
 // Pola migration guard SAMA PERSIS purchaseOrders di atas.
 if(!D.productStockCorrections) D.productStockCorrections=[];

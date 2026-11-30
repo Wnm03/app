@@ -58,6 +58,8 @@ const InvestAI = {
     const dd = (D.targets || []).find((t) => t.isDanaDarurat);
     if (!dd) return []; // sudah ada banner khusus dari AlokasiAset sendiri
     const saved = dd.accountId && typeof recalcAccBalance === 'function' ? recalcAccBalance(dd.accountId) : dd.saved;
+    // S19-C #65: `saved` undefined/non-finite (target tanpa saldo tersimpan) -> jangan jadi NaN diam; lewati rekomendasi.
+    if (!Number.isFinite(saved)) return [];
     const pct = dd.amount > 0 ? Math.round((saved / dd.amount) * 100) : 0;
     if (pct < 100) {
       return [{

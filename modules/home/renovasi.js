@@ -131,6 +131,8 @@ function _renovClientProjectAccounts(pid){return new Set((D.transactions||[]).fi
 function _renovNamaPemilik(id){const k=String(id==null?'':id).trim();if(!k)return'pemilik lain';const bh=(typeof D!=='undefined'&&D&&Array.isArray(D.renovProjects))?D.renovProjects.reduce((r,q)=>r||((q&&q.bagiHasil&&Array.isArray(q.bagiHasil.owners))?q.bagiHasil.owners.find(o=>o&&String(o.ownerId)===k):null),null):null;if(bh&&bh.ownerName)return String(bh.ownerName);const o=(typeof renovAccountOwners==='function'?(D.accounts||[]).reduce((r,a)=>r||(a?renovAccountOwners(a.id).find(x=>x&&String(x.ownerId)===k):null),null):null);return(o&&(o.ownerName||o.ownerId))?String(o.ownerName||o.ownerId):k;}
 function renovAlasanPembayaranTitipan(p,tx,pay){const it=((p&&p.items)||[]).find(x=>x&&((Array.isArray(x.payments)&&x.payments.some(y=>y===pay||(y&&pay&&y.id!=null&&y.id===pay.id)))||(x.txId!=null&&tx&&sameId(x.txId,tx.id))));const nm=it&&it.name?'\"'+String(it.name).slice(0,40)+'\"':'sebuah item';if(tx&&tx.deductionOwnerId&&!_renovIdSelf(tx.deductionOwnerId))return'Pembayaran '+nm+' bertanda ditanggung '+_renovNamaPemilik(tx.deductionOwnerId)+' (ubah penanggung ke Milik Sendiri; biaya proyek dibayar dari dana proyek)';const ow=renovAccountOwners(tx&&tx.accountId).filter(x=>x&&!_renovIdSelf(x.ownerId));return'Pembayaran '+nm+' dari rekening yang memuat porsi '+(ow.length?ow.map(x=>x.ownerName||_renovNamaPemilik(x.ownerId)).join(', '):'pemilik lain')+' (pindahkan porsi mitra ke rekening sendiri lewat Pencairan Final)';}
 function renovItemBelumTerbayar(p){const out=[];((p&&p.items)||[]).forEach(it=>{if(!it)return;const sisa=Math.round(Math.max(0,(Number(it.harga)||0)-(Number(_renovItemPaidAmount(it))||0)));if(sisa>0)out.push({id:it.id,name:String(it.name||''),sisa,tagihan:it.billLinkId!=null&&it.billLinkId!==''});});return out;}
+// R7 #92: satu sumber pemasukan proyek agar Catatan saja tidak ikut panel maupun ekspor.
+function renovIncoming(p){return (D.transactions||[]).filter(tx=>tx&&tx.type==='income'&&_renovSameId(tx.renovDpProjectId,p&&p.id)&&tx.hitungKas!==false);}
 function renovClientFundState(p){if(!p||p.dana!=='klien')return{status:'ABU',reason:'Belum diklasifikasi'};const txs=D.transactions||[],dp=txs.filter(t=>t&&t.type==='income'&&String(t.renovDpProjectId)===String(p.id)),refunds=txs.filter(t=>t&&t.type==='expense'&&String(t.renovRefundProjectId)===String(p.id));let incoming=0,returned=0,cost=0,diLuarSaldo=0,diNonSelf=0,issues=[];dp.forEach(t=>{if(t.hitungKas===false){issues.push('DP bertanda Catatan saja');return;}const _n=Math.max(0,Number(t.amount)||0);incoming+=_n;const _o=_renovDpOutside(t.accountId);if(_o.luarSaldo)diLuarSaldo+=_n;if(_o.nonSelf)diNonSelf+=_n;if(!renovClientAccountEligible(t.accountId))issues.push('DP di luar cakupan saldo pribadi');});refunds.forEach(t=>returned+=Math.max(0,Number(t.amount)||0));(p.items||[]).forEach(it=>(Array.isArray(it.payments)?it.payments:(it.paid?[{txId:it.txId,amount:it.harga}]:[])).forEach(pay=>{const n=Math.max(0,Number(pay&&pay.amount)||0);if(!n)return;const tx=txs.find(t=>t&&sameId(t.id,pay.txId));if(!tx){issues.push('Pembayaran tanpa transaksi');return;}if(renovAkunTitipan(tx.accountId)||(tx.deductionOwnerId&&!_renovIdSelf(tx.deductionOwnerId))){issues.push(renovAlasanPembayaranTitipan(p,tx,pay));return;}if(pay.sumberDana==='proyek'||(pay.sumberDana==null&&_renovClientProjectAccounts(p.id).has(String(tx.accountId))))cost+=n;else if(pay.sumberDana!=='talangan-pribadi'&&pay.sumberDana!=='talangan-tagih')issues.push('Sumber dana pembayaran belum dikonfirmasi');}));if(txs.some(t=>t&&t.type==='income'&&t.renovDpProjectId!=null&&!D.renovProjects.some(x=>sameId(x.id,t.renovDpProjectId))))issues.push('DP proyek yatim');const pencairan=renovPencairanValid(p),pencairanLain=renovPencairanLain(p);return{status:issues.length?'KUNING':'HIJAU',reason:issues.join('; '),incoming,returned,cost,pencairan,pencairanLain,diLuarSaldo,diNonSelf,danaTertahan:incoming-returned-cost-pencairan-pencairanLain};}
 function renovDanaTertahan(p){const x=renovClientFundState(p);return p&&p.dana==='klien'&&x.status!=='ABU'?Math.max(0,x.danaTertahan||0):0;}
 // S2841: DP di akun yang TIDAK ada di totalSaldoAkun() tidak boleh dikurangkan dari saldo pribadi (kurang-ganda), dan DP di akun non-SELF sudah dihitung di DanaKelolaan.byType() (hitung-ganda).
@@ -259,7 +261,7 @@ if(!Number.isFinite(rab)||rab<0){toast('⚠️ Nilai RAB harus angka nol atau le
 let savedProjectId=null,rollbackProject=null,createdProject=null;
 if(Renov.projEditId){
 const p=D.renovProjects.find(x=>sameId(x.id,Renov.projEditId));
-if(p){rollbackProject=JSON.parse(JSON.stringify(p));p.name=name;p.catatan=catatan;p.klien=klien;p.rab=rab;if(lokasiEl)p.lokasi=lokasi;const el=document.getElementById('renovProjDana'),next=el&&el.value||'';if(next&&next!==(p.dana||'')){if((p.labaLedger||[]).length){toast('⚠️ Klasifikasi terkunci setelah ledger laba terisi');return;}const preview=next==='klien'?renovDanaTertahan({...p,dana:'klien'}):0;if(!confirm('Ubah klasifikasi dana proyek? Dampak perkiraan dana tertahan: '+fmtFull(preview)+'. Perubahan dicatat dalam riwayat.'))return;const r=renovClassifyProject(p,next,D.profile&&D.profile.nama);if(!r.ok){toast('⚠️ '+r.reason);return;}}savedProjectId=p.id;}
+if(p){rollbackProject=JSON.parse(JSON.stringify(p));const candidate=JSON.parse(JSON.stringify(p));candidate.name=name;candidate.catatan=catatan;candidate.klien=klien;candidate.rab=rab;if(lokasiEl)candidate.lokasi=lokasi;const el=document.getElementById('renovProjDana'),next=el&&el.value||'';if(next&&next!==(candidate.dana||'')){if((candidate.labaLedger||[]).length){toast('⚠️ Klasifikasi terkunci setelah ledger laba terisi');return;}const preview=next==='klien'?renovDanaTertahan({...candidate,dana:'klien'}):0;if(!confirm('Ubah klasifikasi dana proyek? Dampak perkiraan dana tertahan: '+fmtFull(preview)+'. Perubahan dicatat dalam riwayat.'))return;const r=renovClassifyProject(candidate,next,D.profile&&D.profile.nama);if(!r.ok){toast('⚠️ '+r.reason);return;}}Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,candidate);savedProjectId=p.id;}
 } else {
 const project={id:uid(),name,catatan,klien,rab,createdAt:todayStr(),items:[]};if(lokasi)project.lokasi=lokasi;const el=document.getElementById('renovProjDana'),dana=el&&el.value||'';if(dana)renovClassifyProject(project,dana,D.profile&&D.profile.nama);
 D.renovProjects.push(project);createdProject=project;savedProjectId=project.id;
@@ -298,7 +300,7 @@ if(!panel){panel=document.createElement('section');panel.id='renovFundPanel';pan
 const items=Array.isArray(p.items)?p.items:[];
 const plan=items.reduce((sum,it)=>sum+Math.max(0,Number(it.harga)||0),0);
 const paid=items.reduce((sum,it)=>sum+_renovItemPaidAmount(it),0);
-const dpTxs=(D.transactions||[]).filter(tx=>tx&&tx.type==='income'&&_renovSameId(tx.renovDpProjectId,p.id)&&!(Renov._ignoreTxIds&&Renov._ignoreTxIds.has(String(tx.id))));
+const dpTxs=renovIncoming(p).filter(tx=>!(Renov._ignoreTxIds&&Renov._ignoreTxIds.has(String(tx.id))));
 const dp=dpTxs.filter(tx=>tx.renovDpKind!=='termin').reduce((sum,tx)=>sum+(Number(tx.amount)||0),0);
 const termin=dpTxs.filter(tx=>tx.renovDpKind==='termin').reduce((sum,tx)=>sum+(Number(tx.amount)||0),0);
 const incoming=dp+termin,fc=_renovFundCalc(p,incoming,paid),fund=fc.fund,bd=fc.breakdown,rab=Math.max(0,Number(p.rab)||0);
@@ -361,7 +363,7 @@ const removed=FinanceTxSOT.removeById(txId);if(!removed)return;if(save()===false
 if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});Renov.render();if(sameId(Renov.curId,projectId))Renov.renderDetail();toast('🗑 Pemasukan proyek dihapus');
 },
 openRefundModal(projectId){const p=(D.renovProjects||[]).find(x=>sameId(x.id,projectId));if(!p||p.dana!=='klien'){toast('⚠️ Proyek harus diklasifikasi sebagai dana klien');return;}const accounts=(D.accounts||[]).filter(a=>renovClientAccountEligible(a.id));if(!accounts.length){toast('⚠️ Tidak ada akun SELF yang memenuhi syarat');return;}Renov._refundProjectId=p.id;const el=Renov._ensureDpModal();el.innerHTML=`<div class="modal"><div class="modal-title">Pengembalian Dana Klien</div><div class="fg"><label class="fl">Jumlah (Rp)</label><input id="renovRefundAmount" class="fi" type="number" min="1"></div><div class="fg"><label class="fl">Tanggal</label><input id="renovRefundDate" class="fi" type="date" value="${todayStr()}"></div><div class="fg"><label class="fl">Akun sumber</label><select id="renovRefundAccount" class="fi">${accounts.map(a=>`<option value="${escapeHtml(String(a.id))}">${escapeHtml(a.name||'Akun')}</option>`).join('')}</select></div><div class="fg"><label class="fl">Catatan</label><input id="renovRefundNote" class="fi"></div><button class="btn btn-primary" data-action="Renov.submitRefund">Simpan pengembalian</button></div>`;openModal('renovDpModal');},
-async submitRefund(){if(Renov._refundInFlight)return;const p=(D.renovProjects||[]).find(x=>sameId(x.id,Renov._refundProjectId));if(!p)return;const amount=Number(document.getElementById('renovRefundAmount')?.value),accountId=document.getElementById('renovRefundAccount')?.value,date=document.getElementById('renovRefundDate')?.value||todayStr(),note=(document.getElementById('renovRefundNote')?.value||'').trim();if(!(amount>0)||!Number.isFinite(amount)||!renovClientAccountEligible(accountId)){toast('⚠️ Data pengembalian tidak valid');return;}const cats=typeof getCatsByType==='function'?getCatsByType('expense'):[];if(!cats.length){toast('⚠️ Kategori expense belum tersedia');return;}Renov._refundInFlight=true;let tx=null;try{tx=FinanceTxSOT.create({id:uid(),type:'expense',amount,accountId,date,category:(cats.find(c=>/proyek|renovasi|bisnis/i.test(c.name||''))||cats[0]).name,subcategory:'',payMethod:'tunai',note:`Pengembalian dana klien: ${p.name}${note?' - '+note:''}`,renovRefundProjectId:p.id,renovRefundLabel:note||'Pengembalian dana klien'});if(save()===false)throw new Error('Penyimpanan gagal');if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});closeModal('renovDpModal');Renov.render();if(sameId(Renov.curId,p.id))Renov.renderDetail();toast('✅ Pengembalian dana klien tercatat');}catch(e){if(tx)try{FinanceTxSOT.removeById(tx.id);}catch(rbErr){console.error('[Renov] rollback pengembalian gagal',rbErr);}toast('⚠️ Pengembalian gagal: '+(e.message||'kesalahan'));}finally{Renov._refundInFlight=false;}},
+async submitRefund(){if(Renov._refundInFlight)return;const p=(D.renovProjects||[]).find(x=>sameId(x.id,Renov._refundProjectId));if(!p)return;const amount=Number(document.getElementById('renovRefundAmount')?.value),accountId=document.getElementById('renovRefundAccount')?.value,date=document.getElementById('renovRefundDate')?.value||todayStr(),note=(document.getElementById('renovRefundNote')?.value||'').trim();if(!(amount>0)||!Number.isFinite(amount)||!renovClientAccountEligible(accountId)){toast('⚠️ Data pengembalian tidak valid');return;}const available=Math.round(renovDanaTertahan(p));if(Math.round(amount)>available){toast('⚠️ Pengembalian melebihi dana klien yang masih tertahan ('+fmtFull(available)+')');return;}const cats=typeof getCatsByType==='function'?getCatsByType('expense'):[];if(!cats.length){toast('⚠️ Kategori expense belum tersedia');return;}Renov._refundInFlight=true;let tx=null;try{tx=FinanceTxSOT.create({id:uid(),type:'expense',amount,accountId,date,category:(cats.find(c=>/proyek|renovasi|bisnis/i.test(c.name||''))||cats[0]).name,subcategory:'',payMethod:'tunai',note:`Pengembalian dana klien: ${p.name}${note?' - '+note:''}`,renovRefundProjectId:p.id,renovRefundLabel:note||'Pengembalian dana klien'});if(save()===false)throw new Error('Penyimpanan gagal');if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});closeModal('renovDpModal');Renov.render();if(sameId(Renov.curId,p.id))Renov.renderDetail();toast('✅ Pengembalian dana klien tercatat');}catch(e){if(tx)try{FinanceTxSOT.removeById(tx.id);}catch(rbErr){console.error('[Renov] rollback pengembalian gagal',rbErr);}toast('⚠️ Pengembalian gagal: '+(e.message||'kesalahan'));}finally{Renov._refundInFlight=false;}},
 openLabaAksi(projectId,aksi){const p=(D.renovProjects||[]).find(x=>sameId(x.id,projectId));if(!p||p.dana!=='klien'){toast('⚠️ Proyek harus berklasifikasi dana klien');return;}if(aksi==='buka'){const r=renovBukaSelesai(p);if(!r.ok){toast('⚠️ '+r.reason);return;}Renov.render();Renov.renderDetail();toast('✅ Proyek dibuka kembali');return;}const sm=renovLabaSummary(p);Renov._labaProjectId=p.id;Renov._labaAksi=aksi;Renov._labaKey='laba-'+aksi+'-'+uid();const el=Renov._ensureDpModal();const amt=(max,def)=>{const v=def==null?max:Math.min(max,def);return `<div class="fg"><label class="fl">Jumlah (Rp)</label><input id="renovLabaAmount" class="fi" type="number" min="1" max="${max}" value="${v>0?v:''}"></div>`;};const note=`<div class="fg"><label class="fl">Catatan${aksi==='koreksi'?' / alasan (wajib)':''}</label><input id="renovLabaNote" class="fi"></div>`;const date=`<div class="fg"><label class="fl">Tanggal</label><input id="renovLabaDate" class="fi" type="date" value="${todayStr()}"></div>`;const bs=renovBagianSelf(p),bsHint=bs?`<div class="u-fs11 u-t2 u-mb6">Bagian ${escapeHtml(bs.nama)} (bagi hasil): ${fmt(bs.nominal)}. Jumlah awal dibatasi ke sisa bagian ini (${fmt(renovSisaBagianSelf(p,aksi)||0)}); angka lebih besar tetap bisa disimpan setelah konfirmasi.</div>`:'';let title='',body='';if(aksi==='selesai'){title='Tandai Proyek Selesai';body=`<div class="u-fs12 u-mb6">Atestasi: konfirmasi biaya proyek. Laba hanya bisa diakui sampai batas kas klien yang sudah diterima dikurangi biaya dan cadangan.</div><label class="u-fs12"><input id="renovLabaAllCost" type="checkbox"> Semua biaya proyek sudah tercatat</label><div class="fg"><label class="fl">Cadangan biaya belum tercatat (Rp, bila tidak dicentang)</label><input id="renovLabaCadangan" class="fi" type="number" min="0" value="0"></div>${date}`;}else if(aksi==='akui'){title='Akui Laba Proyek';body=`<div class="u-fs12 u-mb6">Batas pengakuan saat ini: ${fmt(sm.bisaAkui)}</div>${bsHint}${amt(sm.bisaAkui,renovSisaBagianSelf(p,'akui'))}${date}${note}`;}else if(aksi==='koreksi'){title='Koreksi Laba Diakui';body=`<div class="u-fs12 u-mb6">Laba diakui bersih: ${fmt(sm.labaDiakuiBersih)}. Entri lama tidak diubah/dihapus.</div>${amt(Math.max(0,Math.min(sm.labaDiakuiBersih,sm.labaDiakuiBersih-sm.labaMaks)))}${date}${note}`;}else if(aksi==='cairkan'){title='Cairkan Laba ke Pribadi';body=`<div class="u-fs12 u-mb6">Batas pencairan: ${fmt(sm.batasPencairan)}. Dicatat sebagai income pribadi pada tanggal pencairan (tanpa transaksi baru; saldo fisik tidak berubah).</div>${bsHint}${amt(sm.batasPencairan,renovSisaBagianSelf(p,'cairkan'))}${date}${note}`;}else{toast('⚠️ Aksi tidak dikenal');return;}el.innerHTML=`<div class="modal"><div class="modal-title">${title}</div>${body}<button class="btn btn-primary" data-action="Renov.submitLaba">Simpan</button></div>`;openModal('renovDpModal');},
 async submitLaba(){if(Renov._labaInFlight)return;const p=(D.renovProjects||[]).find(x=>sameId(x.id,Renov._labaProjectId));if(!p)return;const aksi=Renov._labaAksi,v=id=>document.getElementById(id);const amount=Number(v('renovLabaAmount')&&v('renovLabaAmount').value),date=(v('renovLabaDate')&&v('renovLabaDate').value)||todayStr(),catatan=((v('renovLabaNote')&&v('renovLabaNote').value)||'').trim(),o={kunci:Renov._labaKey,tanggal:date,catatan};Renov._labaInFlight=true;try{let r;{const lebih=renovCekMelebihiBagianSelf(p,aksi,amount);if(lebih&&typeof askConfirm==='function'&&!await askConfirm('Jumlah '+fmtFull(amount)+' membuat total '+(aksi==='akui'?'laba diakui':'pencairan')+' menjadi '+fmtFull(lebih.total)+', melebihi bagian '+lebih.nama+' ('+fmtFull(lebih.nominal)+'). Lanjut?',{title:'Melebihi Bagian '+lebih.nama,okText:'Lanjut'}))return;}if(aksi==='selesai')r=renovTandaiSelesai(p,{tanggal:date,semuaBiayaTercatat:!!(v('renovLabaAllCost')&&v('renovLabaAllCost').checked),cadangan:Number(v('renovLabaCadangan')&&v('renovLabaCadangan').value)||0});else if(aksi==='akui')r=renovAkuiLaba(p,amount,o);else if(aksi==='koreksi')r=renovKoreksiLaba(p,amount,o);else if(aksi==='cairkan')r=renovCairkanLaba(p,amount,o);else r={ok:false,reason:'Aksi tidak dikenal'};if(!r.ok){toast('⚠️ '+r.reason);return;}if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});closeModal('renovDpModal');Renov.render();if(sameId(Renov.curId,p.id))Renov.renderDetail();toast(r.duplicate?'ℹ️ Entri sudah tercatat':'✅ Tersimpan');}catch(e){toast('⚠️ Gagal: '+(e.message||'kesalahan'));}finally{Renov._labaInFlight=false;}},
 openPencairanFinal(projectId){const p=(D.renovProjects||[]).find(x=>sameId(x.id,projectId));if(!p||p.dana!=='klien'){toast('⚠️ Proyek harus berklasifikasi dana klien');return;}if(p.pencairanFinal){toast('ℹ️ Laba proyek sudah dicairkan (sekali saja)');return;}const h=renovLabaFinalHitung(p);if(!h.syarat){toast('⚠️ '+(h.alasan||'Syarat pencairan belum terpenuhi'));return;}if(!(h.laba>0)){toast('⚠️ Belum ada laba (penerimaan bersih − biaya ≤ 0)');return;}const bg=renovFinalPembagian(p,h.laba);if(!bg.ok){toast('⚠️ '+bg.reason);return;}Renov._finalProjectId=p.id;Renov._finalKey='final-'+uid();const src=renovFinalSumberDefault(p),accs=D.accounts||[],opt=(a,sel)=>`<option value="${escapeHtml(String(a.id))}"${String(a.id)===String(sel)?' selected':''}>${escapeHtml(String(a.name||a.id))}</option>`;const rows=bg.rows.map((r,i)=>{const cand=accs.filter(a=>a&&!renovFinalAkunValid(r,a.id)),pre=cand.find(a=>String(a.id)===String(src))||cand[0];const tahanOpt=r.isSelf?'':`<option value="__tahan__"${cand.length?'':' selected'}>🏦 Tahan di rekening dana proyek (titipan)</option>`;const pick=(cand.length||!r.isSelf)?`<select id="renovFinalAcc${i}" class="fi">${tahanOpt}${cand.map(a=>opt(a,pre&&pre.id)).join('')}</select>${(!cand.length&&!r.isSelf)?`<button class="btn btn-ghost" data-action="Renov.buatRekeningPemilikFinal" data-args="${escapeHtml(JSON.stringify([p.id,i]))}">➕ Buat rekening ${escapeHtml(r.ownerName)}</button>`:''}`:`<div class="u-fs11" style="color:var(--danger)">Belum ada rekening untuk ${escapeHtml(r.ownerName)}.</div>${r.isSelf?'':`<button class="btn btn-ghost" data-action="Renov.buatRekeningPemilikFinal" data-args="${escapeHtml(JSON.stringify([p.id,i]))}">➕ Buat rekening ${escapeHtml(r.ownerName)}</button>`}`;return `<div class="fg"><label class="fl">${escapeHtml(r.ownerName)} · ${Math.round(r.porsi*100)/100}% · ${fmtFull(r.jumlah)} → rekening</label>${pick}</div>`;}).join('');const el=Renov._ensureDpModal();el.innerHTML=`<div class="modal"><div class="modal-title">Cairkan Laba Proyek (sekali)</div><div class="u-fs12 u-mb6">Penerimaan bersih ${fmtFull(h.penerimaan)} − biaya proyek ${fmtFull(h.biaya)} = <b>laba ${fmtFull(h.laba)}</b>. Dibagi sesuai porsi. Hanya bisa sekali dan tidak bisa dibatalkan.</div>${rows}<div class="fg"><label class="fl">Rekening dana proyek (asal transfer)</label><select id="renovFinalSrc" class="fi">${accs.map(a=>opt(a,src)).join('')}</select></div><div class="fg"><label class="fl">Tanggal</label><input id="renovFinalDate" class="fi" type="date" value="${todayStr()}"></div><div class="u-fs11 u-t2 u-mb6">Bagian yang rekeningnya berbeda dari rekening asal dipindahkan lewat transfer antar rekening.</div><button class="btn btn-primary" data-action="Renov.submitPencairanFinal">Cairkan Sekarang</button></div>`;openModal('renovDpModal');},
@@ -390,7 +392,7 @@ return '"'+text.replace(/"/g,'""')+'"';
 _csvRow(values,delimiter=','){return values.map(v=>Renov._csvCell(v)).join(delimiter);},
 exportCSV(projectId){
 const p=D.renovProjects.find(x=>sameId(x.id,projectId));if(!p){toast('⚠️ Proyek tidak ditemukan');return;}
-const items=Array.isArray(p.items)?p.items:[],dpTxs=(D.transactions||[]).filter(tx=>tx&&tx.type==='income'&&_renovSameId(tx.renovDpProjectId,p.id));
+const items=Array.isArray(p.items)?p.items:[],dpTxs=renovIncoming(p);
 const rows=[];const add=(r)=>rows.push(Renov._csvRow(r));
 add(['=== IDENTITAS PROYEK ===']);add(['Nama Proyek','Klien','Nilai Kontrak/RAB','Catatan']);add([p.name,p.klien||'',p.rab||0,p.catatan||'']);rows.push('');
 const plan=items.reduce((s,it)=>s+(Number(it.harga)||0),0),paid=items.reduce((s,it)=>s+_renovItemPaidAmount(it),0),incoming=dpTxs.reduce((s,tx)=>s+(Number(tx.amount)||0),0);
@@ -405,12 +407,19 @@ const csv='\uFEFF'+rows.join('\r\n');const blob=new Blob([csv],{type:'text/csv;c
 _itemDupKey(name,price){return String(name==null?'':name).trim().toLowerCase().replace(/\s+/g,' ')+'|'+Math.round(Number(price)||0);},
 _existingItemCounts(items){const m=new Map();(Array.isArray(items)?items:[]).forEach(it=>{if(!it)return;const k=Renov._itemDupKey(it.name,it.harga);m.set(k,(m.get(k)||0)+1);});return m;},
 _renovParsePrice(raw){
-let value=String(raw==null?'':raw).trim().replace(/[^0-9,.-]/g,'');if(!value)return NaN;
-const comma=value.lastIndexOf(','),dot=value.lastIndexOf('.');
-if(comma>=0&&dot>=0){if(comma>dot)value=value.replace(/\./g,'').replace(',','.');else value=value.replace(/,/g,'');}
-else if(comma>=0){const decimals=value.length-comma-1;value=decimals>0&&decimals<=2?value.replace(',','.'):value.replace(/,/g,'');}
-else if(dot>=0){const decimals=value.length-dot-1;if(decimals>2)value=value.replace(/\./g,'');}
-return Number(value);
+// S19-F / audit #95: jalur aplikasi memakai parser rupiah kanonis.
+if(typeof parseMoneyID==='function')return parseMoneyID(raw);
+if(typeof parseIdNumber==='function')return parseIdNumber(raw);
+// Fallback untuk harness/halaman legacy yang memuat Renovasi tanpa bundle parser.
+let s=String(raw==null?'':raw).trim().replace(/^(?:rp|idr)\.?\s*/i,'');if(!s)return NaN;
+let mult=1,m=s.match(/\s*(rb|ribu|k|jt|juta)\.?$/i);if(m){mult=/^(?:jt|juta)$/i.test(m[1])?1e6:1e3;s=s.slice(0,m.index);}
+let neg=false;if(s[0]==='-'||s[0]==='+'){neg=s[0]==='-';s=s.slice(1);}
+if(!/^\d[\d.,]*$/.test(s))return NaN;
+const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+if(comma>=0&&dot>=0){if(comma>dot)s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');}
+else if(comma>=0){const tail=s.length-comma-1;s=tail>0&&tail<=2?s.replace(',','.'):s.replace(/,/g,'');}
+else if(dot>=0){const tail=s.length-dot-1;if(s.split('.').length>2||(/^[1-9]\d{0,2}\.\d{3}$/.test(s)))s=s.replace(/\./g,'');else if(tail>2&&s[0]!=='0')s=s.replace(/\./g,'');}
+const n=Number(s)*mult;return Number.isFinite(n)?(neg?-n:n):NaN;
 },
 _csvItemSection(all){
 // S2824: CSV hasil Export CSV proyek berisi beberapa seksi (=== ... ===). Import hanya butuh seksi DAFTAR ITEM.
@@ -457,11 +466,12 @@ const header=rows[0].map(v=>String(v||'').trim().toLowerCase().replace(/[\s_/-]+
 const nameIdx=find(['item','nama','namaitem','namabarang']);const catIdx=find(['kategori','category']);const sizeIdx=find(['ukuran','ukurankebutuhan','size']);const priceIdx=find(['harga','hargarencana','nominal','price']);
 if(nameIdx<0||priceIdx<0)throw new Error('Header wajib: Item/Nama dan Harga');
 const keyOf=(name,cat,size,price)=>[name,cat,size,price].map(v=>String(v||'').trim().toLowerCase().replace(/\s+/g,' ')).join('|');
-const exist=Renov._existingItemCounts(p.items),seen=new Set();const valid=[],invalid=[];let skipExist=0,skipRepeat=0;
-rows.slice(1).forEach((r,i)=>{const name=String(r[nameIdx]||'').trim(),category=catIdx>=0?String(r[catIdx]||'').trim():'',size=sizeIdx>=0?String(r[sizeIdx]||'').trim():'';const priceRaw=String(r[priceIdx]||'').trim();const price=Renov._renovParsePrice(priceRaw);if(!name){invalid.push({line:i+2+off,reason:'Nama item kosong'});return;}if(!priceRaw||!Number.isFinite(price)||price<=0){invalid.push({line:i+2+off,reason:'Harga harus angka lebih dari 0'});return;}const key=keyOf(name,category,size,price),dk=Renov._itemDupKey(name,price);if((exist.get(dk)||0)>0){exist.set(dk,exist.get(dk)-1);seen.add(key);skipExist++;invalid.push({line:i+2+off,reason:'Duplikat item (sudah ada)',dup:true});return;}if(seen.has(key)){skipRepeat++;invalid.push({line:i+2+off,reason:'Duplikat item (berulang di file)',dup:true});return;}seen.add(key);valid.push({id:uid(),name,category,ukuran:size,harga:price,paid:false,txId:null,paidDate:null,tglBayar:'',accountId:'',note:'',payments:undefined});});
+const exist=Renov._existingItemCounts(p.items),seen=new Set();const valid=[],invalid=[],previewValues=[];let skipExist=0,skipRepeat=0;
+rows.slice(1).forEach((r,i)=>{const name=String(r[nameIdx]||'').trim(),category=catIdx>=0?String(r[catIdx]||'').trim():'',size=sizeIdx>=0?String(r[sizeIdx]||'').trim():'';const priceRaw=String(r[priceIdx]||'').trim();const price=Math.round(Renov._renovParsePrice(priceRaw));/* S19-C #94: rupiah utuh */if(!name){invalid.push({line:i+2+off,reason:'Nama item kosong'});return;}if(!priceRaw||!Number.isFinite(price)||price<=0){invalid.push({line:i+2+off,reason:'Harga harus angka lebih dari 0'});return;}const key=keyOf(name,category,size,price),dk=Renov._itemDupKey(name,price);if((exist.get(dk)||0)>0){exist.set(dk,exist.get(dk)-1);seen.add(key);skipExist++;invalid.push({line:i+2+off,reason:'Duplikat item (sudah ada)',dup:true});return;}if(seen.has(key)){skipRepeat++;invalid.push({line:i+2+off,reason:'Duplikat item (berulang di file)',dup:true});return;}seen.add(key);valid.push({id:uid(),name,category,ukuran:size,harga:price,paid:false,txId:null,paidDate:null,tglBayar:'',accountId:'',note:'',payments:undefined});previewValues.push({name,raw:priceRaw,parsed:price});});
 const badRows=invalid.filter(x=>!x.dup);if(!valid.length){toast(skipExist||skipRepeat?`ℹ️ Tidak ada item baru: ${skipExist} sudah ada${skipRepeat?`, ${skipRepeat} berulang di file`:''}, ${badRows.length} baris tidak valid.`:`⚠️ Tidak ada baris valid. ${invalid.length} baris dilewati.`);return;}
 const skipped=Renov._csvSkippedSections(parsed.rows),skipNote=(skipped.dp||skipped.cicilan)?`\n\nCatatan: ${skipped.dp} baris DP/Termin dan ${skipped.cicilan} baris Riwayat Cicilan tidak ikut diimpor (hanya item rencana).`:'';
-const preview=`Preview import ${p.name}: ${valid.length} item baru, ${skipExist} dilewati karena sudah ada (cocok nama + harga)${skipRepeat?`, ${skipRepeat} berulang di file`:''}, ${badRows.length} baris tidak valid.\n\n${badRows.slice(0,8).map(x=>`Baris ${x.line}: ${x.reason}`).join('\n')}${skipNote}`;
+const valuePreview=previewValues.slice(0,8).map(x=>`${x.name}: "${x.raw}" → ${fmtFull(x.parsed)}`).join('\n');
+const preview=`Preview import ${p.name}: ${valid.length} item baru, ${skipExist} dilewati karena sudah ada (cocok nama + harga)${skipRepeat?`, ${skipRepeat} berulang di file`:''}, ${badRows.length} baris tidak valid.\n\nContoh harga terbaca (input → hasil):\n${valuePreview}\n\n${badRows.slice(0,8).map(x=>`Baris ${x.line}: ${x.reason}`).join('\n')}${skipNote}`;
 if(!await askConfirm(preview,{title:'Konfirmasi Import CSV',okText:`Import ${valid.length} item`}))return;
 p.items=p.items||[];const start=p.items.length;p.items.push(...valid);if(save()===false){p.items.splice(start,valid.length);toast('⚠️ Import dibatalkan karena penyimpanan gagal');return;}
 Renov.render();if(sameId(Renov.curId,p.id))Renov.renderDetail();toast(`✅ ${valid.length} item rencana berhasil diimpor; ${invalid.length} baris dilewati`);
@@ -471,7 +481,7 @@ async exportPDF(projectId){
 const p=D.renovProjects.find(x=>sameId(x.id,projectId));if(!p){toast('⚠️ Proyek tidak ditemukan');return false;}
 try{if(typeof ensureJsPDF==='function')await ensureJsPDF();const JsPDF=typeof window!=='undefined'&&window.jspdf&&window.jspdf.jsPDF;if(!JsPDF){toast('⚠️ Library PDF tidak tersedia. Periksa koneksi internet lalu coba lagi.');return false;}
 const doc=new JsPDF({unit:'pt',format:'a4'});const left=42,right=553;let y=48;const page=()=>{doc.addPage();y=48;};const ensureSpace=(height=18)=>{if(y+height>680)page();};const section=title=>{ensureSpace(28);doc.setFontSize(12);doc.text(title,left,y);y+=18;};const line=(label,value)=>{ensureSpace(16);doc.setFontSize(9);doc.text(String(label),left,y);doc.text(String(value),right,y,{align:'right'});y+=16;};const money=n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID');
-const items=p.items||[],dpTxs=(D.transactions||[]).filter(tx=>tx&&tx.type==='income'&&_renovSameId(tx.renovDpProjectId,p.id));const plan=items.reduce((s,it)=>s+(Number(it.harga)||0),0),paid=items.reduce((s,it)=>s+_renovItemPaidAmount(it),0),incoming=dpTxs.reduce((s,tx)=>s+(Number(tx.amount)||0),0),fc=_renovFundCalc(p,incoming,paid),fund=fc.fund,bd=fc.breakdown;
+const items=p.items||[],dpTxs=renovIncoming(p);const plan=items.reduce((s,it)=>s+(Number(it.harga)||0),0),paid=items.reduce((s,it)=>s+_renovItemPaidAmount(it),0),incoming=dpTxs.reduce((s,tx)=>s+(Number(tx.amount)||0),0),fc=_renovFundCalc(p,incoming,paid),fund=fc.fund,bd=fc.breakdown;
 const categories=new Map();items.forEach(it=>{const key=String(it.grup||it.category||'Tanpa kategori');const row=categories.get(key)||{plan:0,paid:0};row.plan+=Math.max(0,Number(it.harga)||0);row.paid+=_renovItemPaidAmount(it);categories.set(key,row);});
 doc.setFontSize(16);doc.text('Laporan Proyek Renovasi',left,y);y+=24;ensureSpace(20);doc.setFontSize(11);doc.text(String(p.name||''),left,y);y+=18;line('Klien',p.klien||'-');line('Nilai Kontrak / RAB',money(p.rab));line('Rencana Item',money(plan));line('Terbayar',money(paid));line('DP + Termin Masuk',money(incoming));line('Dana Proyek',money(fund));if(bd&&bd.talangan>0)line('Talangan pribadi',money(bd.talangan));if(bd&&bd.titipan>0)line('Dibayar dari titipan',money(bd.titipan));if(fund<0)line('STATUS DANA','NOMBOK — dana pribadi '+money(Math.abs(fund)));line('Sisa Tagihan Klien',money(Math.max(0,(Number(p.rab)||0)-incoming)));line('Sisa Belanja',money(Math.max(0,plan-paid)));if(paid>plan)line('Status realisasi','KELEBIHAN BAYAR '+money(paid-plan));
 section('DP / Termin');dpTxs.forEach(tx=>line(`${tx.renovDpLabel||tx.renovDpKind||'DP'} · ${tx.date||'-'} · ${tx.note||''}`,money(tx.amount)));
@@ -492,7 +502,7 @@ const s=String(v==null?'':v).trim();return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(
 },
 _xlsxBuild(p){
 const items=Array.isArray(p.items)?p.items:[];
-const dpTxs=(D.transactions||[]).filter(tx=>tx&&tx.type==='income'&&_renovSameId(tx.renovDpProjectId,p.id));
+const dpTxs=renovIncoming(p);
 const accName=(id)=>{const a=(D.accounts||[]).find(x=>_renovSameId(x.id,id));return a?a.name:(id||'');};
 const num=(v)=>Number(v)||0;
 const f=(formula,value)=>({t:'n',f:formula,v:value});
@@ -553,7 +563,7 @@ if(h<0)return {ok:false,error:'Header tidak ditemukan. Wajib ada kolom ITEM dan 
 const val=(x)=>typeof x==='number'?x:Renov._renovParsePrice(x);
 const keyOf=(name,cat,price)=>[name,cat,price].map(v=>String(v==null?'':v).trim().toLowerCase().replace(/\s+/g,' ')).join('|');
 const exist=Renov._existingItemCounts(existingItems),seen=new Set();
-const valid=[],invalid=[];let zero=0,group='',profit=0,skipped=0,skipExist=0;
+const valid=[],invalid=[],previewValues=[];let zero=0,group='',profit=0,skipped=0,skipExist=0;
 const STOP=/^(totaljmlh|hjk|dividen|sisakas)/;
 for(let i=h+1;i<rows.length;i++){
 const r=rows[i]||[];const line=i+1;
@@ -575,13 +585,13 @@ seen.add(key);
 const it={id:typeof uid==='function'?uid():String(Date.now())+i,name,category:Renov._renovExpenseCategory(''),grup:category,ukuran:cols.size>=0?String(r[cols.size]||'').trim():'',harga:total,paid:false,txId:null,paidDate:null,tglBayar:'',accountId:'',note:'',payments:undefined};
 const q=cols.qty>=0?val(r[cols.qty]):NaN,u=cols.unit>=0?val(r[cols.unit]):NaN,o=cols.ong>=0?val(r[cols.ong]):NaN;
 if(Number.isFinite(q)&&q>0&&Number.isFinite(u)&&u>=0){it.qty=q;it.hargaSatuan=u;if(Number.isFinite(o)&&o>0)it.ongkir=o;}
-valid.push(it);
+valid.push(it);previewValues.push({name,raw:r[cols.tot],parsed:total});
 }
 let hjk=0,lokasi='';
 for(let i=0;i<rows.length;i++){const r=rows[i]||[];const n=r.map(N);
 const hi=n.findIndex(x=>/^hjk/.test(x));if(hi>=0&&!hjk){const nums=r.slice(hi+1).map(x=>typeof x==='number'?x:NaN).filter(Number.isFinite);if(nums.length&&nums[nums.length-1]>0)hjk=nums[nums.length-1];}
 if(!lokasi&&n[0]==='lokasi'){const t=r.slice(1).find(x=>String(x||'').trim());if(t)lokasi=String(t).trim();}}
-return {ok:true,valid,invalid,zero,skipped,skipExist,meta:{hjk:Math.round(hjk),lokasi,profit:Math.round(profit)}};
+return {ok:true,valid,invalid,zero,skipped,skipExist,previewValues,meta:{hjk:Math.round(hjk),lokasi,profit:Math.round(profit)}};
 },
 async _xlsxEnsure(){
 if(typeof XLSX!=='undefined')return true;
@@ -618,7 +628,8 @@ const sumNew=res.valid.reduce((s,it)=>s+it.harga,0);
 const setRab=!(Number(p.rab)>0)&&res.meta&&res.meta.hjk>0;
 const setLok=!String(p.lokasi||'').trim()&&res.meta&&res.meta.lokasi;
 const setProfit=!!(res.meta&&res.meta.profit>0);
-const preview=`Preview import Excel ke ${p.name} (sheet "${pick}"): ${res.valid.length} item baru, total ${fmtFull(sumNew)}; ${res.skipExist} dilewati karena sudah ada (cocok nama + harga)${res.skipped>res.skipExist?`, ${res.skipped-res.skipExist} berulang di file`:''}; ${res.zero} baris harga 0/kosong dilewati, ${badX.length} baris tidak valid.${setRab?`\nNilai Kontrak/RAB proyek (masih kosong) akan diisi HJK ${fmtFull(res.meta.hjk)}.`:''}${setLok?`\nLokasi proyek (masih kosong) akan diisi "${res.meta.lokasi}".`:''}${setProfit?`\nBaris PROFIT ${fmtFull(res.meta.profit)} bukan biaya: tidak diimpor sebagai item, disimpan sebagai margin proyek.`:''}\n\n${badX.slice(0,8).map(x=>`Baris ${x.line}: ${x.reason}`).join('\n')}`;
+const valuePreview=(res.previewValues||[]).slice(0,8).map(x=>`${x.name}: "${String(x.raw==null?'':x.raw)}" → ${fmtFull(x.parsed)}`).join('\n');
+const preview=`Preview import Excel ke ${p.name} (sheet "${pick}"): ${res.valid.length} item baru, total ${fmtFull(sumNew)}; ${res.skipExist} dilewati karena sudah ada (cocok nama + harga)${res.skipped>res.skipExist?`, ${res.skipped-res.skipExist} berulang di file`:''}; ${res.zero} baris harga 0/kosong dilewati, ${badX.length} baris tidak valid.\n\nContoh harga terbaca (input → hasil):\n${valuePreview}${setRab?`\nNilai Kontrak/RAB proyek (masih kosong) akan diisi HJK ${fmtFull(res.meta.hjk)}.`:''}${setLok?`\nLokasi proyek (masih kosong) akan diisi "${res.meta.lokasi}".`:''}${setProfit?`\nBaris PROFIT ${fmtFull(res.meta.profit)} bukan biaya: tidak diimpor sebagai item, disimpan sebagai margin proyek.`:''}\n\n${badX.slice(0,8).map(x=>`Baris ${x.line}: ${x.reason}`).join('\n')}`;
 if(!await askConfirm(preview,{title:'Konfirmasi Import Excel',okText:`Import ${res.valid.length} item`}))return;
 p.items=p.items||[];const start=p.items.length,oldRab=p.rab,oldLok=p.lokasi,oldProfit=p.profit;p.items.push(...res.valid);if(setProfit)p.profit=res.meta.profit;if(setRab)p.rab=res.meta.hjk;if(setLok)p.lokasi=res.meta.lokasi;
 if(save()===false){p.items.splice(start,res.valid.length);if(setProfit){if(oldProfit===undefined)delete p.profit;else p.profit=oldProfit;}if(setRab)p.rab=oldRab;if(setLok){if(oldLok===undefined)delete p.lokasi;else p.lokasi=oldLok;}toast('⚠️ Import dibatalkan karena penyimpanan gagal');return;}
@@ -770,10 +781,11 @@ const p=D.renovProjects.find(x=>sameId(x.id,projectId));const it=p&&(p.items||[]
 const pay=it&&Array.isArray(it.payments)?it.payments.find(x=>sameId(x.id,paymentId)):null;
 if(!pay)return;
 if(!await askConfirm(`Hapus pembayaran ${fmtFull(pay.amount)}? Transaksi pengeluaran terkait juga akan dihapus dari Keuangan.`))return;
+const linkedTalangan=(D.piutang||[]).find(x=>x&&x.renovPaymentId!=null&&sameId(x.renovPaymentId,pay.id));if(linkedTalangan&&linkedTalangan.lunas){toast('⚠️ Piutang talangan sudah lunas; pembayaran tidak dapat dihapus sebelum piutang direkonsiliasi');return;}
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
 const removed=FinanceTxSOT.removeById(pay.txId);if(!removed){toast('⚠️ Transaksi pembayaran tidak ditemukan; riwayat dipertahankan');return;}
-const oldPayments=it.payments.slice();const oldPaid=it.paid;it.payments=it.payments.filter(x=>!sameId(x.id,paymentId));it.paid=_renovItemPaidAmount(it)>=(Number(it.harga)||0);
-if(save()===false){it.payments=oldPayments;it.paid=oldPaid;try{FinanceTxSOT.create(removed);}catch(e){console.error('[Renov] pemulihan transaksi gagal',e);}toast('⚠️ Gagal menyimpan penghapusan pembayaran');return;}
+const oldPayments=it.payments.slice();const oldPaid=it.paid;const piutangBefore=JSON.parse(JSON.stringify(D.piutang||[]));it.payments=it.payments.filter(x=>!sameId(x.id,paymentId));it.paid=_renovItemPaidAmount(it)>=(Number(it.harga)||0);renovRemoveUnpaidTalanganPiutang(x=>sameId(x.renovPaymentId,paymentId));
+if(save()===false){it.payments=oldPayments;it.paid=oldPaid;if(typeof BillDebtPiutangCanonicalWriter!=='undefined'&&BillDebtPiutangCanonicalWriter&&typeof BillDebtPiutangCanonicalWriter.replace==='function')BillDebtPiutangCanonicalWriter.replace('piutang',piutangBefore);else D.piutang=piutangBefore;try{FinanceTxSOT.create(removed);}catch(e){console.error('[Renov] pemulihan transaksi gagal',e);}toast('⚠️ Gagal menyimpan penghapusan pembayaran');return;}
 if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 if(typeof FinanceEventOutbox!=='undefined'&&FinanceEventOutbox&&typeof FinanceEventOutbox.emitOrEnqueue==='function')FinanceEventOutbox.emitOrEnqueue('finance.updated',{kind:'renov',action:'item-payment-delete',projectId:p.id,itemId:it.id,txId:removed.id});
 Renov.render();if(sameId(Renov.curId,p.id))Renov.renderDetail();Renov._renderPayModal();toast('🗑 Pembayaran dihapus dari Renovasi dan Keuangan');
@@ -872,11 +884,22 @@ evalAmtExpr('renovItemHarga');
 evalAmtExpr('renovItemHargaTotal');
 const p=D.renovProjects.find(x=>sameId(x.id,Renov.curId));
 if(!p){toast('⚠️ Proyek tidak ditemukan');return;}
+const _itemSaveSnapshot={projects:JSON.stringify(D.renovProjects||[]),transactions:JSON.stringify(D.transactions||[]),workDays:JSON.stringify(D.workDays||[]),tukangAbsensi:JSON.stringify(D.tukangAbsensi||[]),piutang:JSON.stringify(D.piutang||[])};
+const _itemEditIdBefore=Renov.editItemId,_pendingDetailBefore=RenovCalc._pendingDetail;
+let _itemEditTxEvent=null;
+const _rollbackItemSave=()=>{
+D.renovProjects=JSON.parse(_itemSaveSnapshot.projects);
+if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(JSON.parse(_itemSaveSnapshot.transactions));else D.transactions=JSON.parse(_itemSaveSnapshot.transactions);
+D.workDays=JSON.parse(_itemSaveSnapshot.workDays);
+D.tukangAbsensi=JSON.parse(_itemSaveSnapshot.tukangAbsensi);
+if(typeof BillDebtPiutangCanonicalWriter!=='undefined'&&BillDebtPiutangCanonicalWriter&&typeof BillDebtPiutangCanonicalWriter.replace==='function')BillDebtPiutangCanonicalWriter.replace('piutang',JSON.parse(_itemSaveSnapshot.piutang));else D.piutang=JSON.parse(_itemSaveSnapshot.piutang);
+Renov.editItemId=_itemEditIdBefore;RenovCalc._pendingDetail=_pendingDetailBefore;
+};
 const name=document.getElementById('renovItemName').value.trim();
 const ukuran=document.getElementById('renovItemUkuran').value.trim();
-const harga=parseFloat(document.getElementById('renovItemHarga').value)||0;
+const harga=Math.round(parseFloat(document.getElementById('renovItemHarga').value)||0); // S19-C #94: rupiah utuh (harga pecahan membuat Cash/Lunas menolak sisa 0,4)
 const hargaTotalOn=document.getElementById('renovItemHargaTotalToggle').checked;
-const hargaTotal=hargaTotalOn?(parseFloat(document.getElementById('renovItemHargaTotal').value)||0):null;
+const hargaTotal=hargaTotalOn?Math.round(parseFloat(document.getElementById('renovItemHargaTotal').value)||0):null;
 if(!name||harga<=0){toast('⚠️ Lengkapi nama & harga item');return;}
 const existingForPrice=Renov.editItemId?p.items.find(x=>sameId(x.id,Renov.editItemId)):null;
 if(existingForPrice&&harga<_renovItemPaidAmount(existingForPrice)){toast('⚠️ Harga item tidak boleh lebih kecil dari total yang sudah dibayar');return;}
@@ -909,14 +932,16 @@ it.calcDetail=calcDetail;
 if(calcDetail.type==='absensi')Tukang.markUsed(calcDetail.entryIds,it.id);
 }
 if(it.paid&&it.txId&&!Array.isArray(it.payments)){
-if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
+if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT){_rollbackItemSave();toast('⚠️ FinanceTxSOT tidak tersedia — perubahan item dipulihkan');return;}
 // Legacy cash transaction remains editable through FinanceTxSOT; installment history is immutable here.
 // S2766: edit transaksi tertaut lewat FinanceTxSOT.updateById (bukan Object.assign langsung)
 // supaya kanonikalisasi kategori/subkategori & batas SOT tetap berlaku.
-const t=FinanceTxSOT.updateById(it.txId,{amount:harga,category:category||'Renovasi',accountId,date:tglBayar,note:'Renovasi: '+p.name+' - '+name+(note?' ('+note+')':''),deductionOwnerId:deductionOwnerId||undefined});
+let t;
+try{t=FinanceTxSOT.updateById(it.txId,{amount:harga,category:category||'Renovasi',accountId,date:tglBayar,note:'Renovasi: '+p.name+' - '+name+(note?' ('+note+')':''),deductionOwnerId:deductionOwnerId||undefined});}catch(_txUpdateErr){_rollbackItemSave();toast('⚠️ Gagal memperbarui transaksi item — perubahan dipulihkan');return;}
+if(!t){_rollbackItemSave();toast('⚠️ Transaksi item tidak ditemukan — perubahan dipulihkan');return;}
 if(t){
 it.paidDate=tglBayar;
-if(typeof FinanceEventOutbox!=='undefined'&&FinanceEventOutbox&&typeof FinanceEventOutbox.emitOrEnqueue==='function')FinanceEventOutbox.emitOrEnqueue('finance.updated',{kind:'renov',action:'item-edit-paid',projectId:p.id,itemId:it.id,txId:t.id,amount:harga});
+_itemEditTxEvent={kind:'renov',action:'item-edit-paid',projectId:p.id,itemId:it.id,txId:t.id,amount:harga};
 }
 }
 }
@@ -927,7 +952,10 @@ if(calcDetail&&calcDetail.type==='absensi')Tukang.markUsed(calcDetail.entryIds,n
 }
 RenovCalc._pendingDetail=null;
 Renov.editItemId=null;
-save();closeModal('renovItemModal');
+let _itemPersisted=false;try{_itemPersisted=save()!==false;}catch(_persistErr){_itemPersisted=false;}
+if(!_itemPersisted){_rollbackItemSave();toast('⚠️ Gagal menyimpan item renovasi — item, transaksi, dan absensi dipulihkan');return;}
+if(_itemEditTxEvent&&typeof FinanceEventOutbox!=='undefined'&&FinanceEventOutbox&&typeof FinanceEventOutbox.emitOrEnqueue==='function')FinanceEventOutbox.emitOrEnqueue('finance.updated',_itemEditTxEvent);
+closeModal('renovItemModal');
 Renov.render();if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 Renov.openDetail(p.id);
 toast('✅ Item tersimpan');
@@ -957,7 +985,8 @@ if(!await askConfirm(msg))return;
 // mereset status lunas item (item tetap ada). Guard typeof: aman kalau
 // urutan build.js berubah/tx-list-cashflow.js belum dimuat -- fallback ke
 // perilaku lama (filter langsung, 0 error) daripada crash.
-const linkedIds=[it.txId,...(Array.isArray(it.payments)?it.payments.map(pay=>pay&&pay.txId):[])].filter(Boolean);
+const paymentIds=(Array.isArray(it.payments)?it.payments:[]).map(pay=>pay&&pay.id).filter(x=>x!=null);const linkedPaidTalangan=(D.piutang||[]).find(x=>x&&x.lunas&&x.renovPaymentId!=null&&paymentIds.some(id=>sameId(id,x.renovPaymentId)));if(linkedPaidTalangan){toast('⚠️ Item memiliki piutang talangan yang sudah lunas; rekonsiliasi piutang sebelum menghapus item');return;}
+const piutangBefore=JSON.parse(JSON.stringify(D.piutang||[]));const linkedIds=[it.txId,...(Array.isArray(it.payments)?it.payments.map(pay=>pay&&pay.txId):[])].filter(Boolean);
 if(linkedIds.length&&typeof FinanceTxSOT==='undefined')throw new Error('FINANCE_TX_SOT_REQUIRED');
 linkedIds.forEach(txId=>{
 const linkedTx=FinanceTxSOT.findById(txId);
@@ -965,8 +994,9 @@ if(linkedTx&&typeof runTxDeleteCascades==='function')runTxDeleteCascades(linkedT
 if(linkedTx)FinanceTxSOT.removeById(txId);
 });
 if(it.calcDetail&&it.calcDetail.type==='absensi')Tukang.releaseEntries(it.calcDetail.entryIds);
+renovRemoveUnpaidTalanganPiutang(x=>paymentIds.some(id=>sameId(id,x.renovPaymentId)));
 p.items=p.items.filter(x=>!sameId(x.id,itemId));
-save();if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});Renov.render();Renov.renderDetail();
+if(save()===false){p.items.push(it);if(typeof BillDebtPiutangCanonicalWriter!=='undefined'&&BillDebtPiutangCanonicalWriter&&typeof BillDebtPiutangCanonicalWriter.replace==='function')BillDebtPiutangCanonicalWriter.replace('piutang',piutangBefore);else D.piutang=piutangBefore;toast('⚠️ Gagal menyimpan penghapusan item; perubahan dibatalkan');return;}if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});Renov.render();Renov.renderDetail();
 toast('🗑 Item dihapus');
 },
 onLinkedTxDeleted(t){
@@ -1008,26 +1038,34 @@ const p=D.renovProjects.find(x=>sameId(x.id,Renov.curId));
 if(!p){toast('⚠️ Proyek tidak ditemukan');return;}
 const t=D.transactions.find(x=>sameId(x.id,txId));
 if(!t){toast('⚠️ Transaksi tidak ditemukan');return;}
+if(t.type!=='expense'){toast('⚠️ Hanya transaksi pengeluaran yang dapat dihubungkan ke item biaya renovasi');return;}
+const it=Renov.editItemId?p.items.find(x=>sameId(x.id,Renov.editItemId)):null;
+if(t.renovItemLinkId&&(!it||!sameId(t.renovItemLinkId,it.id))){toast('⚠️ Transaksi sudah terhubung ke item renovasi lain');return;}
+if(t.renovProjectLinkId&&!sameId(t.renovProjectLinkId,p.id)){toast('⚠️ Transaksi sudah terhubung ke proyek renovasi lain');return;}
 if(!await askConfirm(`Hubungkan transaksi "${t.note||t.category||'ini'}" (${fmtFull(t.amount)}, ${t.date}) ke item renovasi ini? Item akan otomatis terisi & langsung berstatus lunas dari transaksi ini — TIDAK ada transaksi baru yang dibuat.`,{okText:'Ya, Hubungkan',icon:'🔗',danger:false}))return;
+const _snap={projects:JSON.stringify(D.renovProjects||[]),transactions:JSON.stringify(D.transactions||[])};
 const nameInput=document.getElementById('renovItemName').value.trim();
 const noteInput=document.getElementById('renovItemNote').value.trim();
-let it=Renov.editItemId?p.items.find(x=>sameId(x.id,Renov.editItemId)):null;
-if(!it){
-it={id:uid(),name:nameInput||t.note||t.category||'Item Renovasi',note:noteInput,paid:false,txId:null,paidDate:null};
-p.items.push(it);
-Renov.editItemId=it.id;
-} else if(nameInput){
-it.name=nameInput;it.note=noteInput;
+let target=it;
+if(!target){target={id:uid(),name:nameInput||t.note||t.category||'Item Renovasi',note:noteInput,paid:false,txId:null,paidDate:null};p.items.push(target);}
+else if(nameInput){target.name=nameInput;target.note=noteInput;}
+target.harga=t.amount;target.category=t.category;target.accountId=t.accountId;
+target.paid=true;target.txId=t.id;target.paidDate=t.date;target.tglBayar=t.date;
+if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT){D.renovProjects=JSON.parse(_snap.projects);toast('⚠️ FinanceTxSOT tidak tersedia');return;}
+const _linkPatch={renovProjectLinkId:p.id,renovItemLinkId:target.id};
+if(target.deductionOwnerId&&!t.deductionOwnerId)_linkPatch.deductionOwnerId=target.deductionOwnerId;
+else if(t.deductionOwnerId)target.deductionOwnerId=t.deductionOwnerId;
+try{
+const patched=FinanceTxSOT.patchMetaById(t.id,_linkPatch);
+if(!patched||!sameId(patched.id,t.id))throw new Error('TRANSACTION_LINK_PATCH_FAILED');
+if(save()===false)throw new Error('PERSISTENCE_FAILED');
+}catch(err){
+D.renovProjects=JSON.parse(_snap.projects);
+if(typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(JSON.parse(_snap.transactions));else D.transactions=JSON.parse(_snap.transactions);
+toast('⚠️ Gagal menghubungkan transaksi — perubahan dipulihkan');return;
 }
-it.harga=t.amount;it.category=t.category;it.accountId=t.accountId;
-it.paid=true;it.txId=t.id;it.paidDate=t.date;it.tglBayar=t.date;
-if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
-const _linkPatch={renovProjectLinkId:p.id,renovItemLinkId:it.id};
-if(it.deductionOwnerId&&!t.deductionOwnerId)_linkPatch.deductionOwnerId=it.deductionOwnerId;
-else if(t.deductionOwnerId)it.deductionOwnerId=t.deductionOwnerId;
-FinanceTxSOT.patchMetaById(t.id,_linkPatch);
 Renov.editItemId=null;
-save();closeModal('linkTxModal');closeModal('renovItemModal');
+closeModal('linkTxModal');closeModal('renovItemModal');
 Renov.render();if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 Renov.openDetail(p.id);
 toast('✅ Transaksi lama dihubungkan ke item renovasi (tidak dobel)');

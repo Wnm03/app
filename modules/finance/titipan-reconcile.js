@@ -58,6 +58,7 @@ _expectedFromAssets() {
   const settlementOf = (a, ownerId) => (typeof Aset !== 'undefined' && typeof Aset.getOwnerSettlement === 'function')
     ? Aset.getOwnerSettlement(a, ownerId) : 'titipan';
   (D.assets || []).forEach((a) => {
+    if (!a) return;
     const res = MultiOwnerEngine.getOwners(a);
     const owners = (res && res.ok) ? res.owners : [];
     const nilai = typeof a.nilai === 'number' && isFinite(a.nilai) ? a.nilai : 0;
@@ -75,7 +76,7 @@ _expectedFromAssets() {
 _actualLinkedDebts() {
   const out = {};
   if (typeof D === 'undefined' || !Array.isArray(D.debts)) return out;
-  D.debts.filter((d) => d.linkedAssetId != null && d.linkedOwnerId != null)
+  D.debts.filter((d) => d && d.linkedAssetId != null && d.linkedOwnerId != null)
     .forEach((d) => { out[d.linkedAssetId + '::' + d.linkedOwnerId] = d.nilai || 0; });
   return out;
 },
@@ -97,6 +98,7 @@ _expectedFromInvestments() {
   const settlementOf = (h, ownerId) => (typeof Investment.getOwnerSettlement === 'function')
     ? Investment.getOwnerSettlement(h, ownerId) : 'titipan';
   (D.investments || []).forEach((h) => {
+    if (!h) return;
     let owners;
     try { owners = Investment.getOwners(h).filter((o) => !o.isSelf && o.porsi > 0 && settlementOf(h, o.ownerId) !== 'milik'); }
     catch (e) { owners = []; }
@@ -118,10 +120,14 @@ _expectedFromInvestments() {
 _actualLinkedInvestmentDebts() {
   const out = {};
   if (typeof D === 'undefined' || !Array.isArray(D.debts)) return out;
-  D.debts.filter((d) => d.linkedInvestmentId != null)
+  D.debts.filter((d) => d && d.linkedInvestmentId != null)
     .forEach((d) => {
       const ownerId = d.linkedOwnerId || 'titipan_investor';
-      out['inv::' + d.linkedInvestmentId + '::' + ownerId] = d.nilai || 0;
+      // S19-E #66c: utang yang sudah dicicil punya nilai < biaya x porsi. Yang diperiksa di sini
+      // adalah "sync sudah mengikuti biaya terbaru", bukan sisa utang, jadi bandingkan dengan
+      // target yang ditulis sync terakhir (titipanTargetNilai) bila ada. Tanpa penanda = nilai.
+      const tgt = d.titipanTargetNilai != null ? Number(d.titipanTargetNilai) : NaN;
+      out['inv::' + d.linkedInvestmentId + '::' + ownerId] = Number.isFinite(tgt) ? tgt : (d.nilai || 0);
     });
   return out;
 },
@@ -846,6 +852,8 @@ checkPinjamUtangLinkage() {
 // konfirmasi pemilik data (lihat DataHealth.repairPinjamUtang).
 repairPinjamUtangLinkage() {
   const res = { fixed: 0, created: 0 };
+  if (typeof _financeMutationBlockedByStaleState === 'function' && _financeMutationBlockedByStaleState()) return { fixed: 0, created: 0, blocked: true, code: 'STALE_CROSS_TAB' };
+  const _snapPU = _titipanReconcileSnapshot(['debts', 'transactions']);
   const chk = this.checkPinjamUtangLinkage();
   const writer = (typeof BillDebtPiutangCanonicalWriter !== 'undefined') ? BillDebtPiutangCanonicalWriter : null;
   (chk.amountMismatch || []).forEach(m => {
@@ -860,7 +868,11 @@ repairPinjamUtangLinkage() {
     const tx = (D.transactions || []).find(t => t && String(t.id) === String(m.txId));
     if (tx && typeof maybeCreateTitipanPinjamUtang === 'function' && maybeCreateTitipanPinjamUtang(tx) !== false) res.created++;
   });
-  if ((res.fixed || res.created) && typeof save === 'function') save();
+  // Audit #29: hasil save() diperiksa; gagal -> kembalikan data & laporkan (pemanggil tidak boleh toast sukses).
+  if (res.fixed || res.created) {
+    const persisted = _titipanReconcilePersistOrRollback(_snapPU);
+    if (!persisted.ok) return { fixed: 0, created: 0, persisted: false, code: 'PERSISTENCE_FAILED' };
+  }
   return res;
 },
 
@@ -959,6 +971,7 @@ warnIfNotOk(context) {
 // Return: {removed, keys[]} -- keys = daftar key orphan yang baris
 // utangnya sudah dihapus dari D.debts (kosong kalau memang tidak ada gap).
 repairOrphans() {
+  if (typeof _financeMutationBlockedByStaleState === 'function' && _financeMutationBlockedByStaleState()) return { removed: 0, keys: [], blocked: true, code: 'STALE_CROSS_TAB' };
   if (typeof D === 'undefined' || !Array.isArray(D.debts)) return { removed: 0, keys: [] };
   const orphanKeys = new Set(this.check().orphan.map((o) => o.key));
   if (!orphanKeys.size) return { removed: 0, keys: [] };
@@ -1020,6 +1033,7 @@ repairOrphans() {
 // dibereskan dlm 1 panggilan reconcile()), unresolved = array label
 // ('asset:<id>'/'inv:<id>') utk key yang sumbernya tidak ketemu.
 repairMissing() {
+  if (typeof _financeMutationBlockedByStaleState === 'function' && _financeMutationBlockedByStaleState()) return { synced: 0, unresolved: [], blocked: true, code: 'STALE_CROSS_TAB' };
   if (typeof D === 'undefined' || !Array.isArray(D.debts)) return { synced: 0, unresolved: [] };
   const missing = this.check().missing;
   if (!missing.length) return { synced: 0, unresolved: [] };
@@ -1084,6 +1098,7 @@ repairMissing() {
 // yang ownerId-nya disatukan, conflicts = [{name, id}] entity yang
 // grup-nya dibatalkan gara-gara tabrakan (butuh review manual).
 repairOwnerIdConsistency() {
+  if (typeof _financeMutationBlockedByStaleState === 'function' && _financeMutationBlockedByStaleState()) return { unified: 0, conflicts: [], blocked: true, code: 'STALE_CROSS_TAB' };
   if (typeof D === 'undefined') return { unified: 0, conflicts: [] };
   const divergent = this.checkOwnerIdConsistency().divergent;
   if (!divergent.length) return { unified: 0, conflicts: [] };
@@ -1150,6 +1165,7 @@ repairOwnerIdConsistency() {
 // komentar checkDebtNameStaleness().
 // Return: {synced} — jumlah baris D.debts[].name yang disinkronkan.
 repairDebtNameStaleness() {
+  if (typeof _financeMutationBlockedByStaleState === 'function' && _financeMutationBlockedByStaleState()) return { synced: 0, blocked: true, code: 'STALE_CROSS_TAB' };
   if (typeof D === 'undefined' || !Array.isArray(D.debts)) return { synced: 0 };
   const stale = this.checkDebtNameStaleness().stale;
   if (!stale.length) return { synced: 0 };
@@ -1197,6 +1213,7 @@ repairDebtNameStaleness() {
 // flag PERSISTEN (tersimpan di data, bukan cuma nilai balik) yang dibaca
 // ulang oleh getPendingOwnerReviewTransactions() di bawah kapan saja.
 repairTransactionOwnerRefs() {
+  if (typeof _financeMutationBlockedByStaleState === 'function' && _financeMutationBlockedByStaleState()) return { fixed: 0, cleared: 0, unresolved: [], blocked: true, code: 'STALE_CROSS_TAB' };
   if (typeof D === 'undefined' || !Array.isArray(D.transactions)) return { fixed: 0, cleared: 0, unresolved: [] };
   if (typeof resolveOwnerDefaultForAccount !== 'function') return { fixed: 0, cleared: 0, unresolved: [] };
   const orphan = this.checkTransactionOwnerRefs().orphan;
@@ -1247,7 +1264,7 @@ checkPendingOwnerReview() {
   if (typeof D === 'undefined' || !Array.isArray(D.transactions)) return { ok: true, pending: [] };
   const pending = D.transactions
     .filter((t) => t && t._deductionOwnerReviewNeeded === true && !t.deductionOwnerId)
-    .map((t) => ({ txId: t.id, accountId: t.accountId, tanggal: t.tanggal, jumlah: t.jumlah, catatan: t.catatan }));
+    .map((t) => ({ txId: t.id, accountId: t.accountId, tanggal: t.date, jumlah: t.amount, catatan: t.note }));
   return { ok: pending.length === 0, pending };
 },
 

@@ -18,7 +18,6 @@
 // lagi kode yang perlu DIPINDAHKAN dari file ini — isinya sudah murni 1 domain (export/import/backup),
 // jadi cukup rename + update semua referensi nama file. Lihat PEMISAHAN-FILE-ROADMAP.md.
 // PENTING: file ini HARUS dimuat sesuai urutan build.js (GROUP_A/GROUP_B) karena beberapa modul saling referensi. Urutan grup ini: data-default.js, features-helpers-global-security.js, diagnostik-versi.js, format-tema.js, error-handler.js, helper-teks.js, keamanan-pin.js, modal-navigasi.js, reset-gaji-mingguan.js, debug-console.js, pengaturan-search.js, onboarding.js, kalkulator-input.js, scan-ocr.js, filter-laporan.js, akun.js, gaji-calc.js, transaksi.js, profil-pengaturan.js, kategori.js, tagihan-kalender.js, backup-restore.js, payroll-absensi.js, tukang-absensi.js
-
 /* moved to modules-render.js: renderLaporan */
 /* moved to modules-render.js: renderGrafik */
 function _reportCsvCell(v){
@@ -64,7 +63,6 @@ if(typeof ServiceEventOutbox!=='undefined'&&ServiceEventOutbox&&typeof ServiceEv
 if(typeof FinanceEventOutbox!=='undefined'&&FinanceEventOutbox&&typeof FinanceEventOutbox.prepareAtomicPersistence==='function'){
   try{const _financePrepare=await FinanceEventOutbox.prepareAtomicPersistence();if(_financePrepare&&Number(_financePrepare.stagedCount||0)>0)throw new Error('Finance event masih staged dan belum committed');}catch(_financePrepareErr){throw new Error('Backup dibatalkan: Finance recovery journal belum committed.');}
 }
-
 // S2216: backup must capture D + auxiliary IndexedDB domains from a stable
 // persistence point. D is cloned synchronously, while all auxiliary stores are
 // read in ONE readonly transaction. If D mutates or the cross-tab writer token
@@ -77,6 +75,8 @@ for(let _attempt=0;_attempt<_maxBackupSnapshotAttempts;_attempt++){
   let backupD;
   try{
     backupD={...D,chatHistory:[]};
+    // R20 T10: archive-only markers must not enter full exports.
+    delete backupD.backupCreatedAt;delete backupD.backupScope;delete backupD._backupScope;
     if(backupD.profile){backupD.profile={...backupD.profile};delete backupD.profile.apiKey;}
     // S2819 (F10): `balance` di file backup bisa basi (restore memakai baseBalance + transaksi). Hitung ulang di SALINAN backup saja,
     // jadi D asli dan baseBalance tidak berubah; file yang dibaca manual menampilkan saldo yang benar.
@@ -123,7 +123,6 @@ for(let _attempt=0;_attempt<_maxBackupSnapshotAttempts;_attempt++){
   }
   const _guardAtSnapshot=_aux['kw_v4_writer_guard_v1'];
   if(String(_guardNow??'')!==String(_guardAtSnapshot??'')){_lastBackupErr=new Error('Writer berubah selama backup snapshot');continue;}
-
   if(_aux['lifeos:store']!==undefined)backupD._lifeosStore=_aux['lifeos:store'];
   if(_aux['eie:store']!==undefined)backupD._eieStore=_aux['eie:store'];
   if(_aux['vehicle-catalog:store']!==undefined)backupD._vehicleCatalogStore=_aux['vehicle-catalog:store'];
@@ -204,6 +203,13 @@ errors.push('Google Sheets: '+_sanitizeBackupError(e));
 } else {
 skipped.push('Google Sheets (belum terhubung)');
 }
+// S18-Obs4: backup Google Drive yang berhasil tanpa file lokal juga mereset penanda lastBackup (sebelumnya kartu tetap "terlambat"); sumber dicatat di riwayat.
+const _backupSource=done.includes('File lokal (JSON)')?'lokal':(done.includes('Google Drive')?'drive':'');
+if(_backupSource==='drive'){
+D.lastBackup=new Date().toISOString();
+const _lbDrive=document.getElementById('lastBackup'); if(_lbDrive)_lbDrive.textContent=new Date().toLocaleDateString('id-ID');
+const _bnDrive=document.getElementById('backupBanner'); if(_bnDrive)_bnDrive.classList.add('hidden');
+}
 if(!errors.length){
 // S2313 U-12: pesan ringkas (maks. 1-2 baris) agar tidak menimpa form; detail lengkap tetap ada di riwayat backup.
 let msg='✅ Backup berhasil: '+done.join(', ')+'.';
@@ -222,7 +228,7 @@ toast(msg,6000);
 }
 if(typeof BackupHistoryAPI!=='undefined'){
 const status=errors.length?(done.length?'partial':'failed'):'success';
-BackupHistoryAPI.recordEntry({type:'full',status,done,skipped,errors});
+BackupHistoryAPI.recordEntry({type:'full',status,done,skipped,errors,source:_backupSource});
 }
 // Persist D.lastBackup AND the just-recorded history atomically through the
 // existing queued save path. History must be recorded BEFORE save(); otherwise
@@ -269,6 +275,10 @@ function _backupLocalISO(date){const n=date instanceof Date?date:new Date(date);
 function _backupTodayStr(){return typeof todayStr==='function'?todayStr():_backupLocalISO(new Date());}
 function inRange(dateStr,from,to){const d=String(dateStr==null?'':dateStr).slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return false;const f=from instanceof Date?_backupLocalISO(from):String(from||'').slice(0,10);const t=to instanceof Date?_backupLocalISO(to):String(to||'').slice(0,10);return !!f&&!!t&&d>=f&&d<=t;}
 function runBackup(){
+// S18-BACKUP-03: penjaga lama `!Object.keys(out).length` tidak pernah benar (out selalu berisi schemaVersion/backupCreatedAt),
+// sehingga tanpa modul terpilih tetap "berhasil", lastBackup terisi dan riwayat sukses. Periksa backupModules DULU:
+// keluar tanpa unduh, tanpa ubah lastBackup, tanpa catat riwayat.
+if(!Object.values(backupModules).some(Boolean)){toast('⚠️ Pilih minimal 1 modul');return;}
 const{from,to}=getBackupRange();
 const tipe=document.getElementById('bTipe').value;
 const format=document.getElementById('bFormat').value;
@@ -295,7 +305,7 @@ out.simList=D.simList||[];
 if(backupModules.shop){
 out.products=D.products;
 out.preorders=Array.isArray(D.preorders)?D.preorders:[];
-out.produsen=D.produsen;
+out.produsen=D.produsen;out.purchaseOrders=Array.isArray(D.purchaseOrders)?D.purchaseOrders:[];out.purchaseQuotes=Array.isArray(D.purchaseQuotes)?D.purchaseQuotes:[];
 out.cobekKategori=D.cobekKategori;
 out.cobek=D.cobek.filter(c=>inRange(c.date,from,to));
 }
@@ -356,19 +366,21 @@ out.favoritKeys=(typeof getFavoritKeys==='function'?getFavoritKeys():[])||[];
 out.dashCardPrefs=D.dashCardPrefs||{};
 }
 if(!Object.keys(out).length){toast('⚠️ Pilih minimal 1 modul');return;}
+out.backupScope=typeof PWAProductionHardening!=='undefined'&&typeof PWAProductionHardening.buildCustomBackupScope==='function'?PWAProductionHardening.buildCustomBackupScope(_backupLocalISO(from),_backupLocalISO(to),tipe,backupModules,document.getElementById('bPeriode').value):{kind:'custom',partial:true,modules:Object.keys(backupModules).filter(k=>backupModules[k]).sort(),periode:document.getElementById('bPeriode').value,transactionType:tipe,range:{from:_backupLocalISO(from),to:_backupLocalISO(to)}};
 const dateTag=_backupTodayStr();
 if(format==='json'){
 const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
 if(!_downloadBackupBlob(blob,'backup-W-'+dateTag+'.json')){toast('❌ Browser tidak dapat memulai unduhan backup.');return false;}
 } else {
 const csvParts=[];
-const toCSVRow=arr=>arr.map(v=>{v=(v===null||v===undefined)?'':String(v);return v.includes(',')||v.includes('"')?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');
+// R6 #72: baris baru dan carriage return wajib di-quote agar satu catatan tetap satu record CSV.
+const toCSVRow=arr=>arr.map(v=>{v=(v===null||v===undefined)?'':String(v);return /[,"\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');
 if(out.transactions){
 csvParts.push('=== KEUANGAN: TRANSAKSI ===');
 csvParts.push(toCSVRow(['Tanggal','Tipe','Kategori','Subkategori','Akun','Jumlah','Keterangan']));
 out.transactions.forEach(t=>{
 const accName=D.accounts.find(a=>a.id===t.accountId)?.name||'';
-csvParts.push(toCSVRow([t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.subcategory||'',accName,t.amount,t.note||'']));
+csvParts.push(toCSVRow([t.date,t.type==='income'?'Pemasukan':t.type==='transfer_in'?'Transfer Masuk':t.type==='transfer_out'?'Transfer Keluar':'Pengeluaran',t.category,t.subcategory||'',accName,t.amount,t.note||'']));
 });
 csvParts.push('');
 }
@@ -467,16 +479,12 @@ csvParts.push(toCSVRow(['Tanggal','Catatan']));
 const blob=new Blob([csvParts.join('\n')],{type:'text/csv'});
 if(!_downloadBackupBlob(blob,'backup-W-'+dateTag+'.csv')){toast('❌ Browser tidak dapat memulai unduhan backup.');return false;}
 }
-D.lastBackup=new Date().toISOString();
-const lb=document.getElementById('lastBackup');if(lb)lb.textContent=new Date().toLocaleDateString('id-ID');
-document.getElementById('backupBadge').innerHTML='<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-backup"/></svg> Backup';
-document.getElementById('backupBanner')?.classList.add('hidden');
-if(typeof BackupHistoryAPI!=='undefined')BackupHistoryAPI.recordEntry({type:'custom',status:'success',done:['Backup custom ('+format+')']});
+// A scoped export is not a full recovery point: keep lastBackup and its warning intact.
+if(typeof BackupHistoryAPI!=='undefined')BackupHistoryAPI.recordEntry({type:'custom',status:'success',done:['Backup custom parsial ('+format+')']});
 save();
 closeModal('backupModal');
-toast('✅ Backup berhasil di-download!');
+toast('✅ Backup parsial berhasil di-download. Backup penuh tetap perlu dibuat untuk pemulihan seluruh data.');
 }
-
 // P23 — Service import/restore odometer integrity.
 // S1875: content-based dedupe for JSON Car Notes service imports.
 // Identity fields are intentionally excluded because repeated exports/imports
@@ -495,7 +503,6 @@ function _serviceImportFingerprint(s){
   };
   return JSON.stringify(normalize(s));
 }
-
 // Kunci identitas BBM untuk dedupe import: kendaraan+tanggal+KM+liter+biaya. Sengaja TIDAK memuat
 // id/accountId/note/spbu supaya import ulang file yang sama tetap terdeteksi walau urutan akun berubah.
 function _bbmImportKey(b){
@@ -505,7 +512,6 @@ function _bbmImportKey(b){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(km)||km<=0||!Number.isFinite(liter)||liter<=0)return null;
   return [String(b.vehicleId||''),date,km,Math.round(liter*100)/100,Math.round(Number.isFinite(cost)?cost:0)].join('|');
 }
-
 function _contentImportFingerprint(value, omitKeys){
   if(!value||typeof value!=='object')return null;
   const omit=new Set(omitKeys||['id','createdAt','updatedAt','importedAt']);
@@ -694,6 +700,13 @@ __s2013SetStage('shape-validation');
 const _shape=_validateRestoreShape(imp);
 if(!_shape.ok){await showAlertModal('File backup ditolak: '+_shape.msg,{icon:'❌',title:'Backup Tidak Valid'});return false;}
 if(typeof PWAProductionHardening!=='undefined'&&PWAProductionHardening&&typeof PWAProductionHardening.verifyBackupPayload==='function'){const _integrity=await PWAProductionHardening.verifyBackupPayload(imp);if(!_integrity.ok){await showAlertModal('File backup ditolak: '+_integrity.msg,{icon:'❌',title:'Integritas Backup Gagal'});return false;}}
+const _partialMeta=imp.backupScope||imp._backupScope;const _legacyCreated=typeof imp.backupCreatedAt==='string'&&Number.isFinite(Date.parse(imp.backupCreatedAt));const _legacyCore=['transactions','accounts','products','vehicles'].every(k=>Array.isArray(imp[k]));const _isPartial=typeof PWAProductionHardening!=='undefined'&&PWAProductionHardening&&typeof PWAProductionHardening.isPartialBackupPayload==='function'?PWAProductionHardening.isPartialBackupPayload(imp):!!(_partialMeta&&_partialMeta.partial===true)||(_legacyCreated&&!_legacyCore);
+if(_isPartial){
+await showAlertModal('File ini adalah backup parsial/kustom. Restore dibatalkan agar data yang tidak tercakup (terutama transaksi dan saldo) tidak terhapus. Gunakan Backup Penuh untuk pemulihan seluruh data.',{icon:'⚠️',title:'Backup Parsial Tidak Dapat Direstore'});
+return false;
+}
+// R20 T10: checksum/partial checks use original bytes; clean markers before merge.
+imp={...imp};delete imp.backupCreatedAt;delete imp.backupScope;delete imp._backupScope;
 __s2013SetStage('backup-shape-known-keys');
 const knownKeys=['transactions','accounts','categories','bills','vehicles','products','cobek','catatan','workDays','profile','targets','eduFunds','sewaKios','preorders'];
 if(!knownKeys.some(k=>imp[k]!==undefined)){await showAlertModal('File ini sepertinya bukan file backup aplikasi ini. Restore dibatalkan.',{icon:'❌',title:'Backup Tidak Valid'});return false;}
@@ -919,6 +932,8 @@ return false;
 function applyRestoredDataMigrations(){
 if(!D.categories){if(typeof FinanceCategorySOT==='undefined')throw new Error('FINANCE_CATEGORY_SOT_REQUIRED');FinanceCategorySOT.replaceSnapshot({income:DEFAULT_CATS.income,expense:DEFAULT_CATS.expense});}
 if(!D.accounts||!D.accounts.length)D.accounts=JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+// Audit #6: sanitasi satu kali -- amount string/NaN/Infinity dari backup edit-manual atau data lama meracuni saldo & laporan.
+if(Array.isArray(D.transactions))D.transactions.forEach(function(t){if(!t||typeof t!=='object')return;if(typeof t.amount==='number'&&Number.isFinite(t.amount))return;if(t.amount===undefined||t.amount===null)return;var _n=(typeof t.amount==='string'&&typeof parseAmtStrict==='function')?parseAmtStrict(t.amount):Number(t.amount);t.amount=Number.isFinite(_n)?_n:0;});
 if(!D.bills)D.bills=[];
 if(!D.billsArchive)D.billsArchive=[];
 if(!D.vehicles||!D.vehicles.length)D.vehicles=[{id:'veh_1',name:'Vario 125',emoji:'🏍️'}];
@@ -938,6 +953,7 @@ if(!D.cobek)D.cobek=[];
 if(!D.products)D.products=[];
 // Preorder is additive data: preserve it from newer backups and initialize legacy backups safely.
 if(!Array.isArray(D.preorders))D.preorders=[];
+if(!Array.isArray(D.purchaseOrders))D.purchaseOrders=[];if(!Array.isArray(D.purchaseQuotes))D.purchaseQuotes=[];
 if(!D.produsen)D.produsen=[];
 if(!D.cobekKategori||!D.cobekKategori.length)D.cobekKategori=JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI));
 D.products.forEach(p=>{if(!p.hargaByProdusen)p.hargaByProdusen={};if(p.kategoriId===undefined)p.kategoriId='';if(p.produsenId===undefined)p.produsenId='';});
@@ -1017,17 +1033,20 @@ function _autoBackupIfOverdue(){
 if(_autoBackupTriggered)return;
 _autoBackupTriggered=true;
 setTimeout(()=>{
-try{
-runFullBackup();
-toast('📦 Backup otomatis dijalankan (sudah lewat 7 hari)',4000);
-}catch(e){console.error('Auto-backup gagal:',e);}
+// S18-Obs6: tanpa toast "dijalankan" di depan; hasil sebenarnya ditampilkan runFullBackup() sendiri. Penolakan promise ditangkap.
+Promise.resolve().then(()=>runFullBackup()).catch(e=>{console.error('Auto-backup gagal:',e);toast('❌ Backup otomatis gagal: '+_sanitizeBackupError(e),5000);});
 },900);
 }
 function checkBackup(){
-if(!D.lastBackup){document.getElementById('backupBanner')?.classList.remove('hidden');document.getElementById('backupBadge').innerHTML='<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg> Backup';_autoBackupIfOverdue();return;}
-const days=Math.floor((new Date()-new Date(D.lastBackup))/(1000*60*60*24));
-if(days>=7){document.getElementById('backupBanner')?.classList.remove('hidden');const lbd=document.getElementById('lastBackupDate');if(lbd)lbd.textContent=new Date(D.lastBackup).toLocaleDateString('id-ID');document.getElementById('backupBadge').innerHTML='<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg> Backup';_autoBackupIfOverdue();}
-if(D.lastBackup)document.getElementById('lastBackup').textContent=new Date(D.lastBackup).toLocaleDateString('id-ID');
+// S18-BACKUP-02 (+Obs #5/#7): D.lastBackup rusak (NaN) / di masa depan (negatif) dianggap TIDAK VALID = 'never',
+// konsisten dengan BackupHealthAPI.daysSinceLastBackup(). Elemen #backupBadge/#lastBackup dijaga null.
+const _badge=document.getElementById('backupBadge');
+const _alertHtml='<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg> Backup';
+const _lastMs=D.lastBackup?(new Date()-new Date(D.lastBackup)):NaN;
+if(!D.lastBackup||!Number.isFinite(_lastMs)||_lastMs<0){document.getElementById('backupBanner')?.classList.remove('hidden');if(_badge)_badge.innerHTML=_alertHtml;_autoBackupIfOverdue();return;}
+const days=Math.floor(_lastMs/(1000*60*60*24));
+if(days>=7){document.getElementById('backupBanner')?.classList.remove('hidden');const lbd=document.getElementById('lastBackupDate');if(lbd)lbd.textContent=new Date(D.lastBackup).toLocaleDateString('id-ID');if(_badge)_badge.innerHTML=_alertHtml;_autoBackupIfOverdue();}
+const _lb=document.getElementById('lastBackup');if(_lb)_lb.textContent=new Date(D.lastBackup).toLocaleDateString('id-ID');
 }
 function setImportType(type,el){
 curImportType=type;
@@ -1076,7 +1095,7 @@ return imported.filter(t=>{
 }
 function _validateRestoreShape(imp){
 if(!imp||typeof imp!=='object'||Array.isArray(imp))return{ok:false,msg:'Root backup harus berupa objek JSON.'};
-const arrayKeys=['transactions','accounts','bills','billsArchive','vehicles','bbmLogs','servisLogs','jalanLogs','kmLogs','sparepartCats','partsStock','workDays','targets','eduFunds','reminders','products','produsen','cobek','cobekKategori','chatHistory','wealthSnapshots','wishlist','preorders'];
+const arrayKeys=['transactions','accounts','bills','billsArchive','vehicles','bbmLogs','servisLogs','jalanLogs','kmLogs','sparepartCats','partsStock','workDays','targets','eduFunds','reminders','products','produsen','purchaseOrders','purchaseQuotes','cobek','cobekKategori','chatHistory','wealthSnapshots','wishlist','preorders'];
 for(const k of arrayKeys){if(imp[k]!==undefined&&!Array.isArray(imp[k]))return{ok:false,msg:`Field "${k}" harus berupa array.`};}
 if(imp.categories!==undefined&&(typeof imp.categories!=='object'||Array.isArray(imp.categories)))return{ok:false,msg:'Field "categories" harus berupa objek.'};
 if(imp.profile!==undefined&&(typeof imp.profile!=='object'||Array.isArray(imp.profile)))return{ok:false,msg:'Field "profile" harus berupa objek.'};
@@ -1143,7 +1162,8 @@ _restoreCashewTaxonomySnapshot();
 document.getElementById('importResult').innerHTML='<div class="u-cacc2 u-fs12" style="padding:8px">⚠️ Tidak ada transaksi baru. Data yang sama sudah pernah diimpor atau file kosong.</div>';
 return;
 }
-let confirmMsg=`Ditemukan ${imported.length} transaksi baru setelah deduplikasi.`;
+// R4b #73: total dipisah per arah agar salah skala nominal terlihat sebelum mutasi data.
+let confirmMsg=`Ditemukan ${imported.length} transaksi baru setelah deduplikasi.\n\nRingkasan nominal: Pemasukan Rp ${new Intl.NumberFormat('id-ID').format(Math.round(imported.filter(t=>t&&t.type==='income').reduce((n,t)=>n+(Number.isFinite(Number(t.amount))?Number(t.amount):0),0)))} · Pengeluaran Rp ${new Intl.NumberFormat('id-ID').format(Math.round(imported.filter(t=>t&&t.type==='expense').reduce((n,t)=>n+(Number.isFinite(Number(t.amount))?Number(t.amount):0),0)))}.`;
 if(taxonomySummary){
 const {newAccounts,newCats,newSubs}=taxonomySummary;
 if(newAccounts.length) confirmMsg+=`\n\n🆕 Akun baru dibuat (${newAccounts.length}): ${newAccounts.join(', ')}`;
@@ -1233,6 +1253,9 @@ resultEl.innerHTML='⏳ Memproses file...';
 const reader=new FileReader();
 reader.onload=function(ev){
 const _v26ImportSnapshot={bbmLogs:JSON.stringify(D.bbmLogs||[]),servisLogs:JSON.stringify(D.servisLogs||[]),transactions:JSON.stringify(D.transactions||[]),partsStock:JSON.stringify(D.partsStock||[]),sparepartCats:JSON.stringify(D.sparepartCats||[]),vehicleFuelState:JSON.stringify((D.vehicles||[]).map(v=>({id:v.id,fuelState:v.fuelState,fuelEfficiencyCalibration:v.fuelEfficiencyCalibration,fuelEfficiencyCalibrationPrevious:v.fuelEfficiencyCalibrationPrevious,fuelEfficiencyCalibrationReview:v.fuelEfficiencyCalibrationReview}))),fuelStateHistory:JSON.stringify(D.fuelStateHistory||[])};
+// S18-BACKUP-01: importCarData adalah mutasi data (BBM/servis + state turunan); tolak state basi lintas-tab SEBELUM
+// mengubah apa pun, sama seperti jalur import transaksi (handleImport). Toast peringatan dari helper; hasil panel diperjelas.
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState()){resultEl.innerHTML='⚠️ Import dibatalkan: data aplikasi berubah di tab lain. Muat ulang lalu coba lagi.';return;}
 try{
 const content=ev.target.result;
 if(!D.vehicles||!D.vehicles.length) D.vehicles=[{id:'veh_1',name:'Vario 125',emoji:'🏍️'}];
@@ -1321,14 +1344,13 @@ const matchedVeh=idxVeh>=0?matchVehicleFromText(cols[idxVeh]):null;
 const rowVehId=matchedVeh?matchedVeh.id:vehId;
 if(matchedVeh)autoDetectCount++;
 let date=idxDate>=0?cols[idxDate].trim():'';
-const dm=date.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-if(dm){let[,d,m,y]=dm;if(y.length===2)y='20'+y;date=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+{const _y=_impDateYmd(date);if(_y)date=_y;} // R4 #73: Y/M/D dan D/M/Y(2-4 digit tahun) lewat satu normalizer ketat
 const ket=(idxKet>=0?cols[idxKet]:'').toString();
 const ketLower=ket.toLowerCase();
 const jenis=(idxJenis>=0?cols[idxJenis]:'').toString().toLowerCase().trim();
-const amount=idxJumlah>=0?parseFloat(String(cols[idxJumlah]).replace(/[^\d.-]/g,''))||0:0;
+const amount=idxJumlah>=0?_impNum(cols[idxJumlah],true):0;
 const liter=idxLiter>=0?parseFloat(String(cols[idxLiter]).replace(',','.'))||0:0;
-const km=idxKm>=0?parseFloat(String(cols[idxKm]).replace(/[^\d.]/g,''))||0:0;
+const km=idxKm>=0?Math.abs(_impNum(cols[idxKm],false)):0;
 if(!date||isNaN(new Date(date).getTime())){skipCount++;continue;}
 const isBbm=jenis?/bbm/.test(jenis):(liter>0||/bbm|bensin|pertalite|pertamax|dexlite|biosolar|solar|\bfuel\b|spbu|isi.*bensin/.test(ketLower));
 const isServis=jenis?/servis/.test(jenis):/servis|oli|ban|sparepart|ganti|tune|cvt|kampas|aki|busi/.test(ketLower);
@@ -1367,7 +1389,9 @@ const _p23CsvValidation=validateServiceOdometerImportIntegrity(importedServiceCa
 if(!_p23CsvValidation.ok){D.bbmLogs=JSON.parse(_v34CsvDomainSnapshot.bbmLogs);D.servisLogs=JSON.parse(_v34CsvDomainSnapshot.servisLogs);throw new Error('Import CSV servis ditolak karena integritas odometer: '+_p23CsvValidation.invalid.map(x=>x.message||x.code).join('; '));}
 const importedBbmVehicleIds=[...new Set(importedBbmCandidates.map(b=>String(b.vehicleId||'')).filter(Boolean))];
 if(typeof reconcileFuelStateFromLogs==='function')importedBbmVehicleIds.forEach(id=>reconcileFuelStateFromLogs(id));
-save();
+// S18-BACKUP-01: save()===false dulu diabaikan lalu hasil sukses ditampilkan. Sekarang lempar error agar catch di bawah
+// memulihkan _v26ImportSnapshot (BBM/servis/transaksi/stok + state BBM/odometer turunan) dan menampilkan pesan gagal.
+if(save()===false)throw new Error('Penyimpanan menolak import Car Notes; perubahan dibatalkan.');
 if(typeof renderCnTab==='function')renderCnTab();
 const vehName=(D.vehicles.find(v=>v.id===vehId)||{}).name||'kendaraan terpilih';
 resultEl.innerHTML=`✅ Import selesai untuk <b>${escapeHtml(vehName)}</b> (default): <b>${bbmCount}</b> catatan BBM, <b>${servisCount}</b> catatan servis ditambahkan otomatis (dikelompokkan sesuai tanggal & kata kunci). ${vehColDetected?`<br>🚗 Kolom kendaraan terdeteksi di CSV: <b>${autoDetectCount}</b> baris otomatis dicocokkan ke kendaraannya masing-masing, sisanya masuk ke "${escapeHtml(vehName)}".`:''} ${skipCount?`<br>⚠️ ${skipCount} baris dilewati karena tidak cocok format/kata kunci.`:''}`;
@@ -1385,7 +1409,8 @@ const rows=[];let row='',inQ=false;
 for(let i=0;i<String(content||'').length;i++){
   const ch=String(content||'')[i];
   if(ch==='"'){
-    if(inQ&&String(content||'')[i+1]==='"'){row+='"';i++;continue;}
+    // S19-D #74: pertahankan "" apa adanya; hanya splitCSVLine yang membukanya (kalau tidak, kutip pada catatan hilang saat impor).
+    if(inQ&&String(content||'')[i+1]==='"'){row+='""';i++;continue;}
     inQ=!inQ;row+=ch;continue;
   }
   if(!inQ&&(ch==='\n'||ch==='\r')){
@@ -1468,15 +1493,22 @@ summary.newSubs.push(`${catName} → ${subName}`);
 }
 return summary;
 }
+// R4 #73/#75: angka impor lewat parseIdNumber ('Rp 50.000' dulu 50, '1.500.000' dulu 1,5); tak terbaca -> 0, minus dipertahankan.
+function _impNum(v,money){const t=String(v==null?'':v).trim();if(!t)return 0;if(typeof parseIdNumber==='function'){const n=parseIdNumber(t,{money:!!money});return Number.isFinite(n)?n:0;}return parseFloat(t.replace(/[^\d.-]/g,''))||0;}
+// R4 #73: tanggal impor ketat ('2026/11/15' dan '15/11/26' dulu terbalik); hanya tanggal kalender valid, selain itu null (perilaku lama: hari ini).
+function _impDateYmd(raw){const t=String(raw==null?'':raw).trim().split(/[ T]/)[0];let y,mo,d,m;
+if((m=t.match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/))){y=+m[1];mo=+m[2];d=+m[3];}
+else if((m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/))){d=+m[1];mo=+m[2];y=m[3].length===2?2000+(+m[3]):+m[3];}
+else return null;
+const dt=new Date(y,mo-1,d);if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return null;
+return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
 function parseCashewDate(raw){
 if(!raw)return _backupTodayStr();
 raw=raw.trim();
 const isoMatch=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
 if(isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
-if(raw.includes('/')){
-const p=raw.split(' ')[0].split('/');
-if(p.length===3) return `${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
-}
+const _ymd=_impDateYmd(raw);
+if(_ymd) return _ymd;
 return _backupTodayStr();
 }
 function parseCSVImport(content,type){
@@ -1500,7 +1532,7 @@ if(vals.length<headers.length)continue;
 const dateRaw=idxDate>=0?vals[idxDate]:'';
 const date=parseCashewDate(dateRaw);
 const amtRaw=idxAmt>=0?vals[idxAmt]:'0';
-const amount=Math.abs(parseFloat(amtRaw)||0);
+const amount=Math.abs(_impNum(amtRaw,true));
 if(amount<=0)continue;
 const incomeRaw=idxIncome>=0?vals[idxIncome].toLowerCase():'false';
 const isIncome=incomeRaw==='true'||incomeRaw==='1';
@@ -1527,7 +1559,7 @@ let tx={id:uid(),note:'',category:'Lainnya'};
 const dateKey=headers.find(h=>h.includes('date')||h==='tanggal'||h==='waktu');
 tx.date=dateKey?parseCashewDate(row[dateKey]):_backupTodayStr();
 const amtKey=headers.find(h=>h.includes('amount')||h.includes('jumlah')||h==='nilai'||h==='total');
-if(amtKey){const raw=row[amtKey].replace(/[^0-9.-]/g,'');tx.amount=Math.abs(parseFloat(raw)||0);}
+if(amtKey){tx.amount=Math.abs(_impNum(row[amtKey],true));}
 const typeKey=headers.find(h=>h.includes('type')||h==='tipe'||h==='income'||h==='jenis');
 if(typeKey){const tv=row[typeKey].toLowerCase();tx.type=(tv.includes('income')||tv.includes('masuk')||tv.includes('pemasukan')||tv==='true')?'income':'expense';}
 else tx.type='expense';

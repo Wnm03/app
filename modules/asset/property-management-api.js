@@ -52,7 +52,9 @@ const PropertyManagementAPI = {
       // Kekayaan Bersih (itu temuan §D.4, bukan dobel-hitung uang).
       list = D.assets.filter((a) => PajakAset.JENIS_PROPERTI.includes(a.jenis))
         .filter((a) => !a._migratedToInvestmentId)
-        .filter((a) => !a.investmentId);
+        .filter((a) => !a.investmentId)
+        // S19-C #63: hanya aset SELF (aset INVESTOR/titipan tidak ikut total properti & PBB).
+        .filter((a) => typeof isAssetOwnershipSelf !== 'function' || isAssetOwnershipSelf(a));
     } catch (e) {
       return { ok: false, reason: 'filter D.assets gagal dipanggil' };
     }

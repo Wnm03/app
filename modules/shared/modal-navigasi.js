@@ -780,10 +780,16 @@ try{prefs=JSON.parse(localStorage.getItem('cardCollapsePrefs')||'{}');}catch(e){
 const keys=new Set(Object.keys(prefs).concat(CARD_COLLAPSE_DEFAULT_CLOSED));
 keys.forEach(key=>applyOneCardCollapsePref(key));
 }
+function _clearPendingTxDomainLinks(){
+// R8 #96/#97: modal transaksi yang ditutup tanpa simpan harus membatalkan token tautan sekali pakai.
+if(typeof SewaKios!=='undefined'&&SewaKios&&typeof SewaKios.cancelPendingPaymentLink==='function')SewaKios.cancelPendingPaymentLink();
+if(typeof Tukang!=='undefined'&&Tukang&&typeof Tukang.cancelPendingPayment==='function')Tukang.cancelPendingPayment();
+}
 function closeModal(id,opts){
 opts=opts||{};
 const el=document.getElementById(id);
 if(!el)return;
+if(id==='txModal')_clearPendingTxDomainLinks();
 _proClearModalEditSnapshot(id);
 if(!opts.skipHistory && !_modalHistoryPopInProgress && _modalHistoryConsume(id)){
   // Visual close happens immediately; popstate only consumes the marker.

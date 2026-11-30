@@ -97,7 +97,7 @@ incomeVsExpense(range) {
     const d = new Date(t.date);
     if (!(d >= from && d <= to && this._isTxAccountSelf(t, accountMap, ownershipCache))) continue;
     txCount++;
-    if ((typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))) continue;
+    if (t.hitungKas === false || (typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))) continue;
     if (t.type === 'income') income += t.amount;
     else if (t.type === 'expense') expense += t.amount;
   }

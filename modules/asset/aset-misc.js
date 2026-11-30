@@ -307,15 +307,15 @@ CONCENTRATION_THRESHOLD:60,
 // mengubah sedikit pun teks/urutan insight yang sudah ada & sudah dites di aset.test.js —
 // murni ekstraksi array `insights` yang sebelumnya dibangun langsung di render().
 compute(){
-const list=(D.assets||[]).filter(isAssetOwnershipSelf);
-const totalNilai=list.reduce((s,a)=>s+(a.nilai||0),0);
+const list=Aset.ownAssets();
+const totalNilai=list.reduce((s,a)=>s+Aset.selfOwnedNilai(a,a.nilai||0),0);
 const insights=[];
 // (1) Konsentrasi kategori — kalau 1 jenis aset mendominasi porsi terbesar,
 // user mungkin belum sadar portofolionya kurang terdiversifikasi.
 const perKategori={};
 list.forEach(a=>{
 const j=a.jenis||'Lainnya';
-perKategori[j]=(perKategori[j]||0)+(a.nilai||0);
+perKategori[j]=(perKategori[j]||0)+Aset.selfOwnedNilai(a,a.nilai||0);
 });
 const kategoriSorted=Object.entries(perKategori).sort((a,b)=>b[1]-a[1]);
 if(kategoriSorted.length&&totalNilai>0){
@@ -329,13 +329,13 @@ insights.push(`⚠️ <b>${Math.round(pct)}%</b> dari total Aset kamu ada di kat
 // dgn kriteria di Aset.renderInvestasi(), biar konsisten & tidak keisi
 // angka semu dari aset yg belum diisi modalnya).
 const tracked=list.map(a=>{
-const buku=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:null);
-return{a,buku};
+const bukuMentah=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:null);
+return{a,buku:bukuMentah==null?null:Aset.selfOwnedNilai(a,bukuMentah),nilai:Aset.selfOwnedNilai(a,a.nilai||0)};
 }).filter(x=>x.buku!=null&&x.buku>0);
 if(tracked.length){
 let best=null,worst=null;
-tracked.forEach(({a,buku})=>{
-const pct=((a.nilai||0)-buku)/buku*100;
+tracked.forEach(({a,buku,nilai})=>{
+const pct=(nilai-buku)/buku*100;
 if(!best||pct>best.pct)best={name:a.name,pct};
 if(!worst||pct<worst.pct)worst={name:a.name,pct};
 });
@@ -350,7 +350,8 @@ insights.push(`📉 Perlu dipantau: <b>${escapeHtml(worst.name)}</b> (${worst.pc
 // pakai fungsi yg sama dgn card Histori Kekayaan supaya angkanya konsisten).
 if(typeof Kekayaan!=='undefined'){
 const cagrResult=Kekayaan.actualCAGR();
-if(cagrResult&&!cagrResult.reason){
+// S19-D #78: growth rate dari rentang < 1 tahun tidak dianualkan (memuat setoran).
+if(cagrResult&&!cagrResult.reason&&!cagrResult.pendek){
 const pct=cagrResult.cagr*100;
 insights.push(`${pct>=0?'🚀':'🔻'} Kekayaan Bersih tumbuh <b>${pct>=0?'+':''}${pct.toFixed(1)}%/tahun</b> (growth rate aktual dari snapshot, bukan asumsi).${cagrResult.basisCampur?' ⚠️ Basis snapshot berubah (dana klien tertahan tak lagi dihitung), angka ini bisa menyesatkan.':''}`);
 }
@@ -361,10 +362,10 @@ render(){
 const card=document.getElementById('assetInsightCard');
 const box=document.getElementById('assetInsightBody');
 if(!card||!box)return;
-const list=(D.assets||[]).filter(isAssetOwnershipSelf);
+const list=Aset.ownAssets();
 if(!list.length){card.classList.add('u-dnone');return;}
 card.classList.remove('u-dnone');
-const totalNilai=list.reduce((s,a)=>s+(a.nilai||0),0);
+const totalNilai=list.reduce((s,a)=>s+Aset.selfOwnedNilai(a,a.nilai||0),0);
 const insights=AssetInsight.compute();
 box.innerHTML=`<div class=\"u-fs20 u-fw700 u-mb4\">${fmtFull(totalNilai)}</div><div class=\"u-fs11 u-t2 u-mb10\">Total nilai ${list.length} aset tercatat</div>`+
 (insights.length?insights.map(t=>`<div class=\"u-fs12 u-lh15 u-mb8\">${t}</div>`).join(''):'<div class=\"u-fs12 u-t2 u-lh15\">Belum ada insight khusus — data aset kamu sejauh ini terlihat wajar.</div>');
@@ -789,9 +790,9 @@ const target=new Date(now.getFullYear(),now.getMonth()+monthsAhead,now.getDate()
 const targetISO=dateToISO(target);
 if(a.penyusutan&&a.penyusutan.aktif&&typeof Penyusutan!=='undefined'){
 const hasil=Penyusutan.hitung(a,targetISO);
-return{ok:true,assetId,assetName:a.name,nilaiSaatIni:a.nilai,nilaiPrediksi:hasil.nilaiBuku,metode:hasil.metode,monthsAhead,targetDate:targetISO};
+return{ok:true,assetId,assetName:a.name,nilaiSaatIni:Aset.selfOwnedNilai(a,a.nilai||0),nilaiPrediksi:Aset.selfOwnedNilai(a,hasil.nilaiBuku||0),metode:hasil.metode,monthsAhead,targetDate:targetISO};
 }
-return{ok:true,assetId,assetName:a.name,nilaiSaatIni:a.nilai,nilaiPrediksi:a.nilai,metode:'flat',monthsAhead,targetDate:targetISO};
+return{ok:true,assetId,assetName:a.name,nilaiSaatIni:Aset.selfOwnedNilai(a,a.nilai||0),nilaiPrediksi:Aset.selfOwnedNilai(a,a.nilai||0),metode:'flat',monthsAhead,targetDate:targetISO};
 }
 
 // netWorthForecast({monthsAhead}) — proyeksi Kekayaan Bersih N bulan ke
@@ -799,7 +800,7 @@ return{ok:true,assetId,assetName:a.name,nilaiSaatIni:a.nilai,nilaiPrediksi:a.nil
 // dua sumber, sesuai data yang tersedia (fallback berjenjang, tidak pernah
 // mengarang angka):
 //  1) Kekayaan.actualCAGR() — kalau histori snapshot (D.wealthSnapshots)
-//     cukup (≥2 titik, rentang ≥25 hari, baseline & terakhir positif),
+//     cukup (≥2 titik, rentang ≥365 hari, baseline & terakhir positif),
 //     pakai growth rate historis nyata (metode:'cagr-snapshot').
 //  2) predictCashflow() (tx-list-cashflow.js) — kalau snapshot belum cukup,
 //     pakai proyeksi surplus/defisit kas bulanan (incAvg-expAvg) sbg
@@ -813,7 +814,7 @@ const netWorthNow=Kekayaan.currentNetWorth();
 const cagrResult=Kekayaan.actualCAGR();
 const now=new Date();
 const months=[];
-if(cagrResult&&cagrResult.cagr!=null){
+if(cagrResult&&cagrResult.cagr!=null&&!cagrResult.pendek){
 const monthlyRate=Math.pow(1+cagrResult.cagr,1/12)-1;
 let nw=netWorthNow;
 for(let i=1;i<=monthsAhead;i++){
@@ -821,7 +822,8 @@ nw=nw*(1+monthlyRate);
 const d=new Date(now.getFullYear(),now.getMonth()+i,1);
 months.push({month:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),netWorthProjected:nw});
 }
-return{ok:true,netWorthNow,metode:'cagr-snapshot',monthlyRate,months,projectedEnd:nw};
+// S19-D #54: teruskan basisCampur (snapshot lama & terbaru beda basis hitung) supaya konsumen tidak menganggap tren ini murni.
+return{ok:true,netWorthNow,metode:'cagr-snapshot',monthlyRate,months,projectedEnd:nw,basisCampur:!!cagrResult.basisCampur};
 }
 if(typeof predictCashflow==='function'){
 const cf=predictCashflow({monthsAhead});
@@ -831,7 +833,7 @@ cf.months.forEach((m)=>{
 nw+=cf.monthlyNet;
 months.push({month:m.month,netWorthProjected:nw});
 });
-return{ok:true,netWorthNow,metode:'cashflow-delta',monthlyNet:cf.monthlyNet,months,projectedEnd:nw};
+return{ok:true,netWorthNow,metode:'cashflow-delta',monthlyNet:cf.monthlyNet,months,projectedEnd:nw,basisCampur:false};
 }
 }
 return{ok:false,reason:'Data histori (snapshot kekayaan / transaksi) belum cukup untuk proyeksi'};
@@ -854,6 +856,8 @@ function _assetNetWorthDeclineCheck(){
 if(typeof netWorthForecast!=='function')return{trigger:false};
 const fc=netWorthForecast({monthsAhead:6});
 if(!fc.ok)return{trigger:false};
+// S19-D #54: basis campur -> penurunan bisa murni artefak beda basis hitung snapshot, bukan tren sungguhan -> jangan picu peringatan.
+if(fc.basisCampur)return{trigger:false,basisCampur:true};
 return{trigger:fc.projectedEnd<fc.netWorthNow,netWorthNow:fc.netWorthNow,projectedEnd:fc.projectedEnd,metode:fc.metode};
 }
 

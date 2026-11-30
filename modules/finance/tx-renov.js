@@ -196,7 +196,7 @@ Renov.render();
 if(sameId(Renov.curId,p.id))Renov.renderDetail();
 }
 if(typeof FinanceEventOutbox!=="undefined"&&FinanceEventOutbox&&typeof FinanceEventOutbox.emitOrEnqueue==="function")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"renov",action:"link-paid",projectId:p.id,itemId:it.id,txId:txId,amount:amt});
-return `🔨 Item "${escapeHtml(itemName)}" otomatis dicatat & lunas di proyek "${escapeHtml(p.name)}"`;
+return `🔨 Item "${itemName}" otomatis dicatat & lunas di proyek "${p.name}"`;
 }
 // handleTxRenovBelumDibeli(note,cat) -- dipanggil di AWAL _saveTxInner
 // (transaksi.js), SEBELUM transaksi Keuangan dibuat, khusus utk transaksi
@@ -230,7 +230,7 @@ Renov.render();
 if(sameId(Renov.curId,p.id))Renov.renderDetail();
 }
 if(typeof FinanceEventOutbox!=="undefined"&&FinanceEventOutbox&&typeof FinanceEventOutbox.emitOrEnqueue==="function")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"renov",action:"belum-dibeli",projectId:p.id,itemId:it.id,amount:amt});
-toast(`🛒 Item "${escapeHtml(itemName)}" masuk daftar belanja proyek "${escapeHtml(p.name)}" (belum lunas) — transaksi Keuangan TIDAK dicatat`);
+toast(`🛒 Item "${itemName}" masuk daftar belanja proyek "${p.name}" (belum lunas) — transaksi Keuangan TIDAK dicatat`);
 return true;
 }
 // S2822 — Cicilan & Tagihan yang ditautkan ke Proyek Renovasi.

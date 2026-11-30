@@ -31,13 +31,14 @@ return{n,fv:Math.round(fv),terkumpul:Math.round(terkumpul),kekurangan:Math.round
 openModal(id){
 EduFund.editId=id||null;
 const f=id?D.eduFunds.find(x=>sameId(x.id,id)):null;
-document.getElementById('eduFundModalTitle').textContent=f?'Edit Dana Pendidikan':'Tambah Dana Pendidikan';
-document.getElementById('eduName').value=f?f.name:'';
-document.getElementById('eduBiayaHariIni').value=f?f.biayaHariIni:'';
-document.getElementById('eduTahunTarget').value=f?f.tahunTarget:(new Date().getFullYear()+5);
-document.getElementById('eduInflasi').value=f?f.inflasi:12;
-document.getElementById('eduReturn').value=f?f.returnAsumsi:8;
-document.getElementById('eduTerkumpul').value=f&&!f.accountId?f.terkumpul:'';
+const titleEl=document.getElementById('eduFundModalTitle');if(titleEl)titleEl.textContent=f?'Edit Dana Pendidikan':'Tambah Dana Pendidikan';
+const setValue=(key,value)=>{const el=document.getElementById(key);if(el)el.value=value;};
+setValue('eduName',f?f.name:'');
+setValue('eduBiayaHariIni',f?f.biayaHariIni:'');
+setValue('eduTahunTarget',f?f.tahunTarget:(new Date().getFullYear()+5));
+setValue('eduInflasi',f?f.inflasi:12);
+setValue('eduReturn',f?f.returnAsumsi:8);
+setValue('eduTerkumpul',f&&!f.accountId?f.terkumpul:'');
 const accSel=document.getElementById('eduAcc');
 if(accSel){
 accSel.innerHTML='<option value="">— Tidak terkait akun, isi manual —</option>'+D.accounts.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.emoji||'')} ${escapeHtml(a.name)}</option>`).join('');
@@ -54,13 +55,14 @@ if(savedWrap)savedWrap.style.display=(accSel&&accSel.value)?'none':'';
 // ('50.000.000' / '7,5') dilempar ke calc() yg parseFloat -> pratinjau 50 / 7, beda dari yg disimpan.
 const _pz=v=>typeof parsePzNum==='function'?parsePzNum(v):(parseFloat(String(v).replace(/[^0-9]/g,''))||0);
 const _pc=v=>{const r=String(v==null?'':v).trim();if(r==='')return 0;const n=typeof parseDecimalID==='function'?parseDecimalID(r):parseFloat(r.replace(',','.'));return Number.isFinite(n)?n:0;};
+const val=id=>{const el=document.getElementById(id);return el?el.value:'';};
 const f={
-biayaHariIni:_pz(document.getElementById('eduBiayaHariIni').value),
-tahunTarget:document.getElementById('eduTahunTarget').value,
-inflasi:_pc(document.getElementById('eduInflasi').value),
-returnAsumsi:_pc(document.getElementById('eduReturn').value),
+biayaHariIni:_pz(val('eduBiayaHariIni')),
+tahunTarget:val('eduTahunTarget'),
+inflasi:_pc(val('eduInflasi')),
+returnAsumsi:_pc(val('eduReturn')),
 accountId:accSel?accSel.value||null:null,
-terkumpul:_pz(document.getElementById('eduTerkumpul').value)
+terkumpul:_pz(val('eduTerkumpul'))
 };
 const c=EduFund.calc(f);
 const box=document.getElementById('eduFundPreview');
@@ -69,7 +71,7 @@ if(c.n<=0){
 box.innerHTML=`⚠️ Tahun target sudah lewat/tahun ini — butuh <b>${fmtFull(c.kekurangan)}</b> sekarang juga.`;
 return;
 }
-box.innerHTML=`Perkiraan biaya di ${document.getElementById('eduTahunTarget').value} (${c.n} th lagi): <b>${fmtFull(c.fv)}</b><br>Sudah terkumpul: ${fmtFull(c.terkumpul)} · Kekurangan: <b>${fmtFull(c.kekurangan)}</b><br>Return riil ${c.returnRiil.toFixed(1)}%/th → nabung ≈ <b class="green">${fmtFull(c.pmtBulanan)}/bulan</b>`;
+box.innerHTML=`Perkiraan biaya di ${val('eduTahunTarget')} (${c.n} th lagi): <b>${fmtFull(c.fv)}</b><br>Sudah terkumpul: ${fmtFull(c.terkumpul)} · Kekurangan: <b>${fmtFull(c.kekurangan)}</b><br>Return riil ${c.returnRiil.toFixed(1)}%/th → nabung ≈ <b class="green">${fmtFull(c.pmtBulanan)}/bulan</b>`;
 },
 save(){return withSaveGuard('eduFund','eduFundModal',EduFund._saveInner);},
 _saveInner(){
@@ -92,7 +94,6 @@ D.eduFunds.push({id:uid(),name,biayaHariIni,tahunTarget,inflasi,returnAsumsi,acc
 }
 save();
 EduFund.render();
-EduFund.renderDashMini();
 closeModal('eduFundModal');
 toast('✅ Dana Pendidikan tersimpan');
 },
@@ -100,30 +101,9 @@ del(id){
 D.eduFunds=D.eduFunds.filter(x=>!sameId(x.id,id));
 save();
 EduFund.render();
-EduFund.renderDashMini();
 toast('🗑️ Dana Pendidikan dihapus');
 },
-renderDashMini(){
-const card=document.getElementById('dashEduFundMiniCard');
-if(!card)return;
-if(!D.eduFunds||!D.eduFunds.length){card.style.display='none';return;}
-let totalFv=0,totalTerkumpul=0,totalPmt=0;
-D.eduFunds.forEach(f=>{
-const c=EduFund.calc(f);
-totalFv+=c.fv;
-totalTerkumpul+=c.terkumpul;
-totalPmt+=c.pmtBulanan;
-});
-const pct=totalFv>0?Math.min(100,Math.round((totalTerkumpul/totalFv)*100)):0;
-document.getElementById('dashEduFundTerkumpul').textContent=fmt(totalTerkumpul);
-document.getElementById('dashEduFundTarget').textContent=fmt(totalFv);
-document.getElementById('dashEduFundPct').textContent=pct+'%';
-const bar=document.getElementById('dashEduFundBar');
-bar.style.width=Math.min(pct,100)+'%';
-bar.className='budget-bar-fill '+(pct>=100?'over':pct>=50?'ok':'warn');
-document.getElementById('dashEduFundSub').textContent=`${D.eduFunds.length} rencana · Total nabung ≈ ${fmtFull(totalPmt)}/bulan`;
-card.classList.remove('u-dnone');card.style.display='block';
-},
+// Audit #2: renderDashMini() (kartu #dashEduFundMiniCard) dihapus -- elemen tidak ada di HTML, jadi tidak pernah tampil.
 render(){
 if(typeof EduFundInsight!=='undefined')EduFundInsight.render();
 const el=document.getElementById('eduFundList');

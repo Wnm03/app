@@ -61,7 +61,7 @@ const DanaTitipanCommitmentUI = {
       if (ownerId) sel.value = ownerId;
     }
     const existing = ownerId
-      ? DanaTitipanPortfolioAPI.getCommitments().find((c) => c && c.ownerId === ownerId)
+      ? DanaTitipanPortfolioAPI.getCommitments().find((c) => c && String(c.ownerId) === String(ownerId))
       : null;
     const principalEl = document.getElementById('titipanCommitPrincipal');
     if (principalEl) principalEl.value = existing ? existing.principalAmount : '';
@@ -369,7 +369,7 @@ const DanaTitipanReturnUI = {
   // pola sama InvestmentTxUI "hapus lalu catat ulang").
   open(ownerId) {
     if (typeof DanaTitipanPortfolioAPI === 'undefined') { if (typeof toast === 'function') toast('⚠️ Fitur pengembalian dana titipan belum siap dimuat'); return; }
-    const known = DanaTitipanPortfolioAPI.listExistingOwners().find((o) => o.ownerId === ownerId);
+    const known = DanaTitipanPortfolioAPI.listExistingOwners().find((o) => String(o.ownerId) === String(ownerId));
     const ownerDisplayEl = document.getElementById('titipanReturnOwnerDisplay');
     if (ownerDisplayEl) ownerDisplayEl.textContent = known ? known.ownerName : '';
     const ownerIdEl = document.getElementById('titipanReturnOwnerId');

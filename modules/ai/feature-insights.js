@@ -100,7 +100,7 @@ if(!pz)return out;
 const now=new Date();
 // (1) Zakat Penghasilan bulan ini sudah wajib (>= nisab) tapi belum dicatat dibayar bulan ini.
 try{
-const incomeBulan=(D.transactions||[]).filter(t=>t.type==='income'&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&(()=>{const d=new Date(t.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})()).reduce((s,t)=>s+(t.amount||0),0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')):0);
+const incomeBulan=(D.transactions||[]).filter(t=>t&&t.type==='income'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&(()=>{const d=new Date(t.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})()).reduce((s,t)=>s+(t.amount||0),0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')):0);
 const nisabBulan=pz.nisabPenghasilanBulan||0;
 if(incomeBulan>0&&nisabBulan>0&&incomeBulan>=nisabBulan){
 const sudahBayar=(pz.zakatLog||[]).some(l=>l.jenis==='penghasilan'&&(()=>{const d=new Date(l.tanggal);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})());

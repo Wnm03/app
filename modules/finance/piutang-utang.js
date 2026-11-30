@@ -841,6 +841,9 @@ if(!d){toast('⚠️ Utang tidak ditemukan, coba tutup dan buka lagi');return;}
 // transaksi. Jangan izinkan form utang mengubahnya secara independen; hanya
 // status lunas yang boleh diubah di sini. Perubahan nominal harus lewat edit
 // transaksi sumber agar sinkronisasi delta tetap berjalan.
+// R20 T11 (I8): utang bagi hasil proyek renovasi hanya boleh ditandai lunas lewat Pencairan Final (laba benar-benar berpindah ke rekening penerima).
+// Menandai lunas manual sebelum itu menghilangkan hak dari kartu Dana Titipan padahal uangnya masih di rekening proyek. Membuka kembali (lunas -> belum) tetap boleh.
+if(d.renovBagiProjectId!=null&&Debt._lunasState===true&&d.lunas!==true){const _bhPr=(D.renovProjects||[]).find(x=>x&&sameId(x.id,d.renovBagiProjectId));if(_bhPr&&!_bhPr.pencairanFinal){toast('⚠️ Laba proyek ini belum dicairkan. Tandai lunas lewat Pencairan Final di proyek renovasi, bukan manual.',4200);return false;}}
 if(_bdpTitipanPinjamTxAlive(d)||d.renovBagiProjectId!=null){
 BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.lunas=Debt._lunasState;});
 const _pinjamPersist=save();

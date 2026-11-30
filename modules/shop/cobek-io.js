@@ -35,6 +35,12 @@ document.querySelectorAll('#importKatalogTargetToggle .chip-btn').forEach(b=>b.c
 if(el)el.classList.add('active');
 },
 _parsePrice(tok){
+// R4 #69: parser angka Indonesia bersama (parseIdNumber). Dulu semua non-digit dibuang lalu rb/k dikali 1000:
+// '12.5rb' -> 125000, '1.5k' -> 15000, 'jt' tak dikenal. Sekarang desimal dibaca sebelum pengali (12.5rb = 12.500, 1,5jt = 1.500.000).
+if(typeof parseIdNumber==='function'){
+const n=parseIdNumber(String(tok).trim(),{money:true,min:0,max:999000000000});
+return Number.isFinite(n)?Math.round(n):0;
+}
 const isRibu=/(rb|ribu|k)\s*$/i.test(tok.trim());
 const digits=tok.replace(/[^\d]/g,'');
 if(!digits)return 0;
@@ -46,7 +52,7 @@ _parse(text){
 const lines=text.split(/\r?\n/);
 let currentCat='';
 const items=[];
-const priceLineRe=/^(.+?)[ \t]+((?:Rp\.?\s*)?\d[\d.,]*\s*(?:rb|ribu|k)?)\s*$/i;
+const priceLineRe=/^(.+?)[ \t]+((?:Rp\.?\s*)?\d[\d.,]*\s*(?:rb|ribu|k|jt|juta)?)\s*$/i;
 for(const raw of lines){
 const line=raw.trim();
 if(!line)continue;
@@ -135,9 +141,9 @@ function openStockRekoWidgetDetail(id,restockQty){return StockRekoWidget.openDet
 /* moved to modules-render.js: renderProductList */
 // S679 (rekomendasi #4 audit S677): breadcrumb tab utama, pola sama dgn
 // KEU_TAB_LABEL (tx-list-cashflow.js).
-const SHOP_TAB_LABEL={kasir:'Kasir AI',jual:'Manual',etalase:'Etalase',produsen:'Produsen',riwayat:'Riwayat',pelanggan:'Pelanggan',laporan:'Laporan',bi:'Business Intelligence'};
+const SHOP_TAB_LABEL={kasir:'Kasir AI',jual:'Manual',etalase:'Etalase',kulak:'Pembanding Harga Kulak',produsen:'Produsen',riwayat:'Riwayat',pelanggan:'Pelanggan',laporan:'Laporan',bi:'Business Intelligence'};
 function setShopTab(t,el){
-const _SHOP_TAB_ORDER=['kasir','jual','etalase','produsen','riwayat','pelanggan','laporan','bi'];
+const _SHOP_TAB_ORDER=['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi'];
 if(!_SHOP_TAB_ORDER.includes(t))t='kasir';
 // S1963 SHOP TAB SOT: `t` adalah satu-satunya sumber kebenaran untuk tab.
 // Caller boleh mengirim elemen tombol lama/salah index, tetapi tombol aktif
@@ -161,9 +167,10 @@ if(_activeBtn) _activeBtn.classList.add('active');
 if(typeof scrollTabBarIntoView==='function') scrollTabBarIntoView(_activeBtn);
 const shopBc=document.getElementById('shopBreadcrumbSub');
 if(shopBc)shopBc.textContent=SHOP_TAB_LABEL[t]||t;
-['kasir','jual','etalase','produsen','riwayat','pelanggan','laporan','bi'].forEach(x=>{const elx=document.getElementById('shopTab-'+x);if(elx){elx.classList.toggle('u-dnone', x!==t);elx.style.display='';}});
+['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi'].forEach(x=>{const elx=document.getElementById('shopTab-'+x);if(elx){elx.classList.toggle('u-dnone', x!==t);elx.style.display='';}});
 if(t==='kasir')Kasir.render();
 if(t==='etalase')renderProductList();
+if(t==='kulak'&&typeof ShopPurchaseCompare!=='undefined')ShopPurchaseCompare.render();
 if(t==='produsen')renderProdusenList();
 if(t==='riwayat'){renderShop();renderShopGrafik();}
 if(t==='jual')renderShopRecent();
@@ -464,6 +471,14 @@ biayaPerKm:['Biaya/km']
 // bukan berdasar truthy value -- supaya kolom yg ada tapi isinya sengaja kosong
 // (mis. harga belum ditentukan) tetap "match" persis seperti perilaku lama
 // (r['Harga Beli'] langsung dipakai apa adanya, termasuk kalau '' -> Number('')=0).
+// R4 #70: sel teks ('Rp 12.500', '2,5') dibaca lewat parser angka Indonesia bersama; sel angka asli apa adanya.
+// Tak terbaca atau minus -> NaN (pemanggil memakai 0, dan pratinjau menandai harga jual 0).
+function _cellNum(v,money){
+if(typeof v==='number')return Number.isFinite(v)&&v>=0?v:NaN;
+if(v==null||String(v).trim()==='')return NaN;
+if(typeof parseIdNumber==='function')return parseIdNumber(String(v),{money:!!money,min:0,max:999000000000});
+return Number(v);
+}
 function resolveAliasValue(row,aliasKeys){
 for(const key of aliasKeys){
 if(Object.prototype.hasOwnProperty.call(row,key))return row[key];
@@ -557,11 +572,11 @@ return{
 name:String(resolveAliasValue(r,HEADER_ALIAS.namaProduk)||'').trim(),
 kategori:String(resolveAliasValue(r,HEADER_ALIAS.kategori)||'').trim(),
 produsen:String(resolveAliasValue(r,HEADER_ALIAS.produsen)||'').trim(),
-stock:Number(resolveAliasValue(r,HEADER_ALIAS.stok))||0,
-hargaBeli:Number(resolveAliasValue(r,HEADER_ALIAS.hargaBeli))||0,
-hargaJual:Number(resolveAliasValue(r,HEADER_ALIAS.hargaJual))||0,
-hargaReseller:hargaResellerRaw!==''&&hargaResellerRaw!==undefined?Number(hargaResellerRaw):null,
-diskonPersen:Number(resolveAliasValue(r,HEADER_ALIAS.diskonPersen))||0
+stock:resolveAliasValue(r,HEADER_ALIAS.stok)===undefined?undefined:(_cellNum(resolveAliasValue(r,HEADER_ALIAS.stok),false)||0),
+hargaBeli:resolveAliasValue(r,HEADER_ALIAS.hargaBeli)===undefined?undefined:(_cellNum(resolveAliasValue(r,HEADER_ALIAS.hargaBeli),true)||0),
+hargaJual:resolveAliasValue(r,HEADER_ALIAS.hargaJual)===undefined?undefined:(_cellNum(resolveAliasValue(r,HEADER_ALIAS.hargaJual),true)||0),
+hargaReseller:hargaResellerRaw!==''&&hargaResellerRaw!==undefined?_cellNum(hargaResellerRaw,true):null,
+diskonPersen:resolveAliasValue(r,HEADER_ALIAS.diskonPersen)===undefined?undefined:(_cellNum(resolveAliasValue(r,HEADER_ALIAS.diskonPersen),false)||0)
 };
 }).filter(r=>r.name);
 if(!this.parsedRows.length&&rows.length)this.headerError=buildHeaderErrorMsg(rows[0],HEADER_ALIAS.namaProduk,'Nama Produk');
@@ -586,7 +601,7 @@ if(exists)updated++;else created++;
 const statusLabel=exists?'🔄 update':'🆕 baru';
 const sub=this.target==='produsen'
 ?(r.kontak||'')
-:(r.stock+' pcs · '+fmtFull(r.hargaJual));
+:((r.stock===undefined?'stok dipertahankan':r.stock+' pcs')+' · '+(r.hargaJual===undefined?'harga jual dipertahankan':fmtFull(r.hargaJual)+(r.hargaJual>0?'':' ⚠️ harga jual 0 (kosong/tak terbaca)'))+' · '+(['stock','hargaBeli','hargaJual','diskonPersen'].filter(k=>r[k]!==undefined).join(', ')||'tidak ada kolom numerik untuk diperbarui'));
 return`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px"><span>${escapeHtml(r.name)}</span><span style="white-space:nowrap">${escapeHtml(sub)} <span class="u-t2">(${statusLabel})</span></span></div>`;
 }).join('');
 const moreNote=this.parsedRows.length>50?`<div class="u-fs11 u-t2" style="margin-top:6px">+${this.parsedRows.length-50} baris lain tidak ditampilkan di pratinjau (tetap ikut diimpor)</div>`:'';

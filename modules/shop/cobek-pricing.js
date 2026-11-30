@@ -282,9 +282,8 @@ const selfFilter=(typeof isProductOwnershipSelf==='function')?isProductOwnership
 return(D.products||[]).filter(selfFilter);
 },
 avgTransport(){
-const recent=(D.bbmLogs||[]).filter(b=>b.liter>0&&b.harga>0).slice(-10);
-if(!recent.length)return 0;
-return recent.reduce((s,b)=>s+b.harga,0)/recent.length;
+// R7 #107: harga BBM per liter bukan ongkos angkut per unit produk; biaya transport harus diisi manual.
+return 0;
 },
 avgMarginForKategori(kategoriId,excludeId){
 const sejenis=this.selfProducts().filter(p=>p.kategoriId===kategoriId&&p.id!==excludeId&&p.hargaBeli>0&&p.hargaJual>0);
@@ -399,10 +398,11 @@ const transportEl=document.getElementById('priceRekoBulkTransport');
 const marginEl=document.getElementById('priceRekoBulkMargin');
 const transport=Math.max(0,Number(transportEl?.value)||0);
 const margin=Number(marginEl?.value);
-if(!(margin>0)){toast('⚠️ Isi dulu Target Margin (%) yang mau dipakai');return;}
+if(!Number.isFinite(margin)||margin<=0||margin>200){toast('⚠️ Target margin harus lebih dari 0 sampai maksimal 200%');return;}
 const targets=this.selfProducts().filter(p=>p.hargaBeli>0);
 if(!targets.length){toast('⚠️ Belum ada produk dengan Harga Beli terisi');return;}
-if(!await askConfirm(`Hitung ulang Harga Jual ${targets.length} produk pakai rumus (Harga Beli + Transport ${fmtFull(transport)}) × (1 + Margin ${margin}%)? Harga Jual lama akan ditimpa.`,{okText:'Ya, Terapkan ke Semua'}))return;
+const preview=targets.slice(0,5).map(p=>p.name+': '+fmtFull(p.hargaJual||0)+' → '+fmtFull(PriceReko.roundNice((p.hargaBeli+transport)*(1+margin/100)))).join('\n');
+if(!await askConfirm(`Pratinjau perubahan (maks. 5 dari ${targets.length} produk):\n${preview}\nRumus: (Harga Beli + Transport ${fmtFull(transport)}) × (1 + Margin ${margin}%). Harga Jual lama akan ditimpa.`,{okText:'Ya, Terapkan ke Semua'}))return;
 targets.forEach(p=>{const newHargaJual=PriceReko.roundNice((p.hargaBeli+transport)*(1+margin/100));if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetPrice(p,'hargaJual',newHargaJual);else p.hargaJual=newHargaJual;});
 save();this.render();renderProductList();
 // Sesi C-lanjutan (§7 Sesi C): titik #2 "price reko apply" — 1 emit

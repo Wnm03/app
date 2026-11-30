@@ -39,7 +39,7 @@ const ShopSotGovernance = {
 
   // S1933 — receiving guard. Existing receiving remains the mutation SOT; this API
   // provides a transaction-safe orchestration point for callers that do not use UI.
-  receivePurchase(purchaseId, qty){
+  receivePurchase(purchaseId, qty, accountId){
     const D0=this._ensure(this._D());
     if(typeof BusinessFlowPresenterInventoryMixin==='undefined'||typeof ProductRepository==='undefined')return{ok:false,reason:'Purchase/stock engine belum dimuat'};
     const snapshot={purchaseOrders:JSON.stringify(D0.purchaseOrders||[]),products:JSON.stringify(D0.products||[]),transactions:JSON.stringify(D0.transactions||[]),ledger:JSON.stringify(D0.shopInventoryLedger||[])};
@@ -47,7 +47,7 @@ const ShopSotGovernance = {
       // Keep UI rendering outside the mutation contract: the existing mixin's
       // renderMovement() is presentation-only and may depend on a full UI context.
       const presenter=Object.assign({},BusinessFlowPresenterInventoryMixin,{renderMovement(){} });
-      const r=presenter.receivePurchaseOrder(purchaseId,qty);
+      const r=presenter.receivePurchaseOrder(purchaseId,qty,accountId);
       if(!r||!r.ok)return r||{ok:false,reason:'Receiving gagal'};
       this._audit(D0,'RECEIVE','purchaseOrder',purchaseId,null,r.purchase,'PO receiving');
       return r;
@@ -60,28 +60,83 @@ const ShopSotGovernance = {
     }
   },
 
-  // S1934 — explicit return/cancellation evidence. Stock is restored exactly once.
-  returnSale(saleId,{reason='Sale return',qtyByProduct}={}){
+  // S1934 — explicit return/cancellation evidence. Partial returns are cumulative per sale;
+  // each request has its own idempotency key so a retry is safe without blocking later returns.
+  returnSale(saleId,{reason='Sale return',qtyByProduct,returnId}={}){
     const D0=this._ensure(this._D()); const sale=this._arr(D0.cobek).find(x=>x&&x.id===saleId);
     if(!sale)return{ok:false,reason:'Penjualan tidak ditemukan'};
-    if(D0.shopReturns.some(x=>x&&x.saleId===saleId&&x.status==='POSTED'))return{ok:true,duplicate:true,return:D0.shopReturns.find(x=>x.saleId===saleId&&x.status==='POSTED')};
     const items=this._arr(sale.items); if(!items.length)return{ok:false,reason:'Penjualan tidak memiliki item'};
-    const requested=qtyByProduct||{}; const posted=[];
-    for(const it of items){
-      const qty=Math.min(this._num(requested[it.productId],it.qty),this._num(it.qty,0));
-      if(qty<=0)continue;
-      const p=this._arr(D0.products).find(x=>x&&x.id===it.productId); if(!p)return{ok:false,reason:'Produk return tidak ditemukan'};
-      const key='return:'+saleId+':'+it.productId;
-      const r=ProductRepository.mutateStockDelta(p,qty,{source:'sale-return',reason,refType:'shopReturn',refId:saleId,idempotencyKey:key});
-      if(!r.ok)return r;
-      posted.push({productId:it.productId,qty,unitCost:this._num(it.unitCost,0),cogsReversal:this._num(it.unitCost,0)*qty});
+    const returns=this._arr(D0.shopReturns).filter(x=>x&&x.saleId===saleId&&x.status==='POSTED');
+    const normalized={};
+    if(qtyByProduct&&typeof qtyByProduct==='object'&&!Array.isArray(qtyByProduct)){
+      for(const [id,value] of Object.entries(qtyByProduct)){
+        const q=Number(value);
+        if(!id||!Number.isFinite(q)||q<=0)return{ok:false,reason:'Qty return tidak valid',productId:id};
+        normalized[String(id)]=q;
+      }
+      if(!Object.keys(normalized).length)return{ok:false,reason:'Qty return kosong'};
     }
-    const totalCogsReversal=posted.reduce((s,x)=>s+x.cogsReversal,0);
-    const rec={id:this._id('ret'),saleId,status:'POSTED',date:this._now(),items:posted,totalCogsReversal,reason};
-    D0.shopReturns.push(rec);
-    sale.returnStatus=posted.length?'PARTIAL_OR_FULL':'NONE'; sale.returnCogsReversed=(this._num(sale.returnCogsReversed,0)+totalCogsReversal);
-    this._audit(D0,'SALE_RETURN','shopSale',saleId,null,rec,reason);
-    return{ok:true,return:rec};
+    // Return ID eksplisit adalah kontrak idempotensi terbaik. Tanpanya, payload
+    // menjadi kunci deterministik: retry payload yang sama aman, payload parsial
+    // berbeda dapat diproses sebagai tahap return berikutnya.
+    const requestKey=returnId!=null&&String(returnId).trim()?String(returnId).trim():JSON.stringify(Object.keys(normalized).length?Object.keys(normalized).sort().map(id=>[id,normalized[id]]):'FULL_REMAINING');
+    const duplicate=returns.find(x=>x&&(String(x.returnId||'')===requestKey||String(x.requestKey||'')===requestKey));
+    if(duplicate)return{ok:true,duplicate:true,return:duplicate};
+    // Record legacy sebelum R18 tidak memiliki request key. Pertahankan idempotensi
+    // untuk pemanggilan full-return lama; return bertahap berikutnya harus memakai returnId.
+    if(!returnId&&qtyByProduct==null&&returns.some(x=>!x.returnId&&!x.requestKey))return{ok:true,duplicate:true,return:returns.find(x=>!x.returnId&&!x.requestKey)};
+    const alreadyByProduct={};
+    returns.forEach(r=>this._arr(r.items).forEach(it=>{alreadyByProduct[String(it.productId)]=(alreadyByProduct[String(it.productId)]||0)+this._num(it.qty,0);}));
+    const saleByProduct=new Map();
+    items.forEach(it=>{const id=String(it.productId),q=Math.max(0,this._num(it.qty,0)),cogsRaw=Number(it.cogs),unitRaw=Number(it.unitCost),cost=Number.isFinite(cogsRaw)&&cogsRaw>=0?cogsRaw:(Number.isFinite(unitRaw)&&unitRaw>=0?unitRaw*q:0);const prev=saleByProduct.get(id)||{productId:it.productId,qty:0,cogs:0};prev.qty+=q;prev.cogs+=cost;prev.unitCost=prev.qty>0?prev.cogs/prev.qty:0;saleByProduct.set(id,prev);});
+    const requested=Object.keys(normalized).length?normalized:Object.fromEntries(Array.from(saleByProduct.entries()).map(([id,it])=>[id,Math.max(0,it.qty-(alreadyByProduct[id]||0))]).filter(([,q])=>q>0));
+    const posted=[];
+    for(const [productId,qty] of Object.entries(requested)){
+      const saleItem=saleByProduct.get(String(productId));
+      if(!saleItem)return{ok:false,reason:'Produk tidak termasuk dalam penjualan',productId};
+      const soldQty=saleItem.qty, returnedQty=alreadyByProduct[String(productId)]||0, remaining=Math.max(0,soldQty-returnedQty);
+      if(qty>remaining)return{ok:false,reason:'Qty return melebihi sisa yang dapat dikembalikan ('+remaining+')',productId,remaining};
+      const p=this._arr(D0.products).find(x=>x&&String(x.id)===String(productId));
+      if(!p)return{ok:false,reason:'Produk return tidak ditemukan',productId};
+      const rawUnitCost=Number(saleItem.unitCost);
+      const unitCost=Number.isFinite(rawUnitCost)&&rawUnitCost>=0?rawUnitCost:0;
+      posted.push({productId:saleItem.productId,qty,unitCost,cogsReversal:unitCost*qty});
+    }
+    if(!posted.length)return{ok:false,reason:'Tidak ada sisa kuantitas untuk diretur'};
+    const productRefs=this._arr(D0.products).slice();
+    const productStates=productRefs.map(p=>JSON.parse(JSON.stringify(p)));
+    const snapshot={ledger:JSON.parse(JSON.stringify(this._arr(D0.shopInventoryLedger))),returns:JSON.parse(JSON.stringify(this._arr(D0.shopReturns))),audit:JSON.parse(JSON.stringify(this._arr(D0.shopAuditTrail))),sale:Object.assign({},sale)};
+    const rollback=()=>{
+      productRefs.forEach((p,i)=>{Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,productStates[i]);});
+      if(!Array.isArray(D0.products))D0.products=[];D0.products.splice(0,D0.products.length,...productRefs);
+      const restore=(key,values)=>{if(!Array.isArray(D0[key]))D0[key]=[];D0[key].splice(0,D0[key].length,...values);};
+      restore('shopInventoryLedger',snapshot.ledger);restore('shopReturns',JSON.parse(JSON.stringify(snapshot.returns)));restore('shopAuditTrail',snapshot.audit);
+      Object.keys(sale).forEach(k=>delete sale[k]);Object.assign(sale,snapshot.sale);
+    };
+    try{
+      for(const it of posted){
+        const p=this._arr(D0.products).find(x=>x&&String(x.id)===String(it.productId));
+        const key='return:'+saleId+':'+requestKey+':'+it.productId;
+        const r=ProductRepository.mutateStockDelta(p,it.qty,{source:'sale-return',reason,refType:'shopReturn',refId:saleId,idempotencyKey:key});
+        if(!r||!r.ok)throw new Error(r&&r.reason||'Mutasi stok return gagal');
+        if(r.duplicate)throw new Error('Ledger return sudah memiliki kunci ini tanpa bukti return; perlu rekonsiliasi');
+        it.ledgerId=r.ledger&&r.ledger.entry?r.ledger.entry.id:null;
+      }
+      const totalCogsReversal=posted.reduce((sum,x)=>sum+x.cogsReversal,0);
+      const rec={id:this._id('ret'),saleId,returnId:returnId||null,requestKey,status:'POSTED',date:this._now(),items:posted,totalCogsReversal,reason};
+      D0.shopReturns.push(rec);
+      const returnedAfter=Object.assign({},alreadyByProduct);
+      posted.forEach(it=>{returnedAfter[String(it.productId)]=(returnedAfter[String(it.productId)]||0)+it.qty;});
+      const fullyReturned=Array.from(saleByProduct.entries()).every(([id,it])=>(returnedAfter[id]||0)>=it.qty);
+      sale.returnStatus=posted.length?'PARTIAL_OR_FULL':'NONE'; // kompatibilitas field lama
+      sale.returnCompletionStatus=fullyReturned?'FULL':'PARTIAL';
+      sale.returnCogsReversed=this._num(sale.returnCogsReversed,0)+totalCogsReversal;
+      this._audit(D0,'SALE_RETURN','shopSale',saleId,null,rec,reason);
+      return{ok:true,return:rec,remainingByProduct:Object.fromEntries(Array.from(saleByProduct.entries()).map(([id,it])=>[id,Math.max(0,it.qty-(returnedAfter[id]||0))]))};
+    }catch(e){
+      rollback();
+      return{ok:false,reason:e&&e.message?e.message:'Return gagal; seluruh perubahan dibatalkan'};
+    }
   },
 
   // S1935 — explicit cost policy. SNAPSHOT preserves current historical behavior.
@@ -105,9 +160,15 @@ const ShopSotGovernance = {
     const d=this._num(delta,NaN); if(!Number.isFinite(d)||d===0)return{ok:false,reason:'Delta adjustment tidak valid'};
     if(!reason||!String(reason).trim())return{ok:false,reason:'Alasan adjustment wajib diisi'};
     const key=idempotencyKey||this._id('adj-key');
+    const beforeStock=this._num(p.stock,0); // S18-SHOP-06: stok SEBELUM gate, untuk menghitung delta aktual (gate meng-clamp ke >=0)
     const r=typeof ProductRepository!=='undefined'?ProductRepository.mutateStockDelta(p,d,{source:'stock-adjustment',reason,refType,refId,idempotencyKey:key}):{ok:false,reason:'ProductRepository belum dimuat'};
     if(!r.ok)return r;
-    const rec={id:this._id('adj'),productId,delta:d,type,reason,refType,refId:idempotencyKey||refId,at:this._now(),before:r.stock-d,after:r.stock,ledgerId:r.ledger&&r.ledger.entry?r.ledger.entry.id:null,status:'POSTED'};
+    // S18-SHOP-04: retry dengan idempotencyKey sama (mis. approve opname diulang) dijawab gate dengan duplicate:true.
+    // Jangan tambah record shopStockAdjustments maupun audit STOCK_ADJUSTMENT; kembalikan record lama bila ada.
+    if(r.duplicate){const prev=this._arr(D0.shopStockAdjustments).find(a=>a&&idempotencyKey&&a.refId===idempotencyKey)||null;return{ok:true,duplicate:true,adjustment:prev};}
+    // S18-SHOP-06: catat delta AKTUAL (stok sesudah - sebelum), bukan delta yang diminta; stok 2 lalu adjust -5 => {delta:-2,before:2,after:0}.
+    const actualDelta=r.stock-beforeStock;
+    const rec={id:this._id('adj'),productId,delta:actualDelta,type,reason,refType,refId:idempotencyKey||refId,at:this._now(),before:beforeStock,after:r.stock,ledgerId:r.ledger&&r.ledger.entry?r.ledger.entry.id:null,status:'POSTED'};
     D0.shopStockAdjustments.push(rec); this._audit(D0,'STOCK_ADJUSTMENT','product',productId,rec.before,rec.after,reason);
     return{ok:true,adjustment:rec};
   },
@@ -121,8 +182,45 @@ const ShopSotGovernance = {
   },
   approveOpname(opnameId){
     const D0=this._ensure(this._D()); const o=D0.shopStockOpnames.find(x=>x&&x.id===opnameId); if(!o)return{ok:false,reason:'Opname tidak ditemukan'}; if(o.status==='APPROVED')return{ok:true,duplicate:true,opname:o};
-    const applied=[]; for(const l of this._arr(o.lines)){if(l.difference!==0){const r=this.adjustStock(l.productId,l.difference,{reason:'Stock opname '+o.id,type:'OPNAME',refType:'opname',refId:o.id,idempotencyKey:'opname:'+o.id+':'+l.productId});if(!r.ok)return r;applied.push(r.adjustment);}}
-    o.status='APPROVED'; o.approvedAt=this._now(); o.adjustments=applied; this._audit(D0,'OPNAME_APPROVE','opname',o.id,null,o,'Physical reconciliation'); return{ok:true,opname:o};
+    // S18-SHOP-02: loop adjustStock per baris dulu berhenti di tengah (produk dihapus / delta tak valid) dan menyisakan perubahan
+    // sebagian dengan status tetap COUNTING. Validasi SEMUA baris lebih dulu (produk ada, delta finite); bila ada yang gagal
+    // tidak ada perubahan apa pun dan status tetap COUNTING. Kontrak idempotency key 'opname:<id>:<productId>' tidak berubah.
+    const _bad=this._arr(o.lines).filter(l=>l&&l.difference!==0&&(!this._arr(D0.products).some(p=>p&&p.id===l.productId)||!Number.isFinite(this._num(l.difference,NaN))));
+    if(_bad.length)return{ok:false,reason:'Opname tidak dapat disetujui: produk tidak ditemukan / selisih tidak valid ('+_bad.map(l=>l.productId).join(', ')+'). Tidak ada perubahan stok.',invalidLines:_bad.map(l=>l.productId)};
+    // R18: preflight di atas mencegah produk/selisih invalid, tetapi belum cukup untuk
+    // kegagalan saat mutasi berjalan (mis. ledger writer melempar pada baris ke-2).
+    // Simpan snapshot seluruh state yang disentuh agar approval multi-line benar-benar atomik.
+    const productRefs=this._arr(D0.products).slice();
+    const productStates=productRefs.map(p=>JSON.parse(JSON.stringify(p)));
+    const snapshot={
+      ledger:JSON.parse(JSON.stringify(this._arr(D0.shopInventoryLedger))),
+      adjustments:JSON.parse(JSON.stringify(this._arr(D0.shopStockAdjustments))),
+      audit:JSON.parse(JSON.stringify(this._arr(D0.shopAuditTrail))),
+    };
+    const rollback=()=>{
+      productRefs.forEach((p,i)=>{Object.keys(p).forEach(k=>delete p[k]);Object.assign(p,productStates[i]);});
+      if(!Array.isArray(D0.products))D0.products=[];
+      D0.products.splice(0,D0.products.length,...productRefs);
+      const restore=(key,values)=>{if(!Array.isArray(D0[key]))D0[key]=[];D0[key].splice(0,D0[key].length,...values);};
+      restore('shopInventoryLedger',snapshot.ledger);
+      restore('shopStockAdjustments',snapshot.adjustments);
+      restore('shopAuditTrail',snapshot.audit);
+    };
+    const applied=[];
+    try {
+      for(const l of this._arr(o.lines)){
+        if(l.difference===0)continue;
+        const r=this.adjustStock(l.productId,l.difference,{reason:'Stock opname '+o.id,type:'OPNAME',refType:'opname',refId:o.id,idempotencyKey:'opname:'+o.id+':'+l.productId});
+        if(!r||!r.ok){rollback();return r||{ok:false,reason:'Stock opname gagal'};}
+        if(r.adjustment)applied.push(r.adjustment);
+      }
+      o.status='APPROVED'; o.approvedAt=this._now(); o.adjustments=applied;
+      this._audit(D0,'OPNAME_APPROVE','opname',o.id,null,o,'Physical reconciliation');
+      return{ok:true,opname:o};
+    } catch(e) {
+      rollback();
+      return{ok:false,reason:e&&e.message?e.message:'Stock opname gagal; seluruh perubahan dibatalkan'};
+    }
   },
 
   // S1938 — finance ↔ Shop reconciliation; never assumes an unrelated transaction is a Shop event.

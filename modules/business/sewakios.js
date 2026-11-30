@@ -7,6 +7,8 @@
 const SewaKios={
 editUnitId:null,
 pendingUnitId:null,
+pendingAmount:null, // R8 #96: nominal snapshot untuk mencegah transaksi stale tertaut ke unit yang salah.
+cancelPendingPaymentLink(){SewaKios.pendingUnitId=null;SewaKios.pendingAmount=null;},
 openUnitModal(editId){
 SewaKios.editUnitId=editId!==undefined?editId:null;
 const u=SewaKios.editUnitId!=null?D.sewaKios.units.find(x=>sameId(x.id,SewaKios.editUnitId)):null;
@@ -165,6 +167,7 @@ const u=D.sewaKios.units.find(x=>sameId(x.id,unitId));
 if(!u)return;
 openTxModal('income');
 SewaKios.pendingUnitId=unitId;
+SewaKios.pendingAmount=Math.round(Number(u.hargaSewaBulanan)||0);
 document.getElementById('txNote').value='Sewa '+u.name+(u.penyewa?' — '+u.penyewa:'');
 document.getElementById('txAmt').value=String(u.hargaSewaBulanan||'');
 const catField=document.getElementById('txCat');
@@ -174,17 +177,25 @@ const accField=document.getElementById('txAcc');
 if(accField)accField.value=u.accountId;
 }
 },
+validatePaymentLink(type){
+if(!SewaKios.pendingUnitId)return {ok:true};
+const u=(D.sewaKios&&D.sewaKios.units||[]).find(x=>sameId(x.id,SewaKios.pendingUnitId));
+if(!u)return {ok:false,reason:'Unit kios yang akan ditautkan sudah tidak ada'};
+if(type!=='income')return {ok:false,reason:'Pembayaran sewa kios harus berupa transaksi pemasukan'};
+return {ok:true};
+},
 applyPaymentLink(txId){
 if(!SewaKios.pendingUnitId)return;
+const valid=SewaKios.validatePaymentLink((D.transactions||[]).find(x=>sameId(x.id,txId))?.type);
+if(!valid.ok)throw new Error(valid.reason);
 const u=D.sewaKios.units.find(x=>sameId(x.id,SewaKios.pendingUnitId));
 const t=D.transactions.find(x=>sameId(x.id,txId));
-if(u&&t){
+if(!u||!t)throw new Error('Transaksi atau unit kios tidak ditemukan untuk tautan sewa');
 if(!u.riwayat)u.riwayat=[];
 u.riwayat.push({id:uid(),tanggal:t.date,jumlah:t.amount,txId:t.id});
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
 FinanceTxSOT.patchMetaById(t.id,{sewaKiosLinkId:u.id});
-}
-SewaKios.pendingUnitId=null;
+SewaKios.pendingUnitId=null;SewaKios.pendingAmount=null;
 renderDashboardSewaKiosReminder();
 },
 onLinkedTxEdited(t){

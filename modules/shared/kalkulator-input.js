@@ -20,14 +20,10 @@ const v=calcPreviewValue(el.value);
 prev.textContent=(v&&v>0)?('= '+fmt(v)):'';
 }
 function normalizeAmtToken(tok){
-if(tok.indexOf('.')===-1)return tok;
-const parts=tok.split('.');
-const last=parts[parts.length-1];
-if(last.length>=1&&last.length<=2){
-const intPart=parts.slice(0,-1).join('');
-return intPart+'.'+last;
-}
-return parts.join('');
+// S19-F: satu kontrak dengan parseIdNumber. Titik tiga digit adalah ribuan,
+// kecuali awalan 0 (0.125 tetap desimal); koma tidak masuk grammar kalkulator.
+const n=parseIdNumber(tok);
+return Number.isFinite(n)?String(n):tok;
 }
 function safeCalc(expr){
 if(typeof expr!=='string')return NaN;
@@ -65,7 +61,9 @@ if(expr[i]==='+'){i++;return parseFactor();}
 const start=i;
 while(i<expr.length&&/[0-9.]/.test(expr[i]))i++;
 if(start===i)return NaN;
-return parseFloat(expr.slice(start,i));
+const token=expr.slice(start,i);
+if(!/^\d+(?:\.\d+)?$/.test(token))return NaN;
+return Number(token);
 }
 try{
 const result=parseExpr();
@@ -91,14 +89,74 @@ el.dispatchEvent(new Event('input',{bubbles:true}));
 // titik ribuan opsional), sisanya wajib lolos safeCalc (angka/ekspresi + - * / saja). Gagal -> NaN, TIDAK menebak.
 function parseAmtStrict(raw){
 if(typeof raw!=='string')return NaN;
-let s=raw.trim();
+const s=raw.trim();
 if(!s)return NaN;
-if(s.indexOf(',')!==-1){
-if(!/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(s))return NaN;
-s=s.replace(/\./g,'').replace(',','.');
-}
+// Nominal transaksi memakai parser ketat: Rp, pemisah Indonesia, dan minus
+// boleh; akhiran rb/jt khusus impor tidak boleh mengubah input transaksi.
+if(/\s*(?:rb|ribu|k|jt|juta)\.?$/i.test(s))return NaN;
+const isExpression=/(?:\d\s*[-+*/]|[-+*/]\s*\d)/.test(s);
+if(!isExpression)return parseIdNumber(s);
 const v=safeCalc(s);
 return Number.isFinite(v)?v:NaN;
+}
+// R4 (audit #67/#69/#70/#73/#75) — parser angka gaya Indonesia BERSAMA untuk IMPOR (CSV, OCR, teks, sel Excel).
+// Kenapa: tiap jalur impor dulu punya cara sendiri (buang semua non-digit / parseFloat mentah), jadi '12.500,50' -> 1250050,
+// 'Rp 50.000' -> 50, '1.500.000' -> 1,5, '-5000' -> 5000. Aturan di sini SEJALAN dengan parseAmtStrict: koma = desimal,
+// titik = pemisah ribuan hanya bila pola kelompok-3 ('1.500', '12.500.000'); selain itu titik = desimal ('12.5', '0.125').
+// Menerima awalan Rp/IDR, tanda minus atau (kurung), dan pengali rb/ribu/k, jt/juta ('12.5rb' = 12500, '1,5jt' = 1500000).
+// Gagal -> NaN (TIDAK menebak). opt: {money:true} satu koma + tepat 3 digit tanpa pengali dibaca ribuan ('12,500' = 12500;
+// uang rupiah praktis tak berdesimal 3 digit); {min,max} di luar rentang -> NaN.
+function parseIdNumber(raw,opt){
+opt=opt||{};
+if(typeof raw==='number')raw=Number.isFinite(raw)?String(raw):'';
+if(typeof raw!=='string')return NaN;
+let s=raw.trim(),neg=false,m;
+if((m=s.match(/^\(\s*([^()]*?)\s*\)$/))){neg=true;s=m[1];}
+const sign=()=>{const g=s.match(/^([+-])\s*/);if(g){if(g[1]==='-')neg=!neg;s=s.slice(g[0].length);}};
+sign();
+s=s.replace(/^(?:rp|idr)\.?\s*/i,'');
+sign();
+let mult=1;
+if((m=s.match(/\s*(rb|ribu|k|jt|juta)\.?$/i))){mult=/^(?:jt|juta)$/i.test(m[1])?1e6:1e3;s=s.slice(0,m.index);}
+if(!/^\d[\d.,]*$/.test(s))return NaN;
+const hasDot=s.indexOf('.')!==-1,hasCom=s.indexOf(',')!==-1;
+if(opt.quantity&&/^(?:rp|idr)\.?\s*/i.test(s))return NaN;
+if(hasDot&&hasCom){
+const ld=s.lastIndexOf('.'),lc=s.lastIndexOf(',');
+if(lc>ld){if(s.split(',').length!==2)return NaN;s=s.replace(/\./g,'').replace(',','.');}
+else{if(s.split('.').length!==2)return NaN;s=s.replace(/,/g,'');}
+}else if(hasDot){
+if(opt.quantity&&s.split('.').length===2){/* titik tunggal adalah desimal kuantitas */}
+else if(/^(?:0|[1-9]\d{0,2})(?:\.\d{3}){2,}$/.test(s)||/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+else if(s.split('.').length!==2)return NaN;
+}else if(hasCom){
+if(/^(?:0|[1-9]\d{0,2})(?:,\d{3}){2,}$/.test(s))s=s.replace(/,/g,'');
+else if(s.split(',').length!==2)return NaN;
+else if(opt.money&&mult===1&&/^[1-9]\d{0,2},\d{3}$/.test(s))s=s.replace(',','');
+else s=s.replace(',','.');
+}
+if(!/^\d+(?:\.\d+)?$/.test(s))return NaN;
+let v=Math.round(parseFloat(s)*mult*1e6)/1e6;
+if(neg)v=-v;
+if(!Number.isFinite(v))return NaN;
+if(opt.min!=null&&v<opt.min)return NaN;
+if(opt.max!=null&&v>opt.max)return NaN;
+return v;
+}
+// S19-F: parser kuantitas tunggal. Titik/koma tunggal adalah desimal;
+// titik/koma berulang dalam kelompok tiga digit adalah pemisah ribuan.
+// Hanya satuan umum yang boleh berada setelah angka; teks bebas ditolak.
+function parseQuantityID(raw,opt){
+opt=opt||{};
+if(typeof raw==='string'){
+let s=raw.trim();
+if(!s)return NaN;
+if(/^(?:rp|idr)\b/i.test(s))return NaN;
+s=s.replace(/\s*(?:kg|gram|gr|g|m²|m2|cm|mm|tahun|th|unit|pcs|lembar|%)\s*$/i,'');
+if(!/^\s*[+-]?\s*\d[\d.,]*\s*$/.test(s))return NaN;
+raw=s;
+}
+return parseIdNumber(raw,Object.assign({},opt,{quantity:true}));
 }
 let calcTargetId=null, calcExpr='';
 function openCalc(targetId){

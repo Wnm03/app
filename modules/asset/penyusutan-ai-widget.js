@@ -40,6 +40,9 @@ const PenyusutanAI = {
 
   _assets() {
     if (typeof D === 'undefined' || !Array.isArray(D.assets)) return [];
+    // Selaraskan rekomendasi Penyusutan dengan populasi yang ditampilkan
+    // kartu Penyusutan: aset SELF yang belum dimigrasi/ditautkan ke Holding.
+    if (typeof Aset !== 'undefined' && Aset && typeof Aset.ownAssets === 'function') return Aset.ownAssets();
     return D.assets;
   },
 
@@ -88,7 +91,9 @@ const PenyusutanAI = {
     if (typeof Penyusutan === 'undefined') return [];
     const list = PenyusutanAI._assets().filter((a) => {
       if (!(a.penyusutan && a.penyusutan.aktif)) return false;
-      const hasil = Penyusutan.hitung(a);
+      // S19-D #66: Penyusutan.hitung() bisa melempar utk data aset rusak; satu aset bermasalah tidak boleh mematikan seluruh widget (pola sama dgn pemanggil tetangga).
+      let hasil = null;
+      try { hasil = Penyusutan.hitung(a); } catch (_e) { void _e; return false; }
       return !!(hasil && hasil.habisManfaat);
     });
     if (!list.length) return [];
@@ -110,7 +115,7 @@ const PenyusutanAI = {
       const hasil = Penyusutan.hitung(a);
       if (!hasil || hasil.habisManfaat || hasil.hargaPerolehan == null || hasil.hargaPerolehan <= 0) return;
       const pct = hasil.nilaiBuku / hasil.hargaPerolehan;
-      if (pct <= 0.2) hits.push({ name: a.name, pct, nilaiBuku: hasil.nilaiBuku });
+      if (pct <= 0.2) hits.push({ name: a.name, pct, nilaiBuku: typeof Aset !== 'undefined' && Aset && typeof Aset.selfOwnedNilai === 'function' ? Aset.selfOwnedNilai(a, hasil.nilaiBuku) : hasil.nilaiBuku });
     });
     if (!hits.length) return [];
     hits.sort((a, b) => a.pct - b.pct);

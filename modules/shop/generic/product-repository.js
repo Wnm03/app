@@ -77,6 +77,22 @@ const ProductRepository = {
     return map;
   },
 
+  // R7 #102: batas harga dan diskon dijaga di repository, bukan hanya form, agar jalur impor/API juga aman.
+  _validateCommerceFields(fields) {
+    const src=fields||{};const max=999000000000;
+    const readNumber=(value)=>{
+      if(typeof value!=='number'&&typeof value!=='string')return NaN;
+      if(typeof value==='string'&&!value.trim())return NaN;
+      return Number(value);
+    };
+    for(const key of ['hargaBeli','hargaJual','hargaReseller']){
+      if(!Object.prototype.hasOwnProperty.call(src,key)||src[key]===null&&key==='hargaReseller')continue;
+      const n=readNumber(src[key]);if(!Number.isFinite(n)||n<0||n>max)return{ok:false,reason:key+' harus angka 0 sampai Rp 999.000.000.000'};
+    }
+    if(Object.prototype.hasOwnProperty.call(src,'diskonPersen')){const n=readNumber(src.diskonPersen);if(!Number.isFinite(n)||n<0||n>100)return{ok:false,reason:'Diskon harus antara 0 dan 100 persen'};}
+    return{ok:true};
+  },
+
   // === API publik Tahap 4 ===
 
   // createProduct(fields) — bangun objek produk BARU (PURE, TIDAK push ke
@@ -98,6 +114,7 @@ const ProductRepository = {
       return { ok: false, reason: 'fields tidak valid — harus berupa object' };
     }
     const src = fields || {};
+    const valid=this._validateCommerceFields(src);if(!valid.ok)return valid;
     const defaultOwnership = (typeof OwnershipEngine !== 'undefined') ? OwnershipEngine.resolve({}).type : 'SELF';
     const requestedId=typeof src.id==='string'?src.id.trim():'';
     const existing=(typeof D!=='undefined'&&D&&Array.isArray(D.products))?D.products:[];
@@ -145,6 +162,7 @@ const ProductRepository = {
     if (!changes || typeof changes !== 'object' || Array.isArray(changes)) {
       return { ok: false, reason: 'changes tidak valid — harus berupa object' };
     }
+    const valid=this._validateCommerceFields(changes);if(!valid.ok)return valid;
     const attrMap = this._attributeFieldMap();
     let result = product;
     for (const key of Object.keys(changes)) {

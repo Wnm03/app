@@ -81,7 +81,9 @@ const DashboardSettings = {
   // TIDAK boleh ada mekanisme JS baru yang menentukan halaman awal.
   // =====================================================================
   getDefaultTab() {
-    const v = localStorage.getItem(DASH_DEFAULT_TAB_KEY);
+    // S18-DASH-02: localStorage bisa melempar (diblokir/SecurityError); pakai default 'ringkasan' bila gagal.
+    let v = null;
+    try { v = localStorage.getItem(DASH_DEFAULT_TAB_KEY); } catch (_e) { v = null; }
     return DASH_DEFAULT_TAB_VALUES.includes(v) ? v : 'ringkasan';
   },
   setDefaultTab(value) {
@@ -96,9 +98,14 @@ const DashboardSettings = {
   applyDashDisplayPrefs() {
     const el = document.getElementById('page-dashboard-hub');
     if (!el) return;
-    el.classList.toggle('dash-compact', this.isCompactMode());
+    // S18-DASH-02: akses localStorage dibungkus try/catch; gagal -> default (tidak ringkas, density 'normal').
+    let compact = false;
+    let density = 'normal';
+    try { compact = this.isCompactMode(); } catch (_e) { compact = false; }
+    try { density = this.getDensity(); } catch (_e) { density = 'normal'; }
+    el.classList.toggle('dash-compact', compact);
     DASH_DENSITY_VALUES.forEach((v) => el.classList.remove('dash-density-' + v));
-    el.classList.add('dash-density-' + this.getDensity());
+    el.classList.add('dash-density-' + density);
   },
 
   // =====================================================================

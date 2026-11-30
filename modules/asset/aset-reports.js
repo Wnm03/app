@@ -39,7 +39,8 @@ DEFAULTS:{metode:'garisLurus',umurManfaatTahun:4,nilaiResidu:0,tarifPersen:25},
 // Harga Perolehan dasar hitung: sama dgn definisi "buku" di renderDashboard()/renderInvestasi().
 hargaPerolehan(a){
 if(!a)return null;
-if(a.modalInvestasi!=null)return a.modalInvestasi;
+// S19-D #53: modalInvestasi <= 0 (mis. salah ketik / impor 0) dianggap TIDAK ADA -> jatuh ke hargaBeli*jumlahUnit.
+if(a.modalInvestasi!=null&&Number(a.modalInvestasi)>0)return a.modalInvestasi;
 if(a.hargaBeli!=null&&a.jumlahUnit!=null)return a.hargaBeli*a.jumlahUnit;
 return null;
 },
@@ -55,6 +56,8 @@ garisLurus(hargaPerolehan,nilaiResidu,umurManfaatTahun,tanggalPerolehan,tanggalH
 hargaPerolehan=Number(hargaPerolehan)||0;
 nilaiResidu=Number(nilaiResidu)||0;
 umurManfaatTahun=Number(umurManfaatTahun)||0;
+// S19-D #53: residu dijepit 0..harga perolehan (residu > harga membuat nilai buku NAIK di atas harga beli).
+nilaiResidu=Math.min(Math.max(0,nilaiResidu),Math.max(0,hargaPerolehan));
 if(hargaPerolehan<=0||umurManfaatTahun<=0||!tanggalPerolehan){
 return{nilaiBuku:hargaPerolehan,akumulasi:0,bebanPerTahun:0,bebanPerBulan:0,bulanBerjalan:0,habisManfaat:false};
 }
@@ -71,8 +74,9 @@ return{nilaiBuku,akumulasi,bebanPerTahun,bebanPerBulan,bulanBerjalan:bulanEfekti
 // Metode 2: Saldo Menurun.
 saldoMenurun(hargaPerolehan,tarifPersen,nilaiResidu,tanggalPerolehan,tanggalHitung){
 hargaPerolehan=Number(hargaPerolehan)||0;
-tarifPersen=Number(tarifPersen)||0;
+tarifPersen=Math.min(100,Math.max(0,Number(tarifPersen)||0)); // S19-D #53: tarif 0..100
 nilaiResidu=Number(nilaiResidu)||0;
+nilaiResidu=Math.min(Math.max(0,nilaiResidu),Math.max(0,hargaPerolehan)); // S19-D #53
 if(hargaPerolehan<=0||tarifPersen<=0||!tanggalPerolehan){
 return{nilaiBuku:hargaPerolehan,akumulasi:0,tahunBerjalan:0};
 }
@@ -137,11 +141,11 @@ if(!a||!a.penyusutan)return;
 if(field==='metode'){
 a.penyusutan.metode=rawValue;
 } else if(field==='nilaiResidu'){
-a.penyusutan.nilaiResidu=parsePzNum(rawValue);
+a.penyusutan.nilaiResidu=Math.max(0,parsePzNum(rawValue)||0); // S19-D #53: residu tidak boleh negatif
 } else if(field==='umurManfaatTahun'){
-a.penyusutan.umurManfaatTahun=parseDecStr(rawValue)||0;
+a.penyusutan.umurManfaatTahun=Math.max(0,parseDecStr(rawValue)||0);
 } else if(field==='tarifPersen'){
-a.penyusutan.tarifPersen=parseDecStr(rawValue)||0;
+a.penyusutan.tarifPersen=Math.min(100,Math.max(0,parseDecStr(rawValue)||0)); // S19-D #53: tarif 0..100
 }
 save();
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{penyusutanUpdated:true,editId:id});
@@ -154,7 +158,7 @@ renderList(){
 const card=document.getElementById('assetPenyusutanDashboard');
 const box=document.getElementById('assetPenyusutanList');
 if(!card||!box)return;
-const list=D.assets||[];
+const list=Aset.ownAssets();
 card.classList.remove('u-dnone');
 if(!list.length){
 const ta=document.getElementById('assetPenyusutanTotalAkumulasi');if(ta)ta.textContent=fmtFull(0);
@@ -171,6 +175,8 @@ const iconHtml=(typeof FeatureIcons!=='undefined')?FeatureIcons.render(icon,{siz
 let bodyHtml='';
 if(aktif){
 const hasil=Penyusutan.hitung(a);
+const porsiNilaiBuku=hasil?Aset.selfOwnedNilai(a,hasil.nilaiBuku):0;
+const porsiAkumulasi=hasil&&hasil.akumulasi!=null?Aset.selfOwnedNilai(a,hasil.akumulasi):null;
 const metode=p.metode||'garisLurus';
 const metodeOpts=['garisLurus','saldoMenurun','manual'].map(m=>`<option value="${m}" ${m===metode?'selected':''}>${Penyusutan.METODE_LABELS[m]}</option>`).join('');
 let fieldsHtml='';
@@ -191,9 +197,9 @@ let resultHtml='';
 if(metode!=='manual'&&hasil.hargaPerolehan==null){
 resultHtml=`<div class="u-fs11 u-cacc2">⚠️ Isi dulu Modal Investasi atau Harga Beli × Jumlah Unit di data aset ini supaya bisa dihitung.</div>`;
 } else {
-totalBuku+=hasil.nilaiBuku||0;
-if(hasil.akumulasi!=null)totalAkumulasi+=hasil.akumulasi;
-resultHtml=`<div class="u-fs12"><b>Nilai Buku Sekarang: ${fmtFull(hasil.nilaiBuku)}</b>${hasil.akumulasi!=null?' · Akumulasi Penyusutan: '+fmtFull(hasil.akumulasi):''}</div>`;
+totalBuku+=porsiNilaiBuku||0;
+if(porsiAkumulasi!=null)totalAkumulasi+=porsiAkumulasi;
+resultHtml=`<div class="u-fs12"><b>Nilai Buku Sekarang (porsi sendiri): ${fmtFull(porsiNilaiBuku)}</b>${porsiAkumulasi!=null?' · Akumulasi Penyusutan: '+fmtFull(porsiAkumulasi):''}</div>`;
 if(hasil.habisManfaat)resultHtml+=`<div class="u-fs11 u-t2 u-mt2">✅ Sudah mencapai akhir umur manfaat.</div>`;
 }
 bodyHtml=`<div class="fg" style="margin-bottom:8px"><label class="fl">Metode</label><select class="fs" data-onchange="Penyusutan.updateParam" data-onchange-args='${escapeHtml(JSON.stringify([a.id,'metode','$value']))}'>${metodeOpts}</select></div>`+fieldsHtml+resultHtml;
@@ -254,23 +260,23 @@ return D.pajakAsetSettings;
 updateSetting(field,rawValue){
 if(field!=='njoptkp'&&field!=='tarifPersen')return;
 const s=PajakAset.settings();
-if(field==='njoptkp')s.njoptkp=parsePzNum(rawValue);
-else s.tarifPersen=parseDecStr(rawValue)||0;
+if(field==='njoptkp')s.njoptkp=Math.max(0,parsePzNum(rawValue)||0); // S19-D #53: NJOPTKP >= 0
+else s.tarifPersen=Math.min(100,Math.max(0,parseDecStr(rawValue)||0)); // S19-D #53: tarif 0..100
 save();
 PajakAset.renderList();
 },
 // Estimasi PBB 1 aset properti. null kalau bukan jenis Tanah/Rumah-Bangunan.
 hitungPBB(a,settings){
-if(!a||!PajakAset.JENIS_PROPERTI.includes(a.jenis))return null;
+if(!a||!PajakAset.JENIS_PROPERTI.includes(a.jenis)||(typeof isAssetOwnershipSelf==='function'&&!isAssetOwnershipSelf(a)))return null;
 const s=settings||PajakAset.settings();
 const njop=a.nilai||0;
-const njoptkp=s.njoptkp||0;
+const njoptkp=Math.max(0,Number(s.njoptkp)||0);
 const dasar=Math.max(0,njop-njoptkp);
-const terutang=Math.round(dasar*(s.tarifPersen||0)/100);
+const terutang=Math.round(dasar*Math.min(100,Math.max(0,Number(s.tarifPersen)||0))/100);
 return{njop,njoptkp,dasar,terutang};
 },
 zakatableAssets(){
-return(D.assets||[]).filter(a=>a.zakatable);
+return(D.assets||[]).filter(a=>a&&a.zakatable&&!a._migratedToInvestmentId&&!a.investmentId);
 },
 // Breakdown Zakat Maal 2,5% khusus aset zakatable di Buku Aset (TANPA cek
 // haul/nishab terpisah — itu urusan kalkulator Zakat Maal utama di tab Pajak).
@@ -295,7 +301,7 @@ renderList(){
 const card=document.getElementById('assetPajakDashboard');
 const box=document.getElementById('assetPajakList');
 if(!card||!box)return;
-const properti=(D.assets||[]).filter(a=>PajakAset.JENIS_PROPERTI.includes(a.jenis));
+const properti=(D.assets||[]).filter(a=>a&&PajakAset.JENIS_PROPERTI.includes(a.jenis)&&typeof isAssetOwnershipSelf==='function'&&isAssetOwnershipSelf(a));
 const zakat=PajakAset.hitungZakatAset();
 card.classList.remove('u-dnone');
 if(!properti.length&&!zakat.list.length){
@@ -357,13 +363,14 @@ const LaporanAset={
 // accountId, type ['income'|'expense'], amount, date, note) — kalau
 // D.transactions belum ada/bukan array, dianggap kosong (tidak error).
 riwayatTransaksi(){
-const assets=(D.assets||[]).filter(a=>a.accountId);
-const allTx=Array.isArray(D.transactions)?D.transactions:[];
+const assets=Aset.ownAssets().filter(a=>a.accountId);
+const allTx=(Array.isArray(D.transactions)?D.transactions:[]).filter(t=>t&&t.hitungKas!==false);
 const akunTertaut=assets.map(a=>{
 const acc=(D.accounts||[]).find(x=>sameId(x.id,a.accountId));
 const txAkun=acc?allTx.filter(t=>sameId(t.accountId,acc.id)):[];
-const totalMasuk=txAkun.filter(t=>t.type==='income').reduce((s,t)=>s+(t.amount||0),0);
-const totalKeluar=txAkun.filter(t=>t.type==='expense').reduce((s,t)=>s+(t.amount||0),0);
+const sumAmount=rows=>rows.reduce((sum,t)=>{const amount=Number(t.amount);return sum+(Number.isFinite(amount)?amount:0);},0);
+const totalMasuk=sumAmount(txAkun.filter(t=>t.type==='income'));
+const totalKeluar=sumAmount(txAkun.filter(t=>t.type==='expense'));
 return{assetId:a.id,assetName:a.name,accountId:a.accountId,accountName:acc?acc.name:null,accountExists:!!acc,jumlahTx:txAkun.length,totalMasuk,totalKeluar};
 });
 const accIds=akunTertaut.filter(x=>x.accountExists).map(x=>x.accountId);
@@ -388,12 +395,13 @@ return{akunTertaut,recentTx,totalTx:gabungan.length};
 // ikut dijumlah lagi di kartu "📑 Laporan Aset" (double count). Pola
 // filter SAMA PERSIS Aset.totalValue() (aset.js:987), 0 rumus baru.
 nilaiAset(){
-const list=(D.assets||[]).filter(isAssetOwnershipSelf).filter(a=>!a._migratedToInvestmentId).filter(a=>!a.investmentId);
+const list=Aset.ownAssets();
 let totalPasar=0,totalBuku=0;
 const perKategori={};
 list.forEach(a=>{
-const pasar=a.nilai||0;
-const buku=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:pasar);
+const pasar=Aset.selfOwnedNilai(a,a.nilai||0);
+const bukuMentah=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:(a.nilai||0));
+const buku=Aset.selfOwnedNilai(a,bukuMentah);
 totalPasar+=pasar;totalBuku+=buku;
 const jenis=a.jenis||'Lainnya';
 if(!perKategori[jenis])perKategori[jenis]={count:0,nilai:0};
@@ -407,14 +415,14 @@ return{totalPasar,totalBuku,selisih,selisihPct,perKategori};
 // Penyusutan: rekap ringkas lintas aset yg penyusutannya AKTIF (detail per-metode
 // tetap di kartu Penyusutan.renderList() — di sini cuma total utk laporan).
 penyusutan(){
-const list=(D.assets||[]).filter(a=>a.penyusutan&&a.penyusutan.aktif);
+const list=Aset.ownAssets().filter(a=>a.penyusutan&&a.penyusutan.aktif);
 let totalAkumulasi=0,totalBukuSekarang=0,belumLengkap=0;
 list.forEach(a=>{
 const hasil=Penyusutan.hitung(a);
 if(!hasil)return;
 if(hasil.metode!=='manual'&&hasil.hargaPerolehan==null){belumLengkap++;return;}
-totalBukuSekarang+=hasil.nilaiBuku||0;
-if(hasil.akumulasi!=null)totalAkumulasi+=hasil.akumulasi;
+totalBukuSekarang+=Aset.selfOwnedNilai(a,hasil.nilaiBuku||0);
+if(hasil.akumulasi!=null)totalAkumulasi+=Aset.selfOwnedNilai(a,hasil.akumulasi);
 });
 return{jumlahAktif:list.length,totalAkumulasi,totalBukuSekarang,belumLengkap};
 },
@@ -430,7 +438,7 @@ ringkasanKekayaan(){
 // di atas) — supaya jumlahAset TETAP konsisten dgn populasi yang dipakai
 // nilai.totalPasar/nilai.totalBuku (yang sekarang sudah exclude aset
 // termigrasi/tertaut), bukan cuma isAssetOwnershipSelf saja.
-const list=(D.assets||[]).filter(isAssetOwnershipSelf).filter(a=>!a._migratedToInvestmentId).filter(a=>!a.investmentId);
+const list=Aset.ownAssets();
 const nilai=LaporanAset.nilaiAset();
 const zakat=(typeof PajakAset!=='undefined'?PajakAset.hitungZakatAset():{totalNilai:0,totalZakat:0,list:[]});
 const kategoriRows=Object.entries(nilai.perKategori).sort((a,b)=>b[1].nilai-a[1].nilai);
@@ -448,7 +456,7 @@ return{
 // menampilkan aset non-SELF & aset yang sudah pindah ke Investasi
 // berdampingan dgn totalPasar/totalBuku yang sudah exclude keduanya
 // (rincian per-baris vs total jadi tidak nyambung).
-daftarAset:(D.assets||[]).filter(isAssetOwnershipSelf).filter(a=>!a._migratedToInvestmentId).filter(a=>!a.investmentId).map(a=>({id:a.id,name:a.name,jenis:a.jenis,icon:Aset.ICON[a.jenis]||'📦',nilai:a.nilai||0,lokasi:a.lokasi||'',tanggal:a.tanggal||'',zakatable:!!a.zakatable,accountId:a.accountId||null})),
+daftarAset:Aset.ownAssets().map(a=>({id:a.id,name:a.name,jenis:a.jenis,icon:Aset.ICON[a.jenis]||'📦',nilai:Aset.selfOwnedNilai(a,a.nilai||0),lokasi:a.lokasi||'',tanggal:a.tanggal||'',zakatable:!!a.zakatable,accountId:a.accountId||null})),
 riwayatTransaksi:LaporanAset.riwayatTransaksi(),
 nilaiAset:LaporanAset.nilaiAset(),
 penyusutan:LaporanAset.penyusutan(),

@@ -598,7 +598,7 @@ if(anyPiutangSynced){if(typeof Piutang!=='undefined')Piutang.renderList();if(typ
 if(paymentDebtSynced){if(typeof renderDebtList==='function')renderDebtList();if(typeof renderKekayaanBersih==='function')renderKekayaanBersih();if(typeof hitungZakatMaal==='function')hitungZakatMaal();}
 toast('✅ Tagihan tersimpan'+(anyPiutangSynced?' (piutang terkait ikut disesuaikan)':'')+(paymentDebtSynced?' (sisa utang ikut disesuaikan)':''));
 }
-async function delBill(id){
+async function delBill(id){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 const b=D.bills.find(x=>x.id===id);
 const msg=(b&&b.kind==='utang')?'Hapus tagihan ini? Utangnya di Buku Utang TETAP ada, cuma pengingat cicilan bulanannya yg hilang (akan dibuat ulang otomatis kalau data utang itu diedit/disimpan lagi).':'Hapus tagihan ini?';
 if(!await askConfirm(msg))return;
@@ -656,7 +656,7 @@ let curBillHistoryId=null, curBillHistoryEditTxId=null;
 // transaksi pembayaran terkait (D.transactions) TIDAK ikut dihapus,
 // tetap jadi catatan keuangan yang sah (pola sama dgn delAsset/
 // delSparepart yang juga tidak menghapus riwayat transaksi terkait).
-async function delBillArchive(id){
+async function delBillArchive(id){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 const b=(D.billsArchive||[]).find(x=>x.id===id);
 if(!b)return;
 if(!await askConfirm(`Hapus permanen catatan arsip "${escapeHtml(b.name)}" dari Riwayat Tagihan Lunas? Riwayat pembayaran (transaksi) yang sudah tercatat TIDAK ikut terhapus.`,{title:'Hapus Arsip Tagihan',okText:'Ya, Hapus',icon:'🗑'}))return;
@@ -754,15 +754,15 @@ debtSynced=typeof syncDebtBalanceOnPaymentEdit==='function'&&syncDebtBalanceOnPa
 }
 return{piutangSynced,debtSynced};
 }
-function saveBillHistoryEdit(){
+function saveBillHistoryEdit(){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 if(!curBillHistoryEditTxId)return;
 const t=D.transactions.find(x=>x.id===curBillHistoryEditTxId);
 if(!t){toast('⚠️ Transaksi tidak ditemukan');return;}
 const tanggal=document.getElementById('bhTanggal').value;
-const jumlah=parseFloat(document.getElementById('bhJumlah').value);
-const catatan=document.getElementById('bhCatatan').value;
-if(!tanggal){toast('⚠️ Tanggal wajib diisi');return;}
-if(!jumlah||jumlah<=0){toast('⚠️ Jumlah harus lebih dari 0');return;}
+const _jmlRaw=document.getElementById('bhJumlah').value;const jumlah=Math.round(typeof parseAmtStrict==='function'?parseAmtStrict(String(_jmlRaw)):parseFloat(_jmlRaw));
+const catatan=document.getElementById('bhCatatan').value;if(!tanggal){toast('⚠️ Tanggal wajib diisi');return;}
+if(!Number.isFinite(jumlah)||jumlah<=0){toast('⚠️ Jumlah harus lebih dari 0');return;}
+if(jumlah>999000000000){toast('⚠️ Jumlah melebihi batas (999 miliar)');return;}if(typeof isTxDateImplausible==='function'&&isTxDateImplausible(tanggal)){toast('⚠️ Tanggal '+tanggal+' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000). Periksa tahunnya.');return;}
 // (Sesi 318: sync completedAt/piutang/utang dipindah ke applyBillPaymentTxSync(),
 // dipakai bareng _saveBillInner() -- lihat komentar di definisinya.)
 const{piutangSynced,debtSynced}=applyBillPaymentTxSync(t,tanggal,jumlah,catatan);
@@ -879,7 +879,7 @@ if(D.piutang&&D.piutang.length)BillDebtPiutangCanonicalWriter.removeByPredicate(
 const removedPiutang=!!(D.piutang&&D.piutang.length<beforePiutang);
 return{linkedBill,isLatest,restoredFromArchive,removedPiutang};
 }
-async function deleteBillHistoryTx(){
+async function deleteBillHistoryTx(){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 if(!curBillHistoryEditTxId)return;
 const t=D.transactions.find(x=>x.id===curBillHistoryEditTxId);
 if(!t)return;
@@ -943,7 +943,7 @@ return d;
 // getBillPaidThisPeriodInfo() (di bawah) tetap mendeteksinya jatuh di periode yang benar walau
 // dibayar lebih awal. Sisa logic (advance tenor/nextDue, arsip, dst) TETAP SAMA persis seperti
 // bayar biasa -- cuma tanggal transaksi & teks konfirmasi/toast yang beda.
-async function markBillPaid(id,advance){
+async function markBillPaid(id,advance){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 const b=D.bills.find(x=>x.id===id);
 if(!b)return;
 // V24 EVENT/LIFECYCLE HARDENING: lock berdasarkan bill ID, bukan hanya elemen DOM.

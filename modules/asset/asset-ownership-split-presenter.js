@@ -87,7 +87,7 @@ incompletePortions() {
   if (typeof MultiOwnerEngine === 'undefined') return { ok: true, items: [] };
   const items = [];
   this._assets().forEach((a) => {
-    if (!Array.isArray(a.owners)) return;
+    if (!a || !Array.isArray(a.owners)) return; // S19-D #66: entri aset null tidak boleh melempar
     const v = MultiOwnerEngine.validateOwners(a.owners);
     if (!v.ok) {
       items.push({ assetId: a.id, name: a.name, reason: v.reason, total: MultiOwnerEngine.totalPorsi(a.owners) });

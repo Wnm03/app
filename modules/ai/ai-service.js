@@ -30,6 +30,34 @@
 // INVESTOR/CUSTOMER/THIRD_PARTY/FAMILY dikecualikan dari Delivery Summary
 // AI Daily Briefing, pola sama persis _aiContextShop() (ai-core.js, S265).
 // Guard typeof: kalau helper belum dimuat, anggap semua SELF.
+// S18-LOG-01 (keputusan pemilik: default): order.total pada cobek SUDAH net diskon (cobek-order.js computeTotals),
+// jadi diskon TIDAK boleh dikurangkan lagi saat total diteruskan ke LogisticsEngine.deliverySummary() (dulu
+// penjualanBersih = total - diskon -> diskon terpotong dua kali). Profit order diteruskan APA ADANYA sebagai
+// `orderProfit` (angka yang sama dengan yang ditampilkan Shop), bukan dihitung ulang tanpa HPP.
+function _aiOrderProfit(order) {
+  return (order && Number.isFinite(order.profit)) ? order.profit : null;
+}
+// R18: dailyBriefing memakai laba snapshot dari order Shop. DeliverySummary
+// tetap menyediakan estimasi biaya pengiriman, tetapi profit-nya tidak boleh
+// dihitung ulang dari total order (yang memuat ongkir) tanpa HPP.
+function _aiOrderProfitBreakdown(order) {
+  const profit = _aiOrderProfit(order);
+  if (profit === null) return null;
+  const total = Number(order.total);
+  const shipping = Number.isFinite(Number(order.ongkir)) ? Math.max(0, Number(order.ongkir)) : 0;
+  const subtotalRaw = Number(order.subtotal);
+  const subtotal = Number.isFinite(subtotalRaw) ? Math.max(0, subtotalRaw) : Math.max(0, (Number.isFinite(total) ? total : 0) - shipping);
+  const discountRaw = Number(order.diskon);
+  const discount = Number.isFinite(discountRaw) ? Math.max(0, Math.min(subtotal, discountRaw)) : 0;
+  const netSales = subtotal - discount;
+  return {
+    totalPenjualan: subtotal, diskon: discount, ongkir: 0,
+    biayaBBM: 0, biayaOperasional: 0, ongkirSudahMemuatBiaya: false,
+    penjualanBersih: netSales, profitBersih: profit,
+    marginPct: netSales > 0 ? Math.round((profit / netSales) * 10000) / 100 : 0,
+    source: 'shop-order-snapshot',
+  };
+}
 function _aiLastPendingCobekOrder() {
   if (typeof D === 'undefined' || !D || !Array.isArray(D.cobek)) return null;
   const cobSelfFilter = typeof isCobekOwnershipSelf === 'function' ? isCobekOwnershipSelf : (() => true);
@@ -300,13 +328,14 @@ const AIService = {
     const deliverySummary = (lastPendingOrder
       && typeof LogisticsEngine !== 'undefined'
       && typeof LogisticsEngine.deliverySummary === 'function')
-      ? Object.assign(
-        { sourceOrderId: lastPendingOrder.id },
-        LogisticsEngine.deliverySummary({
-          totalPenjualan: lastPendingOrder.total,
-          diskon: lastPendingOrder.diskon,
-        }),
-      )
+      ? (() => {
+        const summary = LogisticsEngine.deliverySummary({
+          totalPenjualan: lastPendingOrder.total, // total tersimpan sudah net diskon
+        });
+        const orderProfit = _aiOrderProfit(lastPendingOrder);
+        if (orderProfit !== null) summary.profit = _aiOrderProfitBreakdown(lastPendingOrder);
+        return Object.assign({ sourceOrderId: lastPendingOrder.id, orderProfit }, summary);
+      })()
       : null;
 
     const financialSummary = (context.finance && context.finance.available)
@@ -541,7 +570,7 @@ const AIService = {
 
     const lastPendingOrder = _aiLastPendingCobekOrder();
     const deliveryBaseline = lastPendingOrder
-      ? { totalPenjualan: lastPendingOrder.total, diskon: lastPendingOrder.diskon }
+      ? { totalPenjualan: lastPendingOrder.total } // S18-LOG-01: total sudah net diskon; jangan kurangkan diskon lagi
       : null;
     const deliveryParams = (deliveryBaseline || ctx.delivery)
       ? Object.assign({}, deliveryBaseline, ctx.delivery)
@@ -550,7 +579,7 @@ const AIService = {
       && typeof LogisticsEngine !== 'undefined'
       && typeof LogisticsEngine.deliverySummary === 'function')
       ? Object.assign(
-        lastPendingOrder ? { sourceOrderId: lastPendingOrder.id } : {},
+        lastPendingOrder ? { sourceOrderId: lastPendingOrder.id, orderProfit: _aiOrderProfit(lastPendingOrder) } : {},
         LogisticsEngine.deliverySummary(deliveryParams),
       )
       : null;

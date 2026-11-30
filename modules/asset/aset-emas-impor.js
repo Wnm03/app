@@ -99,7 +99,7 @@ tanggal=`${dm[3]}-${mm}-${dd}`;
 }
 // kadar (750/700/833/875/916/999) — cari token 3 digit yg BUKAN didahului '@' (itu harga)
 let kadar=750;
-const kadarMatch=raw.match(/(?<!@)\b(700|750|833|840|875|916|920|999)\b/);
+const kadarMatch=raw.match(/(?<![@\d.,])\b(700|750|833|840|875|916|920|999)\b(?![.,]\d)/);
 if(kadarMatch)kadar=parseInt(kadarMatch[1],10);
 // berat gram — pola "B: 4.130 g" / "berat 4,13" / angka diikuti g/gr/gram
 let berat=0;
@@ -174,6 +174,33 @@ if(inp)inp.click();
 },
 // --- baca 1 baris rekap xlsx (object hasil XLSX.utils.sheet_to_json) jadi bentuk yg sama
 // dgn output _parseBlock() diatas, supaya bisa lewat preview/commit yg sama persis ---
+KADAR_VALID:[700,750,833,840,875,916,920,999],
+// Audit #61: angka sel xlsx -- number finite apa adanya, string format Indonesia lewat parser strik; gagal -> 0.
+_numCell(v){
+if(typeof v==='number')return Number.isFinite(v)?v:0;
+const t=String(v==null?'':v).trim();if(!t)return 0;
+const n=(typeof parseAmtStrict==='function')?parseAmtStrict(t):Number(t);
+return Number.isFinite(n)?n:0;
+},
+_normKadar(v){
+let k=this._numCell(v);if(!k)return 750;
+if(k>0&&k<=24)k=k>=24?999:Math.round(k/24*1000);
+return k;
+},
+_isoDateOk(t){
+if(!t)return true;
+if(!/^\d{4}-\d{2}-\d{2}$/.test(t))return false;
+const d=new Date(t+'T00:00:00Z');return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===t;
+},
+_validateItem(it){
+const nilai=it.total||Math.round((it.berat||0)*(it.hargaPerGram||0));
+if(!Number.isFinite(nilai)||nilai<=0)return 'nilai kosong';
+if(nilai>999000000000)return 'nilai melebihi 999 miliar';
+if(!Number.isFinite(it.berat)||it.berat<0||it.berat>100000)return 'berat tidak valid';
+if(!this.KADAR_VALID.includes(it.kadar))return 'kadar tidak dikenal';
+if(!this._isoDateOk(it.tanggal))return 'tanggal tidak valid';
+return '';
+},
 _parseXLSXRow(r){
 const jenisTeks=String(r['Jenis Perhiasan & Spesifikasi Detail']||r['Jenis Perhiasan']||r['Jenis']||'');
 const jenis=this._detectJenis(jenisTeks);
@@ -190,10 +217,10 @@ if(dm[1].length===4)tanggal=dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2
 else tanggal=dm[3]+'-'+dm[2].padStart(2,'0')+'-'+dm[1].padStart(2,'0');
 }
 }
-const kadar=parseInt(r['Kadar (‰)']||r['Kadar']||0,10)||750;
+const kadar=this._normKadar(r['Kadar (‰)']||r['Kadar']||0);
 const berat=parseDecStr(String(r['Berat (gram)']||r['Berat']||'').trim())||Number(r['Berat (gram)'])||0;
-let hargaPerGram=Number(r['Harga/gram (Rp)']||r['Harga per Gram']||0)||0;
-let total=Number(r['Total Harga Riil (Rp)']||r['Total']||0)||0;
+let hargaPerGram=this._numCell(r['Harga/gram (Rp)']||r['Harga per Gram']||0);
+let total=this._numCell(r['Total Harga Riil (Rp)']||r['Total']||0);
 if(total&&berat&&!hargaPerGram)hargaPerGram=Math.round(total/berat);
 if(!total&&berat&&hargaPerGram)total=Math.round(berat*hargaPerGram);
 // nama/referensi nota: gabung Toko (Staf) + Atas Nama kalau dua-duanya ada, biar tetap
@@ -257,8 +284,17 @@ e.target.value='';
 },
 commit(){
 if(!this.parsed.length){toast('⚠️ Belum ada yg dipratinjau');return;}
-let count=0;
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
+// Audit #61: validasi per baris + tandai duplikat; baris bermasalah dilewati dengan alasan.
+const _snapAssets=JSON.stringify(D.assets||[]);
+const _skip={};let count=0;
+const _bump=(k)=>{_skip[k]=(_skip[k]||0)+1;};
 this.parsed.forEach(it=>{
+const bad=this._validateItem(it);
+if(bad){_bump(bad);return;}
+const _nilai=it.total||Math.round((it.berat||0)*(it.hargaPerGram||0));
+const _dup=(D.assets||[]).some(x=>x&&x.jenis==='Emas/Logam Mulia'&&x.tanggal===(it.tanggal||todayStr())&&x.goldKadar===it.kadar&&x.goldBeratGram===it.berat&&x.nilai===_nilai&&(x.goldToko||'')===(it.nama||''));
+if(_dup){_bump('duplikat (sudah ada)');return;}
 D.assets.push({
 id:uid(),
 name:`${it.jenis} emas ${it.kadar}${it.nama?' — '+it.nama:''}`,
@@ -281,11 +317,13 @@ goldToko:it.nama||''
 });
 count++;
 });
-save();
+if(count===0){D.assets=JSON.parse(_snapAssets);toast('⚠️ Tidak ada nota yang lolos validasi: '+Object.keys(_skip).map(k=>k+' ('+_skip[k]+')').join('; '));return;}
+if(save()===false){D.assets=JSON.parse(_snapAssets);toast('❌ Impor emas tidak tersimpan: data dikembalikan');return;}
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{imported:count});
 closeModal('goldImportModal');
 Aset.renderList();renderKekayaanBersih();hitungZakatMaal();
-toast(`✅ ${count} aset emas berhasil diimpor`);
+const _skipN=Object.keys(_skip).reduce((a,k)=>a+_skip[k],0);
+toast(`✅ ${count} aset emas berhasil diimpor`+(_skipN?` (${_skipN} dilewati: ${Object.keys(_skip).join(', ')})`:''));
 }
 };
 if (typeof GoldImport !== 'undefined') window.GoldImport = GoldImport;
@@ -294,11 +332,17 @@ const GoldZakat={
 NISAB_GRAM_24K:85, // standar umum: 85 gram emas murni (24K)
 ZAKAT_RATE:0.025,
 // ambil semua aset emas yg punya data kadar+berat lengkap
+// S19-C #62: populasi sama dgn Aset.totalValue() -- hanya aset SELF, bukan yg sudah migrasi ke
+// Investasi (_migratedToInvestmentId) dan bukan yg tertaut Holding (investmentId). Dipakai untuk
+// gram DAN nilai supaya nisab/zakat tidak menghitung emas INVESTOR atau emas yg dobel di sisi Investasi.
+_goldPopulasi(){
+return (D.assets||[]).filter(a=>a&&a.jenis==='Emas/Logam Mulia'&&!a._migratedToInvestmentId&&!a.investmentId&&(typeof isAssetOwnershipSelf!=='function'||isAssetOwnershipSelf(a)));
+},
 _goldAssetsLengkap(){
-return (D.assets||[]).filter(a=>a.jenis==='Emas/Logam Mulia'&&a.goldKadar&&a.goldBeratGram);
+return this._goldPopulasi().filter(a=>a.goldKadar&&a.goldBeratGram);
 },
 _goldAssetsTanpaData(){
-return (D.assets||[]).filter(a=>a.jenis==='Emas/Logam Mulia'&&!(a.goldKadar&&a.goldBeratGram));
+return this._goldPopulasi().filter(a=>!(a.goldKadar&&a.goldBeratGram));
 },
 totalGram24kEquiv(){
 return this._goldAssetsLengkap().reduce((s,a)=>s+(a.goldBeratGram*(a.goldKadar/1000)),0);
@@ -362,7 +406,7 @@ let html=`
 <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="u-t2">Total setara emas 24K</span><b>${gramEquiv.toFixed(3)} gram</b></div>
 <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="u-t2">Total modal/harga beli</span><b>${fmtFull(modal)}</b></div>
 <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="u-t2">Estimasi nilai sekarang</span><b>${fmtFull(nilaiSekarang)}</b></div>
-<div style="display:flex;justify-content:space-between"><span class="u-t2">Untung/rugi vs modal</span><b class="${untung>=0?'green':'red'}">${untung>=0?'+':''}${fmtFull(untung)} (${untungPct>=0?'+':''}${untungPct.toFixed(1)}%)</b></div>
+<div style="display:flex;justify-content:space-between"><span class="u-t2">Untung/rugi vs modal</span><b class="${untung>=0?'green':'red'}">${untung>=0?'+':''}${(typeof fmtFullSigned==='function'?fmtFullSigned(untung):fmtFull(untung))} (${untungPct>=0?'+':''}${untungPct.toFixed(1)}%)</b></div>
 </div>
 <div style="background:${sudahNisab?'var(--accent3-soft)':'var(--surface2)'};border-radius:12px;padding:14px;margin-bottom:14px">
 <div class="u-fs12t2" style="margin-bottom:6px">Nisab zakat emas (standar umum: 85 gram emas 24K)</div>

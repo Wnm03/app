@@ -258,8 +258,6 @@ _safeRender('EIEDashboard',function(){if(typeof EIEDashboard!=='undefined')EIEDa
 
 function renderDashBudgetMini(){return Budget.renderDashMini();}
 
-function renderDashZakatMini(incomeBulan){return Zakat.renderDashMini(incomeBulan);}
-
 function renderFiScenarios(){return FI.renderScenarios();}
 
 function renderFinancialFreedom(){return FI.renderFinancialFreedom();}
@@ -649,7 +647,8 @@ function renderGrafik(){
 const now=new Date();const bars=[];
 for(let i=5;i>=0;i--){
 const m=(now.getMonth()-i+12)%12,y=now.getFullYear()+(now.getMonth()-i<0?-1:0);
-const txM=D.transactions.filter(t=>{const d=new Date((typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime()));return d.getMonth()===m&&d.getFullYear()===y;});
+// R6 #83: grafik kas harus sama dengan ringkasan saldo; transaksi Catatan saja tetap terlihat di daftar, bukan batang kas.
+const txM=D.transactions.filter(t=>{const d=new Date((typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime()));return t&&t.hitungKas!==false&&d.getMonth()===m&&d.getFullYear()===y;});
 // Langkah 3: grafik 6 bulan ikut basis Laporan (pribadi: tanpa aliran klien + pencairan bulan itu). Tanpa proyek klien atau basis fisik = angka lama.
 const _gPr=(typeof getLapBasis==='function'&&getLapBasis()==='pribadi'&&typeof adaProyekKlienSafe==='function'&&(adaProyekKlienSafe()||(typeof adaAkunBukanPribadiSafe==='function'&&adaAkunBukanPribadiSafe())));/* S2842: basis pribadi juga bila ada akun non-SELF */
 const _gKl=(t)=>_gPr&&typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t);
@@ -1108,7 +1107,8 @@ fsStatEl.style.color=fs.color;
 }
 document.getElementById('sNama').value=D.profile.nama||'W';
 document.getElementById('sGaji').value=D.profile.gajiPokok||65000;
-document.getElementById('sKirim').value=D.profile.kiriman||500000;
+// S19-D #85: Kiriman 0 adalah nilai sah; default 500.000 hanya bila belum pernah diatur.
+document.getElementById('sKirim').value=(typeof D.profile.kiriman==='number'&&Number.isFinite(D.profile.kiriman)&&D.profile.kiriman>=0)?D.profile.kiriman:500000;
 const sLemburMxEl=document.getElementById('sLemburMx'); if(sLemburMxEl) sLemburMxEl.value=D.profile.lemburMultiplier||1.5;
 const sTarifMingguEl=document.getElementById('sTarifMinggu'); if(sTarifMingguEl) sTarifMingguEl.value=D.profile.tarifMinggu||139000;
 // Sesi "Mingguan Tetap"/"Bulanan Tetap" -- populate & toggle visibility sesuai

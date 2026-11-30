@@ -390,6 +390,24 @@ function dbVehicleRegisterSource(entries) {
   _registeredVehicleSource = entries;
 }
 
+// S18-DB-02: versi seed (hash isi _registeredVehicleSource) disimpan di key terpisah; bila beda
+// dgn snapshot IndexedDB, seed di-merge per id (seed menang utk id sama, id baru ditambah, id yg
+// hanya ada di snapshot dipertahankan). Hanya berlaku bila registerSource() dipanggil.
+const VEHICLE_DB_SEED_HASH_KEY = 'vehicledb:seed-hash';
+function _vehicleDbSeedHash(entries) {
+  const str = JSON.stringify(entries);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return str.length + ':' + h.toString(16);
+}
+function _vehicleDbMergeSeed(stored, seed) {
+  const byId = new Map(seed.map((r) => [r && r.id, r]));
+  const out = stored.map((r) => ((r && byId.has(r.id)) ? byId.get(r.id) : r));
+  const have = new Set(stored.map((r) => r && r.id));
+  seed.forEach((r) => { if (!have.has(r && r.id)) out.push(r); });
+  return out;
+}
+
 function _vehicleDbRecords() {
   return _vehicleDbActiveRecords || _registeredVehicleSource || VEHICLE_DB_RECORDS;
 }
@@ -403,6 +421,14 @@ async function _vehicleDbDoLoad() {
     const stored = await IDBStore.get(VEHICLE_DB_STORE_KEY);
     if (stored && Array.isArray(stored) && stored.length) {
       _vehicleDbActiveRecords = stored;
+      if (_registeredVehicleSource) {
+        const seedHash = _vehicleDbSeedHash(_registeredVehicleSource);
+        if ((await IDBStore.get(VEHICLE_DB_SEED_HASH_KEY)) !== seedHash) {
+          _vehicleDbActiveRecords = _vehicleDbMergeSeed(stored, _registeredVehicleSource);
+          await IDBStore.set(VEHICLE_DB_STORE_KEY, _vehicleDbActiveRecords);
+          await IDBStore.set(VEHICLE_DB_SEED_HASH_KEY, seedHash);
+        }
+      }
     } else {
       // Sesi coding gap (a): seed dari _vehicleDbRecords() (registered >
       // literal), BUKAN VEHICLE_DB_RECORDS langsung -- supaya instalasi

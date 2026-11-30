@@ -4,6 +4,12 @@
 // PENTING: file ini HARUS dimuat sesuai urutan build.js (GROUP_A/GROUP_B) karena beberapa modul saling referensi. Urutan grup ini: pajak-pbb-zakat.js, budget.js, car-notes.js, chat-action-handlers.js, edukasi-dana.js, sewakios.js, hidup-seimbang.js, linktx.js, renovasi.js, aset.js, worthit.js
 
 const WorthIt={
+// S19-B-13: Dana Darurat tertaut akun membaca saldo akun (bukan snapshot `saved` yang bisa basi) -- pola sama financial-risk-dashboard-api (BUG-013).
+_ddSaved(dd){
+if(!dd)return 0;
+if(dd.accountId!=null&&dd.accountId!==''&&typeof recalcAccBalance==='function'){const v=Number(recalcAccBalance(dd.accountId));if(Number.isFinite(v))return v;}
+const s=Number(dd.saved);return Number.isFinite(s)?s:0;
+},
 // Pertanyaan tambahan per Kategori (KW-165 lanjutan, "Sisa #5 Worth It?") — sebelumnya wiCategory/
 // wlCategory cuma dropdown polos Kebutuhan/Keinginan tanpa pertanyaan lanjutan. Pola sama persis
 // vehJenisFieldsHtml()/onVehJenisChange() di modules/vehicle/vehicle-core.js: fungsi murni
@@ -130,7 +136,8 @@ const saldo=(typeof saldoPribadiSafe==='function'?saldoPribadiSafe():totalSaldoA
 const surplus=FI.monthlySurplus();
 const incAvg=WorthIt.incomeAvg();
 const dd=(D.targets||[]).find(t=>t.isDanaDarurat);
-const ddPct=(dd&&dd.amount>0)?Math.min(999,Math.round((dd.saved/dd.amount)*100)):null;
+const _ddSaved=dd?WorthIt._ddSaved(dd):0;
+const ddPct=(dd&&dd.amount>0&&Number.isFinite(_ddSaved))?Math.min(999,Math.round((_ddSaved/dd.amount)*100)):null;
 const cicilanAktifBulanan=(D.bills||[]).filter(b=>b.kind==='cicilan'&&b.sisaTenor!=null).reduce((s,b)=>s+b.amount,0);
 const cicilanBaruBulanan=method==='cicilan'?cicilanBulan:0;
 const dsrSesudah=incAvg>0?((cicilanAktifBulanan+cicilanBaruBulanan)/incAvg)*100:null;

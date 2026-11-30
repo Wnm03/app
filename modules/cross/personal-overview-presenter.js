@@ -21,9 +21,17 @@ const PersonalOverviewPresenter = {
     const s = LifeDashboardSummaryAPI.summary();
     if (!s.ok) { el.innerHTML = ''; return; }
 
-    const briefText = (s.briefing && s.briefing.ok) ? s.briefing.text : '';
+    // S18-CROSS-01: UnifiedAIBriefing (lapisan bawah) hanya menghitung anggaran+kendaraan, sehingga kalimat
+    // "Tidak ada hal mendesak..." / "N hal butuh perhatian (...)" di teksnya bisa menyangkal priorityCount gabungan
+    // di bawah. UnifiedAIBriefing TIDAK boleh membaca PriorityEngine/LifeDashboardSummaryAPI (siklus, lihat S116),
+    // jadi di lapisan ATAS ini kalimat "mendesak" milik briefing disaring dan priorityCount (seluruh modul) dipakai
+    // sebagai SATU-SATUNYA sumber hitungan. Label diganti dari "Finance & Vehicle" menjadi "seluruh modul".
+    const _briefParts = (s.briefing && s.briefing.ok && Array.isArray(s.briefing.parts))
+      ? s.briefing.parts.filter((p) => !/^(Tidak ada hal mendesak|\d+ hal butuh perhatian)/.test(p)).join(' ')
+      : ((s.briefing && s.briefing.ok) ? s.briefing.text : '');
+    const briefText = _briefParts;
     const priorityLine = s.priorityCount > 0
-      ? `⚠️ ${s.priorityCount} hal butuh perhatian dari Finance &amp; Vehicle.`
+      ? `⚠️ ${s.priorityCount} hal butuh perhatian dari seluruh modul.`
       : '✅ Semua aman, tidak ada yang mendesak saat ini.';
 
     if (!briefText && !s.priorityCount) { el.innerHTML = ''; return; }

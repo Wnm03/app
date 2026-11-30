@@ -253,8 +253,10 @@ confirmMerge(){
 const ids=[...this.mergeSelectedIds];
 if(ids.length<2){toast('⚠️ Pilih minimal 2 produk');return;}
 const priceInput=document.getElementById('mergeProductPrice');
-const price=parseFloat(priceInput?.value)||0;
-if(!price){toast('⚠️ Isi harga jual gabungan');return;}
+const rawPrice=priceInput?.value??'';
+const parsedPrice=typeof parseIdNumber==='function'?parseIdNumber(rawPrice,{min:1}):Number(rawPrice);
+const price=Number.isFinite(parsedPrice)?Math.round(parsedPrice):NaN;
+if(!Number.isFinite(price)||price<=0){toast('⚠️ Harga jual gabungan harus berupa angka lebih dari 0');return;}
 const selected=ids.map(id=>(D.products||[]).find(p=>p.id===id)).filter(Boolean);
 let groupId=null;
 for(const p of selected){if(p.priceGroupId){groupId=p.priceGroupId;break;}}
@@ -522,6 +524,8 @@ attrVals[map.field]=el?(parseFloat(el.value)||0):0;
 });
 const {diskonPersen,beratPerUnit,panjang,lebar,tinggi}=attrVals;
 if(!name||!Number.isFinite(hargaJual)||hargaJual<=0){toast('⚠️ Nama wajib diisi dan harga jual harus lebih dari 0');return;}
+// R7 #102: cegah nominal harga negatif dan diskon di luar 0–100 sebelum form menulis produk.
+if(!Number.isFinite(hargaBeli)||hargaBeli<0||(hargaReseller!==null&&(!Number.isFinite(hargaReseller)||hargaReseller<0))||!Number.isFinite(diskonPersen)||diskonPersen<0||diskonPersen>100){toast('⚠️ Harga beli/reseller tidak boleh negatif dan diskon harus 0–100%');return;}
 const _normProductName=(v)=>String(v||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleLowerCase('id');
 const _duplicateProduct=D.products.find((p,i)=>i!==this.editIdx&&_normProductName(p&&p.name)===_normProductName(name));
 if(_duplicateProduct){toast('⚠️ Nama produk sudah ada: '+_duplicateProduct.name+' — gunakan Edit/Gabung Harga bila memang produk yang sama.');return;}
@@ -542,6 +546,14 @@ const kategoriId=resolveShopKategori(kategoriName);
 // diedit & disimpan ulang lewat modal ini.
 const ownRawP=document.getElementById('pOwnership')?.value;
 const ownership=(typeof OwnershipEngine!=='undefined'&&OwnershipEngine.isValidType(ownRawP))?OwnershipEngine.normalize(ownRawP):(typeof OwnershipEngine!=='undefined'?OwnershipEngine.DEFAULT:'SELF');
+const _etalaseSnapshot={products:JSON.stringify(D.products||[]),transactions:JSON.stringify(D.transactions||[]),ledger:Object.prototype.hasOwnProperty.call(D,'shopInventoryLedger')?JSON.stringify(D.shopInventoryLedger):null,audit:Object.prototype.hasOwnProperty.call(D,'shopAuditTrail')?JSON.stringify(D.shopAuditTrail):null,corrections:Object.prototype.hasOwnProperty.call(D,'productStockCorrections')?JSON.stringify(D.productStockCorrections):null};
+const _restoreEtalase=()=>{
+const ps=JSON.parse(_etalaseSnapshot.products),tx=JSON.parse(_etalaseSnapshot.transactions);
+if(typeof ShopCanonicalWriter!=='undefined'&&ShopCanonicalWriter&&typeof ShopCanonicalWriter.replaceSnapshot==='function')ShopCanonicalWriter.replaceSnapshot(ps);else D.products=ps;
+if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(tx);else D.transactions=tx;
+if(_etalaseSnapshot.ledger===null)delete D.shopInventoryLedger;else D.shopInventoryLedger=JSON.parse(_etalaseSnapshot.ledger);if(_etalaseSnapshot.audit===null)delete D.shopAuditTrail;else D.shopAuditTrail=JSON.parse(_etalaseSnapshot.audit);if(_etalaseSnapshot.corrections===null)delete D.productStockCorrections;else D.productStockCorrections=JSON.parse(_etalaseSnapshot.corrections);
+};
+const _persistEtalase=()=>{try{return save()!==false;}catch(_e){return false;}};
 let product;
 // Tahap 6 — wiring ProductRepository (product-repository.js, Tahap 4) ke jalur
 // nyata create/edit produk, sesuai keputusan yang dikonfirmasi user (opsi
@@ -562,8 +574,8 @@ if(this.editIdx!==null){
 product=D.products[this.editIdx];
 if(typeof ProductRepository!=='undefined'){
 const hasil=ProductRepository.updateProduct(product,fieldsBaru);
-if(hasil.ok){Object.assign(product,hasil.product);}
-else{Object.assign(product,fieldsBaru);}
+if(!hasil.ok){toast('⚠️ '+(hasil.reason||'Data produk tidak valid'));return;}
+Object.assign(product,hasil.product);
 } else {
 Object.assign(product,fieldsBaru);
 }
@@ -571,7 +583,8 @@ Object.assign(product,fieldsBaru);
 let produkBaru={id:'prod_'+Date.now(),...fieldsBaru,produsenId:'',hargaByProdusen:{}};
 if(typeof ProductRepository!=='undefined'){
 const hasil=ProductRepository.createProduct(fieldsBaru);
-if(hasil.ok)produkBaru=hasil.product;
+if(!hasil.ok){toast('⚠️ '+(hasil.reason||'Data produk tidak valid'));return;}
+produkBaru=hasil.product;
 }
 if(typeof ShopCanonicalWriter!=='undefined'){const wr=ShopCanonicalWriter.upsert(produkBaru);if(!wr.ok)throw new Error(wr.reason||'Gagal menyimpan produk');product=wr.product;}else{product=produkBaru;D.products.push(product);}
 }
@@ -592,7 +605,7 @@ const produsenLabel=produsenName?` · dari ${produsenName}`:'';
 // menutupi ke-3 jalur save() di bawah (koreksi stok/beli stok/update
 // biasa — sama pola "1 emit ke-3 jalur" tagihan-kalender.js), kind BARU
 // "produk" konsisten skema kind:"tagihan"/"zakat"/dst yang sudah ada.
-if(typeof AIBus!=="undefined")AIBus.emit("product.updated",{kind:"produk",action:this.editIdx!==null?"edit":"create",productId:product.id,name:product.name});
+const _emitProductUpdated=()=>{if(typeof AIBus!=="undefined"&&AIBus&&typeof AIBus.emit==="function"){try{AIBus.emit("product.updated",{kind:"produk",action:this.editIdx!==null?"edit":"create",productId:product.id,name:product.name});}catch(_eventErr){console.warn('[Etalase] product.updated emit gagal setelah commit',_eventErr);}}};
 // Sesi s478 (Koreksi Stok / Stok Opname): kalau toggle "🔍 Ini Koreksi Stok" aktif,
 // kenaikan stok BUKAN dianggap beli baru — gate transaksi pengeluaran di bawah
 // (`delta>0&&hargaBeli>0`) sengaja di-skip lewat `&&!isKoreksi` supaya TIDAK ada
@@ -607,27 +620,28 @@ const isKoreksi=!!this.stockKoreksiState;
 // entri ShopInventoryLedger dan rekonsiliasi MISMATCH (mis. Lumpang 21-22cm: stok 0, ledger terakhir 1). Catat 1 entri ledger
 // dgn selisih stok yang BENAR-BENAR tersimpan (setelah clamp) sbg source 'stock-correction' / 'etalase-restock' / 'etalase-edit'.
 {const _after=Number(product.stock)||0,_dl=_after-prevStock;
-if(_dl!==0&&typeof ShopInventoryLedger!=='undefined')ShopInventoryLedger.record({productId:product.id,before:prevStock,after:_after,delta:_dl,source:isKoreksi?'stock-correction':(delta>0&&hargaBeli>0?'etalase-restock':'etalase-edit'),reason:isKoreksi?'koreksi stok manual (Etalase)':'simpan produk dari Etalase',refType:isKoreksi?'productStockCorrection':'product',refId:product.id});}
+if(_dl!==0&&typeof ShopInventoryLedger!=='undefined'){const _ledgerResult=ShopInventoryLedger.record({productId:product.id,before:prevStock,after:_after,delta:_dl,source:isKoreksi?'stock-correction':(delta>0&&hargaBeli>0?'etalase-restock':'etalase-edit'),reason:isKoreksi?'koreksi stok manual (Etalase)':'simpan produk dari Etalase',refType:isKoreksi?'productStockCorrection':'product',refId:product.id});if(!_ledgerResult||_ledgerResult.ok!==true){_restoreEtalase();toast('⚠️ Gagal mencatat ledger stok — perubahan produk dipulihkan');return;}}}
 if(isKoreksi&&delta!==0){
 if(!D.productStockCorrections)D.productStockCorrections=[];
 D.productStockCorrections.push({id:uid(),productId:product.id,from:prevStock,to:stock,delta,ts:new Date().toISOString(),note:`Koreksi stok ${name}${kategoriLabel}`});
-save();closeModal('productModal');this.renderList();
+if(!_persistEtalase()){_restoreEtalase();toast('⚠️ Gagal menyimpan koreksi stok — perubahan dipulihkan');return;}_emitProductUpdated();closeModal('productModal');this.renderList();
 toast(`✅ Stok dikoreksi (${delta>0?'+':''}${delta}), tanpa transaksi`);
 this.syncPairedPrice(product);
 if(this.modalCallback){const cb=this.modalCallback;this.modalCallback=null;cb(product);}
 return;
 }
 if(delta>0&&hargaBeli>0&&!isKoreksi){
-const cost=delta*hargaBeli;
+const cost=Math.round(delta*hargaBeli);
 const txId=uid();
-const _stockTx={id:txId,type:'expense',amount:cost,category:'Bisnis',subcategory:'Cobek',accountId:accId,payMethod:'tunai',note:`Beli stok ${name} x${delta}${kategoriLabel}${produsenLabel} (modal shop)`,date:(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})()),stockProductId:product.id,stockQty:delta,produsenId:produsenId||undefined,kategoriId:kategoriId||undefined}; if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.create(_stockTx); else throw new Error('FINANCE_TX_SOT_REQUIRED');
-save();closeModal('productModal');this.renderList();if(typeof refreshAfterMutation==='function')if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
+const _stockTx={id:txId,type:'expense',amount:cost,category:'Bisnis',subcategory:'Cobek',accountId:accId,payMethod:'tunai',note:`Beli stok ${name} x${delta}${kategoriLabel}${produsenLabel} (modal shop)`,date:(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})()),stockProductId:product.id,stockQty:delta,produsenId:produsenId||undefined,kategoriId:kategoriId||undefined};
+try{if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT){const _createdTx=FinanceTxSOT.create(_stockTx);if(!_createdTx||_createdTx.ok===false)throw new Error('STOCK_TX_CREATE_FAILED');}else throw new Error('FINANCE_TX_SOT_REQUIRED');}catch(_txErr){_restoreEtalase();toast('⚠️ Gagal membuat transaksi restock — stok dan produk dipulihkan');return;}
+if(!_persistEtalase()){_restoreEtalase();toast('⚠️ Gagal menyimpan restock — produk, stok, ledger, dan transaksi dipulihkan');return;}_emitProductUpdated();closeModal('productModal');this.renderList();if(typeof refreshAfterMutation==='function')if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 toast(`✅ Produk disimpan, +${delta} stok tercatat sbg pengeluaran ${fmtFull(cost)}`);
 this.syncPairedPrice(product);
 if(this.modalCallback){const cb=this.modalCallback;this.modalCallback=null;cb(product);}
 return;
 }
-save();closeModal('productModal');this.renderList();toast('✅ Produk disimpan (hanya update, tanpa transaksi)');
+if(!_persistEtalase()){_restoreEtalase();toast('⚠️ Gagal menyimpan produk — perubahan dipulihkan');return;}_emitProductUpdated();closeModal('productModal');this.renderList();toast('✅ Produk disimpan (hanya update, tanpa transaksi)');
 this.syncPairedPrice(product);
 if(this.modalCallback){const cb=this.modalCallback;this.modalCallback=null;cb(product);}
 },

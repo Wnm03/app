@@ -63,8 +63,10 @@ const vehicles=(D.vehicles||[]).filter(v=>typeof isVehicleOwnershipSelf!=='funct
 // di kartu Aset Keluarga (nilaiTercatat) padahal Kekayaan Bersih sudah
 // mengecualikannya (0 dobel-hitung uang, tapi representasi kartu ini
 // jadi tidak sinkron dgn Kekayaan Bersih -- itu temuan §D.4).
-const assetKendaraan=(D.assets||[]).filter(a=>a.jenis==='Kendaraan').filter(a=>!a._migratedToInvestmentId).filter(a=>!a.investmentId);
-const nilaiTercatat=assetKendaraan.reduce((s,a)=>s+(a.nilai||0),0);
+// S19-C #63: tambah filter SELF (isAssetOwnershipSelf) dan nilai porsi sendiri (selfOwnedValue),
+// persis Aset.totalValue() -- sebelumnya aset kendaraan INVESTOR ikut terhitung ("Baru 2 dari 1").
+const assetKendaraan=(D.assets||[]).filter(a=>a&&a.jenis==='Kendaraan').filter(a=>typeof isAssetOwnershipSelf!=='function'||isAssetOwnershipSelf(a)).filter(a=>!a._migratedToInvestmentId).filter(a=>!a.investmentId);
+const nilaiTercatat=assetKendaraan.reduce((s,a)=>s+(typeof MultiOwnerEngine!=='undefined'&&typeof MultiOwnerEngine.selfOwnedValue==='function'?MultiOwnerEngine.selfOwnedValue(a,a.nilai||0):(a.nilai||0)),0);
 return{jumlahKendaraan:vehicles.length,jumlahAsetKendaraan:assetKendaraan.length,nilaiTercatat};
 },
 build(){

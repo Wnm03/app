@@ -54,7 +54,7 @@ const InvestmentTxUI = {
     const el = document.getElementById('investTxAcc');
     if (!el || typeof D === 'undefined' || !D.accounts) return;
     el.innerHTML = '<option value="">— Tidak disinkronkan —</option>'
-      + D.accounts.map((a) => '<option value="' + a.id + '">' + (a.emoji || '') + ' ' + escapeHtml(a.name) + '</option>').join('');
+      + D.accounts.map((a) => '<option value="' + escapeHtml(String(a.id)) + '">' + (a.emoji || '') + ' ' + escapeHtml(a.name) + '</option>').join('');
   },
 
   _resetForm() {
@@ -113,7 +113,7 @@ const InvestmentTxUI = {
         ? fmt(t.amount)
         : (t.qty || 0) + ' unit @ ' + fmt(t.price || 0);
       const gainText = (t.type === 'jual' && t.realizedGain)
-        ? '<div class="u-fs11 ' + (t.realizedGain >= 0 ? 'green' : 'red') + '">' + (t.realizedGain >= 0 ? '+' : '') + fmt(t.realizedGain) + '</div>'
+        ? '<div class="u-fs11 ' + (t.realizedGain >= 0 ? 'green' : 'red') + '">' + (t.realizedGain >= 0 ? '+' : '') + (typeof fmtFullSigned === 'function' ? fmtFullSigned : fmt)(t.realizedGain) + '</div>'
         : '';
       return '<div class="tx-item">'
         + '<div class="tx-icon u-bgaccsoft">' + (iconOf[t.type] || '💱') + '</div>'
@@ -186,7 +186,12 @@ const InvestmentTxUI = {
       ? 'Hapus transaksi ini? Unit & harga rata-rata holding akan dihitung ulang, transaksi Keuangan yang tersinkron ikut terhapus.'
       : 'Hapus transaksi ini? Unit & harga rata-rata holding akan dihitung ulang.';
     if (!await askConfirm(msg, { okText: 'Ya, Hapus' })) return;
-    Investment.deleteTransaction(id);
+    try {
+      Investment.deleteTransaction(id);
+    } catch (e) {
+      toast('⚠️ ' + ((e && e.message) ? e.message : 'Transaksi tidak dapat dihapus'));
+      return;
+    }
     InvestmentTxUI.render();
     if (typeof InvestmentListUI !== 'undefined') InvestmentListUI.render();
     if (typeof renderKekayaanBersih === 'function') renderKekayaanBersih();

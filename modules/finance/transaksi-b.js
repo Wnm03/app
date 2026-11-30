@@ -46,6 +46,9 @@ const amt=Math.round(_amtParsed);
 if(!Number.isFinite(amt)||amt<=0){toast('⚠️ Nominal tidak valid — isi angka saja (boleh titik ribuan, koma desimal, atau hitungan + - * /)');return;}
 const MAX_AMOUNT=999000000000;
 if(amt>MAX_AMOUNT){toast('⚠️ Jumlah terlalu besar (maks Rp 999.000.000.000)');return;}
+// R8 #96/#97: validasi token linkage SEBELUM FinanceTxSOT membuat transaksi; batal/nominal salah tidak boleh meninggalkan tautan otomatis.
+if(!txEditId&&typeof SewaKios!=='undefined'&&SewaKios.pendingUnitId){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran sewa kios harus disimpan sebagai transaksi tunai agar tautan riwayat tidak terputus');return;}const r=SewaKios.validatePaymentLink(curTxType);if(!r.ok){toast('⚠️ '+r.reason);return;}}
+if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran upah tukang harus disimpan sebagai transaksi tunai agar absensi tidak terkunci tanpa pembayaran');return;}const r=Tukang.validatePendingPayment(curTxType,amt);if(!r.ok){toast('⚠️ '+r.reason);return;}}
 const subCat=document.getElementById('txSubCat')?document.getElementById('txSubCat').value:'';
 const date=document.getElementById('txDate').value;
 if(typeof isTxDateImplausible==='function'&&isTxDateImplausible(date)){toast('⚠️ Tanggal '+date+' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000). Periksa tahunnya.');return;}
@@ -149,6 +152,12 @@ if(!ok)return;
 }
 const editingId=txEditId;
 const existingTx=editingId?D.transactions.find(t=>t.id===editingId):null;const _talOldAmtS2849=existingTx?existingTx.amount:0;// S2849
+// S19 #101: cegah perubahan nominal/akun/tanggal pada DP Shop yang piutangnya
+// sudah lunas sebelum objek transaksi Finance dimutasi.
+if(existingTx&&typeof validateTxShopSalePaidEdit==='function'){
+  const _paidShopEditMsg=validateTxShopSalePaidEdit(existingTx,{type:curTxType,payMethod:curPayMethod,amount:amt,accountId:accId,date});
+  if(_paidShopEditMsg){toast('⚠️ '+_paidShopEditMsg,5000);return;}
+}
 if(existingTx&&typeof renovEnsureForTx==='function'&&!(await renovEnsureForTx(existingTx))){toast('⚠️ Modul Renovasi belum termuat; simpan dibatalkan. Coba lagi.');return;}if(typeof talanganRememberEditBase==='function')talanganRememberEditBase(existingTx);// S2851
 const existingBill=existingTx&&existingTx.billLinkId?D.bills.find(b=>b.id===existingTx.billLinkId):null;
 // S2777: validasi tautan Servis/Belanja Part SEBELUM mutasi apa pun -- simpan dibatalkan utuh
@@ -202,7 +211,10 @@ let _serviceCommitMeta=null;
 let _txUnlinkNote='';
 if(_txShopStockUnlink)_txUnlinkNote+='stok Shop dibatalkan';
 if(_txShopSaleUnlink)_txUnlinkNote+=(_txUnlinkNote?'; ':'')+'penjualan Shop dilepas';
-const _serviceEditSnapshot={bbmLogs:_txBbmUnlink&&Array.isArray(D.bbmLogs)?JSON.stringify(D.bbmLogs):null,renovProjects:_txRenovUnlink&&Array.isArray(D.renovProjects)?JSON.stringify(D.renovProjects):null,bbmVehicleId:_txBbmUnlink?((D.bbmLogs||[]).find(b=>b&&existingTx&&b.id===existingTx.bbmLinkId)||{}).vehicleId:null,servisLogs:Array.isArray(D.servisLogs)?JSON.stringify(D.servisLogs):null,transactions:Array.isArray(D.transactions)?JSON.stringify(D.transactions):null,partsStock:Array.isArray(D.partsStock)?JSON.stringify(D.partsStock):null,sparepartCats:Array.isArray(D.sparepartCats)?JSON.stringify(D.sparepartCats):null};
+// S19 R15: edit transaksi tertaut penjualan/stok Shop menyentuh D.cobek, D.piutang, D.products; rollback edit wajib memulihkannya.
+const _shopSaleChkR15=document.getElementById('txAddShopSale');
+const _shopSnapOn=!!existingTx&&!!(existingTx.cobekLinkId||_txShopStockUnlink||_txShopSaleUnlink||(_shopSaleChkR15&&_shopSaleChkR15.checked));
+const _serviceEditSnapshot={shopCobek:_shopSnapOn&&Array.isArray(D.cobek)?JSON.stringify(D.cobek):null,shopPiutang:_shopSnapOn&&Array.isArray(D.piutang)?JSON.stringify(D.piutang):null,shopProducts:_shopSnapOn&&Array.isArray(D.products)?JSON.stringify(D.products):null,bbmLogs:_txBbmUnlink&&Array.isArray(D.bbmLogs)?JSON.stringify(D.bbmLogs):null,renovProjects:_txRenovUnlink&&Array.isArray(D.renovProjects)?JSON.stringify(D.renovProjects):null,bbmVehicleId:_txBbmUnlink?((D.bbmLogs||[]).find(b=>b&&existingTx&&b.id===existingTx.bbmLinkId)||{}).vehicleId:null,servisLogs:Array.isArray(D.servisLogs)?JSON.stringify(D.servisLogs):null,transactions:Array.isArray(D.transactions)?JSON.stringify(D.transactions):null,partsStock:Array.isArray(D.partsStock)?JSON.stringify(D.partsStock):null,sparepartCats:Array.isArray(D.sparepartCats)?JSON.stringify(D.sparepartCats):null};
 try{
 if(existingTx&&(existingTx.stockProductId||(existingTx.stockItems&&existingTx.stockItems.length))){
 const stillChecked=document.getElementById('txAddShopStock')&&document.getElementById('txAddShopStock').checked;
@@ -749,7 +761,7 @@ toast((existingTx?'✅ Transaksi diperbarui':'✅ Transaksi tersimpan')+txAssetS
 // cross-domain snapshot on both CREATE and EDIT. S2455 extends the old
 // service-only rollback so a failed Sparepart mutation cannot leave a half-
 // edited Finance row (or a reverted old stock purchase) behind.
-const _serviceMutationTouched=!!(_serviceCommitMeta||(existingTx&&existingTx.servisLinkId)||_txBbmUnlink||_txRenovUnlink);
+const _serviceMutationTouched=!!(_shopSnapOn||_serviceCommitMeta||(existingTx&&existingTx.servisLinkId)||_txBbmUnlink||_txRenovUnlink);
 if(_txAtomicMutationStarted||_serviceMutationTouched){
   try{
     if(_serviceEditSnapshot.servisLogs!==null)D.servisLogs=JSON.parse(_serviceEditSnapshot.servisLogs);
@@ -758,6 +770,9 @@ if(_txAtomicMutationStarted||_serviceMutationTouched){
     if(_serviceEditSnapshot.sparepartCats!==null)D.sparepartCats=JSON.parse(_serviceEditSnapshot.sparepartCats);
     if(_serviceEditSnapshot.bbmLogs!==null){D.bbmLogs=JSON.parse(_serviceEditSnapshot.bbmLogs);if(_serviceEditSnapshot.bbmVehicleId&&typeof reconcileFuelStateFromLogs==='function')reconcileFuelStateFromLogs(_serviceEditSnapshot.bbmVehicleId);}
     if(_serviceEditSnapshot.renovProjects!==null)D.renovProjects=JSON.parse(_serviceEditSnapshot.renovProjects);
+    if(_serviceEditSnapshot.shopProducts!==null){const _shopRows=JSON.parse(_serviceEditSnapshot.shopProducts);if(typeof ShopCanonicalWriter!=='undefined'&&ShopCanonicalWriter&&typeof ShopCanonicalWriter.replaceSnapshot==='function')ShopCanonicalWriter.replaceSnapshot(_shopRows);else D.products=_shopRows;}
+    if(_serviceEditSnapshot.shopPiutang!==null){const _piRows=JSON.parse(_serviceEditSnapshot.shopPiutang);if(typeof BillDebtPiutangCanonicalWriter==='undefined'||!BillDebtPiutangCanonicalWriter||typeof BillDebtPiutangCanonicalWriter.replace!=='function')throw new Error('BILL_DEBT_PIUTANG_WRITER_REQUIRED');BillDebtPiutangCanonicalWriter.replace('piutang',_piRows);}
+    if(_serviceEditSnapshot.shopCobek!==null)D.cobek=JSON.parse(_serviceEditSnapshot.shopCobek);
   }catch(_serviceRollbackErr){console.error('V25: Finance->Service rollback failed',_serviceRollbackErr);}
 }
 if(_txCreateSnapshot){
@@ -819,6 +834,7 @@ return '<div class="reminder-item"><div class="u-flex1"><div class="u-fs12t2">'+
 }).join('');
 }
 function deleteCatatanAnak(id){
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 const list=(D.catatan&&D.catatan[curCatatan])||[];
 const idx=list.findIndex(function(e){return e.id===id;});
 if(idx===-1)return;

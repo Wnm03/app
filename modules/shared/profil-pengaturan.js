@@ -15,16 +15,25 @@ const mbWrap=document.getElementById('sGajiBulananWrap');
 if(mgWrap) mgWrap.classList.toggle('u-dnone',tipe!=='mingguanTetap');
 if(mbWrap) mbWrap.classList.toggle('u-dnone',tipe!=='bulananTetap');
 }
+// S19-D #85: bedakan "kosong/tidak valid" (pertahankan nilai lama; default hanya bila belum pernah diatur) dari angka sah.
+// bolehNol=true hanya utk Kiriman Mingguan (0 = tidak kirim uang, sah); kolom lain 0 tidak bermakna (sama dgn pembaca di payroll-absensi.js).
+function _profilAngka(el,lama,bolehNol,desimal,bawaan){
+const raw=el?String(el.value==null?'':el.value).trim():'';
+const n=desimal?parseFloat(raw):parseInt(raw,10);
+if(raw!==''&&Number.isFinite(n)&&(bolehNol?n>=0:n>0))return n;
+if(typeof lama==='number'&&Number.isFinite(lama)&&(bolehNol?lama>=0:lama>0))return lama;
+return bawaan;
+}
 function autoSaveProfile(){
 D.profile.nama=document.getElementById('sNama').value||'W';
-D.profile.gajiPokok=parseInt(document.getElementById('sGaji').value)||65000;
-D.profile.kiriman=parseInt(document.getElementById('sKirim').value)||500000;
+D.profile.gajiPokok=_profilAngka(document.getElementById('sGaji'),D.profile.gajiPokok,false,false,65000);
+D.profile.kiriman=_profilAngka(document.getElementById('sKirim'),D.profile.kiriman,true,false,500000);
 const sTipeGajiEl=document.getElementById('sTipeGaji'); if(sTipeGajiEl) D.profile.tipeGaji=sTipeGajiEl.value;
 const sGajiPokokMingguanEl=document.getElementById('sGajiPokokMingguan'); if(sGajiPokokMingguanEl) D.profile.gajiPokokMingguan=parseInt(sGajiPokokMingguanEl.value)||0;
 const sGajiBulananTetapEl=document.getElementById('sGajiBulananTetap'); if(sGajiBulananTetapEl) D.profile.gajiBulananTetap=parseInt(sGajiBulananTetapEl.value)||0;
 const sGajiBulananTanggalEl=document.getElementById('sGajiBulananTanggal'); if(sGajiBulananTanggalEl) D.profile.gajiBulananTanggal=Math.max(1,Math.min(31,parseInt(sGajiBulananTanggalEl.value)||1));
-const sLemburMxEl2=document.getElementById('sLemburMx'); if(sLemburMxEl2) D.profile.lemburMultiplier=parseFloat(sLemburMxEl2.value)||1.5;
-const sTarifMingguEl2=document.getElementById('sTarifMinggu'); if(sTarifMingguEl2) D.profile.tarifMinggu=parseInt(sTarifMingguEl2.value)||139000;
+const sLemburMxEl2=document.getElementById('sLemburMx'); if(sLemburMxEl2) D.profile.lemburMultiplier=_profilAngka(sLemburMxEl2,D.profile.lemburMultiplier,false,true,1.5);
+const sTarifMingguEl2=document.getElementById('sTarifMinggu'); if(sTarifMingguEl2) D.profile.tarifMinggu=_profilAngka(sTarifMingguEl2,D.profile.tarifMinggu,false,false,139000);
 const sTglLahirEl=document.getElementById('sTanggalLahir'); if(sTglLahirEl) D.profile.tanggalLahir=sTglLahirEl.value||null;
 const sInsightMingguanEl=document.getElementById('sInsightMingguanAktif'); if(sInsightMingguanEl){ D.profile.insightMingguanAktif=sInsightMingguanEl.checked; if(typeof InsightTargetMingguan!=='undefined')InsightTargetMingguan.render(); }
 const apiKeyEl=document.getElementById('sApiKey');

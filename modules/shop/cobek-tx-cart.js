@@ -653,11 +653,13 @@ if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,d
 return Math.abs((Number(p.stock)||0)-before);
 }
 function applyBundleLinkedStock(product,qty,sign,refId,linked){
-if(!product)return[];
+// Return partial hanya mengembalikan SKU utama; komponen bundle tetap harus
+// dipulihkan saat sale dihapus, termasuk ketika qty utama sudah diretur penuh.
 if(sign>0&&Array.isArray(linked)){
 linked.forEach(l=>{const p=l&&(D.products||[]).find(x=>x.id===l.productId);const q=Number(l&&l.qty);if(p&&Number.isFinite(q)&&q>0)_bundleMutate(p,q,1,refId);});
 return linked;
 }
+if(!product)return[];
 const out=[];
 const addon=Etalase.bundleAddonShape(product);
 if(!addon)return out;
@@ -688,13 +690,36 @@ return out;
 function rollbackShopItems(items,sign,refId){
 (items||[]).forEach(it=>{
 if(!it||!it.productId)return;
-const q=Number(it.qty);
-if(!Number.isFinite(q)||q<=0)return;
-const p=D.products.find(x=>x.id===it.productId);
-if(!p)return;
-if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,sign*q,{source:sign<0?'sale':'sale-rollback',reason:sign<0?'sale stock consumption':'sale stock restore',refType:'shopSale',refId:refId||'',idempotencyKey:''});else p.stock=Math.max(0,(p.stock||0)+sign*q);
-if(sign<0)it.linked=applyBundleLinkedStock(p,q,-1,refId);else applyBundleLinkedStock(p,q,1,refId,it.linked);
+const q=Number(it.qty),hasQty=Number.isFinite(q)&&q>0;
+const p=(D.products||[]).find(x=>x.id===it.productId);
+if(sign<0){if(!hasQty||!p)return;
+if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,-q,{source:'sale',reason:'sale stock consumption',refType:'shopSale',refId:refId||'',idempotencyKey:''});else p.stock=Math.max(0,(p.stock||0)-q);
+it.linked=applyBundleLinkedStock(p,q,-1,refId);
+return;
+}
+// Restore main SKU only for the unreturned quantity. Linked bundle components
+// are restored at their original consumed quantity because returnSale() only
+// returns the main SKU, not its base/addon components.
+if(hasQty&&p){if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,q,{source:'sale-rollback',reason:'sale stock restore',refType:'shopSale',refId:refId||'',idempotencyKey:''});else p.stock=Math.max(0,(p.stock||0)+q);}
+if(Array.isArray(it.linked)){
+if(it.linked.length)applyBundleLinkedStock(p,hasQty?q:0,1,refId,it.linked);
+}else{
+// Legacy sale rows have no linked component snapshot. Re-run the historical
+// bundle fallback with original sold qty, even if the main SKU was returned.
+const bundleRestoreQty=Number(it.bundleRestoreQty)>0?Number(it.bundleRestoreQty):(hasQty?q:0);
+if(bundleRestoreQty>0)applyBundleLinkedStock(p,bundleRestoreQty,1,refId,undefined);
+}
 });
+}
+// R7 #106: bundel tidak boleh terjual bila komponen dasar/alu-muntu yang tersedia tidak cukup.
+function bundleStockIssue(product,qty){
+const addon=Etalase.bundleAddonShape(product);if(!addon)return'';
+const bracket=Etalase.bracketRange(product);
+const base=(D.products||[]).find(q=>String(q.id)!==String(product.id)&&Etalase.bracketRange(q)===bracket&&!Etalase.bundleAddonShape(q));
+if(base&&Number(base.stock||0)<qty)return'Stok komponen dasar '+base.name+' tidak cukup (sisa '+(Number(base.stock)||0)+')';
+const candidates=(D.products||[]).filter(q=>{const parsed=Etalase.parseSizeName(q.name);return addon==='alu'?(parsed&&parsed.shape==='alu'):((parsed&&(parsed.shape==='muntu'||parsed.shape==='munthu'))||/^muntu/i.test((q.name||'').trim()));});
+if(candidates.length&&!candidates.some(q=>Number(q.stock||0)>=qty)){const c=candidates[0];return'Stok komponen '+(c&&c.name||addon)+' tidak cukup (sisa '+Math.max(0,...candidates.map(q=>Number(q.stock)||0))+')';}
+return'';
 }
 function recordShopSale(opts){
 const rawItems=opts.items||[];
@@ -744,6 +769,7 @@ if(qty>p.stock){
 if(prevShop&&prevShop.items)rollbackShopItems(prevShop.items,-1,opts.txId);
 return{ok:false,message:'Stok '+p.name+' tidak cukup (sisa '+p.stock+')'};
 }
+const bundleIssue=bundleStockIssue(p,qty);if(bundleIssue){if(prevShop&&prevShop.items)rollbackShopItems(prevShop.items,-1,opts.txId);return{ok:false,message:bundleIssue};}
 }
 // Total per produk sudah divalidasi <= stok tersedia di atas, jadi aman
 // diterapkan per baris (rollbackShopItems sign=-1 = consume), termasuk
@@ -767,6 +793,8 @@ D.cobek.push({
 id:shopId,date:opts.date,items,priceType:opts.priceType||'normal',customer,
 subtotal:opts.subtotal,diskon:opts.diskon||0,ongkir:opts.ongkir||0,total:opts.total,profit:opts.profit,
 accountId:opts.accountId,txLinkId:opts.txId,delivered:opts.delivered!==undefined?opts.delivered:true,
+// R7 #100: HPP total disimpan sejak transaksi baru agar laporan dan edit memakai angka snapshot yang sama.
+totalCogs:items.reduce((s,it)=>s+(Number(it.cogs)||0),0),
 note:opts.note||''
 });
 return{ok:true,shopId,isNew:true};
@@ -803,6 +831,32 @@ const chk=document.getElementById('txAddShopSale');
 const panel=document.getElementById('txShopSalePanel');
 return !!(chk&&!chk.checked&&panel&&panel.style.display!=='none');
 }
+// S19 #99/#101: transaksi keuangan yang menjadi DP penjualan dengan piutang
+// lunas tidak boleh mengubah nominal/akun/tanggal. Validasi dipanggil sebelum
+// transaksi Finance dimutasi di _saveTxInner(); perubahan catatan tetap boleh.
+function validateTxShopSalePaidEdit(existingTx,next){
+const shop=_txShopSaleLinked(existingTx);
+if(!shop)return null;
+const pi=(D.piutang||[]).find(p=>p&&p.id===shop.piutangLinkId);
+if(!pi||!pi.lunas)return null;
+if(!pi.linkedPayoffTxId||(D.transactions||[]).every(t=>!t||t.id!==pi.linkedPayoffTxId))return 'Piutang Shop ditandai lunas tetapi transaksi pelunasannya tidak ditemukan. Rekonsiliasi dulu sebelum mengedit.';
+const chk=document.getElementById('txAddShopSale');
+const panel=document.getElementById('txShopSalePanel');
+if(!chk||!chk.checked||!panel||panel.style.display==='none')return null; // unlink punya guard tersendiri
+const totals=computeTxShopSaleTotals();
+const raw=String(document.getElementById('txShopSaleDP')?.value||'').trim();
+const dp=raw===''?totals.total:Math.max(0,Math.min(Number.parseFloat(raw)||0,totals.total));
+const amount=Number(next&&next.amount);
+const oldAmount=Number(existingTx.amount);
+const sameOutstanding=totals.total-dp>0&&Math.round(totals.total-dp)===Math.round(Number(pi.nilai));
+const sameDp=Math.round(dp)===Math.round(oldAmount)&&Math.round(amount)===Math.round(oldAmount);
+const sameType=String(next&&next.type||existingTx.type||'')==='income'&&String(existingTx.type||'')==='income';
+const samePayMethod=String(next&&next.payMethod||existingTx.payMethod||'tunai')==='tunai'&&String(existingTx.payMethod||'tunai')==='tunai';
+const sameAccount=String(next&&next.accountId||'')===String(existingTx.accountId||'')&&String(shop.accountId||'')===String(existingTx.accountId||'');
+const sameDate=String(next&&next.date||'')===String(existingTx.date||'')&&String(shop.date||'')===String(existingTx.date||'');
+if(!sameOutstanding||!sameDp||!sameType||!samePayMethod||!sameAccount||!sameDate)return 'Piutang Shop sudah lunas. Jenis, nominal, total penjualan, akun, dan tanggal pembayaran tidak dapat diubah dari transaksi ini; ubah catatan saja.';
+return null;
+}
 // Ditolak bila piutang penjualan sudah lunas (uang pelunasan sudah tercatat sebagai pemasukan terpisah).
 function validateTxShopSaleUnlink(existingTx){
 if(!txShopSaleUnlinkRequested(existingTx))return null;
@@ -826,6 +880,34 @@ if(typeof renderProductList==='function')renderProductList();
 if(typeof renderShop==='function')renderShop();
 if(typeof renderShopRecent==='function')renderShopRecent();
 }
+// S19 R15: snapshot/restore irisan data yang disentuh recordShopSale() + syncShopSalePayment().
+// Dipakai agar kegagalan sinkron pembayaran tidak meninggalkan penjualan/stok/piutang setengah berubah.
+function captureShopSaleSnapshot(){
+// Snapshot mencakup seluruh side-effect yang dapat disentuh ProductRepository,
+// ledger Shop, pembayaran, dan status preorder — bukan hanya empat koleksi lama.
+const keys=['cobek','piutang','products','transactions','shopInventoryLedger','shopAuditTrail','shopReturns','shopStockAdjustments','preorders'];
+const data={};keys.forEach(k=>{data[k]=Object.prototype.hasOwnProperty.call(D,k)?JSON.stringify(D[k]):null;if(data[k]===undefined)data[k]=null;});
+return data;
+}
+function restoreShopSaleSnapshot(snap){
+if(!snap)return false;
+try{
+const parsed={};Object.keys(snap).forEach(k=>{parsed[k]=snap[k]===null?null:JSON.parse(snap[k]);});
+if(typeof ShopCanonicalWriter!=='undefined'&&ShopCanonicalWriter&&typeof ShopCanonicalWriter.replaceSnapshot==='function')ShopCanonicalWriter.replaceSnapshot(parsed.products||[]);else D.products=parsed.products||[];
+if(typeof BillDebtPiutangCanonicalWriter==='undefined'||!BillDebtPiutangCanonicalWriter||typeof BillDebtPiutangCanonicalWriter.replace!=='function')throw new Error('BILL_DEBT_PIUTANG_WRITER_REQUIRED');
+BillDebtPiutangCanonicalWriter.replace('piutang',parsed.piutang||[]);
+if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(parsed.transactions||[]);else D.transactions=parsed.transactions||[];
+Object.keys(parsed).filter(k=>!['products','piutang','transactions'].includes(k)).forEach(k=>{if(parsed[k]===null)delete D[k];else D[k]=parsed[k];});
+return true;
+}catch(err){console.error('S19 R19: restore snapshot penjualan Shop gagal',err);return false;}
+}
+// Kuantitas tersisa setelah seluruh return POSTED; item linked komponen tetap
+// dipertahankan utuh karena returnSale hanya mengembalikan produk yang dijual.
+function shopSaleItemsRemaining(sale){
+const returns=(D.shopReturns||[]).filter(r=>r&&r.saleId===sale.id&&r.status==='POSTED');
+const returned={};returns.forEach(r=>(r.items||[]).forEach(it=>{const k=String(it.productId);returned[k]=(returned[k]||0)+(Number(it.qty)||0);}));
+return (sale.items||[]).map(it=>{const key=String(it.productId),sold=Math.max(0,Number(it.qty)||0),take=Math.min(sold,returned[key]||0);returned[key]=Math.max(0,(returned[key]||0)-take);return Object.assign({},it,{qty:sold-take,bundleRestoreQty:sold});}).filter(it=>it.qty>0||(Array.isArray(it.linked)&&it.linked.length>0)||it.bundleRestoreQty>0);
+}
 function applyTxShopSaleFromTx(txId,date,accId,note,existingTx){
 const chk=document.getElementById('txAddShopSale');
 if(txShopSaleUnlinkRequested(existingTx)){unlinkTxShopSaleFromTx(existingTx);toast('🪨 Penjualan Shop dilepas, stok dikembalikan');return;}
@@ -840,7 +922,6 @@ name:(document.getElementById('txShopSaleCustName')?.value||'').trim(),
 phone:(document.getElementById('txShopSaleCustPhone')?.value||'').trim(),
 address:(document.getElementById('txShopSaleCustAddr')?.value||'').trim()
 };
-const tx=existingTx||D.transactions.find(t=>t.id===txId);
 // kw-shop-dp (reuse persis logic Order._saveInner()): "Uang Diterima/DP" boleh
 // < Total kalau belum lunas walau barang sudah keluar stok (recordShopSale
 // tetap mengurangi stok penuh, TIDAK terkait status bayar). Kosong = dianggap
@@ -851,9 +932,9 @@ const tx=existingTx||D.transactions.find(t=>t.id===txId);
 // milik Order._saveInner() (cobek-order.js), cuma sumber form-nya beda
 // (#txShopSaleDP, bukan #oDP).
 const dpRaw=document.getElementById('txShopSaleDP')?document.getElementById('txShopSaleDP').value.trim():'';
-const dp=dpRaw===''?total:Math.max(0,Math.min(parseFloat(dpRaw)||0,total));
-const sisa=Math.max(0,total-dp);
+const sisa=Math.max(0,total-(dpRaw===''?total:Math.max(0,Math.min(parseFloat(dpRaw)||0,total))));
 const existingPiutangId=(existingTx&&existingTx.cobekLinkId)?(()=>{const p=D.cobek.find(c=>c.id===existingTx.cobekLinkId);return p?p.piutangLinkId:null;})():null;
+const _shopSnap=captureShopSaleSnapshot();
 const result=recordShopSale({
 items,subtotal,diskon,ongkir,total,profit,date,note,customer,
 priceType:'normal',delivered:true,accountId:accId,txId,
@@ -862,28 +943,22 @@ existingShopId:(existingTx&&existingTx.cobekLinkId)?existingTx.cobekLinkId:null
 if(!result.ok){toast('⚠️ '+result.message);return;}
 // S2754: harga jual default produk hanya diperbarui bila pengguna mencentangnya di panel edit baris.
 curTxShopSaleCart.forEach(it=>{if(!it.saveAsDefault||!(it.harga>0))return;const prod=D.products.find(x=>x.id===it.productId);if(!prod)return;if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetPrice(prod,'hargaJual',it.harga);else prod.hargaJual=it.harga;});
-if(tx){tx.cobekLinkId=result.shopId;tx.amount=dp;}
-const shopRecord=D.cobek.find(c=>c.id===result.shopId);
+// S19 #101: satu-satunya jalur sinkron DP/piutang untuk Order dan edit
+// transaksi Keuangan. Ini membatalkan/mengganti payoff secara konsisten saat
+// piutang masih terbuka, dan mempertahankan payoff jika sudah lunas & identik.
 const itemSummary=items.map(it=>it.name+' x'+it.qty).join(', ');
-if(sisa>0){
-const piutangName=customer.name||'Pembeli Shop';
-const piutangCatatan='Sisa pembayaran shop: '+itemSummary;
-const existingPiutang=existingPiutangId?D.piutang.find(p=>p.id===existingPiutangId):null;
-if(existingPiutang){
-Object.assign(existingPiutang,{name:piutangName,nilai:sisa,tanggal:date,catatan:piutangCatatan,lunas:false});
-if(shopRecord)shopRecord.piutangLinkId=existingPiutang.id;
-}else{
-const pid=uid();
-BillDebtPiutangCanonicalWriter.add('piutang',{id:pid,name:piutangName,nilai:sisa,tanggal:date,jatuhTempo:'',catatan:piutangCatatan,lunas:false});
-if(shopRecord)shopRecord.piutangLinkId=pid;
-}
-}else if(existingPiutangId){
-BillDebtPiutangCanonicalWriter.removeById('piutang',existingPiutangId);
-if(shopRecord)shopRecord.piutangLinkId=null;
+let payment;
+try{
+  payment=syncShopSalePayment({shopId:result.shopId,txId,existingTxId:txId,existingPiutangId,dpRaw,total,accountId:accId,customerName:customer.name,date,itemSummary});
+}catch(err){payment={ok:false,reason:err&&err.message||'PAYMENT_SYNC_FAILED'};}
+if(!payment||!payment.ok){
+  // S19 R15: batalkan penjualan yang sudah terlanjur diubah, lalu lempar agar _saveTxInner() membatalkan seluruh simpan.
+  restoreShopSaleSnapshot(_shopSnap);
+  throw new Error('SHOP_PAYMENT_SYNC_FAILED:'+(payment&&payment.message||payment&&payment.reason||'respons tidak valid'));
 }
 if(typeof Piutang!=='undefined'&&Piutang.renderList)Piutang.renderList();
 renderProductList();renderShop();renderShopRecent();
-toast(`🪨 Penjualan tercatat: ${itemSummary}`+(sisa>0?' (DP '+fmt(dp)+', sisa piutang '+fmt(sisa)+')':''));
+toast(`🪨 Penjualan tercatat: ${itemSummary}`+(sisa>0?' (DP '+fmt(payment.dp)+', sisa piutang '+fmt(sisa)+')':''));
 }
 
 function openProductModal(idx){return Etalase.openModal(idx);}

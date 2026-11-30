@@ -19,6 +19,9 @@ const BackupHealthAPI = {
   daysSinceLastBackup() {
     if (typeof D === 'undefined' || !D || !D.lastBackup) return null;
     const ms = new Date() - new Date(D.lastBackup);
+    // S18-BACKUP-02: tanggal rusak (NaN) atau di masa depan (negatif) tidak valid -> perlakukan sama seperti
+    // belum pernah backup (null => level 'never'), bukan "aman (NaN hari lalu)".
+    if (!Number.isFinite(ms) || ms < 0) return null;
     return Math.floor(ms / (1000 * 60 * 60 * 24));
   },
 

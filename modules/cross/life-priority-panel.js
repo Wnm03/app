@@ -28,6 +28,15 @@ const LifePriorityPanel = {
     return { service: '🔧', tax: '📋', fuel: '⛽' }[type] || '⛔';
   },
 
+  // S18-CROSS-02: ikon per-kind. Sebelumnya semua kind non-finance dipaksa lewat _vehicleIcon()
+  // sehingga tagihan/piutangUtang/shopRestock/danaTitipan/financialRisk/zakat tampil ⛔.
+  // Ikon kendaraan HANYA untuk kind 'vehicle'; kind lain pakai peta kecil, fallback netral 📌.
+  _itemIcon(item) {
+    if (item && item.kind === 'vehicle') return this._vehicleIcon(item.vehicleType);
+    const kindIcons = { tagihan: '🧾', piutangUtang: '🤝', shopRestock: '📦', danaTitipan: '🏦', financialRisk: '⚠️', zakat: '🕌' };
+    return kindIcons[item && item.kind] || '📌';
+  },
+
   // _row(item) — 1 baris presentasi dari 1 item PriorityEngine.getItems()
   // apa adanya (kind/severity/message/name sudah final dari layer
   // bawah), MURNI pemetaan ke markup — TIDAK ada logic keputusan.
@@ -42,7 +51,7 @@ const LifePriorityPanel = {
     const color = item.severity === 'overdue' ? 'var(--accent4)' : 'var(--accent3)';
     return `
       <div class="u-fs12 u-lh15 u-t2 u-mb6" style="border-left:3px solid ${color};padding-left:8px;">
-        ${this._vehicleIcon(item.vehicleType)} ${escapeHtml(item.message)}
+        ${this._itemIcon(item)} ${escapeHtml(item.message)}
       </div>
     `;
   },

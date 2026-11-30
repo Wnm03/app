@@ -111,7 +111,7 @@ const BusinessIntelligencePresenter = {
 
       const cp = BusinessFlowPresenter.costPricingKPI();
       if (cp.ok) {
-        // (c) Cost/Pricing — proporsi trip yang TIDAK bermargin tipis (<10%).
+        // (c) Cost/Pricing — proporsi trip yang TIDAK bermargin tipis (< ambang pengaturan, default 10%; rugi ikut dihitung).
         parts.push({ key: 'pricing', weight: 25, score: Math.max(0, 1 - cp.thinMarginCount / cp.tripCount) * 25 });
       }
 
@@ -122,6 +122,12 @@ const BusinessIntelligencePresenter = {
       }
     }
 
+    // S18-SHOP-08: 'restock' selalu ada (tidak butuh transaksi), sehingga toko kosong lolos sebagai 100/100 "Sehat".
+    // Tanpa satu pun bagian berbasis transaksi (margin/pricing/delivery) kembalikan ok:false supaya cabang
+    // "Belum ada data transaksi Shop bulan ini" di presenter tercapai.
+    if (!parts.some((p) => p.key === 'margin' || p.key === 'pricing' || p.key === 'delivery')) {
+      return { ok: false, score: null, label: 'Belum ada data', parts };
+    }
     const maxScore = parts.reduce((s, p) => s + p.weight, 0);
     const rawScore = parts.reduce((s, p) => s + p.score, 0);
     const score = maxScore > 0 ? Math.round((rawScore / maxScore) * 100) : null;
@@ -320,7 +326,7 @@ const BusinessIntelligencePresenter = {
     if (sub === 'pricing') {
       const p = d.pricing;
       const html = !p.ok ? 'Belum ada data trip.'
-        : `Jumlah trip: <b>${p.tripCount}</b><br>Margin rata-rata: <b>${Math.round(p.avgMarginPct)}%</b><br>Cost rata-rata/trip: <b>${escapeHtml(this._money(p.avgCostPerTrip))}</b><br>Trip bermargin tipis (&lt;10%): <b>${p.thinMarginCount}</b>`;
+        : `Jumlah trip: <b>${p.tripCount}</b><br>Margin rata-rata: <b>${Math.round(p.avgMarginPct)}%</b><br>Cost rata-rata/trip: <b>${escapeHtml(this._money(p.avgCostPerTrip))}</b><br>Trip bermargin tipis (&lt;${Math.round(typeof getAIDeliveryThinMarginThreshold === 'function' ? getAIDeliveryThinMarginThreshold() : 10)}%): <b>${p.thinMarginCount}</b>`;
       return { title: '💰 Detail Decision: Pricing', html: `<div class="u-fs12 u-lh15">${html}</div>` };
     }
     if (sub === 'inventory') {

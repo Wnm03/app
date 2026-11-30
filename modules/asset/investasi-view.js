@@ -37,6 +37,13 @@ const InvestmentUI = {
   // _ownersModalHolding — holding (D.investments[i]) yang sedang dibuka di modal ini, null kalau
   // id yang diberikan ke openOwnersModal() tidak ditemukan.
   _ownersModalHolding: null,
+  // _pendingLink — S19-E #66a: tautan Aset -> holding yang DITUNDA sampai "✅ Simpan Porsi"
+  // berhasil. Bentuk {assetId, holdingId} atau null. Sebelumnya applySamakanPorsiFromAsset()
+  // langsung menulis a.investmentId + save(), sehingga aset sudah keluar dari Aset.totalValue()
+  // walau pengguna membatalkan/menutup modal tanpa menyimpan porsi. Sekarang a.investmentId
+  // baru ditulis oleh _commitPendingLink() di saveOwners(), SETELAH Investment.setOwners()
+  // berhasil. Direset di openOwnersModal()/resetOwners()/cancelPendingLink().
+  _pendingLink: null,
   // DUST_THRESHOLD_RP -- SESI S687, mirror PERSIS Aset.DUST_THRESHOLD_RP (aset-owners.js).
   DUST_THRESHOLD_RP: 100,
 
@@ -59,6 +66,7 @@ const InvestmentUI = {
     if (nameBox) nameBox.textContent = h ? ('📋 ' + h.name) : '';
     InvestmentUI._ownersModalHolding = h;
     InvestmentUI._rebalancePending = null;
+    InvestmentUI._pendingLink = null; // S19-E #66a: tautan tertunda tidak boleh terbawa ke buka-modal berikutnya
     if (!h) {
       InvestmentUI._ownersDraft = [];
       InvestmentUI._renderOwnersList();
@@ -123,11 +131,23 @@ const InvestmentUI = {
   _renderLinkBanner() {
     const box = document.getElementById('investmentOwnersLinkBanner');
     if (!box) return;
+    // S19-E #66a: tautan sedang tertunda (menunggu Simpan Porsi) -> tampilkan catatan + opsi batal,
+    // bukan tombol "Samakan Porsi" lagi.
+    const pend = InvestmentUI._pendingLink;
+    const holdNow = InvestmentUI._ownersModalHolding;
+    if (pend && holdNow && String(pend.holdingId) === String(holdNow.id)) {
+      const pa = (typeof D !== 'undefined' && Array.isArray(D.assets)) ? D.assets.find((x) => x && String(x.id) === String(pend.assetId)) : null;
+      box.innerHTML = '<div style="background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:12px;line-height:1.5">'
+        + '🔗 Aset <b>' + escapeHtml(pa ? (pa.name || '') : '') + '</b> akan ditautkan ke investasi ini setelah kamu menekan ✅ Simpan Porsi.'
+        + '<div style="text-align:right;margin-top:6px"><span style="font-size:11px;color:var(--text2);cursor:pointer;text-decoration:underline" data-action="InvestmentUI.cancelPendingLink">Batalkan tautan</span></div>'
+        + '</div>';
+      return;
+    }
     const candidate = InvestmentUI._findLinkCandidate(InvestmentUI._ownersModalHolding);
     if (!candidate) { box.innerHTML = ''; return; }
     box.innerHTML = '<div style="background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:12px;line-height:1.5">'
       + '💡 Ditemukan aset serupa di 📋 Buku Aset: <b>' + escapeHtml(candidate.assetName) + '</b> — kemungkinan instrumen yang sama, belum ditautkan. Tautkan &amp; salin porsi kepemilikannya ke draft di bawah?'
-      + '<button type="button" class="btn btn-primary btn-sm u-mt8" style="width:100%" data-action="InvestmentUI.applySamakanPorsiFromAsset" data-args=\'["' + candidate.assetId + '"]\'>✅ Samakan Porsi dari Aset Ini &amp; Tautkan</button>'
+      + '<button type="button" class="btn btn-primary btn-sm u-mt8" style="width:100%" data-action="InvestmentUI.applySamakanPorsiFromAsset" data-args="' + escapeHtml(JSON.stringify([candidate.assetId])) + '">✅ Samakan Porsi dari Aset Ini &amp; Tautkan</button>'
       + '<div style="text-align:right;margin-top:6px"><span style="font-size:11px;color:var(--text2);cursor:pointer;text-decoration:underline" data-action="InvestmentUI.dismissLinkBanner">Bukan ini, sembunyikan</span></div>'
       + '</div>';
   },
@@ -156,9 +176,13 @@ const InvestmentUI = {
     if (typeof D === 'undefined' || !Array.isArray(D.assets)) { toast('⚠️ Data Aset belum siap dimuat'); return; }
     const a = D.assets.find((x) => String(x.id) === String(assetId));
     if (!a) { toast('⚠️ Aset tidak ditemukan (mungkin sudah dihapus)'); return; }
-    // (1) Tautkan — pola persis Aset._saveInner() (patch B1-B12): field investmentId di sisi Aset.
-    a.investmentId = h.id;
-    if (typeof save === 'function') save();
+    // (1) Tautan DITUNDA (S19-E #66a): a.investmentId TIDAK ditulis di sini. Sebelumnya langsung
+    // ditulis + save() sebelum "Simpan Porsi", jadi membatalkan modal meninggalkan aset yang sudah
+    // tertaut (dan keluar dari Aset.totalValue()). Sekarang cuma dicatat di _pendingLink dan baru
+    // ditulis _commitPendingLink() di saveOwners() sesudah Investment.setOwners() berhasil.
+    // Aset yang sudah tertaut ke holding LAIN tidak boleh ditimpa.
+    if (a.investmentId && String(a.investmentId) !== String(h.id)) { toast('⚠️ Aset ini sudah tertaut ke investasi lain'); return; }
+    InvestmentUI._pendingLink = { assetId: a.id, holdingId: h.id };
     // (2) Salin porsi Aset -> draft modal ini SAJA (belum commit ke holding).
     const res = (typeof MultiOwnerEngine !== 'undefined') ? MultiOwnerEngine.getOwners(a) : null;
     const ownersFromAsset = (res && res.ok && Array.isArray(res.owners)) ? res.owners : [];
@@ -170,7 +194,33 @@ const InvestmentUI = {
     }));
     InvestmentUI._renderOwnersList();
     InvestmentUI._renderLinkBanner();
-    toast('🔗 Aset ditautkan & porsi disalin ke draft — tap ✅ Simpan Porsi utk konfirmasi final');
+    toast('📝 Porsi disalin ke draft — aset baru ditautkan setelah ✅ Simpan Porsi');
+  },
+
+  // cancelPendingLink() — S19-E #66a: batalkan tautan tertunda. Porsi yang sudah disalin ke draft
+  // TIDAK diubah (pakai "↺ Reset" kalau mau buang draft juga).
+  cancelPendingLink() {
+    InvestmentUI._pendingLink = null;
+    InvestmentUI._renderLinkBanner();
+    toast('Tautan dibatalkan — draft porsi tidak diubah');
+  },
+
+  // _commitPendingLink(h) — S19-E #66a: tulis a.investmentId SETELAH Simpan Porsi berhasil.
+  // Selalu mengosongkan _pendingLink. Return null (tidak ada tautan tertunda untuk holding ini) |
+  // 'ok' | 'hilang' (aset sudah dihapus) | 'bentrok' (aset sudah tertaut ke holding lain) | 'gagal'.
+  _commitPendingLink(h) {
+    const p = InvestmentUI._pendingLink;
+    InvestmentUI._pendingLink = null;
+    if (!p || !h || String(p.holdingId) !== String(h.id)) return null;
+    if (typeof D === 'undefined' || !Array.isArray(D.assets)) return 'gagal';
+    const a = D.assets.find((x) => x && String(x.id) === String(p.assetId));
+    if (!a) return 'hilang';
+    if (a.investmentId && String(a.investmentId) !== String(h.id)) return 'bentrok';
+    if (!a.investmentId) {
+      a.investmentId = h.id;
+      if (typeof save === 'function') save();
+    }
+    return 'ok';
   },
 
   // _ownerNameFieldHtml(o,i) — SESI 491 (langkah 3/5 PLAN-owner-registry-multi-session.md),
@@ -375,19 +425,20 @@ const InvestmentUI = {
     const sisa = principal - excluding - usedTotal - linkedExpenseTotal - renovExpenseTotal - draftNominal;
     const money = (typeof fmtFull === 'function') ? fmtFull : ((typeof fmt === 'function') ? fmt : (n) => 'Rp ' + Math.round(n || 0));
     const btnIdx = typeof i === 'number' ? i : (Array.isArray(InvestmentUI._ownersDraft) ? InvestmentUI._ownersDraft.indexOf(o) : -1);
-    const quotaBtn = '<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10.5px" data-action="InvestmentUI.applyQuotaToRow" data-args=\'[' + btnIdx + ']\'>🔄 Isi dari kuota sisa</button>';
+    // R4b #60: basis nilai untuk cap otomatis dibedakan dari basis biaya pada kuota live.
+    const quotaBtn = '<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10.5px" data-action="InvestmentUI.applyQuotaToRow" data-args=\'[' + btnIdx + ']\'>🔄 Isi dari kuota sisa (basis nilai)</button>';
     // SESI S687 (mirror PERSIS Aset._ownerQuotaText(), lihat komentarnya di aset-owners.js
     // utk alasan lengkap) — sisa sekecil |sisa|<DUST_THRESHOLD_RP dianggap noise pembulatan
     // float, bukan sisa sungguhan -- tampil pudar tanpa tombol/warning, berlaku simetris utk
     // sisa negatif kecil juga.
     if (Math.abs(sisa) < InvestmentUI.DUST_THRESHOLD_RP) {
-      return '<div class="u-fs11 u-mt2" style="opacity:.55">💰 Kuota sisa: ' + money(sisa) + '</div>';
+      return '<div class="u-fs11 u-mt2" style="opacity:.55">💰 Kuota sisa (basis biaya): ' + money(sisa) + '</div>';
     }
     if (sisa < 0) {
       // FIX (mirror Aset._ownerQuotaText(), laporan user "diklik tidak bereaksi"): tombol
       // sekarang disisipkan di cabang minus JUGA -- sebelumnya cabang ini tidak punya tombol
       // sama sekali, jadi klik di teks merahnya wajar tidak bereaksi.
-      return '<div class="u-fs11 u-mt2 u-flex u-gap8" style="align-items:center;flex-wrap:wrap"><span class="u-fw700 red">⚠️ Kuota sisa: ' + money(sisa) + ' (melebihi pokok dikomit)</span>' + quotaBtn + '</div>';
+      return '<div class="u-fs11 u-mt2 u-flex u-gap8" style="align-items:center;flex-wrap:wrap"><span class="u-fw700 red">⚠️ Kuota sisa (basis biaya): ' + money(sisa) + ' (melebihi pokok dikomit)</span>' + quotaBtn + '</div>';
     }
     // SESI AF2: sisipkan tombol "🔄 Isi dari kuota sisa" — pemicu manual applyQuotaToRow(),
     // mirror PERSIS Aset._ownerQuotaText().
@@ -398,7 +449,7 @@ const InvestmentUI = {
     // temuan audit S687-lanjutan: sebelumnya cakupan realokasi cuma Buku Aset, domain
     // Investasi (holding ini sendiri) belum pernah bisa jadi SUMBER realokasi.
     const realokasiBtn = '<button type="button" class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:10.5px" data-action="InvestmentUI.previewRealokasiSisaKuota" data-args=\'[' + btnIdx + ']\'>🔀 Alihkan sisa ke aset lain</button>';
-    return '<div class="u-fs11 u-t2 u-mt2 u-flex u-gap8" style="align-items:center;flex-wrap:wrap">💰 Kuota sisa: <span class="u-fw700">' + money(sisa) + '</span>' + quotaBtn + realokasiBtn + '</div>';
+    return '<div class="u-fs11 u-t2 u-mt2 u-flex u-gap8" style="align-items:center;flex-wrap:wrap">💰 Kuota sisa (basis biaya): <span class="u-fw700">' + money(sisa) + '</span>' + quotaBtn + realokasiBtn + '</div>';
   },
 
   // previewRealokasiSisaKuota(i) — SESI FIX-2026-09-01, mirror PERSIS Aset.previewRealokasiSisaKuota()
@@ -687,8 +738,11 @@ const InvestmentUI = {
     if (!Array.isArray(InvestmentUI._ownersDraft) || !InvestmentUI._ownersDraft[i]) return;
     const value = InvestmentUI._ownersHoldingValue();
     if (value <= 0) return;
-    const n = parseFloat(String(val).replace(/[^0-9.-]/g, ''));
-    const nominal = isFinite(n) ? n : 0;
+    // Audit #60: format Indonesia via parseAmtStrict ('500.000' = 500000); kosong = 0; tak terbaca/negatif ditolak, draft tidak berubah.
+    const _raw = String(val == null ? '' : val).trim();
+    const n = _raw === '' ? 0 : (typeof parseAmtStrict === 'function' ? parseAmtStrict(_raw) : parseFloat(_raw.replace(/[^0-9.-]/g, '')));
+    if (!Number.isFinite(n) || n < 0) { toast('⚠️ Nominal tidak terbaca atau negatif'); return; }
+    const nominal = n;
     const porsi = Math.round((nominal / value * 100) * 1e10) / 1e10;
     InvestmentUI._ownersDraft[i].porsi = porsi;
     // SESI AF1: tandai baris ini "ditulis manual" (lihat onOwnerPorsiInput() di atas).
@@ -832,6 +886,9 @@ const InvestmentUI = {
       });
       h = Investment.getHolding(h.id);
     }
+    // S19-E #66a: tautan Aset yang ditunda dari "Samakan Porsi" baru ditulis di sini, SETELAH porsi
+    // berhasil disimpan, dan SEBELUM render ulang di bawah supaya Kekayaan Bersih ikut benar.
+    const linkResult = InvestmentUI._commitPendingLink(h);
     InvestmentUI._ownersModalHolding = h;
     InvestmentUI._ownersDraft = Investment.getOwners(h).map((o) => ({
       ownerId: o.ownerId,
@@ -861,7 +918,12 @@ const InvestmentUI = {
     // yang sudah baku di modul lain (tx-list-cashflow.js, dana-titipan-portfolio-render.js).
     if (typeof DanaTitipanPortfolioPresenter !== 'undefined') DanaTitipanPortfolioPresenter.render();
     if (typeof DanaTitipanPortfolioPresenter !== 'undefined' && typeof DanaTitipanPortfolioPresenter.renderInto === 'function') DanaTitipanPortfolioPresenter.renderInto('danaTitipanTabList');
-    toast('✅ Porsi kepemilikan tersimpan');
+    InvestmentUI._renderLinkBanner();
+    if (linkResult === 'ok') toast('✅ Porsi kepemilikan tersimpan & aset ditautkan');
+    else if (linkResult === 'hilang') toast('✅ Porsi tersimpan, tapi aset yang akan ditautkan sudah dihapus');
+    else if (linkResult === 'bentrok') toast('✅ Porsi tersimpan, tapi aset itu sudah tertaut ke investasi lain — tidak ditautkan');
+    else if (linkResult === 'gagal') toast('✅ Porsi tersimpan, tapi data Aset belum siap — tautan tidak dibuat');
+    else toast('✅ Porsi kepemilikan tersimpan');
     // S2832: dropdown pemilik Proyek Renovasi yang membuka modal ini lewat "➕ Tambah / kelola pemilik akun" ikut di-refresh.
     if (typeof renovFlushOwnerRefresh === 'function') renovFlushOwnerRefresh();
   },
@@ -881,7 +943,9 @@ const InvestmentUI = {
       settlement: (typeof Investment !== 'undefined' && typeof Investment.getOwnerSettlement === 'function') ? Investment.getOwnerSettlement(h, o.ownerId) : 'titipan',
     }));
     InvestmentUI._rebalancePending = null;
+    InvestmentUI._pendingLink = null; // S19-E #66a: draft dibuang -> tautan tertunda ikut dibuang
     InvestmentUI._renderOwnersList();
+    InvestmentUI._renderLinkBanner();
     toast('↺ Draft direset ke data yang terakhir tersimpan');
     // MIGRASI data lama (Agustus 2026) — sama alasan openOwnersModal() di atas: draft dimuat
     // ulang dari data tersimpan bisa saja masih overflow >100% (data lama), jadi panel

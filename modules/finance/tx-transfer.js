@@ -57,6 +57,9 @@ if(!Number.isFinite(amt)||amt<=0||amt>999000000000){toast('⚠️ Masukkan jumla
 if(from===to){toast('⚠️ Akun asal dan tujuan harus berbeda');return;}
 const fromAcc=D.accounts.find(a=>a.id===from), toAcc=D.accounts.find(a=>a.id===to);
 if(!fromAcc||!toAcc){toast('⚠️ Akun asal/tujuan tidak valid — pilih ulang akunnya');return;}
+const date=document.getElementById('trDate').value;
+if(!date){toast('⚠️ Tanggal transfer wajib diisi');return;}
+if(typeof isTxDateImplausible==='function'&&isTxDateImplausible(date)){toast('⚠️ Tanggal '+date+' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000). Periksa tahunnya.');return;}
 // Peringatan lunak: transfer tetap diizinkan setelah konfirmasi, tetapi pengguna
 // diberi tahu sebelum saldo akun asal menjadi negatif. Pakai sumber saldo akun
 // kanonis yang sama dengan UI (recalcAccBalance), bukan acc.balance yang bisa stale.
@@ -67,10 +70,9 @@ if(typeof recalcAccBalance==='function'){
     if(!ok)return;
   }
 }
-const date=document.getElementById('trDate').value;
 const note=(document.getElementById('trNote').value||'').trim()||'Transfer';
 const transferPairId=uid();
-FinanceTxSOT.createMany([{id:uid(),type:'transfer_out',amount:amt,category:'Transfer',note:`${note} → ${escapeHtml(toAcc.name)}`,date,accountId:from,transferPairId},{id:uid(),type:'transfer_in',amount:amt,category:'Transfer',note:`${note} ← ${escapeHtml(fromAcc.name)}`,date,accountId:to,transferPairId}]);
+FinanceTxSOT.createMany([{id:uid(),type:'transfer_out',amount:amt,category:'Transfer',note:`${note} → ${toAcc.name}`,date,accountId:from,transferPairId},{id:uid(),type:'transfer_in',amount:amt,category:'Transfer',note:`${note} ← ${fromAcc.name}`,date,accountId:to,transferPairId}]);
 save();closeModal('transferModal');if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 // Sesi C (lanjutan AUDIT-SESI-C-EVENTBUS-D-WRITES-NO-EMIT.md temuan #2):
 // saveTransfer() SEBELUMNYA 0% emit AIBus -- beda dari saveTx()/

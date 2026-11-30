@@ -108,8 +108,9 @@ if(!text)return null;
 // dikirim ke normalizeOcrNumber(), supaya potongan2 itu disambung jadi 1 angka utuh
 // lagi. Kalau OCR kebetulan TIDAK memecah angkanya (kasus umum/lama), perilaku 0
 // berubah (potongan tambahan itu opsional, `{0,3}`).
-const mPrimary=text.match(/total\s*saldo[^\d]{0,20}(\d[\d.,]*(?:\s+\d[\d.,]*){0,3})/i);
-const m=mPrimary||text.match(/\bsaldo\b[^\d]{0,20}(\d[\d.,]*(?:\s+\d[\d.,]*){0,3})/i);
+// S18-OCR-05: sambungan digit hanya boleh spasi/tab pada baris yang sama; \s+ ikut menelan newline sehingga angka baris berikutnya (mis. '3 transaksi') menempel ke saldo.
+const mPrimary=text.match(/total\s*saldo[^\d]{0,20}(\d[\d.,]*(?:[ \t]+\d[\d.,]*){0,3})/i);
+const m=mPrimary||text.match(/\bsaldo\b[^\d]{0,20}(\d[\d.,]*(?:[ \t]+\d[\d.,]*){0,3})/i);
 const nominalRaw=m?normalizeOcrNumber(m[1].replace(/\s+/g,'')):NaN;
 const lines=String(text).split('\n').map(l=>l.trim()).filter(Boolean);
 const relIdx=lines.findIndex(l=>/no\.?\s*rekening|nomor\s*rekening/i.test(l));
@@ -590,11 +591,16 @@ this.render();
 importSelected(){
 const selected=this.items.filter(it=>it.checked);
 if(!selected.length){toast('⚠️ Pilih minimal 1 akun dulu');return;}
+// S18-OCR-04: item tercentang dengan nominal null/tak finite dulu ditulis sebagai saldo null. Saring SEBELUM mutasi,
+// hitung yang dilewati untuk pesan hasil, dan jangan menulis akun apa pun untuk item itu.
+const valid=selected.filter(it=>Number.isFinite(it.nominal));
+const skipped=selected.length-valid.length;
+if(!valid.length){toast('⚠️ Tidak ada item bernominal valid ('+skipped+' dilewati)');return;}
 if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;
 const _snap=(()=>{try{return JSON.parse(JSON.stringify(D.accounts||[]));}catch(_){return (D.accounts||[]).slice();}})();
 const emoji=_universalScanEmoji(this.screenType);
 let created=0,updated=0;
-selected.forEach(it=>{
+valid.forEach(it=>{
 // BUGFIX (laporan user): dulu di sini SELALU cari akun via exact-string-match nama vs
 // D.accounts, walau user sudah punya akun yang tepat tapi namanya beda dari hasil OCR
 // (mis. layar SeaBank yang kebaca "Wisnu Nur Muhamad", bukan "SeaBank") -- akibatnya tiap
@@ -637,8 +643,8 @@ if(typeof renderLapAccList==='function')renderLapAccList();
 // biar UniversalScanHistory.list() bisa nunjukin "10 terbaca, 8 diimpor" bukan cuma "10
 // terbaca". REUSE entry yang sama (unshift di scan()), bukan bikin entry duplikat.
 const last=UniversalScanHistory._mem[0];
-if(last)last.importedCount=selected.length;
-toast('✅ '+selected.length+' akun diimpor dari scan ('+created+' baru, '+updated+' diupdate)');
+if(last)last.importedCount=valid.length;
+toast('✅ '+valid.length+' akun diimpor dari scan ('+created+' baru, '+updated+' diupdate)'+(skipped?' — '+skipped+' dilewati (nominal tidak terbaca)':''));
 }
 };
 if (typeof UniversalScan !== 'undefined') window.UniversalScan = UniversalScan;

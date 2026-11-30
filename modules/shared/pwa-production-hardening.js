@@ -54,6 +54,21 @@
     copy._integrity={algorithm:'SHA-256',payloadHash:hash,createdAt:new Date().toISOString()};
     return copy;
   };
+  // Scoped/custom backups are archives, not complete restore images. Legacy full
+  // exports may also carry backupCreatedAt, so that marker alone is insufficient.
+  api.buildCustomBackupScope=function(from,to,type,modules,period){
+    return{kind:'custom',partial:true,modules:Object.keys(modules||{}).filter(k=>modules[k]===true).sort(),periode:String(period||'custom'),transactionType:String(type||'semua'),range:{from:String(from||''),to:String(to||'')},createdAt:new Date().toISOString()};
+  };
+  api.isPartialBackupPayload=function(payload){
+    if(!payload||typeof payload!=='object'||Array.isArray(payload))return false;
+    const scope=payload.backupScope||payload._backupScope;
+    if(scope&&scope.partial===true)return true;
+    const hasLegacyCreatedAt=typeof payload.backupCreatedAt==='string'&&Number.isFinite(Date.parse(payload.backupCreatedAt));
+    if(!hasLegacyCreatedAt)return false;
+    // A legacy custom export is missing one or more core collections. Full
+    // backups contain these collections even when their arrays are empty.
+    return !['transactions','accounts','products','vehicles'].every(k=>Array.isArray(payload[k]));
+  };
   api.verifyBackupPayload=async function(payload){
     if(!payload||typeof payload!=='object')return{ok:false,msg:'Payload backup tidak valid.'};
     const meta=payload._integrity;

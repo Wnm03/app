@@ -475,17 +475,25 @@ Aset._updateOwnerQuotaDisplay(i);
 Aset._applyRemainingShare(i);
 Aset._checkRebalanceTrigger(i);
 },
+// Audit #50: nominal dibaca format Indonesia (parseAmtStrict): '' -> 0, tak terbaca -> NaN (ditolak), bukan lagi koma dibuang/titik jadi desimal.
+_parseOwnerNominal(raw){
+const t=String(raw==null?'':raw).trim();
+if(t==='')return 0;
+return typeof parseAmtStrict==='function'?parseAmtStrict(t):parseFloat(t.replace(/[^0-9.-]/g,''));
+},
 onOwnerNominalInput(i,val){
 if(!Array.isArray(Aset._ownersDraft)||!Aset._ownersDraft[i])return;
 const nilai=Aset._ownersAssetNilai();
-const n=parseFloat(String(val).replace(/[^0-9.-]/g,''));
-const nominal=isFinite(n)?n:0;
+const n=Aset._parseOwnerNominal(val);
+if(!Number.isFinite(n)||n<0){toast('⚠️ Nominal tidak terbaca atau negatif');return;}
+const nominal=n;
 Aset._ownersDraft[i]._touched=true;
 if(nilai<=0){
 const porsiBaris=typeof Aset._ownersDraft[i].porsi==='number'&&isFinite(Aset._ownersDraft[i].porsi)?Aset._ownersDraft[i].porsi:0;
 if(porsiBaris<=0||nominal<=0)return;
 const nilaiTersirat=Math.round(nominal/(porsiBaris/100));
 if(!isFinite(nilaiTersirat)||nilaiTersirat<=0)return;
+if(nilaiTersirat>999000000000){toast('⚠️ Nilai tersirat melebihi Rp 999.000.000.000');return;}
 Aset._ownersDraftNilai=nilaiTersirat;
 Aset._ownersDraft.forEach((o,k)=>{
 if(k===i)return;
@@ -578,7 +586,7 @@ box.innerHTML='<div style="margin:10px 0;padding:12px;background:var(--surface3)
 +'<button type=\"button\" class=\"segmented-choice\"'+(pending.method==='proporsional'?' active':'')+' data-action=\"Aset.setRebalanceMethod\" data-args=\'[\"proporsional\"]\'>Proporsional</button>'
 +'<button type=\"button\" class=\"segmented-choice\"'+(pending.method==='largest'?' active':'')+' data-action=\"Aset.setRebalanceMethod\" data-args=\'[\"largest\"]\'>Terbesar</button>'
 +'<button type=\"button\" class=\"segmented-choice\"'+(pending.method==='manual'?' active':'')+' data-action=\"Aset.setRebalanceMethod\" data-args=\'[\"manual\"]\'>Manual</button>'
-+'</div>'+
++'</div>'
 +manualSelect
 +'<div style="margin:6px 0 10px">'+previewHtml+'</div>'
 +'<div class="u-flex u-gap8">'
@@ -628,12 +636,13 @@ const draft=Array.isArray(Aset._ownersDraft)?Aset._ownersDraft:[];
 if(!draft.length)return;
 const nilai=Aset._ownersAssetNilai();
 if(!(nilai>0))return;
+let invalid=false;
 draft.forEach((o,i)=>{
 const nomEl=document.getElementById('ownerNominal'+i);
 if(!nomEl||typeof nomEl.value!=='string')return;
 if(nomEl.value.trim()==='')return;
-const n=parseFloat(String(nomEl.value).replace(/[^0-9.-]/g,''));
-if(!isFinite(n))return;
+const n=Aset._parseOwnerNominal(nomEl.value);
+if(!Number.isFinite(n)||n<0){invalid=true;return;}
 const domNominal=n;
 const porsiSaatIni=typeof o.porsi==='number'&&isFinite(o.porsi)?o.porsi:0;
 const nominalTersirat=Math.round(nilai*porsiSaatIni/100);
@@ -641,6 +650,7 @@ if(domNominal===nominalTersirat)return;
 const porsiBaru=Math.round((domNominal/nilai*100)*1e10)/1e10;
 o.porsi=porsiBaru;
 });
+return invalid?false:undefined;
 },
 saveOwners(){
 if(Aset._ownersReadOnly){toast('🔗 Porsi aset ini diatur di Holding Investasi, tidak bisa diedit di sini');return;}
@@ -650,10 +660,19 @@ const a=D.assets.find(x=>sameId(x.id,Aset._ownersModalAsset.id));
 if(!a){toast('⚠️ Aset tidak ditemukan, coba tutup dan buka lagi');return;}
 const draft=Array.isArray(Aset._ownersDraft)?Aset._ownersDraft:[];
 if(!draft.length){toast('⚠️ Tambahkan minimal 1 pemilik sebelum menyimpan');return;}
-Aset._resyncOwnersFromDOM();
+if(Aset._resyncOwnersFromDOM()===false){toast('⚠️ Ada nominal pemilik yang tidak terbaca. Periksa kembali angkanya.');return;}
 for(let i=0;i<draft.length;i++){
 if(!draft[i].ownerName||!draft[i].ownerName.trim()){toast('⚠️ Nama pemilik baris ke-'+(i+1)+' wajib diisi');return;}
 }
+// Audit #55: validasi draft DULU (dry-run di salinan, id sementara untuk pemilik baru) supaya penolakan tidak meninggalkan pemilik baru di registri.
+{
+let _drySelf=draft.some((o)=>o.ownerId&&String(o.ownerId).trim()==='SELF');
+const _dryOwners=draft.map((o,i)=>({ownerId:(o.ownerId&&String(o.ownerId).trim())||((o.isSelf&&!_drySelf&&(_drySelf=true))?'SELF':'__dry_'+i),ownerName:o.ownerName.trim(),porsi:o.porsi,isSelf:!!o.isSelf}));
+const _dry=MultiOwnerEngine.setOwners(JSON.parse(JSON.stringify(a)),_dryOwners);
+if(_dry&&_dry.ok===false){toast('⚠️ '+(_dry.reason||'Draft pemilik tidak valid'));return;}
+}
+// Snapshot untuk rollback bila save() ditolak (stale/gagal).
+const _ownersSaveSnap={a:JSON.stringify(a),accounts:JSON.stringify(D.accounts||[]),debts:JSON.stringify(D.debts||[]),draftNilai:Aset._ownersDraftNilai};
 let selfIdUsed=draft.some((o)=>o.ownerId&&String(o.ownerId).trim()==='SELF');
 let owners;
 try{
@@ -682,7 +701,7 @@ const writer=typeof OwnershipCanonicalWriter!=='undefined'?OwnershipCanonicalWri
 const res=writer?writer.set(a,owners):MultiOwnerEngine.setOwners(a,owners);
 if(!res.ok){toast('⚠️ '+res.reason);return;}
 Object.assign(a,{owners:res.entity.owners});
-if(res.remaps&&res.remaps.length&&Array.isArray(D.debts)){res.remaps.forEach((m)=>D.debts.forEach((d)=>{if(d&&d.linkedAssetId===a.id&&String(d.linkedOwnerId)===String(m.oldId))BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedOwnerId=m.newId;});}));}
+if(res.remaps&&res.remaps.length&&Array.isArray(D.debts)){res.remaps.forEach((m)=>D.debts.forEach((d)=>{if(d&&String(d.linkedAssetId)===String(a.id)&&String(d.linkedOwnerId)===String(m.oldId))BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedOwnerId=m.newId;});}));}
 if(res.remaps&&res.remaps.length&&a.ownerSettlement&&typeof a.ownerSettlement==='object'){res.remaps.forEach((m)=>{if(Object.prototype.hasOwnProperty.call(a.ownerSettlement,m.oldId)){a.ownerSettlement[m.newId]=a.ownerSettlement[m.oldId];delete a.ownerSettlement[m.oldId];}});}
 if(typeof Aset.setOwnerSettlement==='function'){
 owners.forEach((o)=>{
@@ -711,7 +730,15 @@ if(typeof OwnershipEngine!=='undefined')linkedAcc.ownership=OwnershipEngine.reso
 }
 }
 if(typeof TitipanSync!=='undefined'&&typeof TitipanSync.reconcile==='function'){TitipanSync.reconcile(a);}else{Aset._syncOwnerDebts(a);}
-save();
+if(save()===false){
+const _ix=D.assets.findIndex(x=>sameId(x.id,a.id));
+if(_ix>=0)D.assets[_ix]=JSON.parse(_ownersSaveSnap.a);
+D.accounts=JSON.parse(_ownersSaveSnap.accounts);
+if(typeof BillDebtPiutangCanonicalWriter!=='undefined'&&BillDebtPiutangCanonicalWriter&&typeof BillDebtPiutangCanonicalWriter.replace==='function')BillDebtPiutangCanonicalWriter.replace('debts',JSON.parse(_ownersSaveSnap.debts));
+Aset._ownersDraftNilai=_ownersSaveSnap.draftNilai;
+Aset._ownersModalAsset=D.assets[_ix>=0?_ix:0];
+toast('❌ Porsi tidak tersimpan: data dikembalikan');return;
+}
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{ownersUpdated:true,editId:a.id});
 Aset._ownersDraftNilai=null;
 Aset._ownersModalAsset=a;
@@ -789,7 +816,7 @@ const res=typeof MultiOwnerEngine!=='undefined'?MultiOwnerEngine.getOwners(a):nu
 const owners=(res&&res.ok)?res.owners:[];
 const nilai=typeof a.nilai==='number'&&isFinite(a.nilai)?a.nilai:0;
 const nonSelfOwners=owners.filter(o=>!o.isSelf&&o.porsi>0&&Aset.getOwnerSettlement(a,o.ownerId)!=='milik');
-const existingLinked=D.debts.filter(d=>d.linkedAssetId===a.id);
+const existingLinked=D.debts.filter(d=>String(d.linkedAssetId)===String(a.id));
 const keepIds=new Set();
 nonSelfOwners.forEach(o=>{
 const amount=Math.round(nilai*(o.porsi/100)); // S2819: utang titipan dalam rupiah utuh
@@ -803,7 +830,7 @@ BillDebtPiutangCanonicalWriter.add('debts',debt);
 }
 keepIds.add(o.ownerId);
 });
-BillDebtPiutangCanonicalWriter.removeByPredicate('debts',d=>d.linkedAssetId===a.id&&!keepIds.has(d.linkedOwnerId));
+BillDebtPiutangCanonicalWriter.removeByPredicate('debts',d=>String(d.linkedAssetId)===String(a.id)&&!keepIds.has(d.linkedOwnerId));
 },
 migrateOwnersToRegistry(){
 if(typeof D==='undefined'||!Array.isArray(D.assets))return{migrated:0,skipped:0,conflicts:0};
@@ -826,7 +853,7 @@ const nonSelfResultIds=a.owners.map((o,i)=>({o,id:resultIds[i]})).filter(x=>x.o&
 if(new Set(nonSelfResultIds).size!==nonSelfResultIds.length){conflicts++;return;}
 plan.forEach(({row,oldId,newId})=>{
 if(Array.isArray(D.debts)){
-D.debts.forEach(d=>{ if(d&&d.linkedAssetId===a.id&&d.linkedOwnerId===oldId)BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedOwnerId=newId;}); });
+D.debts.forEach(d=>{ if(d&&String(d.linkedAssetId)===String(a.id)&&d.linkedOwnerId===oldId)BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedOwnerId=newId;}); });
 }
 row.ownerId=newId;
 });

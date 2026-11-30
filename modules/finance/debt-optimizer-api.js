@@ -62,7 +62,7 @@ _overview() {
     // ikut ditambah outstanding-nya (amount×sisaTenor, sama persis
     // formula di Debt.renderList()/getBillStats()) biar konsisten sama
     // total yang sekarang tampil di header Buku Utang.
-    const billCicilan = (D.bills || []).filter(b => b.kind === 'cicilan' && b.sisaTenor != null);
+    const billCicilan = (D.bills || []).filter(b => b.kind === 'cicilan' && b.sisaTenor > 0);
     totalValue = Debt.totalValue() + billCicilan.reduce((s, b) => s + (b.amount || 0) * (b.sisaTenor || 0), 0);
     totalCicilanBulanan = Debt.totalCicilanBulanan() + billCicilan.reduce((s, b) => s + (b.amount || 0), 0);
   } catch (e) {

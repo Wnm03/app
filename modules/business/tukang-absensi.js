@@ -17,6 +17,7 @@ _rangeResult:null,
 _dayCtx:null,
 _pendingPaymentEntryIds:null,
 _pendingPaymentRange:null,
+cancelPendingPayment(){Tukang._pendingPaymentEntryIds=null;Tukang._pendingPaymentRange=null;},
 _histOpen:{},
 toggleWorkerHistory(workerId){
 Tukang._histOpen[workerId]=!Tukang._histOpen[workerId];
@@ -87,6 +88,7 @@ evalAmtExpr('tkUpahJamBaru');
 evalAmtExpr('tkUpahLemburJamBaru');
 const upahJam=parseFloat(document.getElementById('tkUpahJamBaru').value)||0;
 const jamKerjaNormal=parseFloat(document.getElementById('tkJamKerjaBaru').value)||7;
+if(!(jamKerjaNormal>0&&jamKerjaNormal<=24)){toast('⚠️ Jam kerja normal harus antara 1 dan 24 jam');return;}
 const upahLemburInput=parseFloat(document.getElementById('tkUpahLemburJamBaru').value)||0;
 const upahLemburJam=upahLemburInput>0?upahLemburInput:Math.round(upahJam*1.5);
 if(!name){toast('⚠️ Isi nama pekerja');return;}
@@ -157,7 +159,7 @@ const overlapEnd=Math.min(pulangMin,istSelesaiMin);
 istirahatMin=Math.max(0,overlapEnd-overlapStart);
 }
 const totalJam=Math.max(0,(totalMinKotor-istirahatMin)/60);
-const ambangLembur=w.jamKerjaNormal||7;
+const ambangLembur=(w.jamKerjaNormal>0&&w.jamKerjaNormal<=24)?w.jamKerjaNormal:7;
 const jamKerja=Math.min(totalJam,ambangLembur);
 const jamLembur=Math.max(0,totalJam-ambangLembur);
 const upah=Math.round(jamKerja*w.upahJam+jamLembur*w.upahLemburJam);
@@ -723,17 +725,26 @@ else if(typeof toast==='function')toast('ℹ️ Kategori upah tidak ditemukan ot
 document.getElementById('txNote').value='Upah tukang '+r.from+' s/d '+r.to+(r.detail?' — '+r.detail:'');
 },60);
 },
+validatePendingPayment(type,amount){
+const ids=Tukang._pendingPaymentEntryIds;
+if(!ids||!ids.length)return {ok:true};
+if(type!=='expense')return {ok:false,reason:'Pembayaran upah tukang harus berupa transaksi pengeluaran'};
+const rows=ids.map(id=>(D.tukangAbsensi||[]).find(x=>sameId(x.id,id)));
+if(rows.some(a=>!a||a.paidTxId||a.renovItemLinkId))return {ok:false,reason:'Daftar absensi berubah atau sudah dibayar/dipakai Renovasi; buka ulang riwayat sebelum mencatat pembayaran'};
+const expected=Math.round(rows.reduce((sum,a)=>sum+(Number(a.upah)||0),0));
+if(!Number.isFinite(Number(amount))||Math.round(Number(amount))!==expected)return {ok:false,reason:'Nominal transaksi harus sama dengan total upah terpilih ('+fmtFull(expected)+')'};
+return {ok:true,expected};
+},
 applyPendingPayment(txId){
 const ids=Tukang._pendingPaymentEntryIds;
 if(!ids||!ids.length)return;
-ids.forEach(id=>{
-const a=D.tukangAbsensi.find(x=>sameId(x.id,id));
-if(a)a.paidTxId=txId;
-});
+const tx=(D.transactions||[]).find(x=>sameId(x.id,txId));
+const valid=Tukang.validatePendingPayment(tx&&tx.type,tx&&tx.amount);
+if(!valid.ok)throw new Error(valid.reason);
+ids.forEach(id=>{const a=D.tukangAbsensi.find(x=>sameId(x.id,id));a.paidTxId=txId;});
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
 FinanceTxSOT.patchMetaById(txId,{tukangPaymentEntryIds:ids});
-Tukang._pendingPaymentEntryIds=null;
-Tukang._pendingPaymentRange=null;
+Tukang._pendingPaymentEntryIds=null;Tukang._pendingPaymentRange=null;
 },
 unmarkPaidEntries(entryIds){
 (entryIds||[]).forEach(id=>{

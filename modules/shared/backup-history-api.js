@@ -50,6 +50,7 @@ const BackupHistoryAPI = {
       skipped: (entry && Array.isArray(entry.skipped)) ? entry.skipped : [],
       errors: (entry && Array.isArray(entry.errors)) ? entry.errors : [],
     };
+    if (entry && entry.source) rec.source = String(entry.source); // S18-Obs4: sumber penanda lastBackup ('lokal'/'drive')
     hist.unshift(rec);
     if (hist.length > BACKUP_HISTORY_MAX_ENTRIES) hist.length = BACKUP_HISTORY_MAX_ENTRIES;
     return rec;

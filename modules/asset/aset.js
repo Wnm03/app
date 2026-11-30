@@ -317,17 +317,27 @@ if(priceInput)priceInput.value='';
 // Kepemilikan" di assetModal -- tersedia untuk aset yang sudah ada (Aset.editId terisi
 // dari openModal()); kalau belum ada aset tersimpan (mis. lagi isi form Tambah Aset
 // baru), modal menampilkan pesan supaya aset disimpan dulu.
-// selfOwnedNilai(a) -- SESI 393: porsi `a.nilai` yang jadi milik SENDIRI
-// (bukan porsi pemilik lain kalau aset ini multi-pemilik), 100% reuse
-// MultiOwnerEngine.selfOwnedValue() (S390/393) -- 0 rumus baru di sini.
+// selfOwnedNilai(a,nilai?) -- porsi nilai milik SENDIRI (bukan porsi
+// pemilik lain kalau aset ini multi-pemilik). Parameter nilai opsional
+// memungkinkan modal/nilai buku/akumulasi penyusutan memakai porsi yang sama;
+// default tetap a.nilai. Reuse MultiOwnerEngine.selfOwnedValue() (S390/393).
 // Guard typeof MultiOwnerEngine: kalau engine belum dimuat, fallback nilai
 // penuh (perilaku SEBELUM Sesi 393, aman & tidak pernah lebih rendah dari
 // yang seharusnya). Dipakai PajakAset (Zakat Maal per Aset) & bisa dipakai
 // modul lain (mis. Zakat.hitungMaal() di pajak-pbb-zakat.js lewat
 // MultiOwnerEngine langsung, tidak perlu import Aset).
-selfOwnedNilai(a){
-if(typeof MultiOwnerEngine==='undefined')return(a&&a.nilai)||0;
-return MultiOwnerEngine.selfOwnedValue(a,(a&&a.nilai)||0);
+selfOwnedNilai(a,nilai){
+const amount=nilai===undefined?(a&&a.nilai)||0:Number(nilai);
+if(!Number.isFinite(amount))return 0;
+if(typeof MultiOwnerEngine==='undefined'||!MultiOwnerEngine||typeof MultiOwnerEngine.selfOwnedValue!=='function')return amount;
+return MultiOwnerEngine.selfOwnedValue(a,amount);
+},
+// ownAssets() — satu populasi aset yang benar-benar masuk kekayaan/aset
+// milik sendiri: OwnershipEngine SELF (atau default legacy), belum dimigrasi,
+// dan tidak sedang ditautkan ke Holding. Ini adalah populasi SSOT yang sama
+// dengan Aset.totalValue(); daftar Buku Aset mentah tetap tidak dimutasi.
+ownAssets(){
+return(D.assets||[]).filter(a=>typeof isAssetOwnershipSelf==='function'?isAssetOwnershipSelf(a):true).filter(a=>!a._migratedToInvestmentId&&!a.investmentId);
 },
 // _resolveLinkedInvestmentOwners(a) -- SESI B2a: PURE, dipanggil openOwnersModal().
 // Balikin null kalau aset TIDAK terhubung ke Holding Investasi (a.investmentId kosong,
@@ -537,6 +547,9 @@ const investmentIdRaw=document.getElementById('assetInvestmentId')?.value||'';
 const investmentId=investmentIdRaw||null;
 const ownRawA=document.getElementById('assetOwnership')?.value;
 const ownership=(typeof OwnershipEngine!=='undefined'&&OwnershipEngine.isValidType(ownRawA))?OwnershipEngine.normalize(ownRawA):(typeof OwnershipEngine!=='undefined'?OwnershipEngine.DEFAULT:'SELF');
+// Audit #45: validasi aset yang diedit SEBELUM akun baru dibuat (hindari akun yatim) + snapshot untuk rollback bila save() gagal.
+if(Aset.editId&&!D.assets.find(x=>sameId(x.id,Aset.editId))){toast('⚠️ Aset tidak ditemukan, coba tutup dan buka lagi');return;}
+const _asetSaveSnap={accounts:JSON.stringify(D.accounts||[]),assets:JSON.stringify(D.assets||[])};
 if(accountId==='__new__'){
 const newAcc={id:'acc_'+Date.now(),name,emoji:Aset.ICON[jenis]||'📦',baseBalance:linkedAccNilai,balance:linkedAccNilai,includeInBalance:true,ownership};
 D.accounts.push(newAcc);
@@ -638,7 +651,10 @@ if(setRes.ok)Object.assign(savedAsset,{owners:setRes.entity.owners,titipanAmount
 }
 }
 if(typeof TitipanSync!=='undefined'&&typeof TitipanSync.reconcile==='function'){TitipanSync.reconcile(savedAsset);}else{Aset._syncOwnerDebts(savedAsset);}
-save();
+if(save()===false){
+D.accounts=JSON.parse(_asetSaveSnap.accounts);D.assets=JSON.parse(_asetSaveSnap.assets);
+toast('❌ Aset tidak tersimpan: data dikembalikan');return;
+}
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{jenis,nilai,editId:Aset.editId});
 closeModal('assetModal');
 Aset.renderList();renderKekayaanBersih();hitungZakatMaal();renderAccGrid();renderDashAccList();renderLapAccList();
@@ -652,8 +668,11 @@ toast(_createdNewAcc?'✅ Aset tersimpan & akun baru dibuat':'✅ Aset tersimpan
 return savedAsset;
 },
 async delete(id){
+if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
 if(!await askConfirm('Hapus aset ini dari Buku Aset?',{okText:'Ya, Hapus'}))return;
 const a=D.assets.find(x=>sameId(x.id,id));
+// S19-B-36: snapshot untuk rollback bila penyimpanan gagal.
+const _snapAssets=D.assets,_snapDebts=Array.isArray(D.debts)?D.debts.slice():null;
 const hadTitipanDebt=!!(a&&a.titipanDebtLinkId&&D.debts);
 if(hadTitipanDebt){
 BillDebtPiutangCanonicalWriter.removeByPredicate('debts',d=>String(d.id)===String(a.titipanDebtLinkId));
@@ -672,7 +691,13 @@ if(D.debts){
 BillDebtPiutangCanonicalWriter.removeByPredicate('debts',d=>sameId(d.linkedAssetId,id));
 }
 D.assets=D.assets.filter(a=>!sameId(a.id,id));
-save();
+if(save()===false){
+D.assets=_snapAssets;
+if(_snapDebts)BillDebtPiutangCanonicalWriter.replace('debts',_snapDebts);
+toast('⚠️ Hapus aset dibatalkan karena penyimpanan gagal');
+Aset.renderList();
+return;
+}
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{deletedId:id});
 Aset.renderList();renderKekayaanBersih();hitungZakatMaal();renderAccGrid();renderDashAccList();renderLapAccList();
 if((hadTitipanDebt||(a&&a.owners&&a.owners.length))&&typeof renderDebtList==='function')renderDebtList();
@@ -1061,10 +1086,10 @@ openQS('qsAssetActions');
 // Dipakai juga oleh AssetPortfolioAPI (portfolioComposition()) -- filter ini
 // SEKALIGUS menghilangkan dobel-hitung yg sama di kartu Portfolio (assetValue
 // vs investmentValue), bukan cuma Kekayaan Bersih.
-totalValue(){return(D.assets||[]).filter(isAssetOwnershipSelf).filter(a=>!a._migratedToInvestmentId).filter(a=>!a.investmentId).reduce((s,a)=>s+(typeof MultiOwnerEngine!=='undefined'?MultiOwnerEngine.selfOwnedValue(a,a.nilai||0):(a.nilai||0)),0);},
+totalValue(){return Aset.ownAssets().reduce((s,a)=>s+Aset.selfOwnedNilai(a,(a.nilai||0)),0);},
 // FITUR BARU: Dashboard Aset — ringkasan Total Aset / Nilai Buku / Nilai Pasar +
-// breakdown per kategori (jenis). Nilai Pasar = total a.nilai (estimasi nilai saat
-// ini, sesuai yang diisi user di modal Aset). Nilai Buku = total modal/harga
+// breakdown per kategori (jenis). Nilai Pasar dan Nilai Buku memakai porsi
+// milik sendiri dari estimasi nilai/modal aset. Nilai Buku = total modal/harga
 // perolehan (modalInvestasi kalau diisi, atau hargaBeli×jumlahUnit kalau itu yang
 // diisi; kalau dua-duanya kosong, dianggap sama dgn Nilai Pasar krn tidak ada data
 // modal -- supaya tidak salah tampil "untung/rugi" padahal cuma belum diisi).
@@ -1077,7 +1102,7 @@ if(!box)return;
 // (ringkasan Total Aset/Nilai Buku/Nilai Pasar/breakdown kategori) HANYA
 // menghitung aset ber-ownership SELF, sesuai spesifikasi (dikecualikan dari
 // "Dashboard"). Aset non-SELF tetap ada apa adanya di Aset.renderList().
-const list=(D.assets||[]).filter(isAssetOwnershipSelf);
+const list=Aset.ownAssets();
 box.classList.remove('u-dnone');
 if(!list.length){
 const t=document.getElementById('assetDashTotal');if(t)t.textContent=fmtFull(0);
@@ -1091,8 +1116,9 @@ return;
 let totalPasar=0,totalBuku=0;
 const perKategori={};
 list.forEach(a=>{
-const pasar=a.nilai||0;
-const buku=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:pasar);
+const pasar=Aset.selfOwnedNilai(a,a.nilai||0);
+const bukuMentah=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:(a.nilai||0));
+const buku=Aset.selfOwnedNilai(a,bukuMentah);
 totalPasar+=pasar;totalBuku+=buku;
 const jenis=a.jenis||'Lainnya';
 if(!perKategori[jenis])perKategori[jenis]={count:0,nilai:0};
@@ -1190,10 +1216,10 @@ divBox.innerHTML=`<div class="u-r10 u-mt10" style="background:var(--accent-soft)
 // terisi & >0) TETAP SAMA seperti sebelumnya. Read-only, tidak menyentuh
 // DOM sama sekali — caller (renderInvestasi() di bawah, atau
 // InvestmentPlannerAPI) yang urus presentasinya masing-masing.
-// S261 (Investment Ownership Sync): TAMBAH 1 filter isAssetOwnershipSelf(a)
-// di awal (0 rumus baru) — SEBELUM sesi ini, fungsi ini membaca D.assets
-// MENTAH tanpa filter ownership, beda dari Aset.totalValue()/AssetInsight
-// yang sudah SELF-only sejak S193. Akibatnya aset ber-ownership
+// S261 (Investment Ownership Sync): filter SELF; R9 menyamakan populasi
+// dengan Aset.totalValue() dan menskalakan nilai serta modal ke porsi sendiri.
+// Sebelumnya fungsi ini membaca D.assets mentah untuk tautan Holding dan
+// memakai nominal penuh walau aset patungan. Akibatnya aset ber-ownership
 // INVESTOR/CUSTOMER/THIRD_PARTY/FAMILY ikut nyasar ke totalModal/
 // totalNilai/gain/roiPct/best/worst di sini, DAN ke portfolioOverview()/
 // assetAllocation()/investmentRecommendation() InvestmentPlannerAPI
@@ -1201,17 +1227,16 @@ divBox.innerHTML=`<div class="u-r10 u-mt10" style="background:var(--accent-soft)
 // Pola filter SAMA PERSIS isAssetOwnershipSelf() yang sudah dipakai
 // totalValue()/AssetInsight.compute() di file ini.
 investmentPerformance(){
-const tracked=(D.assets||[]).filter(isAssetOwnershipSelf).map(a=>{
-const buku=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:null);
-return{a,buku};
+const tracked=Aset.ownAssets().map(a=>{
+const bukuMentah=a.modalInvestasi!=null?a.modalInvestasi:(a.hargaBeli!=null&&a.jumlahUnit!=null?a.hargaBeli*a.jumlahUnit:null);
+return{a,buku:bukuMentah==null?null:Aset.selfOwnedNilai(a,bukuMentah),nilai:Aset.selfOwnedNilai(a,a.nilai||0)};
 }).filter(x=>x.buku!=null&&x.buku>0);
 if(!tracked.length){
 return{holdingsCount:0,totalModal:0,totalNilai:0,gain:0,roiPct:0,yieldPct:null,best:null,worst:null,tracked:[]};
 }
 let totalModal=0,totalNilai=0,cagrSum=0,cagrWeight=0,best=null,worst=null;
 const todayMs=new Date(todayStr()).getTime();
-tracked.forEach(({a,buku})=>{
-const nilai=a.nilai||0;
+tracked.forEach(({a,buku,nilai})=>{
 totalModal+=buku;totalNilai+=nilai;
 const pct=(nilai-buku)/buku*100;
 if(!best||pct>best.pct)best={name:a.name,pct};
@@ -1307,6 +1332,39 @@ toast('✅ '+list.length+' aset di-export');
 // dipakai apa adanya bisa nyambung ke akun yang SALAH (kebetulan id-nya sama
 // tapi akun berbeda) tanpa ada peringatan apapun ke user. Lebih aman minta
 // user tautkan ulang manual lewat modal Edit Aset kalau memang perlu.
+// Audit #46: validator baris impor, satu aturan dengan form (_saveInner): nilai >0 dan <=999 miliar, angka finite.
+_importNum(v){
+if(v==null||v==='')return null;
+if(typeof v==='number')return Number.isFinite(v)?v:NaN;
+const t=String(v).trim();if(!t)return null;
+const n=(typeof parseAmtStrict==='function')?parseAmtStrict(t):Number(t);
+return Number.isFinite(n)?n:NaN;
+},
+_importDate(v){
+const t=String(v==null?'':v).trim();
+if(!t)return{ok:true,val:''};
+if(/^\d{4}-\d{2}-\d{2}$/.test(t)){const d=new Date(t+'T00:00:00Z');return isNaN(d.getTime())||d.toISOString().slice(0,10)!==t?{ok:false}:{ok:true,val:t};}
+if(/^\d{5}$/.test(t)){const n=+t;if(n<10958||n>73050)return{ok:false};return{ok:true,val:new Date(Date.UTC(1899,11,30)+n*86400000).toISOString().slice(0,10)};}
+const m=t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+if(m){const iso=m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');const d=new Date(iso+'T00:00:00Z');return isNaN(d.getTime())||d.toISOString().slice(0,10)!==iso?{ok:false}:{ok:true,val:iso};}
+return{ok:false};
+},
+_importValidateRow(a){
+if(!a.name)return{ok:false,reason:'nama kosong'};
+const nilai=Aset._importNum(a.nilai);
+if(nilai==null||!Number.isFinite(nilai))return{ok:false,reason:'nilai bukan angka'};
+if(nilai<=0)return{ok:false,reason:'nilai harus > 0'};
+if(nilai>999000000000)return{ok:false,reason:'nilai melebihi 999 miliar'};
+const modal=Aset._importNum(a.modalInvestasi);
+if(modal!=null&&(!Number.isFinite(modal)||modal<0||modal>999000000000))return{ok:false,reason:'modal investasi tidak valid'};
+const harga=Aset._importNum(a.hargaBeli);
+if(harga!=null&&(!Number.isFinite(harga)||harga<0||harga>999000000000))return{ok:false,reason:'harga beli tidak valid'};
+const unit=Aset._importNum(a.jumlahUnit);
+if(unit!=null&&(!Number.isFinite(unit)||unit<0||unit>999000000000))return{ok:false,reason:'jumlah unit tidak valid'};
+const tgl=Aset._importDate(a.tanggal);
+if(!tgl.ok)return{ok:false,reason:'tanggal tidak valid'};
+return{ok:true,nilai,modal,harga,unit,tanggal:tgl.val};
+},
 async importXLSX(e){
 const file=e.target.files[0];if(!file)return;
 if(!await Aset._ensureXLSXLib()){e.target.value='';return;}
@@ -1332,32 +1390,35 @@ jumlahUnit:r['Jumlah Unit'],
 tanggal:String(r['Tanggal']||'').trim(),
 zakatable:String(r['Zakatable']||'').trim().toLowerCase()==='ya'
 }));
-const valid=arr.filter(a=>a.name&&a.nilai!==''&&a.nilai!=null&&!isNaN(Number(a.nilai)));
+const _skipReasons={};
+const valid=[];
+arr.forEach(a=>{const r=Aset._importValidateRow(a);if(r.ok){a._v=r;valid.push(a);}else{_skipReasons[r.reason]=(_skipReasons[r.reason]||0)+1;}});
 const skipped=arr.length-valid.length;
+const _skipTxt=Object.keys(_skipReasons).map(k=>k+': '+_skipReasons[k]).join('; ');
 if(!valid.length){
 toast('⚠️ Tidak ada aset valid ditemukan di file ini');
 e.target.value='';
 return;
 }
-let msg='Ditemukan '+valid.length+' aset valid'+(skipped?' ('+skipped+' baris dilewati krn nama/nilai tidak lengkap)':'')+'. Aset ini akan DITAMBAHKAN ke Buku Aset yang sudah ada (bukan menimpa). Import sekarang?';
+let msg='Ditemukan '+valid.length+' aset valid'+(skipped?' ('+skipped+' baris dilewati — '+_skipTxt+')':'')+'. Aset ini akan DITAMBAHKAN ke Buku Aset yang sudah ada (bukan menimpa). Import sekarang?';
 const confirmed=await askConfirm(msg,{danger:false,okText:'Ya, Import',icon:'📥'});
 if(!confirmed){e.target.value='';return;}
 D.assets=D.assets||[];
 valid.forEach(a=>{
-const nilai=Number(a.nilai)||0;
-const modalInvestasi=a.modalInvestasi!=null&&a.modalInvestasi!==''?Number(a.modalInvestasi):null;
+const nilai=Math.round(a._v.nilai);
+const modalInvestasi=a._v.modal!=null?Math.round(a._v.modal):null;
 D.assets.push({
 id:uid(),
 name:String(a.name).trim(),
 jenis:Aset.ICON[a.jenis]?a.jenis:'Lainnya',
 lokasi:a.lokasi||'',
 nilai,
-tanggal:a.tanggal||todayStr(),
+tanggal:a._v.tanggal||todayStr(),
 zakatable:!!a.zakatable,
 accountId:null,
 modalInvestasi,
-hargaBeli:a.hargaBeli!=null&&a.hargaBeli!==''?Number(a.hargaBeli):null,
-jumlahUnit:a.jumlahUnit!=null&&a.jumlahUnit!==''?Number(a.jumlahUnit):null,
+hargaBeli:a._v.harga!=null?a._v.harga:null,
+jumlahUnit:a._v.unit!=null?a._v.unit:null,
 keuntungan:modalInvestasi?(nilai-modalInvestasi):null,
 keuntunganPct:modalInvestasi?((nilai-modalInvestasi)/modalInvestasi*100):null
 });

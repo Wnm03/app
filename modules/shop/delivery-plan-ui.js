@@ -74,7 +74,8 @@ const DeliveryPlanUI = {
     const produsenSel = document.getElementById('dpProdusen');
     if (prodSel && produsenSel) {
       const product = (D.products || []).find((p) => p.id === prodSel.value);
-      if (product && product.produsenId) produsenSel.value = product.produsenId;
+      // S18-SHOP-07: produk tanpa produsen harus mengosongkan dropdown, bukan mewarisi produsen produk sebelumnya.
+      produsenSel.value = (product && product.produsenId) || '';
     }
     this.calc();
   },

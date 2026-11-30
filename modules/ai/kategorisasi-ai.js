@@ -74,6 +74,9 @@ const AutoKat = {
     delete box.dataset.subName;
     delete box.dataset.subId;
     delete box.dataset.note;
+    // S18-AI-03: saran disembunyikan/form dibuka -> catatan yang sama boleh ditanyakan lagi.
+    // Sebelumnya _lastNoteQueried tidak pernah dikosongkan sehingga catatan identik di transaksi berikutnya tidak memicu AI.
+    this._lastNoteQueried = '';
   },
 
   async runAiSuggest(text){
@@ -81,8 +84,7 @@ const AutoKat = {
     if(text === this._lastNoteQueried) return;
     const apiKey = D.profile && D.profile.apiKey;
     if(!apiKey) return; // tanpa API key AI, cukup andalkan tebakan lokal (langkah 1) di atas
-    this._lastNoteQueried = text;
-    const myToken = ++this._reqToken;
+    const myToken = ++this._reqToken; // S18-AI-03: _lastNoteQueried TIDAK lagi di-set di sini (lihat setelah request sukses)
 
     const type = (curTxType==='income') ? 'income' : 'expense';
     const cats = (typeof getCatsByType==='function') ? getCatsByType(type) : [];
@@ -107,6 +109,8 @@ const AutoKat = {
     }catch(e){ return; }
     if(myToken !== this._reqToken) return; // ada request lebih baru menyusul, buang hasil basi ini
     if(!res || !res.ok || !res.text) return; // gagal diam-diam, tidak ganggu user dgn error popup
+    // S18-AI-03: tandai 'sudah ditanyakan' HANYA setelah request sukses; request gagal tidak boleh memblokir percobaan ulang.
+    this._lastNoteQueried = text;
 
     let parsed;
     try{

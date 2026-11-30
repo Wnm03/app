@@ -54,11 +54,19 @@ saveCommitment(input) {
   const params = input || {};
   const ownerId = params.ownerId;
   if (!ownerId) throw new Error('Owner wajib dipilih');
-  const known = this.listExistingOwners().find((o) => o.ownerId === ownerId);
+  const known = this.listExistingOwners().find((o) => String(o.ownerId) === String(ownerId));
   if (!known) throw new Error('Owner tidak ditemukan pada daftar pemilik investasi yang ada');
-  const principalAmount = Number(params.principalAmount);
+  // Audit #26: input kosong/null/spasi tidak lagi terbaca 0 (Number('')===0); dibulatkan; ada batas atas; tanggal wajar.
+  if (params.principalAmount === null || params.principalAmount === undefined || (typeof params.principalAmount === 'string' && !params.principalAmount.trim())) {
+    throw new Error('Pokok dana titipan wajib diisi');
+  }
+  const principalAmount = Math.round(Number(params.principalAmount));
   if (!isFinite(principalAmount) || principalAmount < 0) {
     throw new Error('Pokok dana titipan harus berupa angka >= 0');
+  }
+  if (principalAmount > 999000000000) throw new Error('Pokok dana titipan melebihi batas (999 miliar)');
+  if (params.committedDate && typeof isTxDateImplausible === 'function' && isTxDateImplausible(String(params.committedDate).slice(0, 10))) {
+    throw new Error('Tanggal komitmen ' + params.committedDate + ' tidak wajar. Periksa tahunnya.');
   }
   // === POOL GUARD START (Sesi 3 — MASTER_HANDOFF_DANA_TITIPAN_POOL_PORSI
   // §8/§9). Cross-call SATU ARAH ke `DanaTitipanPoolAPI` (read-only, §14)
@@ -77,7 +85,7 @@ saveCommitment(input) {
     // owner lain + nilai baru) maupun edit (nilai lama owner ini dibuang,
     // diganti nilai baru) -- 0 double-count baik di create atau edit.
     const sudahDialokasikanBaru = existing.reduce((sum, c) => {
-      if (c && c.ownerId === ownerId) return sum;
+      if (c && String(c.ownerId) === String(ownerId)) return sum;
       return sum + (Number(c && c.principalAmount) || 0);
     }, principalAmount);
     const poolMasukTotal = DanaTitipanPoolAPI.poolMasukTotal();
@@ -98,7 +106,7 @@ saveCommitment(input) {
   D.titipanCommitments = D.titipanCommitments || [];
   const ownerName = (params.ownerName && String(params.ownerName).trim()) || known.ownerName;
   const now = Date.now();
-  let record = D.titipanCommitments.find((c) => c && c.ownerId === ownerId);
+  let record = D.titipanCommitments.find((c) => c && String(c.ownerId) === String(ownerId));
   const isEditCommitment = !!record;
   if (record) {
     record.ownerName = ownerName;
@@ -145,7 +153,7 @@ deleteCommitment(ownerId) {
     if (typeof _financeMutationBlockedByStaleState==='function' && _financeMutationBlockedByStaleState()) return {ok:false,code:'STALE_CROSS_TAB'};
   if (!(D && Array.isArray(D.titipanCommitments))) return false;
   if (!ownerId) return false;
-  const idx = D.titipanCommitments.findIndex((c) => c && c.ownerId === ownerId);
+  const idx = D.titipanCommitments.findIndex((c) => c && String(c.ownerId) === String(ownerId));
   if (idx === -1) return false;
   const beforeCommitments = D.titipanCommitments.slice();
   D.titipanCommitments.splice(idx, 1);
@@ -231,7 +239,7 @@ removeOwnerLinkage(ownerId) {
 getReturns(ownerId) {
   const all = (D && Array.isArray(D.titipanReturns)) ? D.titipanReturns : [];
   if (!ownerId) return all;
-  return all.filter((r) => r && r.ownerId === ownerId);
+  return all.filter((r) => r && String(r.ownerId) === String(ownerId));
 },
 
 // recordReturn({ownerId, ownerName, amount, returnDate, notes}) —
@@ -262,11 +270,20 @@ recordReturn(input) {
   const params = input || {};
   const ownerId = params.ownerId;
   if (!ownerId) throw new Error('Owner wajib dipilih');
-  const known = this.listExistingOwners().find((o) => o.ownerId === ownerId);
+  const known = this.listExistingOwners().find((o) => String(o.ownerId) === String(ownerId));
   if (!known) throw new Error('Owner tidak ditemukan pada daftar pemilik investasi yang ada');
-  const amount = Number(params.amount);
+  // Audit #26: sama dengan recordReturnWithTransfer: bulatkan, wajib > 0, batas atas, tanggal wajar.
+  if (params.amount === null || params.amount === undefined || (typeof params.amount === 'string' && !params.amount.trim())) {
+    throw new Error('Nominal pengembalian wajib diisi');
+  }
+  const amount = Math.round(Number(params.amount));
   if (!isFinite(amount) || amount < 0) {
     throw new Error('Nominal pengembalian harus berupa angka >= 0');
+  }
+  if (amount === 0) throw new Error('Nominal pengembalian harus lebih dari 0');
+  if (amount > 999000000000) throw new Error('Nominal pengembalian melebihi batas (999 miliar)');
+  if (params.returnDate && typeof isTxDateImplausible === 'function' && isTxDateImplausible(String(params.returnDate).slice(0, 10))) {
+    throw new Error('Tanggal pengembalian ' + params.returnDate + ' tidak wajar. Periksa tahunnya.');
   }
   const beforeReturns = JSON.stringify(Array.isArray(D.titipanReturns) ? D.titipanReturns : []);
   D.titipanReturns = D.titipanReturns || [];
@@ -338,7 +355,7 @@ recordReturnWithTransfer(input) {
   const p = input || {};
   const ownerId = p.ownerId;
   if (!ownerId) return {ok:false,reason:'Owner wajib dipilih'};
-  const known = this.listExistingOwners().find((o) => o.ownerId === ownerId);
+  const known = this.listExistingOwners().find((o) => String(o.ownerId) === String(ownerId));
   if (!known) return {ok:false,reason:'Owner tidak ditemukan pada daftar pemilik yang ada'};
   const amount = Math.round(Number(p.amount));
   if (!isFinite(amount) || amount <= 0) return {ok:false,reason:'Nominal harus lebih dari 0'};

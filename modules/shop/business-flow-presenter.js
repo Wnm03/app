@@ -51,7 +51,6 @@ const BUSINESS_LIFECYCLE_STATUSES = Object.freeze([
   { key: 'SHIPPED', label: 'Shipped' },
   { key: 'COMPLETED', label: 'Completed' },
 ]);
-
 // INVENTORY_MOVEMENT_LOCATIONS (Sesi 238) — daftar lokasi tracking barang,
 // urutan tetap sesuai spesifikasi eksplisit user: SUPPLIER -> MAGELANG_
 // STORAGE -> ON_MOTOR -> PEKALONGAN_STORAGE -> PACKING -> SHIPPED ->
@@ -67,7 +66,6 @@ const INVENTORY_MOVEMENT_LOCATIONS = Object.freeze([
   { key: 'SHIPPED', label: 'Shipped' },
   { key: 'CUSTOMER', label: 'Customer' },
 ]);
-
 // INVENTORY_LIFECYCLE_TO_LOCATION (Sesi 238) — lookup TETAP (bukan
 // hitungan/logic baru) yg memetakan tiap status BUSINESS_LIFECYCLE_STATUSES
 // (S237) ke 1 lokasi di INVENTORY_MOVEMENT_LOCATIONS. Dipakai currentLocation()
@@ -89,7 +87,6 @@ const INVENTORY_LIFECYCLE_TO_LOCATION = Object.freeze({
   SHIPPED: 'SHIPPED',
   COMPLETED: 'CUSTOMER',
 });
-
 // TRIP_STATUSES (Sesi 239) — daftar status Trip (rit pengiriman), urutan
 // tetap sesuai spesifikasi eksplisit user: PLANNED -> LOADING -> READY ->
 // ON_TRIP -> ARRIVED -> UNLOADING -> COMPLETED. Sama pola persis
@@ -106,7 +103,6 @@ const TRIP_STATUSES = Object.freeze([
   { key: 'UNLOADING', label: 'Unloading' },
   { key: 'COMPLETED', label: 'Completed' },
 ]);
-
 // RECEIVE_STATUSES (Sesi 240) — daftar status penerimaan barang per Trip,
 // urutan sesuai spesifikasi eksplisit user: NOT_RECEIVED ->
 // PARTIALLY_RECEIVED -> FULLY_RECEIVED. Sama pola persis TRIP_STATUSES
@@ -121,7 +117,6 @@ const RECEIVE_STATUSES = Object.freeze([
   { key: 'PARTIALLY_RECEIVED', label: 'Diterima Sebagian' },
   { key: 'FULLY_RECEIVED', label: 'Diterima Penuh' },
 ]);
-
 // PAYMENT_STATUSES (Sesi 241) — daftar status pembayaran per transaksi
 // Shop (D.cobek), urutan sesuai spesifikasi eksplisit user: UNPAID ->
 // PARTIAL -> PAID. Sama pola persis RECEIVE_STATUSES (S240) di atas:
@@ -135,7 +130,6 @@ const PAYMENT_STATUSES = Object.freeze([
   { key: 'PARTIAL', label: 'Dibayar Sebagian' },
   { key: 'PAID', label: 'Lunas' },
 ]);
-
 // REALIZATION_STATUSES (Sesi 242) — daftar status Profit Realization per
 // transaksi Shop (D.cobek), sesuai spesifikasi eksplisit user: UNREALIZED ->
 // REALIZED. Sama pola persis PAYMENT_STATUSES (S241)/RECEIVE_STATUSES (S240)
@@ -237,7 +231,8 @@ const BusinessFlowPresenter = {
     this._tick++;
     this._cache = { id: this._tick };
   },
-
+  _isThinMargin(pct) { const v = (typeof getAIDeliveryThinMarginThreshold === 'function') ? getAIDeliveryThinMarginThreshold() : 10; return Number.isFinite(pct) && pct < v; }, // S18-SHOP-09: satu definisi tipis (< ambang, termasuk rugi)
+  _isThisMonth(d) { const x = new Date(d), n = new Date(); return x.getFullYear() === n.getFullYear() && x.getMonth() === n.getMonth(); }, // S18-SHOP-09: KPI Pricing/margin terendah = bulan ini (sesuai label)
   _memo(key, fn) {
     if (this._cache && this._cache.id === this._tick) {
       if (Object.prototype.hasOwnProperty.call(this._cache, key)) return this._cache[key];
@@ -437,14 +432,19 @@ const BusinessFlowPresenter = {
   // cobek-pricing.js) — cuma versi 1-produk yg sudah ada, dipanggil
   // programatis (tanpa confirm dialog) supaya bisa jadi langkah lanjutan
   // completeTrip() tanpa modal tambahan. 0 rumus baru, 0 field D baru.
-  receiveGoods(candidate) {
+  receiveGoods(candidate, ledgerMeta) {
     if (!candidate || !candidate.productId) return { ok: false };
     if (typeof D === 'undefined' || !D.products) return { ok: false };
     const idx = D.products.findIndex((p) => p.id === candidate.productId);
     if (idx < 0) return { ok: false };
     const qty = candidate.qty > 0 ? candidate.qty : 0;
-    if (typeof ProductRepository !== 'undefined') ProductRepository.mutateStockDelta(D.products[idx], qty);
-    else D.products[idx].stock = (D.products[idx].stock || 0) + qty;
+    // R5 #105: penerimaan barang harus meninggalkan jejak ledger yang idempoten, tanpa otomatis membuat transaksi pengeluaran.
+    const meta=Object.assign({source:'receiveGoods',refType:'restock',refId:String(candidate.refId||candidate.productId),idempotencyKey:'receive-goods:'+String(candidate.refId||candidate.productId)+':'+String(qty)},ledgerMeta||{});
+    if (typeof ProductRepository !== 'undefined') {
+      const mutation=ProductRepository.mutateStockDelta(D.products[idx],qty,meta);
+      if(!mutation||mutation.ok!==true){if(typeof toast==='function')toast('⚠️ Penerimaan barang tidak diterapkan: '+(mutation&&mutation.reason||'stok tidak valid'));return{ok:false,reason:mutation&&mutation.reason||'STOCK_MUTATION_FAILED'};}
+      if(mutation.duplicate&&typeof toast==='function')toast('ℹ️ Penerimaan barang ini sudah tercatat di ledger; stok tidak ditambahkan dua kali.');
+    } else { D.products[idx].stock = (D.products[idx].stock || 0) + qty; }
     if (typeof save === 'function') save();
     if (typeof renderProductList === 'function') renderProductList();
     if (typeof StockRekoWidget !== 'undefined' && StockRekoWidget.render) StockRekoWidget.render();
@@ -765,7 +765,7 @@ const BusinessFlowPresenter = {
     const actual = Math.min(requested, remaining);
 
     if (actual > 0) {
-      const result = this.receiveGoods({ productId, qty: actual });
+      const result = this.receiveGoods({ productId, qty: actual, refId:String(cobekId)+':'+String(productId) }, {source:'receiveItem',refType:'trip',refId:String(cobekId),idempotencyKey:'receive-item:'+String(cobekId)+':'+String(productId)+':'+String(already)+':'+String(actual)});
       if (!result.ok) return result;
       item.receivedQty = already + actual;
       trip.receiveDate = new Date().toISOString();
@@ -1179,11 +1179,11 @@ const BusinessFlowPresenter = {
   // rata-rata sederhana, pola sama businessKPI().
   costPricingKPI() {
     return this._memo('costPricingKPI', () => {
-      const trips = this.profitPerTrip();
+      const trips = this.profitPerTrip().filter((t) => this._isThisMonth(t.date));
       if (!trips.length) return { ok: false };
       const avgCostPerTrip = trips.reduce((s, t) => s + t.cost, 0) / trips.length;
       const avgMarginPct = trips.reduce((s, t) => s + t.marginPct, 0) / trips.length;
-      const thinMarginCount = trips.filter((t) => t.marginPct > 0 && t.marginPct < 10).length;
+      const thinMarginCount = trips.filter((t) => this._isThinMargin(t.marginPct)).length;
       return { ok: true, tripCount: trips.length, avgCostPerTrip, avgMarginPct, thinMarginCount };
     });
   },
@@ -1328,7 +1328,7 @@ const BusinessFlowPresenter = {
   // duplikasi rule, 0 hitungan baru selain reduce max/min sederhana).
   aiDecisionSummary() {
     return this._memo('aiDecisionSummary', () => {
-      const trips = this.profitPerTrip();
+      const trips = this.profitPerTrip().filter((t) => this._isThisMonth(t.date)); // S18-SHOP-09: Decision = KPI bulan ini
       if (!trips.length) return { ok: false, actionRecommendation: this.recommendation() };
       const biggestCost = trips.reduce((max, t) => (t.cost > max.cost ? t : max), trips[0]);
       const highestProfit = trips.reduce((max, t) => (t.profit > max.profit ? t : max), trips[0]);
@@ -1408,10 +1408,10 @@ const BusinessFlowPresenter = {
     // 100% dari profitPerTrip() (S211-212) — dihitung langsung di sini
     // (bukan lewat aiDecisionSummary(), supaya tidak rekursi balik ke
     // recommendation() lewat actionRecommendation), 0 hitungan baru.
-    const allTrips = this.profitPerTrip();
+    const allTrips = this.profitPerTrip().filter((t) => this._isThisMonth(t.date));
     if (allTrips.length) {
       const lowest = allTrips.reduce((min, t) => (t.marginPct < min.marginPct ? t : min), allTrips[0]);
-      if (lowest.marginPct < 10) {
+      if (this._isThinMargin(lowest.marginPct)) {
         out.push({ id: 'bkpi-decision-lowest-margin', level: 'warning', icon: '🧭', text: `Trip margin terendah bulan ini ${Math.round(lowest.marginPct)}% — cek Business Decision Dashboard utk detail.` });
       }
     }
@@ -1557,7 +1557,7 @@ const BusinessFlowPresenter = {
       icon: '🧭',
       label: 'Decision',
       value: `Margin terendah ${Math.round(ds.lowestMargin.marginPct)}%`,
-      cls: ds.lowestMargin.marginPct < 10 ? 'red' : '',
+      cls: this._isThinMargin(ds.lowestMargin.marginPct) ? 'red' : '',
       sub: `Cost terbesar ${this._money(ds.biggestCost.cost)} · Untung terbesar ${this._money(ds.highestProfit.profit)}`,
       onClick,
     };

@@ -140,6 +140,25 @@ const DashboardInsightDedup = {
     });
     return hidden;
   },
+  // S18-DASH-01: wrapper yang disembunyikan karena body lazy-nya masih kosong (reason 'empty') dulu tidak pernah
+  // dibuka lagi walau body terisi belakangan (tab Insight/section dirender setelah Ringkasan aktif). Buka kembali
+  // HANYA wrapper ber-reason 'empty' yang kini punya isi; wrapper tersembunyi karena role/duplikat tidak disentuh.
+  restoreFilled() {
+    if (typeof document === 'undefined') return [];
+    const restored = [];
+    this.WRAPPERS.forEach(([wrapId]) => {
+      const wrap = document.getElementById(wrapId);
+      if (!wrap || wrap.dataset.dashboardDedupHidden !== '1' || wrap.dataset.dashboardDedupReason !== 'empty') return;
+      const body = wrap.querySelector('.card-collapse-body');
+      if (!this._norm(body ? body.textContent : '')) return;
+      wrap.hidden = false;
+      wrap.removeAttribute('aria-hidden');
+      delete wrap.dataset.dashboardDedupHidden;
+      delete wrap.dataset.dashboardDedupReason;
+      restored.push(wrapId);
+    });
+    return restored;
+  },
   hideEmpty() {
     if (typeof document === 'undefined') return [];
     const hidden = [];
@@ -196,6 +215,7 @@ const DashboardInsightDedup = {
   run() {
     const hidden = [
       ...this.applyRoleVisibility(),
+      ...(this.restoreFilled(), []), // S18-DASH-01: buka ulang 'empty' yang kini terisi sebelum evaluasi kosong/duplikat
       ...this.hideEmpty(),
       ...this.dedupeExactWrappers(),
       ...this.dedupeKnownMirrors(),

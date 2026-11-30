@@ -238,7 +238,10 @@ const pmIcons={cicilan:'💳',langganan:'🔁',tagihan:'🧾',utang:'📕',tunai
 const pmBadge=(t.payMethod&&t.payMethod!=='tunai')?` <span class="acc-chip">${pmIcons[t.payMethod]||''} ${t.payMethod}</span>`:'';
 const assetSplit=(t.assetId&&typeof resolveTxAssetSplit==='function')?resolveTxAssetSplit(t):null;
 const ownerBadge=(assetSplit&&assetSplit.ok)?` <span class="acc-chip">👥 ${assetSplit.splits.length} pemilik</span>`:'';
-const saldoCell=(balAfter!==undefined&&balAfter!==null)?`<td class="tx-amount tx-tbl-saldo num">${fmt(balAfter)}</td>`:'';
+// S19-D #7: saldo akun resmi (recalcAccBalance) TIDAK menghitung transaksi bertanggal setelah hari ini,
+// sedangkan saldo berjalan ini menghitungnya -> tandai barisnya "proyeksi" supaya tidak dikira saldo nyata.
+const _isProy=(typeof _accTxIsFuture==='function')?_accTxIsFuture(t,(typeof _accTodayKey==='function'?_accTodayKey():undefined)):false;
+const saldoCell=(balAfter!==undefined&&balAfter!==null)?`<td class="tx-amount tx-tbl-saldo num">${fmt(balAfter)}${_isProy?' <span class="acc-chip" title="Transaksi bertanggal setelah hari ini: saldo ini proyeksi, belum masuk saldo akun">proyeksi</span>':''}</td>`:'';
 return`<tr class="tx-tbl-row u-pointer" data-action="editTx" data-args="${escapeHtml(JSON.stringify([t.id]))}">
     <td class="tx-tbl-date" title="${escapeHtml(t.date)}">${fmtTxDateDisplay(t.date)}</td>
     <td class="tx-tbl-desc"><div class="tx-name">${escapeHtml(icon)} ${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}</div><div class="tx-meta">${t.note?escapeHtml(t.note)+' · ':''}${acc?`<span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div></td>
