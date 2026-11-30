@@ -137,6 +137,8 @@ test('BUG-S516-001: saveCommitment() tidak lagi gagal "Owner tidak ditemukan" ut
   assert.equal(decoded, trickyOwnerId, 'sanity: escape/unescape roundtrip harus balik ke ownerId asli');
   sel.value = decoded;
   sel.selectedOptions = [{ textContent: 'Budi' }];
+  // Audit R1 #26: pokok kosong kini ditolak (dulu terbaca 0), jadi isi nominal supaya tes tetap fokus ke ownerId.
+  dom.getElementById('titipanCommitPrincipal').value = '1000';
 
   ctx.DanaTitipanCommitmentUI.save();
 

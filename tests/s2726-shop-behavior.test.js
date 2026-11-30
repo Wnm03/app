@@ -77,23 +77,44 @@ test('S2726 payoff: reverse membatalkan pemasukan pelunasan', () => {
   assert.equal(pt.linkedPayoffTxId, null);
 });
 
-test('S2726 payoff: edit order yang sudah lunas membuka piutang lagi & membatalkan pemasukan pelunasan', () => {
+test('S19 #99: edit catatan order dengan piutang lunas mempertahankan DP, piutang, dan pemasukan pelunasan', () => {
   const env = makeEnv();
   const c = loadShop(env);
   const { D } = env;
-  D.cobek.push({ id: 's4', accountId: 'acc1', customer: { name: 'Dedi' }, txLinkId: 'tx4' });
+  D.cobek.push({ id: 's4', accountId: 'acc1', date: '2026-10-25', customer: { name: 'Dedi' }, txLinkId: 'tx4' });
   const a = c.syncShopSalePayment({ shopId: 's4', txId: 'tx4', dpRaw: '20000', total: 100000, accountId: 'acc1', customerName: 'Dedi', date: '2026-10-25', itemSummary: 'x' });
   assert.equal(a.ok, true);
   const pt = D.piutang[0];
   assert.equal(pt.nilai, 80000);
   const pay = c.recordShopReceivablePayoff(pt);
   pt.lunas = true; pt.linkedPayoffTxId = pay.txId;
-  assert.equal(D.transactions.length, 2);
-  const b = c.syncShopSalePayment({ shopId: 's4', txId: 'tx4', existingTxId: 'tx4', existingPiutangId: pt.id, dpRaw: '30000', total: 100000, accountId: 'acc1', customerName: 'Dedi', date: '2026-10-25', itemSummary: 'x' });
+  const before = D.transactions.map(t => ({ id: t.id, amount: t.amount, accountId: t.accountId, date: t.date }));
+  const b = c.syncShopSalePayment({ shopId: 's4', txId: 'tx4', existingTxId: 'tx4', existingPiutangId: pt.id, dpRaw: '20000', total: 100000, accountId: 'acc1', customerName: 'Dedi', date: '2026-10-25', itemSummary: 'catatan baru' });
   assert.equal(b.ok, true);
-  assert.equal(D.transactions.length, 1, 'pemasukan pelunasan lama dibatalkan');
-  assert.equal(D.piutang[0].lunas, false);
-  assert.equal(D.piutang[0].nilai, 70000);
+  assert.equal(b.preservedPaid, true);
+  assert.equal(D.transactions.length, 2);
+  assert.deepEqual(D.transactions.map(t => ({ id: t.id, amount: t.amount, accountId: t.accountId, date: t.date })), before);
+  assert.equal(D.piutang[0].lunas, true);
+  assert.equal(D.piutang[0].nilai, 80000);
+  assert.equal(D.piutang[0].linkedPayoffTxId, pay.txId);
+});
+
+test('S19 #99: edit nominal order yang piutangnya sudah lunas ditolak sebelum transaksi berubah', () => {
+  const env = makeEnv();
+  const c = loadShop(env);
+  const { D } = env;
+  D.cobek.push({ id: 's4b', accountId: 'acc1', date: '2026-10-25', customer: { name: 'Dedi' }, txLinkId: 'tx4b' });
+  c.syncShopSalePayment({ shopId: 's4b', txId: 'tx4b', dpRaw: '20000', total: 100000, accountId: 'acc1', customerName: 'Dedi', date: '2026-10-25', itemSummary: 'x' });
+  const pt = D.piutang[0];
+  const pay = c.recordShopReceivablePayoff(pt);
+  pt.lunas = true; pt.linkedPayoffTxId = pay.txId;
+  const before = JSON.stringify(D.transactions);
+  const b = c.syncShopSalePayment({ shopId: 's4b', txId: 'tx4b', existingTxId: 'tx4b', existingPiutangId: pt.id, dpRaw: '30000', total: 100000, accountId: 'acc1', customerName: 'Dedi', date: '2026-10-25', itemSummary: 'x' });
+  assert.equal(b.ok, false);
+  assert.equal(b.reason, 'PAID_RECEIVABLE_AMOUNT_LOCKED');
+  assert.equal(JSON.stringify(D.transactions), before);
+  assert.equal(pt.lunas, true);
+  assert.equal(pt.linkedPayoffTxId, pay.txId);
 });
 
 test('S2726 refId: rollbackShopItems meneruskan refId ke riwayat stok (bukan opts di luar scope)', () => {
@@ -233,4 +254,37 @@ test('S2727 delTx: pembelian dengan stok terjual sebagian ditolak tanpa konfirma
   assert.equal(env.D.transactions.length, 1, 'transaksi tetap ada');
   assert.equal(env.D.products[0].stock, 6, 'stok tidak berubah');
   assert.ok(env.toasts.some(m => /tidak bisa dihapus/.test(m) && /retur atau penyesuaian stok/.test(m) && /Cobek Baru/.test(m)));
+});
+
+
+test('R19 T1: Laporan.delete setelah retur parsial hanya mengembalikan stok yang tersisa',async()=>{
+  const stub=()=>{};
+  const env=makeEnv({Etalase:{bundleAddonShape:()=>null,bracketRange:()=>''},askConfirm:async()=>true,renderShopRecent:stub,renderProductList:stub,syncPiutangFinanceViews:stub,ShopInsight:undefined,BusinessFlowPresenter:undefined,
+    BillDebtPiutangCanonicalWriter:{replace(k,rows){return rows;},removeById(){return true;}},
+    FinanceTxSOT:{removeById(id){env.D.transactions=env.D.transactions.filter(x=>x.id!==id);return true;},replaceSnapshot(rows){env.D.transactions=rows;return rows;}}});
+  const c=loadSource(['modules/shop/cobek-tx-cart.js','modules/shop/cobek-order.js'],env.globals,['Laporan']);
+  env.D.products[0].stock=7;
+  env.D.cobek.push({id:'s19',items:[{productId:'p1',qty:5}]});
+  env.D.shopReturns=[{id:'r1',saleId:'s19',status:'POSTED',items:[{productId:'p1',qty:2}]}];
+  c.Laporan.render=stub;
+  await c.Laporan.delete('s19');
+  assert.equal(env.D.products[0].stock,10);
+  assert.equal(env.D.cobek.length,0);
+});
+
+test('R19 T1: save gagal saat Laporan.delete memulihkan stok, penjualan, ledger, dan preorder',async()=>{
+  const stub=()=>{};
+  const env=makeEnv({save:()=>false,Etalase:{bundleAddonShape:()=>null,bracketRange:()=>''},askConfirm:async()=>true,renderShopRecent:stub,renderProductList:stub,syncPiutangFinanceViews:stub,
+    BillDebtPiutangCanonicalWriter:{replace(k,rows){return rows;},removeById(){return true;}},
+    FinanceTxSOT:{removeById(){return true;},replaceSnapshot(rows){env.D.transactions=rows;return rows;}},
+    Preorder:{onSaleRemoved(){env.D.preorders[0].status='open';}}
+  });
+  const c=loadSource(['modules/shop/cobek-tx-cart.js','modules/shop/cobek-order.js'],env.globals,['Laporan']);
+  env.D.products[0].stock=7;env.D.cobek.push({id:'s20',items:[{productId:'p1',qty:3}]});
+  env.D.shopInventoryLedger=[{id:'l1',productId:'p1',delta:-3}];env.D.shopReturns=[];env.D.shopAuditTrail=[];env.D.shopStockAdjustments=[];
+  env.D.preorders=[{id:'po1',status:'fulfilled',shopId:'s20'}];
+  c.Laporan.render=stub;
+  await c.Laporan.delete('s20');
+  assert.equal(env.D.products[0].stock,7);assert.equal(env.D.cobek.length,1);
+  assert.equal(env.D.shopInventoryLedger.length,1);assert.equal(env.D.preorders[0].status,'fulfilled');
 });

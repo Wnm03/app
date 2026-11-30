@@ -33,13 +33,13 @@ const { loadSource } = require('./helpers/loadSource');
 // yang benar), sama prinsipnya dgn mekanisme `expose` di loadSource.js.
 function setArchiveExportedYears(ctx, yearsArray) {
   ctx.__injectYears = yearsArray;
-  new vm.Script('archiveExportedYears = new Set(this.__injectYears); delete this.__injectYears;', {
+  new vm.Script('archiveExportedYears = new Set(this.__injectYears); archiveExportSnapshot = archiveCollectByYears(archiveExportedYears); delete this.__injectYears;', {
     filename: 'inject-archiveExportedYears',
   }).runInContext(ctx);
 }
 
 function makeArchive(D, stubs = {}) {
-  const calls = { save: 0, renderStorageUsage: 0, closeModal: [] };
+  const calls = { save: 0, saveFlush: 0, renderStorageUsage: 0, closeModal: [] };
   const toasts = [];
   const ctx = loadSource(
     ['modules/shared/data-archive.js'],
@@ -48,6 +48,8 @@ function makeArchive(D, stubs = {}) {
       Blob,
       SCHEMA_VERSION: D.schemaVersion || 1,
       save: stubs.save || (() => { calls.save++; }),
+      saveFlush: stubs.saveFlush || (() => { calls.saveFlush++; }),
+      todayStr: stubs.todayStr || (() => '2026-11-29'),
       toast: stubs.toast || ((msg) => toasts.push(msg)),
       askConfirm: stubs.askConfirm || (async () => true),
       renderStorageUsage: stubs.renderStorageUsage || (() => { calls.renderStorageUsage++; }),
@@ -187,7 +189,7 @@ test('archiveDeleteStep() — batal (askConfirm false) -> TIDAK ada data terhapu
   setArchiveExportedYears(ctx, [2022]);
   await ctx.archiveDeleteStep();
   assert.equal(D.transactions.length, 1, 'data tahun 2022 harus TETAP ada kalau user batal konfirmasi');
-  assert.equal(calls.save, 0);
+  assert.equal(calls.saveFlush, 0);
 });
 
 test('archiveDeleteStep() — belum export dulu (archiveExportedYears kosong) -> tidak menghapus apa pun', async () => {
@@ -196,7 +198,7 @@ test('archiveDeleteStep() — belum export dulu (archiveExportedYears kosong) ->
   // archiveExportedYears default-nya sudah null (belum pernah export) -- tidak perlu di-set apa pun.
   await ctx.archiveDeleteStep();
   assert.equal(D.transactions.length, 1);
-  assert.equal(calls.save, 0);
+  assert.equal(calls.saveFlush, 0);
   assert.match(toasts[0], /Export dulu/);
 });
 
@@ -213,7 +215,7 @@ test('archiveDeleteStep() — konfirmasi -> HANYA menghapus data tahun yang di-e
   await ctx.archiveDeleteStep();
   assert.deepEqual(Array.from(D.transactions).map((it) => it.id), ['t2'], 'transaksi 2023 harus TETAP ada');
   assert.equal(D.bbmLogs.length, 0, 'log BBM 2022 harus terhapus');
-  assert.equal(calls.save, 1);
+  assert.equal(calls.saveFlush, 1);
   assert.equal(calls.renderStorageUsage, 1);
   assert.deepEqual(calls.closeModal, ['archiveModal']);
 });
@@ -235,4 +237,192 @@ test('archiveDeleteStep() — modul yang tidak ada di D (undefined) tidak menyeb
   setArchiveExportedYears(ctx, [2022]);
   await assert.doesNotReject(ctx.archiveDeleteStep());
   assert.equal(D.transactions.length, 0);
+});
+
+
+// ================= S19 R12 — saldo tetap, transfer atomik, snapshot export =================
+function accountBalance(D, accountId, today = '2026-11-29') {
+  const account = D.accounts.find((item) => item.id === accountId);
+  let balance = account.baseBalance !== undefined ? account.baseBalance : (account.balance || 0);
+  (D.transactions || []).forEach((tx) => {
+    if (tx.accountId !== accountId || tx.hitungKas === false) return;
+    if (/^\d{4}-\d{2}-\d{2}/.test(String(tx.date || '')) && tx.date.slice(0, 10) > today) return;
+    const amount = Number(tx.amount) || 0;
+    if (tx.type === 'income' || tx.type === 'transfer_in') balance += amount;
+    else if (tx.type === 'expense' || tx.type === 'transfer_out') balance -= amount;
+  });
+  return balance;
+}
+
+function injectExportSnapshot(ctx, years, data) {
+  ctx.__years = years;
+  ctx.__snapshot = data;
+  new vm.Script('archiveExportedYears = new Set(this.__years); archiveExportSnapshot = this.__snapshot; delete this.__years; delete this.__snapshot;').runInContext(ctx);
+}
+
+test('R12 #81: mengarsipkan transaksi 2024 mengapitalisasi efek bersih ke baseBalance; saldo semua akun tetap', async () => {
+  const D = baseD({
+    accounts: [{ id: 'A', baseBalance: 1000000 }, { id: 'B', baseBalance: 200000 }],
+    transactions: [
+      { id: 'i24', type: 'income', amount: 5000000, accountId: 'A', date: '2024-01-01' },
+      { id: 'e24', type: 'expense', amount: 2000000, accountId: 'A', date: '2024-06-01' },
+      { id: 't24o', type: 'transfer_out', amount: 300000, accountId: 'A', date: '2024-12-31', transferPairId: 'pair24' },
+      { id: 't25i', type: 'transfer_in', amount: 300000, accountId: 'B', date: '2025-01-01', transferPairId: 'pair24' },
+      { id: 'e26', type: 'expense', amount: 500000, accountId: 'A', date: '2026-01-01' },
+    ],
+  });
+  const before = ['A', 'B'].map((id) => accountBalance(D, id));
+  const { ctx, calls } = makeArchive(D);
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  assert.deepEqual(Array.from(snapshot.transactions).map((tx) => tx.id), ['i24', 'e24', 't24o', 't25i']);
+  injectExportSnapshot(ctx, [2024], snapshot);
+  await ctx.archiveDeleteStep();
+  assert.deepEqual(['A', 'B'].map((id) => accountBalance(D, id)), before);
+  assert.equal(D.accounts.find((a) => a.id === 'A').baseBalance, 3700000);
+  assert.equal(D.accounts.find((a) => a.id === 'B').baseBalance, 500000);
+  assert.deepEqual(Array.from(D.transactions).map((tx) => tx.id), ['e26']);
+  assert.equal(calls.saveFlush, 1);
+});
+
+test('R12 #81: transaksi masa depan tidak masuk arsip atau baseBalance', async () => {
+  const D = baseD({ accounts: [{ id: 'A', baseBalance: 1000 }], transactions: [
+    { id: 'past', type: 'income', amount: 500, accountId: 'A', date: '2024-01-01' },
+    { id: 'future', type: 'expense', amount: 200, accountId: 'A', date: '2027-01-01' },
+  ] });
+  const { ctx } = makeArchive(D);
+  const snapshot = ctx.archiveCollectByYears(new Set([2024, 2027]));
+  assert.deepEqual(Array.from(snapshot.transactions).map((tx) => tx.id), ['past']);
+  injectExportSnapshot(ctx, [2024, 2027], snapshot);
+  await ctx.archiveDeleteStep();
+  assert.equal(D.accounts[0].baseBalance, 1500);
+  assert.deepEqual(Array.from(D.transactions).map((tx) => tx.id), ['future']);
+});
+
+test('R12 #81: hitungKas:false tidak mengubah baseBalance saat transaksi diarsip', async () => {
+  const D = baseD({ accounts: [{ id: 'A', baseBalance: 1000 }], transactions: [
+    { id: 'note', type: 'income', amount: 900, accountId: 'A', date: '2024-01-01', hitungKas: false },
+  ] });
+  const { ctx } = makeArchive(D);
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  injectExportSnapshot(ctx, [2024], snapshot);
+  await ctx.archiveDeleteStep();
+  assert.equal(D.accounts[0].baseBalance, 1000);
+  assert.equal(D.transactions.length, 0);
+});
+
+test('R12 #81: transfer tanpa pasangan valid ditahan, tidak membuat kaki yatim', async () => {
+  const D = baseD({ accounts: [{ id: 'A', baseBalance: 1000 }, { id: 'B', baseBalance: 1000 }], transactions: [
+    { id: 'out', type: 'transfer_out', amount: 500, accountId: 'A', date: '2024-12-31', transferPairId: 'p' },
+    { id: 'in', type: 'transfer_in', amount: 500, accountId: 'B', date: '2025-01-01', transferPairId: 'p' },
+  ] });
+  const { ctx } = makeArchive(D);
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  assert.equal(snapshot.transactions.length, 2);
+  // Mutasi setelah ekspor: jika salah satu kaki berubah, kedua kaki harus ditahan.
+  injectExportSnapshot(ctx, [2024], snapshot);
+  D.transactions[1].amount = 600;
+  await ctx.archiveDeleteStep();
+  assert.equal(D.transactions.length, 2);
+  assert.equal(D.accounts[0].baseBalance, 1000);
+  assert.equal(D.accounts[1].baseBalance, 1000);
+});
+
+test('R12 #81: jika saveFlush gagal, data dan saldo di-rollback', async () => {
+  const D = baseD({ accounts: [{ id: 'A', baseBalance: 1000 }], transactions: [
+    { id: 'i', type: 'income', amount: 500, accountId: 'A', date: '2024-01-01' },
+  ] });
+  const { ctx, toasts } = makeArchive(D, { saveFlush: () => false });
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  injectExportSnapshot(ctx, [2024], snapshot);
+  await ctx.archiveDeleteStep();
+  assert.equal(D.accounts[0].baseBalance, 1000);
+  assert.equal(D.transactions.length, 1);
+  assert.match(toasts[toasts.length - 1], /dibatalkan/);
+});
+
+
+test('R12 #81: verifikasi menggunakan recalcAccBalance() asli sebelum dan sesudah arsip', async () => {
+  const D = baseD({
+    accounts: [{ id: 'A', baseBalance: 1000000 }, { id: 'B', baseBalance: 200000 }],
+    transactions: [
+      { id: 'i', type: 'income', amount: 5000000, accountId: 'A', date: '2024-01-01' },
+      { id: 'e', type: 'expense', amount: 2000000, accountId: 'A', date: '2024-06-01' },
+      { id: 'out', type: 'transfer_out', amount: 300000, accountId: 'A', date: '2024-12-31', transferPairId: 'pair' },
+      { id: 'in', type: 'transfer_in', amount: 300000, accountId: 'B', date: '2025-01-01', transferPairId: 'pair' },
+      { id: 'later', type: 'expense', amount: 500000, accountId: 'A', date: '2026-01-01' },
+    ],
+  });
+  const ctx = loadSource(['modules/finance/akun.js', 'modules/shared/data-archive.js'], {
+    D, todayStr: () => '2026-11-29', SCHEMA_VERSION: 1,
+    askConfirm: async () => true, save: () => true, saveFlush: () => true, toast: () => {},
+    renderStorageUsage: () => {}, closeModal: () => {},
+  }, ['recalcAccBalance', 'invalidateAccBalCache']);
+  const before = ['A', 'B'].map((id) => ctx.recalcAccBalance(id));
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  ctx.__years = [2024]; ctx.__snapshot = snapshot;
+  new vm.Script('archiveExportedYears = new Set(this.__years); archiveExportSnapshot = this.__snapshot; delete this.__years; delete this.__snapshot;').runInContext(ctx);
+  await ctx.archiveDeleteStep();
+  ctx.invalidateAccBalCache();
+  const after = ['A', 'B'].map((id) => ctx.recalcAccBalance(id));
+  assert.deepEqual(after, before);
+  assert.equal(D.accounts[0].baseBalance, 3700000);
+  assert.equal(D.accounts[1].baseBalance, 500000);
+});
+
+test('R12 #81: tahun berjalan memerlukan konfirmasi kedua yang eksplisit', async () => {
+  const D = baseD({ transactions: [{ id: 't', date: '2026-01-01' }] });
+  let confirmations = 0;
+  const { ctx } = makeArchive(D, { askConfirm: async () => (++confirmations === 1) });
+  injectExportSnapshot(ctx, [2026], ctx.archiveCollectByYears(new Set([2026])));
+  await ctx.archiveDeleteStep();
+  assert.equal(confirmations, 2);
+  assert.equal(D.transactions.length, 1, 'penolakan konfirmasi khusus tahun berjalan harus membatalkan penghapusan');
+});
+
+test('R12 #81: transfer legacy tanpa transferPairId tidak ikut diekspor atau dihapus', async () => {
+  const D = baseD({ accounts: [{ id: 'A', baseBalance: 1000 }], transactions: [
+    { id: 'legacy-out', type: 'transfer_out', amount: 200, accountId: 'A', date: '2024-01-01' },
+  ] });
+  const { ctx } = makeArchive(D);
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  assert.equal(snapshot.transactions.length, 0);
+  injectExportSnapshot(ctx, [2024], snapshot);
+  await ctx.archiveDeleteStep();
+  assert.equal(D.transactions.length, 1);
+  assert.equal(D.accounts[0].baseBalance, 1000);
+});
+
+
+test('R12 #81: transaksi dengan tautan lintas-domain tetap disimpan agar referensi tidak yatim', async () => {
+  const D = baseD({
+    transactions: [
+      { id: 'bill-tx', type: 'expense', amount: 100, accountId: 'A', date: '2024-01-01', billLinkId: 'bill-1' },
+      { id: 'titipan-tx', type: 'expense', amount: 200, accountId: 'A', date: '2024-02-01', titipanLinkId: 'owner-1' },
+      { id: 'payoff-tx', type: 'income', amount: 300, accountId: 'A', date: '2024-03-01' },
+      { id: 'service-tx', type: 'expense', amount: 400, accountId: 'A', date: '2024-04-01', servisLinkId: 'service-1' },
+    ],
+    piutang: [{ id: 'p1', linkedPayoffTxId: 'payoff-tx' }],
+    servisLogs: [{ id: 'service-1', date: '2025-01-01', txLinkId: 'service-tx' }],
+  });
+  const { ctx } = makeArchive(D);
+  const snapshot = ctx.archiveCollectByYears(new Set([2024]));
+  assert.equal(snapshot.transactions.length, 0);
+  injectExportSnapshot(ctx, [2024], snapshot);
+  await ctx.archiveDeleteStep();
+  assert.equal(D.transactions.length, 4);
+  assert.equal(D.piutang[0].linkedPayoffTxId, 'payoff-tx');
+  assert.equal(D.servisLogs[0].txLinkId, 'service-tx');
+});
+
+
+test('R12 #81: JSON arsip diberi backupScope parsial agar restore penuh menolaknya', () => {
+  const D = baseD();
+  const ctx = loadSource(['modules/shared/pwa-production-hardening.js', 'modules/shared/data-archive.js'], {
+    D, SCHEMA_VERSION: 7, todayStr: () => '2026-11-29',
+  });
+  const payload = ctx.archiveBuildJSONPayload(new Set([2024]), { transactions: [{ id: 't1', date: '2024-01-01' }] });
+  assert.equal(payload.backupScope.kind, 'archive-export');
+  assert.equal(payload.backupScope.partial, true);
+  assert.deepEqual(Array.from(payload.backupScope.years), [2024]);
+  assert.equal(ctx.PWAProductionHardening.isPartialBackupPayload(payload), true);
 });

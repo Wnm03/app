@@ -906,7 +906,7 @@ test('repairTransactionOwnerRefs() TIDAK menandai transaksi yang berhasil di-fix
 test('checkPendingOwnerReview() daftar transaksi ber-flag yang deductionOwnerId-nya masih kosong', () => {
   global.D = {
     transactions: [
-      { id: 't1', accountId: 'acc1', deductionOwnerId: null, _deductionOwnerReviewNeeded: true, tanggal: '2026-08-01', jumlah: 50000, catatan: 'Beli galon' },
+      { id: 't1', accountId: 'acc1', deductionOwnerId: null, _deductionOwnerReviewNeeded: true, date: '2026-08-01', amount: 50000, note: 'Beli galon' },
       { id: 't2', accountId: 'acc1', deductionOwnerId: 'o1' }, // tx biasa, tidak pernah kena repair
     ],
   };
@@ -915,6 +915,8 @@ test('checkPendingOwnerReview() daftar transaksi ber-flag yang deductionOwnerId-
   assert.strictEqual(res.pending.length, 1);
   assert.strictEqual(res.pending[0].txId, 't1');
   assert.strictEqual(res.pending[0].catatan, 'Beli galon');
+  assert.strictEqual(res.pending[0].tanggal, '2026-08-01'); // S19-A-28: field transaksi = date/amount/note
+  assert.strictEqual(res.pending[0].jumlah, 50000);
 });
 
 test('checkPendingOwnerReview() tx yang sudah diisi ulang manual lolos dari daftar walau flag lama masih menempel', () => {

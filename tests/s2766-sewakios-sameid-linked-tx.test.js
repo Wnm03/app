@@ -18,7 +18,7 @@ function makeCtx(D) {
 
 test('applyPaymentLink: txId bertipe string tetap menemukan transaksi ber-id number', () => {
   const unit = { id: 7, riwayat: [] };
-  const tx = { id: 123, date: '2026-11-01', amount: 250000 };
+  const tx = { id: 123, type: 'income', date: '2026-11-01', amount: 250000 };
   const D = { sewaKios: { units: [unit] }, transactions: [tx] };
   const ctx = makeCtx(D);
   ctx.SewaKios.render = () => {};

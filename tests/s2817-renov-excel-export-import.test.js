@@ -141,7 +141,7 @@ test('S2817 importXLSX: sheet bukan REKAP dilewati sampai ketemu yang bisa dibac
 test('S2817 form proyek: field Lokasi ada dan disimpan', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'modules', 'home', 'renovasi.js'), 'utf8');
   assert.match(src, /id="renovProjLokasi"/);
-  assert.match(src, /if\(lokasiEl\)p\.lokasi=lokasi/);
+  assert.match(src, /if\(lokasiEl\)(?:p|candidate)\.lokasi=lokasi/);
 });
 
 test('S2818 F1: kategori pembayaran item hasil impor selalu kategori pengeluaran yang ada', () => {

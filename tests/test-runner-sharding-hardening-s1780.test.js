@@ -25,3 +25,9 @@ test('S1780: default shard concurrency follows available parallelism and can be 
   assert.match(src,/os\.availableParallelism\(\)/);
   assert.match(src,/const concurrency=Math\.max\(1,Math\.min\(8,Number\(process\.env\.TEST_CONCURRENCY\)\|\|defaultConcurrency\)\)/);
 });
+
+test('S1780: per-shard test-file concurrency can be capped for constrained runners',()=>{
+  assert.match(src,/TEST_FILE_CONCURRENCY/);
+  assert.match(src,/--test-concurrency=\$\{testFileConcurrency\}/);
+  assert.match(src,/testFileConcurrency\};/);
+});

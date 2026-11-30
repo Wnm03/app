@@ -280,3 +280,17 @@ test('[InvestmentTxUI.deleteTx] hapus tx yang tersinkron -> pesan konfirmasi men
   assert.equal(ctx.calls.renderKeuangan, 2, 'sekali dari save(), sekali dari deleteTx()');
   assert.equal(ctx.calls.renderDashboard, 2);
 });
+
+test('R6 #57: transaksi pertama mempertahankan unit manual sebagai beli saldo awal otomatis', () => {
+  const D = makeD();
+  const ctx = makeCtx(D, makeStatefulDom());
+  const h = addHolding(ctx, { unit: 100, avgPrice: 500, currentPrice: 500, purchaseDate: '2026-01-15' });
+  ctx.Investment.addTransaction({ investmentId: h.id, type: 'beli', date: '2026-02-01', qty: 10, price: 600 });
+  assert.equal(h.unit, 110);
+  assert.ok(Math.abs(h.avgPrice - (56000 / 110)) < 1e-8);
+  assert.equal(D.investmentTx.length, 2);
+  assert.equal(D.investmentTx[0].notes, 'Saldo awal (otomatis)');
+  assert.equal(D.investmentTx[0].date, '2026-01-15');
+  assert.equal(D.investmentTx[0].linkedTxId, null);
+  assert.equal(D.transactions.length, 0, 'transaksi saldo awal tidak membuat arus kas kedua');
+});

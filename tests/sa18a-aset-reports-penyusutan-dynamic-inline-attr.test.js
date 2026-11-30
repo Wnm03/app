@@ -116,7 +116,7 @@ function makeCtx(D) {
       ['modules/asset/aset-reports.js'],
       {
         D,
-        Aset: { ICON: { Kendaraan: '🚗' } },
+        Aset: { ICON: { Kendaraan: '🚗' }, ownAssets: () => D.assets || [], selfOwnedNilai: (a, nilai) => Number(nilai === undefined ? a && a.nilai || 0 : nilai) || 0 },
         escapeHtml: (s) => String(s).replace(/[&<>"']/g, (c) => ({
           '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
         }[c])),

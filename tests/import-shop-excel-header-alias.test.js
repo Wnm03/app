@@ -114,3 +114,23 @@ test('produk existing (match by name, case-insensitive di commit) tetap ter-upda
   // shape hasil parse harus PERSIS sama seperti sebelum patch: name/kategori/produsen/stock/hargaBeli/hargaJual/hargaReseller/diskonPersen
   assert.deepEqual(Object.keys(r).sort(), ['diskonPersen', 'hargaBeli', 'hargaJual', 'hargaReseller', 'kategori', 'name', 'produsen', 'stock'].sort());
 });
+
+
+test('regresi #68: Excel tanpa kolom stok/harga beli mempertahankan nilai produk existing saat commit', () => {
+  const D = { products: [{ id: 'p1', name: 'Batu Merapi', stock: 40, hargaBeli: 8000, hargaJual: 12000, hargaReseller: null, diskonPersen: 10 }], produsen: [], cobekKategori: [] };
+  const ctx = loadSource(
+    ['modules/shop/generic/product-repository.js', 'modules/business/shop-data-io-api.js', 'modules/shop/cobek-io.js'],
+    { D, resolveShopKategori: () => '', escapeHtml: (s) => String(s), fmt: (n) => String(n), fmtFull: (n) => String(n), toast: () => {}, save: () => {}, closeModal: () => {}, renderProductList: () => {}, renderProdusenList: () => {}, uid: () => 'u1', Etalase: { renderList: () => {}, renderKategoriList: () => {}, renderModalStat: () => {} }, PriceRekoWidget: { render: () => {} }, StockRekoWidget: { render: () => {} } },
+    ['ImportShopExcel', 'ProductRepository']
+  );
+  ctx.ImportShopExcel.target = 'etalase';
+  ctx.ImportShopExcel._parse([{ 'Nama Produk': 'Batu Merapi', 'Harga Jual': 13000 }]);
+  const row = ctx.ImportShopExcel.parsedRows[0];
+  assert.equal(row.stock, undefined);
+  assert.equal(row.hargaBeli, undefined);
+  ctx.ImportShopExcel.commit();
+  assert.equal(D.products[0].stock, 40);
+  assert.equal(D.products[0].hargaBeli, 8000);
+  assert.equal(D.products[0].hargaJual, 13000);
+  assert.equal(D.products[0].diskonPersen, 10);
+});

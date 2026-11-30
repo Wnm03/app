@@ -17,6 +17,8 @@ function makeEnv({ products, withRepo = false } = {}) {
     escapeHtml: (s) => String(s),
     fmtFull: (n) => 'Rp' + Number(n).toLocaleString('en-US'),
     fmt: (n) => String(n),
+    // S19 R16: kegagalan sinkron pembayaran kini melempar; harness ini menguji harga, bukan pembayaran.
+    syncShopSalePayment: () => ({ ok: true, dp: 0, sisa: 0 }),
     uid: (() => { let n = 0; return () => 'u' + (++n); })(),
     renderProductList: () => {}, renderShop: () => {}, renderShopRecent: () => {},
     Pelanggan: {}, Etalase: { renderList() {}, renderKategoriList() {}, renderModalStat() {}, bundleAddonShape: () => null }, Laporan: { render() {} }, Order: { renderRecent() {} }, SiapPulang: {}, Produsen: {}, PriceRekoWidget: { render() {} }, StockRekoWidget: { render() {} },

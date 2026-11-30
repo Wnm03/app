@@ -36,7 +36,7 @@ function makeD(overrides = {}) {
   }, overrides);
 }
 
-function makeCtx({ document, D, calls, confirmResult = true }) {
+function makeCtx({ document, D, calls, confirmResult = true, saveResult = true, FinanceTxSOT = null, Tukang = null }) {
   return loadSource(
     ['modules/home/renovasi.js'],
     {
@@ -49,7 +49,9 @@ function makeCtx({ document, D, calls, confirmResult = true }) {
       todayStr: () => '2026-08-01',
       getCatsByType: () => [{ name: 'Material', emoji: '🧱' }],
       evalAmtExpr: () => {},
-      save: () => calls.push('save'),
+      save: () => { calls.push('save'); return saveResult; },
+      FinanceTxSOT: FinanceTxSOT || undefined,
+      Tukang: Tukang || undefined,
       openModal: (id) => calls.push('open:' + id),
       closeModal: (id) => calls.push('close:' + id),
       toast: (msg) => calls.push('toast:' + msg),
@@ -57,7 +59,7 @@ function makeCtx({ document, D, calls, confirmResult = true }) {
       renderDashboard: () => calls.push('renderDashboard'),
       renderKeuangan: () => calls.push('renderKeuangan'),
     },
-    ['Renov'],
+    ['Renov','RenovCalc'],
   );
 }
 
@@ -278,4 +280,47 @@ test('deleteItem() — dikonfirmasi -> item terhapus dari p.items', async () => 
   await Renov.deleteItem('p1', 'i1');
   assert.equal(D.renovProjects[0].items.length, 0);
   assert.match(calls.join(','), /toast:.*dihapus/);
+});
+
+
+test('R19 T2: saveItem rollback proyek dan absensi bila persist gagal',()=>{
+  const calls=[];
+  const els={renovItemName:{value:'Keramik'},renovItemUkuran:{value:''},renovItemHarga:{value:'1000'},renovItemHargaTotalToggle:{checked:false},renovItemHargaTotal:{value:''},renovItemCat:{value:''},renovItemAcc:{value:'a1'},renovItemTglBayar:{value:''},renovItemNote:{value:''},renovItemDeductionOwner:{value:''},renovItemDeductionOwnerWrap:{style:{display:'none'}}};
+  const D=makeD({renovProjects:[{id:'p1',name:'Renov',items:[{id:'i1',name:'Lama',harga:1000,paid:false,calcDetail:{type:'absensi',entryIds:['a1']}}]}],workDays:[{id:'w1',date:'2026-01-01'}],tukangAbsensi:[{id:'a1',renovItemLinkId:'i1'},{id:'a2',renovItemLinkId:null}]});
+  const Tukang={releaseEntries(ids){ids.forEach(id=>{const a=D.tukangAbsensi.find(x=>x.id===id);if(a)a.renovItemLinkId=null;});},markUsed(ids,itemId){ids.forEach(id=>{const a=D.tukangAbsensi.find(x=>x.id===id);if(a)a.renovItemLinkId=itemId;});}};
+  const {Renov,RenovCalc}=makeCtx({document:makeDoc(els),D,calls,saveResult:false,Tukang});
+  Renov.curId='p1';Renov.editItemId='i1';RenovCalc._pendingDetail={type:'absensi',total:2000,entryIds:['a2'],from:'2026-01-01',to:'2026-01-02',text:'Absensi'};Renov.saveItem();
+  assert.equal(D.renovProjects[0].items[0].name,'Lama');
+  assert.equal(JSON.stringify(D.workDays),'[{"id":"w1","date":"2026-01-01"}]');
+  assert.equal(JSON.stringify(D.tukangAbsensi),'[{"id":"a1","renovItemLinkId":"i1"},{"id":"a2","renovItemLinkId":null}]');
+  assert.match(calls.join('|'),/Gagal menyimpan item renovasi/);
+});
+
+test('R19 T2: confirmLinkTx menolak pemasukan dan transaksi yang sudah tertaut ke item lain',async()=>{
+  for(const tx of [{id:'income',type:'income'},{id:'linked',type:'expense',renovProjectLinkId:'p2',renovItemLinkId:'i2'}]){
+    const calls=[];const D=makeD({renovProjects:[{id:'p1',name:'Renov',items:[]}],transactions:[tx]});
+    const {Renov}=makeCtx({document:makeDoc({}),D,calls});Renov.curId='p1';
+    await Renov.confirmLinkTx(tx.id);
+    assert.deepEqual(D.renovProjects[0].items,[]);
+    assert.ok(calls.some(x=>/Hanya transaksi pengeluaran|sudah terhubung/.test(x)));
+    assert.ok(!calls.includes('askConfirm'));
+  }
+});
+
+test('R19 T2: confirmLinkTx rollback proyek dan metadata transaksi jika save gagal',async()=>{
+  const calls=[];
+  const tx={id:'t1',type:'expense',amount:1000,category:'Material',accountId:'a1',date:'2026-11-30'};
+  const D=makeD({renovProjects:[{id:'p1',name:'Renov',items:[]}],transactions:[tx]});
+  const finance={
+    patchMetaById(id,patch){const row=D.transactions.find(x=>x.id===id);Object.assign(row,patch);return row;},
+    replaceSnapshot(rows){D.transactions=rows;return rows;}
+  };
+  const els={renovItemName:{value:'Keramik'},renovItemNote:{value:'Catatan'}};
+  const {Renov}=makeCtx({document:makeDoc(els),D,calls,saveResult:false,FinanceTxSOT:finance});
+  Renov.curId='p1';
+  await Renov.confirmLinkTx('t1');
+  assert.equal(JSON.stringify(D.renovProjects[0].items),'[]');
+  assert.equal(D.transactions[0].renovProjectLinkId,undefined);
+  assert.equal(D.transactions[0].renovItemLinkId,undefined);
+  assert.match(calls.join('|'),/Gagal menghubungkan transaksi/);
 });

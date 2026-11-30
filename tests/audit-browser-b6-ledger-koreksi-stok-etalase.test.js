@@ -10,17 +10,17 @@ const root = path.join(__dirname, '..');
 const R = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 const src = R('modules/shop/cobek-etalase.js');
 const i = src.indexOf('{const _after=Number(product.stock)||0');
-const j = src.indexOf('\n', src.indexOf('refId:product.id});}', i));
-const block = src.slice(i, j + 1);
+const j = src.indexOf('\nif(isKoreksi&&delta!==0){', i);
+const block = src.slice(i, j);
 
 function run({ prevStock, newStock, isKoreksi, hargaBeli = 0, existingLedger = true }) {
   const product = { id: 'p1', name: 'Lumpang', stock: newStock };
-  const ctx = { D: { products: [product] }, console };
+  const ctx = { D: { products: [product] }, console, _restoreEtalase(){}, toast(){} };
   vm.createContext(ctx);
   vm.runInContext(R('modules/shop/shop-inventory-ledger.js') + ';this.L=ShopInventoryLedger;', ctx);
   if (existingLedger) ctx.L.record({ productId: 'p1', before: 0, after: prevStock, delta: prevStock, source: 'seed' });
   ctx.product = product; ctx.prevStock = prevStock; ctx.isKoreksi = isKoreksi; ctx.delta = newStock - prevStock; ctx.hargaBeli = hargaBeli;
-  vm.runInContext(block, ctx);
+  vm.runInContext('(function(){\n' + block + '\n}).call(this);', ctx);
   return ctx;
 }
 

@@ -27,6 +27,7 @@ const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
 
 const FILE = 'modules/shared/backup-restore.js';
+const HARDENING = 'modules/shared/pwa-production-hardening.js';
 
 function makeD(overrides = {}) {
   return Object.assign({
@@ -168,6 +169,17 @@ test('buildBackupPayload() — apiKey terhapus, chatHistory dikosongkan, D asli 
   assert.deepEqual(JSON.parse(JSON.stringify(backupD.chatHistory)), [], 'chatHistory wajib dikosongkan di payload backup');
   assert.equal(D.profile.apiKey, 'sk-rahasia-123', 'D asli TIDAK boleh ikut termutasi');
   assert.equal(D.chatHistory.length, 1, 'D.chatHistory asli TIDAK boleh ikut termutasi');
+});
+
+
+test('R20 T10: buildBackupPayload membuang seluruh marker parsial dari D yang terkontaminasi', async()=>{
+  const D=makeD({backupCreatedAt:'2026-11-29T00:00:00.000Z',backupScope:{partial:true},_backupScope:{partial:true}});
+  const {ctx}=makeCtx(D);
+  const out=await ctx.buildBackupPayload();
+  assert.equal(out.backupCreatedAt,undefined);
+  assert.equal(out.backupScope,undefined);
+  assert.equal(out._backupScope,undefined);
+  assert.equal(D.backupCreatedAt,'2026-11-29T00:00:00.000Z','state asli tidak dimutasi');
 });
 
 test('buildBackupPayload() — store IndexedDB terpisah (lifeos/eie/vehicle-catalog/honda-pdf-import) ikut kalau ada, dilewati kalau tidak', async () => {
@@ -433,10 +445,14 @@ test('importCarData() (JSON) — BBM/servis baru masuk, entri dengan id yang sud
 // ================= ROUND-TRIP: EXPORT -> IMPORT -> RESTORE =================
 
 test('Round-trip: buildBackupPayload() -> JSON.stringify/parse (simulasi file diunduh & dibuka lagi) -> applyRestoredData() -> semua domain & ownership utuh', async () => {
-  const D = makeD();
+  const D = makeD({backupCreatedAt:'2026-11-29T00:00:00.000Z',backupScope:{partial:true},_backupScope:{partial:true}});
   const { ctx: exportCtx } = makeCtx(D);
   const backupD = await exportCtx.buildBackupPayload();
-  const fileJson = JSON.parse(JSON.stringify(backupD)); // persis proses export ke file lalu file dibuka lagi
+  assert.equal(backupD.backupCreatedAt,undefined,'penanda legacy tidak boleh ikut ekspor penuh');
+  assert.equal(backupD.backupScope,undefined);
+  assert.equal(backupD._backupScope,undefined);
+  const hardening=loadSource([HARDENING]).PWAProductionHardening;
+  const fileJson = await hardening.sealBackupPayload({...backupD,backupCreatedAt:'2026-11-29T00:00:00.000Z'}); // backup penuh legacy + checksum valid
 
   const D2 = makeD({
     // D tujuan restore beda isi (skenario ganti device / restore ke instalasi baru)
@@ -445,6 +461,7 @@ test('Round-trip: buildBackupPayload() -> JSON.stringify/parse (simulasi file di
     products: [],
   });
   const { ctx: restoreCtx } = makeCtx(D2);
+  restoreCtx.PWAProductionHardening=hardening;
   const ok = await restoreCtx.applyRestoredData(fileJson);
   assert.equal(ok, true);
 
@@ -472,6 +489,13 @@ test('Round-trip: buildBackupPayload() -> JSON.stringify/parse (simulasi file di
   assert.equal(finalD.catatan.anak[0].text, 'Imunisasi');
   // apiKey yang sudah disaring saat export TIDAK BOLEH muncul lagi setelah restore
   assert.equal(finalD.profile.apiKey, undefined);
+  assert.equal(finalD.backupCreatedAt,undefined,'penanda legacy harus dibuang saat restore');
+  assert.equal(finalD.backupScope,undefined);
+  assert.equal(finalD._backupScope,undefined);
+  const reExport=await restoreCtx.buildBackupPayload();
+  assert.equal(reExport.backupCreatedAt,undefined);
+  assert.equal(reExport.backupScope,undefined);
+  assert.equal(reExport._backupScope,undefined);
 });
 
 test('S480 Koreksi Stok/Opname — productStockCorrections ikut buildBackupPayload() (bukan cuma nebeng {...D} tanpa terverifikasi), dan backup lama tanpa field ini tidak crash saat restore', async () => {

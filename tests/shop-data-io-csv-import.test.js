@@ -63,6 +63,30 @@ test('parseShopCSV() — urutan kolom header dibalik, tetap kebaca benar (dicoco
   assert.equal(JSON.stringify(rows[0]), JSON.stringify({ nama: 'Lumpang 10cm', kategori: 'Lumpang', hargaBeli: 20000, hargaJual: 30000, stok: 5, satuan: 'pcs', berat: 0, catatan: '' }));
 });
 
+
+test('regresi #68: CSV tanpa header stok/harga_beli tidak mengirim nol dan update hanya harga_jual', () => {
+  const D = makeD({ products: [{ id: 'p1', name: 'Batu Merapi', stock: 40, hargaBeli: 8000, hargaJual: 12000, hargaReseller: null, diskonPersen: 0, kategoriId: '', produsenId: '', hargaByProdusen: {}, satuan: 'pcs' }] });
+  const ctx = makeCtx(D);
+  const rows = ctx.ShopDataIO.parseShopCSV('nama,harga_jual\nBatu Merapi,13000');
+  assert.equal(rows[0].stok, undefined);
+  assert.equal(rows[0].hargaBeli, undefined);
+  assert.equal(rows[0].hargaJual, 13000);
+  ctx.ShopDataIO.commitShopRows(rows);
+  assert.equal(D.products[0].stock, 40);
+  assert.equal(D.products[0].hargaBeli, 8000);
+  assert.equal(D.products[0].hargaJual, 13000);
+});
+
+test('regresi #68: kolom numerik yang memang ada dan berisi 0 tetap dapat mengosongkan stok secara eksplisit', () => {
+  const D = makeD({ products: [{ id: 'p1', name: 'Cobek', stock: 40, hargaBeli: 8000, hargaJual: 12000 }] });
+  const ctx = makeCtx(D);
+  const rows = ctx.ShopDataIO.parseShopCSV('nama,stok,harga_beli,harga_jual\nCobek,0,0,13000');
+  ctx.ShopDataIO.commitShopRows(rows);
+  assert.equal(D.products[0].stock, 0);
+  assert.equal(D.products[0].hargaBeli, 0);
+  assert.equal(D.products[0].hargaJual, 13000);
+});
+
 test('parseShopCSV() — kolom "nama" tidak ada di header -> kosong (dianggap tidak valid)', () => {
   const ctx = makeCtx(makeD());
   const csv = 'kategori,harga_jual\nLumpang,30000';

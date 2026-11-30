@@ -37,7 +37,9 @@ test('S2338 SalaryAllocation keeps income-only and hitungKas filtering', () => {
   assert.equal(ctx.SalaryAllocation.avgMonthlyIncome(), 1000);
 });
 
-test('S2338 Pensiun avgSurplus preserves its legacy treatment of hitungKas:false', () => {
+// S19-A-14: kontrak SENGAJA diubah. Versi S2338 mempertahankan perlakuan lama ("Catatan saja" ikut dihitung),
+// padahal FI.monthlySurplus dan semua kalkulasi kas lain menyaringnya (audit Bagian A, temuan 14).
+test('S2338 Pensiun avgSurplus (S19-A-14) menyaring hitungKas:false seperti FI.monthlySurplus', () => {
   const D = { transactions: [
     { type: 'income', date: dateAtMonth(-1), amount: 900, hitungKas: true },
     { type: 'expense', date: dateAtMonth(-1), amount: 200, hitungKas: true },
@@ -47,7 +49,7 @@ test('S2338 Pensiun avgSurplus preserves its legacy treatment of hitungKas:false
   const ctx = loadCalc(D);
   const result = ctx.Pensiun.avgSurplus();
   assert.equal(result.months, 2);
-  assert.equal(result.surplus, 500);
+  assert.equal(result.surplus, 350);
 });
 
 test('S2338 projection aggregators no longer filter the selected transaction array twice', () => {

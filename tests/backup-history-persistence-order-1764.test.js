@@ -20,8 +20,8 @@ test('backup history: successful local export persists history after recording',
 
 test('backup history: full backup persists history after final status is recorded', () => {
   const block = src.slice(src.indexOf('if(typeof BackupHistoryAPI!==\'undefined\'){\nconst status=errors.length'));
-  assert.match(block, /BackupHistoryAPI\.recordEntry\(\{type:'full',status,done,skipped,errors\}\);/);
-  assert.match(block, /BackupHistoryAPI\.recordEntry\(\{type:'full',status,done,skipped,errors\}\);[\s\S]*?save\(\);/);
+  assert.match(block, /BackupHistoryAPI\.recordEntry\(\{type:'full',status,done,skipped,errors(?:,source:_backupSource)?\}\);/);
+  assert.match(block, /BackupHistoryAPI\.recordEntry\(\{type:'full',status,done,skipped,errors(?:,source:_backupSource)?\}\);[\s\S]*?save\(\);/);
 });
 
 test('backup history: custom backup persists history after recording', () => {

@@ -31,7 +31,7 @@ function makeEl(name){
 }
 
 function makeDom(){
-  const names=['kasir','jual','etalase','produsen','riwayat','pelanggan','laporan','bi'];
+  const names=['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi'];
   const buttons=names.map(makeEl);
   const panes=Object.fromEntries(names.map(n=>['shopTab-'+n,makeEl('shopTab-'+n)]));
   const page=makeEl('page-shop'); page.dataset={};
@@ -48,7 +48,7 @@ test('S1963: setShopTab menjadikan t sebagai SOT dan mengabaikan tombol legacy y
   const d=makeDom();
   const noop=()=>{};
   const fn=extractFunction('modules/shop/cobek-io.js','setShopTab',{
-    document:d.document,SHOP_TAB_LABEL:{kasir:'Kasir AI',jual:'Manual',etalase:'Etalase',produsen:'Produsen',riwayat:'Riwayat',pelanggan:'Pelanggan',laporan:'Laporan',bi:'Business Intelligence'},dismissAllToasts:noop,scrollTabBarIntoView:noop,
+    document:d.document,SHOP_TAB_LABEL:{kasir:'Kasir AI',jual:'Manual',etalase:'Etalase',kulak:'Pembanding Harga Kulak',produsen:'Produsen',riwayat:'Riwayat',pelanggan:'Pelanggan',laporan:'Laporan',bi:'Business Intelligence'},dismissAllToasts:noop,scrollTabBarIntoView:noop,
     Kasir:{render:noop},renderProductList:noop,renderProdusenList:noop,
     renderShop:noop,renderShopGrafik:noop,renderShopRecent:noop,
     renderCustomerList:noop,Laporan:{renderTab:noop},PWAUX:{markRendered:noop}

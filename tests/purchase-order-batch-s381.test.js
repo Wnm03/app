@@ -36,6 +36,8 @@ function makeCtx(D, document) {
       'modules/shop/profit-engine.js',
       'modules/shop/shop-business-engine-presenter.js',
       'modules/shop/trip-presenter.js',
+      'modules/shop/shop-inventory-ledger.js',
+      'modules/shop/generic/product-repository.js',
       'modules/shop/business-flow-presenter-inventory.js',
       'modules/shop/business-flow-presenter.js',
     ],
@@ -398,12 +400,12 @@ test('renderPurchaseOrderBatchList() — render daftar batch dgn tombol Terima S
   assert.ok(listEl.innerHTML.includes('belum diterima'));
 });
 
-test('receivePurchaseOrderBatchFromUI() — terima semua & re-render list jadi status Diterima', () => {
+test('receivePurchaseOrderBatchFromUI() — terima semua & re-render list jadi status Diterima', async () => {
   const listEl = makeEl();
   const D = baseD({ products: [{ id: 'pob_p20', stock: 0, name: 'E' }] });
   const ctx = makeCtx(D, { getElementById: (id) => (id === 'businessFlowPurchaseOrderBatchList' ? listEl : null) });
   const { batchId } = ctx.BusinessFlowPresenter.createPurchaseOrderBatch({ items: [{ productId: 'pob_p20', qty: 5 }] });
-  ctx.BusinessFlowPresenter.receivePurchaseOrderBatchFromUI(batchId);
+  await ctx.BusinessFlowPresenter.receivePurchaseOrderBatchFromUI(batchId);
   assert.equal(D.purchaseOrders[0].status, 'RECEIVED');
   assert.ok(listEl.innerHTML.includes('Diterima'));
   assert.ok(!listEl.innerHTML.includes('Terima Semua'));
@@ -460,7 +462,7 @@ test('renderPurchaseOrderBatchList() — tampilkan nama supplier kalau diisi', (
 
 // --- Riwayat/archive batch PO (S383 lanjutan) --------------------------
 
-test('renderPurchaseOrderBatchList() — pisah label Aktif/Riwayat hanya kalau kedua kelompok ada isinya', () => {
+test('renderPurchaseOrderBatchList() — pisah label Aktif/Riwayat hanya kalau kedua kelompok ada isinya', async () => {
   const listEl = makeEl();
   const D = baseD({ products: [{ id: 'pob_p26', stock: 0, name: 'G' }, { id: 'pob_p27', stock: 0, name: 'H' }] });
   const ctx = makeCtx(D, { getElementById: (id) => (id === 'businessFlowPurchaseOrderBatchList' ? listEl : null) });
@@ -471,17 +473,17 @@ test('renderPurchaseOrderBatchList() — pisah label Aktif/Riwayat hanya kalau k
   assert.ok(!listEl.innerHTML.includes('Aktif'));
   assert.ok(!listEl.innerHTML.includes('Riwayat'));
   // terima 1 batch -> sekarang ada aktif & riwayat sekaligus -> label muncul
-  ctx.BusinessFlowPresenter.receivePurchaseOrderBatchFromUI(b1.batchId);
+  await ctx.BusinessFlowPresenter.receivePurchaseOrderBatchFromUI(b1.batchId);
   assert.ok(listEl.innerHTML.includes('🧾 Aktif'));
   assert.ok(listEl.innerHTML.includes('📋 Riwayat'));
 });
 
-test('renderPurchaseOrderBatchList() — batch riwayat (RECEIVED) tetap tampil tanpa tombol Terima Semua', () => {
+test('renderPurchaseOrderBatchList() — batch riwayat (RECEIVED) tetap tampil tanpa tombol Terima Semua', async () => {
   const listEl = makeEl();
   const D = baseD({ products: [{ id: 'pob_p28', stock: 0, name: 'I' }] });
   const ctx = makeCtx(D, { getElementById: (id) => (id === 'businessFlowPurchaseOrderBatchList' ? listEl : null) });
   const { batchId } = ctx.BusinessFlowPresenter.createPurchaseOrderBatch({ items: [{ productId: 'pob_p28', qty: 6 }] });
-  ctx.BusinessFlowPresenter.receivePurchaseOrderBatchFromUI(batchId);
+  await ctx.BusinessFlowPresenter.receivePurchaseOrderBatchFromUI(batchId);
   assert.ok(listEl.innerHTML.includes('I × 6'));
   assert.ok(listEl.innerHTML.includes('✅ Diterima'));
   assert.ok(!listEl.innerHTML.includes('Terima Semua'));

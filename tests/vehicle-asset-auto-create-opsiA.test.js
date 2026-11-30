@@ -35,22 +35,26 @@ function makeCtx(D, domValues) {
   return ctx;
 }
 
-test('_autoCreateVehicleAsset: kendaraan baru ownership SELF & assetId kosong -> auto-create 1 entry D.assets', () => {
+test('_autoCreateVehicleAsset: nilai awal kosong tidak membuat aset bernilai nol', () => {
   const D = { assets: [] };
   const ctx = makeCtx(D);
   const v = { id: 'veh_1', name: 'Vario 125' };
   ctx._autoCreateVehicleAsset(v, 'SELF');
-
-  assert.equal(D.assets.length, 1);
-  const a = D.assets[0];
-  assert.equal(a.jenis, 'Kendaraan');
-  assert.equal(a.name, 'Vario 125');
-  assert.equal(a.ownership, 'SELF');
-  assert.equal(a.nilai, 0, 'field #vehNilai kosong -> nilai default 0, TIDAK memaksa isi angka');
-  assert.equal(a.autoCreatedFromVehicleId, 'veh_1');
-  assert.equal(v.assetId, a.id, 'v.assetId harus diarahkan ke aset baru');
+  assert.equal(D.assets.length, 0);
+  assert.equal(v.assetId, undefined);
 });
 
+
+test('_autoCreateVehicleAsset R5 #48: kendaraan SELF yang dilepas tautannya memakai ulang aset otomatis lama', () => {
+  const asset = { id: 'asset_old', jenis: 'Kendaraan', name: 'Vario Lama', ownership: 'SELF', nilai: 15000000, autoCreatedFromVehicleId: 'veh_1' };
+  const D = { assets: [asset] };
+  const ctx = makeCtx(D);
+  const v = { id: 'veh_1', name: 'Vario 125' };
+  ctx._autoCreateVehicleAsset(v, 'SELF');
+  assert.equal(D.assets.length, 1);
+  assert.equal(v.assetId, 'asset_old');
+  assert.equal(asset.name, 'Vario 125');
+});
 test('_autoCreateVehicleAsset: nilai awal aset diambil dari field #vehNilai kalau diisi', () => {
   const D = { assets: [] };
   const ctx = makeCtx(D, { vehNilai: '15000000' });

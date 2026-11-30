@@ -8,8 +8,8 @@
 //   - #page-carnotes .cn-tab: insight=0, bbm=1, servis=2, pajak=3
 //     Kode lama: tabs[cnTabName==='servis'?1:0] -> 'servis' salah dapat
 //     index 1 (bbm), padahal index aktualnya 2.
-//   - #page-shop .cn-tab: kasir=0,jual=1,etalase=2,produsen=3,riwayat=4,
-//     pelanggan=5,laporan=6,bi=7
+//   - #page-shop .cn-tab: kasir=0,jual=1,etalase=2,kulak=3,produsen=4,riwayat=5,
+//     pelanggan=6,laporan=7,bi=8
 //     Kode lama: tabs[shopTabName==='etalase'?1:shopTabName==='produsen'?2:
 //     shopTabName==='riwayat'?3:shopTabName==='pelanggan'?4:0] -> semua
 //     index yang dicek offset -1 dari index aktual.
@@ -82,7 +82,7 @@ function makeEl(name) {
 // Bangun fake DOM sesuai urutan tombol AKTUAL di index.html.
 function makeFakeDom() {
   const cnTabNames = ['insight', 'bbm', 'servis', 'pajak'];
-  const shopTabNames = ['kasir', 'jual', 'etalase', 'produsen', 'riwayat', 'pelanggan', 'laporan', 'bi'];
+  const shopTabNames = ['kasir', 'jual', 'etalase', 'kulak', 'produsen', 'riwayat', 'pelanggan', 'laporan', 'bi'];
   const cnTabs = cnTabNames.map(makeEl);
   const shopTabs = shopTabNames.map(makeEl);
 

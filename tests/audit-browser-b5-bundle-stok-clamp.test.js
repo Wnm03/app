@@ -35,12 +35,12 @@ function mk(extra) {
   return ctx;
 }
 
-test('B5: jual bundle x3 (stok dasar 1) lalu hapus -> stok dasar kembali 1, bukan 3', () => {
+test('R7 #106: bundel x3 ditolak bila stok komponen dasar hanya 1; tidak ada stok yang berubah', () => {
   const c = mk();
-  assert.ok(c.sell(3).ok);
-  assert.deepStrictEqual(c.st(), { b: 2, base: 0, a1: 0 });
-  c.rb(c.D.cobek[0].items, 1, 't1');
+  const r=c.sell(3);
+  assert.equal(r.ok,false);assert.match(r.message,/komponen dasar/);
   assert.deepStrictEqual(c.st(), { b: 5, base: 1, a1: 1 });
+  assert.equal(c.D.cobek.length,0);
 });
 
 test('B5: edit penjualan tanpa ubah qty tidak mengubah stok komponen', () => {
@@ -52,11 +52,11 @@ test('B5: edit penjualan tanpa ubah qty tidak mengubah stok komponen', () => {
 });
 
 test('B5: edit naik 2 -> 4 lalu hapus: semua stok kembali ke awal (tanpa gelembung)', () => {
-  const c = mk();
-  const r = c.sell(2);
-  c.sell(4, { existingShopId: r.shopId });
+  const c = mk();c.D.products.find(p=>p.id==='base').stock=10;c.D.products.find(p=>p.id==='a1').stock=10;
+  const r = c.sell(2);assert.ok(r.ok);
+  const e=c.sell(4, { existingShopId: r.shopId });assert.ok(e.ok);
   c.rb(c.D.cobek[0].items, 1, 't1');
-  assert.deepStrictEqual(c.st(), { b: 5, base: 1, a1: 1 });
+  assert.deepStrictEqual(c.st(), { b: 5, base: 10, a1: 10 });
 });
 
 test('B5: stok komponen cukup -> perilaku normal tetap (consume penuh, restore penuh)', () => {
@@ -71,8 +71,9 @@ test('B5: stok komponen cukup -> perilaku normal tetap (consume penuh, restore p
 
 test('B5: add-on dipotong dari kandidat yg stoknya cukup & dikembalikan ke kandidat YANG SAMA', () => {
   const c = mk([{ id: 'a2', name: 'Alu 2', stock: 9, hargaBeli: 1 }]);
+  c.D.products.find((p) => p.id === 'base').stock = 10;
   c.D.products.find((p) => p.id === 'a1').stock = 0; // kandidat pertama kosong
-  c.sell(3);
+  assert.ok(c.sell(3).ok);
   assert.strictEqual(c.st().a2, 6, 'dipotong dari a2 (stok cukup)');
   c.rb(c.D.cobek[0].items, 1, 't1');
   assert.strictEqual(c.st().a2, 9, 'dikembalikan ke a2, bukan a1');
@@ -80,11 +81,11 @@ test('B5: add-on dipotong dari kandidat yg stoknya cukup & dikembalikan ke kandi
 });
 
 test('B5: rollback-on-failure memakai item input caller (kasir/order) -> simetris', () => {
-  const c = mk();
+  const c = mk();c.D.products.find((p) => p.id === 'base').stock = 10;c.D.products.find((p) => p.id === 'a1').stock = 10;
   const items = [{ productId: 'b', qty: 3, price: 1 }];
   assert.ok(c.rec({ date: 'd', items, total: 3, subtotal: 3, txId: 't9' }).ok);
   c.rb(items, 1, 't9');
-  assert.deepStrictEqual(c.st(), { b: 5, base: 1, a1: 1 });
+  assert.deepStrictEqual(c.st(), { b: 5, base: 10, a1: 10 });
 });
 
 test('B5: data lama tanpa item.linked memakai fallback perilaku lama (tidak error)', () => {

@@ -64,6 +64,8 @@ function makeViewCtx(D, dom, AsetMock) {
       toast: (msg) => { D._lastToast = msg; },
       fmt: (n) => 'Rp ' + Math.round(n || 0), fmtFull: (n) => 'Rp ' + Math.round(n || 0),
       Aset: AsetMock,
+      // saveOwners() (dipakai tes 8/8b/10, S19-E #66a) merender presenter Dana Titipan yang memanggil FilterPrefsStore.
+      FilterPrefsStore: { loadOnce() {}, save() {} },
     },
     ['Investment', 'InvestmentUI', 'MultiOwnerEngine', 'OwnerRegistry', 'DanaTitipanPortfolioAPI'],
   );
@@ -131,7 +133,7 @@ test('7. dismissLinkBanner(): banner hilang utk holding ini, tanpa menyentuh dat
   assert.equal(D._saved, undefined);
 });
 
-test('8. applySamakanPorsiFromAsset(): menautkan investmentId di aset & save()', () => {
+test('8. applySamakanPorsiFromAsset(): tautan DITUNDA; investmentId baru terisi setelah saveOwners() (S19-E #66a)', () => {
   const D = makeD({
     investments: [{ id: 'h1', name: 'BBCA' }],
     assets: [{ id: 'a1', name: 'Saham BBCA', nilai: 1000000, owners: [{ ownerId: 'SELF', ownerName: 'Aku', porsi: 60, isSelf: true }, { ownerId: 'o2', ownerName: 'Budi', porsi: 40, isSelf: false }] }],
@@ -142,8 +144,28 @@ test('8. applySamakanPorsiFromAsset(): menautkan investmentId di aset & save()',
   ctx.InvestmentUI.openOwnersModal('h1');
   ctx.InvestmentUI.applySamakanPorsiFromAsset('a1');
   const a = D.assets.find((x) => x.id === 'a1');
+  // Sebelum "Simpan Porsi": belum tertaut, belum save().
+  assert.equal(a.investmentId, undefined);
+  assert.equal(D._saved, undefined);
+  // Sesudah "Simpan Porsi" berhasil: tertaut.
+  ctx.InvestmentUI.saveOwners();
   assert.equal(a.investmentId, 'h1');
-  assert.equal(D._saved, 1);
+  assert.ok(D._saved >= 1);
+});
+
+test('8b. applySamakanPorsiFromAsset(): dibatalkan -> aset tidak pernah tertaut (S19-E #66a)', () => {
+  const D = makeD({
+    investments: [{ id: 'h1', name: 'BBCA' }],
+    assets: [{ id: 'a1', name: 'Saham BBCA', nilai: 1000000, owners: [{ ownerId: 'SELF', ownerName: 'Aku', porsi: 60, isSelf: true }, { ownerId: 'o2', ownerName: 'Budi', porsi: 40, isSelf: false }] }],
+  });
+  const candidate = { assetId: 'a1', assetName: 'Saham BBCA', holdingId: 'h1', holdingName: 'BBCA' };
+  const dom = makeStatefulDom();
+  const ctx = makeViewCtx(D, dom, makeAsetMock([candidate]));
+  ctx.InvestmentUI.openOwnersModal('h1');
+  ctx.InvestmentUI.applySamakanPorsiFromAsset('a1');
+  ctx.InvestmentUI.openOwnersModal('h1'); // tutup tanpa simpan lalu buka lagi
+  ctx.InvestmentUI.saveOwners();
+  assert.equal(D.assets[0].investmentId, undefined);
 });
 
 test('9. applySamakanPorsiFromAsset(): salin porsi ke DRAFT SAJA, TIDAK commit ke holding', () => {
@@ -165,7 +187,7 @@ test('9. applySamakanPorsiFromAsset(): salin porsi ke DRAFT SAJA, TIDAK commit k
   assert.equal(h.owners, undefined);
 });
 
-test('10. applySamakanPorsiFromAsset(): setelah link, banner hilang (kandidat tidak lagi muncul)', () => {
+test('10. applySamakanPorsiFromAsset(): banner jadi catatan tertunda, hilang setelah Simpan Porsi (S19-E #66a)', () => {
   const D = makeD({
     investments: [{ id: 'h1', name: 'BBCA' }],
     assets: [{ id: 'a1', name: 'Saham BBCA', nilai: 1000000, owners: [{ ownerId: 'SELF', ownerName: 'Aku', porsi: 100, isSelf: true }] }],
@@ -179,6 +201,8 @@ test('10. applySamakanPorsiFromAsset(): setelah link, banner hilang (kandidat ti
   ctx.InvestmentUI.openOwnersModal('h1');
   assert.match(dom.getElementById('investmentOwnersLinkBanner').innerHTML, /Saham BBCA/);
   ctx.InvestmentUI.applySamakanPorsiFromAsset('a1');
+  assert.match(dom.getElementById('investmentOwnersLinkBanner').innerHTML, /akan ditautkan/);
+  ctx.InvestmentUI.saveOwners();
   assert.equal(dom.getElementById('investmentOwnersLinkBanner').innerHTML, '');
 });
 
