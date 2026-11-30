@@ -26,6 +26,8 @@ const timeoutMs=Math.max(10000,Number(process.env.TEST_SHARD_TIMEOUT_MS)||120000
 const recoveryTimeoutMs=Math.max(10000,Math.min(timeoutMs,Number(process.env.TEST_RECOVERY_TIMEOUT_MS)||timeoutMs));
 const defaultConcurrency=Math.max(1,Math.min(4,detectedParallelism));
 const concurrency=Math.max(1,Math.min(8,Number(process.env.TEST_CONCURRENCY)||defaultConcurrency));
+// Optional cap for Node's per-shard test-file workers. Set to 1 for constrained CI/containers.
+const testFileConcurrency=process.env.TEST_FILE_CONCURRENCY==null?null:Math.max(1,Math.min(64,Number(process.env.TEST_FILE_CONCURRENCY)||1));
 const force=process.env.TEST_FORCE_RERUN==='1';
 const tmpToken=crypto.randomBytes(8).toString('hex');
 const CHECKPOINT_SCHEMA=2;
@@ -37,7 +39,7 @@ const shards=Array.from({length:Math.min(shardCount,files.length)},()=>[]);
 files.forEach((f,i)=>shards[i%shards.length].push(f));
 if(requestedIndex!=null && (!Number.isInteger(requestedIndex)||requestedIndex<0||requestedIndex>=shards.length)){console.error(`Invalid TEST_SHARD_INDEX=${requestedIndex}; valid 0..${shards.length-1}`);process.exit(2);}
 fs.mkdirSync(checkpointDir,{recursive:true});
-const manifest={schema:CHECKPOINT_SCHEMA,shards:shards.length,files:files.map(f=>path.relative(ROOT,f)),fileHashes,timeoutMs};
+const manifest={schema:CHECKPOINT_SCHEMA,shards:shards.length,files:files.map(f=>path.relative(ROOT,f)),fileHashes,timeoutMs,testFileConcurrency};
 const manifestFingerprint=crypto.createHash('sha256').update(JSON.stringify(manifest)).digest('hex');
 function atomicWrite(file,data){const tmp=`${file}.${process.pid}.${tmpToken}.${crypto.randomBytes(6).toString('hex')}.tmp`;fs.writeFileSync(tmp,data,{encoding:'utf8',flag:'wx'});fs.renameSync(tmp,file);}
 atomicWrite(path.join(checkpointDir,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
@@ -56,10 +58,21 @@ function runShard(list,index,options={}){return new Promise(resolve=>{
  // A shard containing files MUST produce a non-zero test count. Retry that
  // specific transport/infrastructure anomaly once before marking the shard bad.
  const attempt=(retryEmpty,attemptTimeoutMs=timeoutMs)=>{
-  const child=spawn(process.execPath,['--test','--test-reporter=tap',...list],{cwd:ROOT,stdio:['ignore','pipe','pipe']});
-  let out='',err='',timedOut=false; const timer=setTimeout(()=>{timedOut=true;child.kill('SIGTERM');setTimeout(()=>child.kill('SIGKILL'),3000)},attemptTimeoutMs);
-  child.stdout.on('data',b=>out+=b); child.stderr.on('data',b=>err+=b);
-  child.on('close',code=>{clearTimeout(timer);const stats=parse(out+err);
+  const nodeArgs=['--test']; if(testFileConcurrency)nodeArgs.push(`--test-concurrency=${testFileConcurrency}`); nodeArgs.push('--test-reporter=tap',...list);
+  // File-backed stdio prevents detached grandchildren from holding the parent
+  // stdout/stderr pipes open after timeout; TAP diagnostics are read after close.
+  const outPath=path.join(checkpointDir,`shard-${index+1}.${tmpToken}.stdout.log`),errPath=path.join(checkpointDir,`shard-${index+1}.${tmpToken}.stderr.log`);
+  const outFd=fs.openSync(outPath,'w'),errFd=fs.openSync(errPath,'w');
+  const child=spawn(process.execPath,nodeArgs,{cwd:ROOT,stdio:['ignore',outFd,errFd],detached:process.platform!=='win32'});
+  fs.closeSync(outFd);fs.closeSync(errFd);
+  const killTree=signal=>{try{if(process.platform!=='win32'&&child.pid)process.kill(-child.pid,signal);else child.kill(signal);}catch(_e){void _e;try{child.kill(signal);}catch(_ignore){void _ignore;}}};
+  let timedOut=false,forceTimer=null,settleTimer=null,settled=false,spawnError=null;
+  const finish=code=>{
+   if(settled)return;settled=true;clearTimeout(timer);if(forceTimer)clearTimeout(forceTimer);if(settleTimer)clearTimeout(settleTimer);
+   let out='',err='';try{out=fs.readFileSync(outPath,'utf8');}catch(_e){void _e;}try{err=fs.readFileSync(errPath,'utf8');}catch(_e){void _e;}
+   if(spawnError)err+='\n'+spawnError.stack;
+   try{fs.unlinkSync(outPath);}catch(_e){void _e;}try{fs.unlinkSync(errPath);}catch(_e){void _e;}
+   const stats=parse(out+err);
    if(!timedOut&&code===0&&list.length&&stats.tests===0&&retryEmpty){
     console.warn(`SHARD ${index+1}: child exited 0 without TAP test count; retrying once.`);
     return attempt(false,attemptTimeoutMs);
@@ -67,19 +80,23 @@ function runShard(list,index,options={}){return new Promise(resolve=>{
    const emptyTap=!timedOut&&code===0&&list.length&&stats.tests===0;
    const result={schema:CHECKPOINT_SCHEMA,manifestFingerprint,shard:index+1,status:(!timedOut&&code===0&&stats.tests>0&&stats.fail===0&&stats.cancelled===0)?'pass':'fail',code,timeout:timedOut,emptyTap,files:list.map(f=>path.relative(ROOT,f)),fileHashes:Object.fromEntries(list.map(f=>[path.relative(ROOT,f),fileHashes[path.relative(ROOT,f)]])),...stats};
    atomicWrite(cp,JSON.stringify(result,null,2)+'\n');
-   // Preserve actionable diagnostics in CI logs. Previously the child TAP output
-   // was captured only to count tests, so a failed shard reported its exit code
-   // but hid the names/assertions/stack traces of the failing tests.
    if(result.status!=='pass'){
     const detail=[out.trim(),err.trim()].filter(Boolean).join('\n');
     console.error(`\n===== FULL TEST FAILURE DETAILS: SHARD ${index+1}/${shards.length} =====`);
     console.error(`Files in shard:\n${list.map(f=>' - '+path.relative(ROOT,f)).join('\n')}`);
-    if(detail) console.error(detail);
-    else console.error('No TAP output captured; inspect shard checkpoint and runner/environment diagnostics.');
+    if(detail)console.error(detail);else console.error('No TAP output captured; inspect shard checkpoint and runner/environment diagnostics.');
     console.error(`===== END FAILURE DETAILS: SHARD ${index+1}/${shards.length} =====\n`);
    }
    resolve(result);
-  });
+  };
+  const timer=setTimeout(()=>{
+   timedOut=true;killTree('SIGTERM');
+   forceTimer=setTimeout(()=>{killTree('SIGKILL');settleTimer=setTimeout(()=>finish(null),250);},3000);
+   if(typeof forceTimer.unref==='function')forceTimer.unref();
+  },attemptTimeoutMs);
+  child.on('error',error=>{spawnError=error;finish(null);});
+  child.on('close',finish);
+
  };
  attempt(true,options.timeoutMs||timeoutMs);
  });}

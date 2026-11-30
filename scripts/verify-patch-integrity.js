@@ -5,6 +5,9 @@ const crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'..');
 function resolveManifest(){
 if(process.env.PATCH_MANIFEST)return process.env.PATCH_MANIFEST;
+// S19 R16: patch akumulasi S18/S19 membawa PATCH-MANIFEST-S19-R<N>.md; bila ada, pakai yang N tertinggi
+// (sebelumnya gate ini diam-diam memeriksa manifest B1-B10 lama sehingga tidak memeriksa patch terbaru).
+{let bestR=null,bestRN=-1;for(const f of fs.readdirSync(ROOT)){const m=/^PATCH-MANIFEST-S19-R(\d+)\.md$/.exec(f);if(m&&Number(m[1])>bestRN){bestRN=Number(m[1]);bestR=f;}}if(bestR)return bestR;}
 // Tanpa PATCH_MANIFEST: pakai manifest B1-B10 dengan nomor build tertinggi (mis. PATCH-MANIFEST-B1-B10-S2041-2308.md), bukan manifest lama yang basi.
 let best=null,bestN=-1;
 for(const f of fs.readdirSync(ROOT)){const m=/^PATCH-MANIFEST-B1-B10-S\d+-(\d+)\.md$/.exec(f);if(m&&Number(m[1])>bestN){bestN=Number(m[1]);best=f;}}
