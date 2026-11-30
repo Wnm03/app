@@ -5,7 +5,7 @@
 const h=require('./dana-proyek-browser/harness');const fs=require('fs');
 const BK=JSON.parse(fs.readFileSync(process.env.BACKUP,'utf8'));
 const res=[];const ck=(n,ok,d)=>{res.push({n,ok:!!ok});console.log((ok?'✓ ':'✗ ')+n+(d!==undefined?'  → '+JSON.stringify(d).slice(0,330):''));};
-const HOME='1794734731912',BILL=1795000000033,PROJ=1794663148350;
+const BILL=process.env.E2E_BILL||1795000000033,PROJ=process.env.E2E_PROJECT||1794663148350;
 (async()=>{
  const H=await h.start({width:390,height:844},true);const {p,errs}=H;const sleep=ms=>p.waitForTimeout(ms);
  const loaded=()=>p.evaluate(()=>(D.accounts||[]).some(a=>a.id==='acc_bri')&&(D.transactions||[]).length>1000);
@@ -13,6 +13,8 @@ const HOME='1794734731912',BILL=1795000000033,PROJ=1794663148350;
   await p.evaluate(async bk=>{Object.keys(D).forEach(k=>delete D[k]);Object.assign(D,bk);const s=JSON.stringify(D);localStorage.setItem('kw_v4',s);try{await IDBStore.set('kw_v4_mirror',s);}catch(e){void e;}},BK);
   await p.reload();await p.waitForFunction(()=>getComputedStyle(document.getElementById('mainApp')).display!=='none');await sleep(1200);
  }
+ const fixture=await p.evaluate(({B,P})=>{const owner=(DanaTitipanPortfolioAPI.build().owners||[]).find(o=>o&&o.ownerId&&String(o.ownerId)!=='SELF'&&(o.akunTitipanTotal||0)>0);const bri=D.accounts.find(a=>String(a.id)==='acc_bri');const cash=D.accounts.find(a=>String(a.id)==='acc_cash');const bill=D.bills.find(b=>String(b.id)===String(B));const project=D.renovProjects.find(x=>String(x.id)===String(P));if(!owner||!bri||!cash||!bill||!project)return{ok:false,reason:'owner aktif/akun/tagihan/proyek tidak lengkap'};bri.owners=[{ownerId:String(owner.ownerId),ownerName:owner.ownerName||owner.name||String(owner.ownerId),porsi:100}];cash.owners=[{ownerId:'SELF',ownerName:'Milik Sendiri',isSelf:true,porsi:100}];project.dana='pribadi';project.pencairanFinal=null;bill.deductionOwnerId=String(owner.ownerId);bill.accountId='acc_bri';if(typeof invalidateAccBalCache==='function')invalidateAccBalCache();if(typeof save==='function')save();return{ok:true,ownerId:String(owner.ownerId),ownerName:owner.ownerName||owner.name||String(owner.ownerId)};},{B:BILL,P:PROJ});
+ if(!fixture.ok)throw new Error('Fixture S2851 tidak siap: '+fixture.reason);const HOME=fixture.ownerId;console.log('fixture S2851',fixture);
  ck('Prasyarat: modul Renovasi belum dimuat (lazy)',await p.evaluate(()=>typeof Renov==='undefined'));
  const snap=()=>p.evaluate(({B,P,H})=>{const pj=D.renovProjects.find(x=>String(x.id)===String(P));const it=pj.items.find(x=>x.billLinkId!=null&&String(x.billLinkId)===String(B))||pj.items.find(x=>String(x.id)===String((D.bills.find(b=>b.id===B)||{}).renovItemLinkId));const hp=(D.piutang||[]).filter(x=>x&&String(x.autoTitipanOwnerId)===H&&!x.lunas);return{nPay:it?(it.payments||[]).length:0,paid:it?!!it.paid:null,hi:hp.reduce((s,x)=>s+x.nilai,0),nHi:hp.length,n:D.transactions.length,cash:D.accounts.find(a=>a.id==='acc_cash').saldoAwal};},{B:BILL,P:PROJ,H:HOME});
  const bill=(over)=>p.evaluate(async({B,o})=>{const b=D.bills.find(x=>x.id===B);Object.assign(b,o);},{B:BILL,o:over});

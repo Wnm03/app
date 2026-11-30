@@ -19,11 +19,13 @@ const res = []; const ck = (n, ok, d) => { res.push(!!ok); console.log((ok ? 'âœ
     }
     ck('Backup asli termuat', await loaded());
     await ev(() => { window.askConfirm = async () => true; window._t = []; const o = window.toast; window.toast = function (m) { window._t.push(String(m)); return o.apply(this, arguments); }; });
-    const pid = await ev(() => String(D.renovProjects.find((x) => x.name === 'wallpanel').id));
+    const pid = await ev((forced) => { const rows=(D.renovProjects||[]).filter(x=>x&&/wallpanel/i.test(x.name||'')&&!x.pencairanFinal&&x.dana==='klien'&&Array.isArray(x.items)&&x.items.filter(i=>i&&!i.paid).length>=3&&x.bagiHasil&&Array.isArray(x.bagiHasil.owners)&&x.bagiHasil.owners.some(o=>o&&o.isSelf)&&x.bagiHasil.owners.some(o=>o&&!o.isSelf&&o.ownerId));const p=forced?rows.find(x=>String(x.id)===String(forced)):rows[0];return p?String(p.id):null;},process.env.E2E_PROJECT||null);
+    if(!pid){console.log('SKIP S2902: backup tidak memiliki proyek dana-klien pra-final dengan minimal 3 item belum lunas dan dua pihak bagi hasil; tidak memakai proyek yang sudah final sebagai fixture.');await H.close();process.exit(process.env.E2E_SKIP_OK==='1'?0:3);}
     const snap = () => ev((id) => { const pr = D.renovProjects.find((x) => String(x.id) === id); const st = renovClientFundState(pr), sm = renovLabaSummary(pr);
       const bal = (a) => Math.round(recalcAccBalance(a)); const hi = D.accounts.find((a) => /home in/i.test(a.name || '') && a.id !== 'acc_bri');
       return { status: st.status, reason: st.reason, tertahan: st.danaTertahan, belum: sm.labaBelumDicairkan, kelebihan: sm.kelebihanPencairan, rincian: renovSaldoRincian(), bri: bal('acc_bri'), hi: hi ? bal(hi.id) : null, hiName: hi && hi.name, final: !!pr.pencairanFinal, pribadi: Math.round(saldoPribadi()), fiDebt: (typeof FI !== 'undefined' && FI.totalDebt) ? FI.totalDebt() : null, nw: (() => { try { const x = AssetPortfolioAPI.summary(); return x && x.netWorth && x.netWorth.ok ? Math.round(x.netWorth.netWorth) : null; } catch (e) { return null; } })(), belumBayar: renovItemBelumTerbayar(pr).map((x) => x.sisa), utang: D.debts.filter((d) => d.renovBagiProjectId != null).map((d) => [d.nilai, !!d.lunas]) }; }, pid);
     const s0 = await snap();
+    if(!s0||s0.final){console.log('SKIP S2902: proyek fixture sudah final; butuh backup pra-final.');await H.close();process.exit(process.env.E2E_SKIP_OK==='1'?0:3);}
     ck('Awal: HIJAU, dana tertahan 2.667.582, BRI 2.667.582', s0.status === 'HIJAU' && s0.tertahan === 2667582 && s0.bri === 2667582, s0);
     // buka detail proyek lewat UI
     await ev((id) => { showPage('home'); try { showPage('renovasi'); } catch (e) { void e; } Renov.openDetail(isNaN(id) ? id : Number(id)); }, pid); await sleep(800);

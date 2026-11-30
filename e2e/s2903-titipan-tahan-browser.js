@@ -16,7 +16,8 @@ async function boot() {
     await p.reload(); await p.waitForFunction(() => getComputedStyle(document.getElementById('mainApp')).display !== 'none'); await sleep(1500);
   }
   await ev(() => { window.askConfirm = async () => true; window._t = []; const o = window.toast; window.toast = function (m) { window._t.push(String(m)); return o.apply(this, arguments); }; });
-  const pid = await ev(() => String(D.renovProjects.find((x) => x.name === 'wallpanel').id));
+  const pid = await ev((forced) => { const rows=(D.renovProjects||[]).filter(x=>x&&/wallpanel/i.test(x.name||'')&&!x.pencairanFinal&&x.dana==='klien'&&x.bagiHasil&&Array.isArray(x.bagiHasil.owners)&&x.bagiHasil.owners.some(o=>o&&o.isSelf)&&x.bagiHasil.owners.some(o=>o&&!o.isSelf&&o.ownerId));const p=forced?rows.find(x=>String(x.id)===String(forced)):rows[0];return p?String(p.id):null;},process.env.E2E_PROJECT||null);
+  if(!pid){await H.close();console.log('SKIP S2903: backup tidak memiliki proyek dana-klien pra-final dengan dua pihak bagi hasil; proyek final tidak boleh dipakai ulang sebagai fixture.');process.exit(process.env.E2E_SKIP_OK==='1'?0:3);}
   const snap = () => ev((id) => { const pr = D.renovProjects.find((x) => String(x.id) === id); const st = renovClientFundState(pr), sm = renovLabaSummary(pr);
     const bal = (a) => Math.round(recalcAccBalance(a)); const hi = D.accounts.find((a) => /home in/i.test(a.name || '') && a.id !== 'acc_bri');
     return { loaded: true, status: st.status, reason: st.reason, tertahan: st.danaTertahan, belum: sm.labaBelumDicairkan, kelebihan: sm.kelebihanPencairan, rincian: renovSaldoRincian(), titipan: renovTitipanDitahanTotal(pr), bri: bal('acc_bri'), hi: hi ? bal(hi.id) : null, final: !!pr.pencairanFinal, rows: pr.pencairanFinal ? pr.pencairanFinal.rows.map((r) => ({ o: r.ownerName, j: r.jumlah, tahan: !!r.tahan, acc: r.accountId })) : null, pribadi: Math.round(saldoPribadi()), fiDebt: (typeof FI !== 'undefined' && FI.totalDebt) ? FI.totalDebt() : null, nTx: D.transactions.length, nAcc: D.accounts.length, utang: D.debts.filter((d) => d.renovBagiProjectId != null).map((d) => [d.nilai, !!d.lunas]) }; }, pid);
@@ -28,7 +29,7 @@ async function boot() {
   let C = await boot(); let { H, p, sleep, ev, pid, snap, openDetail } = C;
   const shot = async (n) => { if (SHOTS) await C.p.screenshot({ path: path.join(SHOTS, 's2903-' + n + '.png'), fullPage: false }); };
   try {
-    ck('Backup asli termuat', (await snap()).loaded);
+    ck('Backup asli termuat', (await snap()).loaded);if((await snap()).final){await H.close();console.log('SKIP S2903: proyek fixture sudah final; butuh backup pra-final.');process.exit(process.env.E2E_SKIP_OK==='1'?0:3);}
     const s0 = await snap();
     ck('Awal: HIJAU, dana tertahan 2.667.582, BRI 2.667.582, belum final', s0.status === 'HIJAU' && s0.tertahan === 2667582 && s0.bri === 2667582 && !s0.final, s0);
     await openDetail(); await shot('1-panel-sebelum');

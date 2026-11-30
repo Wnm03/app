@@ -42,13 +42,14 @@ const prep = (p) => p.evaluate(() => {
 });
 const snap = () => {
   const h = (o) => { const s = JSON.stringify(o) || ''; let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return x; };
-  const bal = {}; (D.accounts || []).forEach((a) => { bal[a.id] = getAccBalance(a.id); });
+  const bal = {}; (D.accounts || []).forEach((a) => { bal[a.id] = window.getAccBalance(a.id); });
   const cnt = {}; Object.keys(D).forEach((k) => { if (Array.isArray(D[k]) && !k.startsWith('_')) cnt[k] = D[k].length; });
   return { bal, cnt, h: [D.transactions, D.accounts, D.piutang, D.utang, D.bills].map(h) };
 };
+// R20: masterCategoryId = field turunan yang dilengkapi migrasi saat restore (bukan kehilangan data), jadi diabaikan (begitu pula payloadHash, yang ikut berubah bersamanya).
 // Kanonik: urut kunci, buang cap waktu pembuatan (_integrity.createdAt dkk) agar ekspor-ulang bisa dibandingkan.
 const canon = (s) => {
-  const w = (x) => { if (Array.isArray(x)) return x.map(w); if (x && typeof x === 'object') { const r = {}; Object.keys(x).sort().forEach((k) => { if (k === 'createdAt' || /^(lastBackup|exportedAt|exportDate|_exportedAt|backupAt|savedAt|updatedAt|ts)$/i.test(k)) return; r[k] = w(x[k]); }); return r; } return x; };
+  const w = (x) => { if (Array.isArray(x)) return x.map(w); if (x && typeof x === 'object') { const r = {}; Object.keys(x).sort().forEach((k) => { if (k === 'createdAt' || k === 'masterCategoryId' || k === 'payloadHash' || /^(lastBackup|exportedAt|exportDate|_exportedAt|backupAt|savedAt|updatedAt|ts)$/i.test(k)) return; r[k] = w(x[k]); }); return r; } return x; };
   return JSON.stringify(w(JSON.parse(s)));
 };
 
@@ -90,7 +91,7 @@ async function d3Flow(label, bk, opts) {
     BillDebtPiutangCanonicalWriter.add('bills', b); save(); return { cash: cash.id, bri: bri && bri.id, briName: bri && bri.name };
   });
   ck('akun BRI ada', !!ids.bri);
-  const bal = () => p.evaluate((i) => ({ cash: getAccBalance(i.cash), bri: getAccBalance(i.bri), nTx: D.transactions.length }), ids);
+  const bal = () => p.evaluate((i) => ({ cash: window.getAccBalance(i.cash), bri: window.getAccBalance(i.bri), nTx: D.transactions.length }), ids);
   const pre = await bal();
   // markBillPaid menanyakan tanggal bayar lewat showPromptModal: konfirmasi lewat tombol, seperti pengguna.
   await p.evaluate(() => { window._bp = markBillPaid('bill_e2e_d3'); }); await p.waitForTimeout(700);
@@ -108,12 +109,12 @@ async function d3Flow(label, bk, opts) {
   ck('dialog tampil, ada "Jangan catat pemasukan", tidak buntu', dl.open && dl.l.length >= 2 && dl.l.some((x) => /Jangan catat/.test(x)), dl.l);
   if (opts.expectList) opts.expectList(dl.l, ck);
   await p.evaluate((i) => _choiceModalAnswer(i), dl.l.findIndex((x) => /BRI/.test(x))); await sp.catch(() => {}); await p.waitForTimeout(900);
-  const po = await p.evaluate((i) => { const x = (D.piutang || []).find((q) => q.autoBillId === 'bill_e2e_d3'); const t = D.transactions.filter((q) => q.category === 'Piutang' && q.type === 'income' && /Teman E2E/.test(q.note || '')); return { lunas: x.lunas, n: t.length, a: t[0] && t[0].amount, acc: t[0] && t[0].accountId, bri: getAccBalance(i.bri), cash: getAccBalance(i.cash) }; }, ids);
+  const po = await p.evaluate((i) => { const x = (D.piutang || []).find((q) => q.autoBillId === 'bill_e2e_d3'); const t = D.transactions.filter((q) => q.category === 'Piutang' && q.type === 'income' && /Teman E2E/.test(q.note || '')); return { lunas: x.lunas, n: t.length, a: t[0] && t[0].amount, acc: t[0] && t[0].accountId, bri: window.getAccBalance(i.bri), cash: window.getAccBalance(i.cash) }; }, ids);
   ck('lunas -> 1 pemasukan Piutang 200.000 ke BRI; saldo BRI +200.000; Cash tetap', po.lunas && po.n === 1 && po.a === 200000 && po.acc === ids.bri && po.bri === mid.bri + 200000 && po.cash === mid.cash, { mid, po });
   // 2) buka lagi
   await p.evaluate((id) => { Piutang.openModal(id); }, pi.id); await p.waitForTimeout(300);
   await p.evaluate(() => { Piutang.toggleLunas(); }); await p.evaluate(() => Piutang._saveInner()); await p.waitForTimeout(800);
-  const re = await p.evaluate((i) => ({ lunas: (D.piutang || []).find((q) => q.autoBillId === 'bill_e2e_d3').lunas, bri: getAccBalance(i.bri), cash: getAccBalance(i.cash), nTx: D.transactions.length }), ids);
+  const re = await p.evaluate((i) => ({ lunas: (D.piutang || []).find((q) => q.autoBillId === 'bill_e2e_d3').lunas, bri: window.getAccBalance(i.bri), cash: window.getAccBalance(i.cash), nTx: D.transactions.length }), ids);
   ck('buka lagi -> pemasukan dibatalkan, saldo & jumlah transaksi kembali', re.lunas === false && re.bri === mid.bri && re.cash === mid.cash && re.nTx === mid.nTx, { re, mid });
   // 3) batal dialog
   sp = openLunas(); await p.waitForTimeout(600); await p.evaluate(() => { _choiceModalAnswer(null); }); await sp.catch(() => {}); await p.waitForTimeout(600);
@@ -124,7 +125,9 @@ async function d3Flow(label, bk, opts) {
 }
 
 const nAcc = () => clone().accounts.length;
-const isSelfLabel = (l) => /Saldo tagihan|Rekening home in/.test(l);
+// R20: label akun non-SELF diturunkan dari backup (bukan nama hardcoded) — di backup 2026-11-29 "Saldo tagihan" berstatus SELF.
+const NON_SELF_LABELS = clone().accounts.filter((a) => a && a.ownership && a.ownership !== 'SELF').map((a) => a.name).filter(Boolean);
+const isSelfLabel = (l) => NON_SELF_LABELS.some((n) => String(l).includes(n));
 
 (async () => {
   await roundTrip();

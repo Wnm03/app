@@ -14,29 +14,32 @@
 
 ---
 
-# S2721 — Current Coverage Snapshot
+# S3006 — Current Coverage Snapshot
 
-> Snapshot refreshed from the S2721 cumulative patch replay on `app-main (38)`. Counts exclude `backups/`, `node_modules/`, `.git/`, and `.test-checkpoints/`.
+> Snapshot refreshed after the Pembanding Harga Kulak implementation and Build 3006. Counts exclude `backups/`, `node_modules/`, `.git/`, and `.test-checkpoints/`.
 
 | Metric | Current replay |
 |---|---:|
-| Total files | 3789 |
-| JavaScript | 2095 |
-| Tests (`*.test.js`) | 1454 |
-| Markdown | 1407 |
+| Total files | 5018 |
+| JavaScript | 2371 |
+| Tests (`*.test.js`) | 1686 |
+| Markdown | 2228 |
 | HTML | 7 |
-| JSON | 31 |
-| CSS | 4 |
+| JSON | 38 |
+| CSS | 10 |
 | Top-level module directories | 14 |
+
+> **R19 Build 2999 baseline refresh (2026-11-30):** corrected the current replay counts against the build walker: 5018 files, 2371 JavaScript, and 2228 Markdown; test count is refreshed from the current `tests/*.test.js` inventory. Other file-type totals remain unchanged.
 ### Release-governance status at S2428
 
-- Bundle-B freshness: **BLOCK** — embedded source fingerprint is stale.
-- Dependency lockfile: **BLOCK** — neither `package-lock.json` nor `npm-shrinkwrap.json` is present.
-- ESLint: **BLOCK** in the current execution environment (`eslint` unavailable).
-- esbuild/minified production build: **BLOCK** in the current execution environment (`esbuild` unavailable).
-- CI workflow: **PRESENT** after S2428; it intentionally fails early when no lockfile exists, then uses `npm ci` and `npm run check`.
+- Bundle-A/B freshness and minified build: **PASS**.
+- Dependency lockfile: **PASS** (`package-lock.json` completeness gate).
+- ESLint: **PASS for all changed files**; full-repository `eslint . --quiet` did not finish within 600 seconds, so the global lint gate remains **UNVERIFIED**.
+- esbuild/minified production build: **PASS** (`esbuild 0.24.0`).
+- CI workflow: **PRESENT** (`ci.yml`, production release, rebuild bundles, lockfile regeneration).
+- Structural release firewall: **PASS 10/10**; PWA recovery, runtime lifecycle, docs sync, version/SOT and reproducible build PASS.
 
-This section supersedes older coverage-count snapshots above for the current app-main (53) replay state through S2428.
+This snapshot supersedes older coverage-count snapshots above for the current app-main tree at Build 3008.
 
 ### S2295 accumulated audit snapshot
 
@@ -56,12 +59,12 @@ The canonical tree was recounted after the S2295 regression fixes. Counts exclud
 
 | Metric | Baseline |
 |---|---:|
-| Total files | 3787 |
+| Total files | 5009 |
 | JavaScript | 2095 |
 | Tests | 1454 |
-| Markdown | 1406 |
+| Markdown | 2221 |
 | HTML | 7 |
-| JSON | 30 |
+| JSON | 38 |
 | CSS | 4 |
 | Module families | 17 |
 
@@ -655,3 +658,6 @@ available or an explicit release override with a documented reason is supplied.
 | Release toolchain | ESLint + esbuild | BLOCKED — unavailable in environment |
 
 No new confirmed application bug was opened in S1880. The v1878/v1879 test drift was a confirmed regression in release synchronization and was repaired without changing business logic.
+
+
+> **R20 Build 3000 (2026-11-30):** T10 removes legacy/custom backup markers from full export and restored state; backup integrity is verified before marker cleanup. T13 aligns the synthetic Car Notes service fixture with the latest same-day BBM odometer (10,000 km). Browser E2E and backup-original E2E remain unverified in this environment; see `LAPORAN-AUDIT-KELUARGA-W-R20.md`.

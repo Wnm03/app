@@ -159,7 +159,7 @@ const ck=(n,ok,d)=>{res.push({d:cur,n,ok:!!ok});console.log(`${ok?'✓':'✗'} [
   await ev(()=>setCnTab('servis',document.querySelector('#page-carnotes .cn-tab')));await sleep(400);
   const a0=await bal('a1');
   await ev(()=>openServisModal?openServisModal():Servis.openModal());await sleep(500);
-  await fillSet({servisDate:new Date().toISOString().slice(0,10),servisKm:'9000',servisJobType:'routine',servisItem:'Ganti oli',servisCost:'75000',servisAcc:'a1'});
+  await fillSet({servisDate:new Date().toISOString().slice(0,10),servisKm:'10000',servisJobType:'routine',servisItem:'Ganti oli',servisCost:'75000',servisAcc:'a1'});
   await ev(()=>saveServis());await sleep(800);
   const s=await ev(()=>D.servisLogs.map(x=>({v:x.vehicleId,item:x.item||x.name||x.servisItem,cost:x.cost,id:x.id})));
   ck('Servis tersimpan (1 log, vA)',s.length>=1&&s[0].v==='vA',{s,toast:await ev(()=>window._t.slice(-3)),odo:await ev(()=>typeof getVehicleOdometer==='function'?getVehicleOdometer('vA'):null)});

@@ -48,12 +48,12 @@ const ck = (n, ok, d) => { res.push({ n, ok: !!ok }); console.log((ok ? '✓ ' :
 
     // --- pilih proyek: dana klien + punya penerima bagi hasil non-SELF
     const pid = await ev((forced) => {
-      const c = (D.renovProjects || []).filter((x) => x && x.dana === 'klien' && x.bagiHasil && (x.bagiHasil.owners || []).some((o) => o && !o.isSelf && o.ownerId));
-      const x = forced ? (D.renovProjects || []).find((q) => String(q.id) === String(forced)) : c[0];
+      const c = (D.renovProjects || []).filter((x) => x && x.dana === 'klien' && !x.pencairanFinal && x.bagiHasil && (x.bagiHasil.owners || []).some((o) => o && !o.isSelf && o.ownerId));
+      const x = forced ? (D.renovProjects || []).find((q) => String(q.id) === String(forced) && !q.pencairanFinal) : c[0];
       return x ? String(x.id) : null;
     }, process.env.E2E_PROJECT || null);
     ck('Proyek dana klien dengan penerima bagi hasil non-SELF ditemukan', !!pid, pid);
-    if (!pid) throw new Error('tidak ada proyek kandidat');
+    if (!pid) { console.log('SKIP S2896: tidak ada proyek dana klien pra-pencairan dengan penerima bagi hasil non-SELF; gunakan backup pra-final atau E2E_PROJECT yang belum final.'); await H.close(); process.exit(process.env.E2E_SKIP_OK === '1' ? 0 : 3); }
 
     const info = () => ev((id) => {
       const pr = D.renovProjects.find((x) => String(x.id) === String(id)); const sm = renovLabaSummary(pr); const hk = typeof renovHakSelf === 'function' ? renovHakSelf(pr) : null;

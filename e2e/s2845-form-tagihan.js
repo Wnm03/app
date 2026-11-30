@@ -10,6 +10,8 @@ const res=[];const ck=(n,ok,d)=>{res.push({n,ok:!!ok});console.log((ok?'âœ“ ':'â
   await p.reload();await p.waitForFunction(()=>getComputedStyle(document.getElementById('mainApp')).display!=='none');await sleep(1200);
  }
  await p.reload();await p.waitForFunction(()=>getComputedStyle(document.getElementById('mainApp')).display!=='none');await sleep(1000);
+ const fixture=await p.evaluate(()=>{const owners=(DanaTitipanPortfolioAPI.build().owners||[]).filter(o=>o&&o.ownerId&&String(o.ownerId)!=='SELF'&&(o.akunTitipanTotal||0)>0);const owner=owners[0];const bri=D.accounts.find(a=>String(a.id)==='acc_bri');const cash=D.accounts.find(a=>String(a.id)==='acc_cash');if(!owner||!bri||!cash)return{ok:false,reason:'butuh pemilik Dana Titipan aktif serta akun BRI/Cash'};bri.owners=[{ownerId:String(owner.ownerId),ownerName:owner.ownerName||owner.name||String(owner.ownerId),porsi:100}];cash.owners=[{ownerId:'SELF',ownerName:'Milik Sendiri',isSelf:true,porsi:100}];if(typeof invalidateAccBalCache==='function')invalidateAccBalCache();if(typeof save==='function')save();return{ok:true,ownerId:String(owner.ownerId),ownerName:owner.ownerName||owner.name||String(owner.ownerId)};});
+ if(!fixture.ok)throw new Error('Fixture S2845 tidak siap: '+fixture.reason);const HOME=fixture.ownerId;console.log('fixture S2845',fixture);
  await p.evaluate(()=>{window.askConfirm=async()=>true;window.showChoiceModal=async()=>0;window.showPromptModal=async o=>String((o&&o.defaultValue)!=null?o.defaultValue:'');window._t=[];const o=window.toast;window.toast=function(m){window._t.push(String(m));return o.apply(this,arguments);};});
  const pers=()=>p.evaluate(()=>{const n=new Date(),ym=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');let e=0,f=0;(D.transactions||[]).forEach(t=>{if(t.type!=='expense'||String(t.date).slice(0,7)!==ym)return;f+=t.amount;if(!isAliranKlienSafe(t))e+=t.amount;});return{pribadi:e,fisik:f,saldoBRI:recalcAccBalance?recalcAccBalance('acc_bri'):null};});
  const base=await pers();console.log('baseline',base);
@@ -23,7 +25,7 @@ const res=[];const ck=(n,ok,d)=>{res.push({n,ok:!!ok});console.log((ok?'âœ“ ':'â
   const b=D.bills.find(x=>x.name===name);return{ui,deductionOwnerId:b&&b.deductionOwnerId,id:b&&b.id,toasts:window._t.slice(-2)};
  },[name,acc]);
  const bri=await addBill('UJI-BRI','acc_bri');console.log(bri);
- ck('Form BRI: tagihan tersimpan & membawa pemilik "home in" (1794734731912)',bri.id&&String(bri.deductionOwnerId)==='1794734731912',bri);
+ ck('Form BRI: tagihan tersimpan & membawa pemilik "home in" (1794734731912)',bri.id&&String(bri.deductionOwnerId)===HOME,bri);
  const cash=await addBill('UJI-CASH','acc_cash');console.log(cash);
  ck('Form Cash: tagihan tersimpan sebagai pribadi (tanpa deductionOwnerId)',cash.id&&!cash.deductionOwnerId,cash);
  // kartu & chip
@@ -34,7 +36,7 @@ const res=[];const ck=(n,ok,d)=>{res.push({n,ok:!!ok});console.log((ok?'âœ“ ':'â
  const payAll=async id=>{await p.evaluate(id=>markBillPaid(id),id).catch(e=>console.log('pay err',e.message.slice(0,150)));await sleep(900);};
  await payAll(bri.id);
  const txB=await p.evaluate(id=>{const t=(D.transactions||[]).filter(x=>String(x.billLinkId)===String(id)).pop();return t&&{id:t.id,acc:t.accountId,owner:t.deductionOwnerId,amt:t.amount,safe:isAliranKlienSafe(t)};},bri.id);
- ck('Bayar BRI: transaksi membawa deductionOwnerId home in & dikecualikan dari pribadi',txB&&String(txB.owner)==='1794734731912'&&txB.safe===true,txB);
+ ck('Bayar BRI: transaksi membawa deductionOwnerId home in & dikecualikan dari pribadi',txB&&String(txB.owner)===HOME&&txB.safe===true,txB);
  const mid=await pers();
  ck('Pengeluaran pribadi TIDAK naik karena tagihan BRI; fisik naik 100.000',mid.pribadi===base.pribadi&&mid.fisik===base.fisik+100000,{base,mid});
  await payAll(cash.id);
@@ -50,12 +52,12 @@ const res=[];const ck=(n,ok,d)=>{res.push({n,ok:!!ok});console.log((ok?'âœ“ ':'â
  ck('Hub: catatan "belum termasuk titipan pemilik lain" tampil & >= 100.000',!!note&&Number(note.replace(/\D/g,'').slice(-9))>=100000,note);
  const lap=await p.evaluate(async()=>{showPage('keuangan');setKeuanganTab('laporan');if(typeof renderLaporan==='function')renderLaporan();await new Promise(r=>setTimeout(r,1200));const n=document.getElementById('lapBasisNote'),b=document.getElementById('lapBasisBox');return{note:n&&n.textContent,shown:b&&b.style.display!=='none'};});
  ck('Laporan: kotak basis & catatan menyebut titipan pemilik lain',lap.shown&&/titipan pemilik lain/.test(lap.note||''),lap);
- await p.screenshot({path:'/home/claude/work/s2845-laporan.png'});
+
  ck('Tanpa error JS (abaikan ERR_NAME_NOT_RESOLVED: sumber luar, container tanpa internet)',errs.filter(e=>!/ERR_NAME_NOT_RESOLVED/.test(e)).length===0,errs.filter(e=>!/ERR_NAME_NOT_RESOLVED/.test(e)));
  ck('(dummy)',true);
  void 0;
  //,errs.length===0,errs);
- await p.screenshot({path:'/home/claude/work/s2845-hp.png'});
+
  await H.close();
  console.log(res.filter(r=>!r.ok).length?'GAGAL':'SEMUA LULUS');
 })().catch(e=>{console.error('FATAL',e);process.exit(1);});

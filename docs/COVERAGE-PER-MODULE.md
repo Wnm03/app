@@ -14,24 +14,24 @@
 > utk ditinjau, bukan vonis akhir. Kalau file ini kelihatan tidak sinkron,
 > jalankan ulang generatornya, JANGAN diedit tangan.
 
-Terakhir digenerate: 2026-11-22T08:36:57.882Z
-Total file test (`tests/*.test.js`): 1625 · Total module family: 16
+Terakhir digenerate: 2026-11-30T08:52:20.475Z
+Total file test (`tests/*.test.js`): 1692 · Total module family: 16
 
 | Module family | File source (.js) | File test yang menyentuh | Status |
 |---|---:|---:|---|
 | `economic-intelligence` | 20 | 2 |  |
-| `modules/self-reward` | 3 | 2 |  |
+| `modules/self-reward` | 3 | 4 |  |
 | `lifeos` | 30 | 5 |  |
-| `modules/logistics` | 2 | 5 |  |
-| `modules/cross` | 17 | 10 |  |
-| `modules/engine` | 1 | 21 |  |
-| `modules/dashboard-hub` | 8 | 27 |  |
-| `modules/ai` | 7 | 29 |  |
-| `modules/home` | 3 | 46 |  |
-| `modules/business` | 11 | 58 |  |
-| `modules/shop` | 28 | 120 |  |
-| `modules/asset` | 25 | 214 |  |
-| `root` | 22 | 404 |  |
-| `modules/vehicle` | 193 | 440 |  |
-| `modules/finance` | 68 | 477 |  |
-| `modules/shared` | 55 | 586 |  |
+| `modules/logistics` | 2 | 9 |  |
+| `modules/cross` | 17 | 13 |  |
+| `modules/engine` | 1 | 22 |  |
+| `modules/dashboard-hub` | 8 | 29 |  |
+| `modules/ai` | 7 | 35 |  |
+| `modules/home` | 3 | 50 |  |
+| `modules/business` | 11 | 65 |  |
+| `modules/shop` | 30 | 140 |  |
+| `modules/asset` | 25 | 228 |  |
+| `root` | 22 | 421 |  |
+| `modules/vehicle` | 193 | 443 |  |
+| `modules/finance` | 68 | 491 |  |
+| `modules/shared` | 55 | 623 |  |

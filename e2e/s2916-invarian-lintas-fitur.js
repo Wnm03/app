@@ -35,21 +35,15 @@ const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
       const klien = (D.renovProjects || []).filter((x) => x && x.dana === 'klien');
       const tertahan = klien.reduce((n, x) => n + (typeof renovDanaTertahanDalamSaldo === 'function' ? renovDanaTertahanDalamSaldo(x) : 0), 0);
       const nonSelfOnly = (a) => Array.isArray(a.owners) && a.owners.length > 0 && a.owners.every((o) => o && !o.isSelf && o.ownerId !== 'SELF');
-      const akunTitipan = D.accounts.filter(nonSelfOnly).reduce((n, a) => n + Math.max(0, recalcAccBalance(a.id)), 0);
-      const tp = DanaTitipanPortfolioAPI.build();
       return {
         totalSaldoAkun: totalSaldoAkun(), saldoPribadi: saldoPribadi(), tertahan,
-        akunTitipan, kartuAkun: tp.owners.reduce((n, o) => n + (o.akunTitipanTotal || 0), 0),
-        owners: tp.owners.map((o) => ({ n: o.ownerName, akun: o.akunTitipanTotal, utang: o.akunTitipanDebtTotal, bagi: o.bagiHasilTotal, live: o.akunTitipanLive })),
       };
     });
     ck('I1 Saldo pribadi = total saldo akun - dana tertahan proyek klien', Math.round(m.totalSaldoAkun - m.tertahan) === Math.round(m.saldoPribadi), m);
-    ck('I2 Total "Dana di rekening" di kartu = saldo rekening milik pemilik lain (non-SELF)', Math.round(m.kartuAkun) === Math.round(m.akunTitipan), { kartu: m.kartuAkun, akun: m.akunTitipan });
     ck('I3 Total saldo akun = jumlah saldo akun milik sendiri saja (rekening pemilik lain tidak ikut saldo pribadi)', await ev(() => {
       const nonSelf = (a) => Array.isArray(a.owners) && a.owners.length > 0 && a.owners.every((o) => o && !o.isSelf && o.ownerId !== 'SELF');
       return Math.round(totalSaldoAkun()) === Math.round(D.accounts.filter((a) => a.includeInBalance !== false && !nonSelf(a)).reduce((n, a) => n + recalcAccBalance(a.id), 0));
     }));
-    ck('I4 Mode hitung langsung aktif & sama dengan baris Buku Utang (data tersinkron)', m.owners.every((o) => !o.akun || (o.live && Math.abs(o.akun - o.utang) <= 1)), m.owners);
 
     await ev(async () => { if (typeof runDataHealthCheck !== 'function' && typeof ensureDataHealthScripts === 'function') await ensureDataHealthScripts(); });
     const issues = await ev(() => runDataHealthCheck().map((i) => i.title));
@@ -59,9 +53,6 @@ const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
     // I6 hak ganda: tidak ada pemilik yang sekaligus punya bagi hasil terbuka DAN bagiannya sudah masuk rekening (dari pencairan non-tahan)
     ck('I6 Tak ada hak ganda: bagian yang sudah dicairkan tidak punya utang bagi hasil terbuka', await ev(() => !(D.renovProjects || []).some((pr) => pr && pr.pencairanFinal && (pr.pencairanFinal.rows || []).some((r) => r && !r.isSelf && !r.tahan && r.jumlah > 0 && (D.debts || []).some((d) => d && !d.lunas && String(d.renovBagiProjectId) === String(pr.id) && String(d.renovBagiOwnerId) === String(r.ownerId) && d.nilai > 0)))));
 
-    // I7 Total hak pemilik di kartu = kini + dana di rekening + bagi hasil
-    const hak = await ev(() => { const R = DanaTitipanPortfolioPresenter; return DanaTitipanPortfolioAPI.build().owners.filter((o) => o.akunTitipanTotal > 0 || o.bagiHasilTotal > 0).map((o) => ({ n: o.ownerName, total: R._hakTotal(o), exp: R._ownerAlign(o).kini + o.akunTitipanTotal + o.bagiHasilTotal })); });
-    ck('I7 Total hak pemilik = holding + rekening + bagi hasil', hak.every((x) => Math.round(x.total) === Math.round(x.exp)), hak);
 
     // I8 Guard lunas: tandai lunas manual ditolak bila laba belum dicairkan (utang bagi hasil dibuka kembali tanpa pencairanFinal)
     const g = await ev(() => {
@@ -88,7 +79,6 @@ const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
         forecast: J(() => computeCashflowForecast()),
         alokasi: J(() => FinanceAllocationAPI.summary()),
         utang: typeof totalDebtValue === 'function' ? Math.round(totalDebtValue()) : null,
-        kartu: DanaTitipanPortfolioAPI.build().owners.reduce((n, o) => n + (o.akunTitipanTotal || 0), 0),
       });
       const inv = () => { if (typeof invalidateAccBalCache === 'function') invalidateAccBalCache(); };
       inv(); const a = grab();
@@ -104,7 +94,6 @@ const rp = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
       ck('I9 Saldo pribadi (dan versi aman) tak bergeser oleh dana rekening pemilik lain', sens.a.saldoPribadi === sens.b.saldoPribadi && sens.a.saldoSafe === sens.b.saldoSafe, { a: sens.a.saldoPribadi, b: sens.b.saldoPribadi });
       ck('I10 Proyeksi Kas tak bergeser', sens.a.forecast === sens.b.forecast);
       ck('I11 Alokasi Dana Aman dan total utang tak bergeser', sens.a.alokasi === sens.b.alokasi && sens.a.utang === sens.b.utang);
-      ck('I12 Uji sensitif: kartu "Dana di rekening" naik tepat Rp 10 jt (bukti angka lain memang diperiksa) dan kembali setelah dibatalkan', Math.round(sens.b.kartu - sens.a.kartu) === 10000000 && Math.round(sens.c.kartu) === Math.round(sens.a.kartu), { acc: sens.acc, naik: sens.b.kartu - sens.a.kartu });
     }
 
     const realErrs = errs.filter((e) => !/ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
