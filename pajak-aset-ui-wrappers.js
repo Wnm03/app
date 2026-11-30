@@ -7,89 +7,75 @@
 // tipis, sengaja TIDAK dipecah lagi per-domain (lihat AUDIT-STRUKTUR-FOLDER.md).
 
 function parsePzNum(v){
-if(v===null||v===undefined)return 0;
-const str=String(v);
-const negative=/-/.test(str);
-// Desimal eksplisit di akhir ('1500000,50', '1.500.000,5') dibulatkan ke rupiah utuh; sebelumnya semua pemisah dibuang sehingga hasilnya 100x/10x lipat.
-const compact=str.replace(/[^0-9.,]/g,'');
-if(/[.,]\d{1,2}$/.test(compact)&&/\d[.,]\d{1,2}$/.test(compact)){
-const m=parseMoneyID(compact);
-if(m!==null&&Number.isFinite(m)){const r=Math.round(m);return negative?-r:r;}
+if(v===null||v===undefined||String(v).trim()==='')return 0;
+const n=typeof parseIdNumber==='function'?parseIdNumber(v):parseMoneyID(v);
+return Number.isFinite(n)?Math.round(n):0;
 }
-const digits=str.replace(/[^0-9]/g,'');
-const n=Number(digits);
-if(isNaN(n))return 0;
-return negative?-n:n;
-}
-// Kontrak input uang: pemisah tunggal dengan tepat 3 digit di belakang dianggap
-// pemisah ribuan ('15.000' -> 15000); desimal gunakan koma dengan 1-2 digit
-// ('15,5' -> 15.5); awalan '0' berarti desimal ('0.500' -> 0.5). Jika titik & koma muncul bersama, pemisah paling kanan desimal.
-// Jangan gunakan untuk kuantitas/gram/unit atau tarif persen; gunakan parseDecStr().
+// Wrapper kompatibilitas untuk pemanggil lama: nominal rupiah memakai parser
+// kanonis (koma = desimal; titik kelompok-3 = ribuan). Gagal -> null.
 function parseMoneyID(v){
 if(v===null||v===undefined||String(v).trim()==='')return null;
-let s=String(v).trim().replace(/[^0-9.,+\-]/g,'');if(!s)return null;
-const negative=s.includes('-')&&!s.includes('+');s=s.replace(/[+\-]/g,'');
-const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');let normalized=s;
-if(comma>=0&&dot>=0){const i=Math.max(comma,dot);normalized=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1).replace(/[.,]/g,'');}
-else if(comma>=0||dot>=0){const sep=comma>=0?',':'.';const count=s.split(sep).length-1;const after=s.length-s.lastIndexOf(sep)-1;const prefix=s.slice(0,s.lastIndexOf(sep)).replace(/[.,]/g,'');
- if(count>1||(after===3&&prefix.length>=1&&prefix.length<=3&&prefix[0]!=='0'))normalized=s.replace(/[.,]/g,'');
- else normalized=s.replace(sep,'.');
+if(typeof parseIdNumber==='function'){const n=parseIdNumber(v);return Number.isFinite(n)?n:null;}
+// Fallback mandiri untuk harness yang mengekstrak fungsi ini tanpa parser bersama.
+let s=String(v).trim().replace(/^(?:rp|idr)\.?\s*/i,'');let neg=false,m;
+if((m=s.match(/^\(\s*([^()]*?)\s*\)$/))){neg=true;s=m[1];}
+if(s[0]==='-'||s[0]==='+'){neg=s[0]==='-'?!neg:neg;s=s.slice(1);}
+let mult=1;if((m=s.match(/\s*(rb|ribu|k|jt|juta)\.?$/i))){mult=/^(?:jt|juta)$/i.test(m[1])?1e6:1e3;s=s.slice(0,m.index);}
+if(!/^\d[\d.,]*$/.test(s))return null;
+const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+if(comma>=0&&dot>=0){if(comma>dot)s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');}
+else if(comma>=0){if(/^(?:0|[1-9]\d{0,2})(?:,\d{3}){2,}$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');}
+else if(dot>=0){if(/^(?:0|[1-9]\d{0,2})(?:\.\d{3}){2,}$/.test(s)||/^[1-9]\d{0,2}(?:\.\d{3})+$/.test(s))s=s.replace(/\./g,'');else if(s.split('.').length!==2)return null;}
+const n=Number(s)*mult;return Number.isFinite(n)?(neg?-n:n):null;
 }
-const n=Number(normalized);return Number.isFinite(n)?(negative?-n:n):null;
-}
+// Wrapper kuantitas/tarif: separator tunggal adalah desimal, bukan ribuan.
 function parseDecimalID(v){
 if(v===null||v===undefined||String(v).trim()==='')return 0;
-let s=String(v).trim().replace(/[^0-9.,+\-]/g,'');if(!s)return 0;
-const neg=s.includes('-')&&!s.includes('+');s=s.replace(/[+\-]/g,'');
-const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');let decimalSep=null;
-if(comma>=0&&dot>=0)decimalSep=comma>dot?',':'.';
-else if(comma>=0)decimalSep=',';
-else if(dot>=0){const after=s.length-dot-1;const groups=s.split('.');if(!(after===3&&groups.length>2))decimalSep='.';}
-let normalized=s;
-if(decimalSep){const i=s.lastIndexOf(decimalSep);normalized=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1).replace(/[.,]/g,'');}
-else normalized=s.replace(/[.,]/g,'');
-const n=Number(normalized);return Number.isFinite(n)?(neg?-n:n):0;
+if(typeof parseQuantityID==='function'){const n=parseQuantityID(v);return Number.isFinite(n)?n:0;}
+// Self-contained fallback: this wrapper is also extracted by legacy calc harnesses.
+let s=String(v).trim().replace(/\s*(?:kg|gram|gr|g|m²|m2|cm|mm|tahun|th|unit|pcs|lembar|%)\s*$/i,'');
+if(!/^\s*[+-]?\s*\d[\d.,]*\s*$/.test(s))return 0;
+const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+if(comma>=0&&dot>=0){const i=Math.max(comma,dot);s=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1).replace(/[.,]/g,'');}
+else if(comma>=0){if(s.split(',').length!==2)s=s.replace(/,/g,'');else s=s.replace(',','.');}
+else if(dot>=0&&s.split('.').length>2)s=s.replace(/\./g,'');
+const n=Number(s);return Number.isFinite(n)?n:0;
 }
 function parseDecStr(v){
-if(v===null||v===undefined||v==='')return null;
-let s=String(v).trim().replace(/[^0-9.,\-]/g,'');
-if(!s)return null;
-// S2306 (B5): pemisah terakhir = desimal bila titik & koma muncul bersamaan ('1.500,50'->1500.5,
-// '1,234.5'->1234.5); pemisah yg berulang tanpa lawannya = ribuan ('12.345.678', '1,234,567').
-const _nC=(s.match(/,/g)||[]).length,_nD=(s.match(/\./g)||[]).length;
-if(_nC&&_nD){const i=Math.max(s.lastIndexOf(','),s.lastIndexOf('.'));s=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1).replace(/[.,]/g,'');}
-else if(_nC>1) s=s.replace(/,/g,'');
-else if(_nC===1) s=s.replace(',','.');
-else if(_nD>1) s=s.replace(/\./g,'');
-const n=parseFloat(s);
-return isNaN(n)?null:n;
+if(v===null||v===undefined||String(v).trim()==='')return null;
+const n=typeof parseQuantityID==='function'?parseQuantityID(v):_parseQuantityFallback(v);
+return Number.isFinite(n)?n:null;
 }
 function normalizeOcrNumber(raw){
-if(!raw)return NaN;
-raw=String(raw).trim();
-const lastComma=raw.lastIndexOf(','), lastDot=raw.lastIndexOf('.');
-let decSep=null;
-if(lastComma>-1&&lastDot>-1){
-decSep=lastComma>lastDot?',':'.';
-} else if(lastComma>-1){
-const parts=raw.split(',');
-if(parts[parts.length-1].length!==3)decSep=',';
-} else if(lastDot>-1){
-const parts=raw.split('.');
-if(parts[parts.length-1].length!==3)decSep='.';
+if(raw===null||raw===undefined||String(raw).trim()==='')return NaN;
+return typeof parseIdNumber==='function'?parseIdNumber(String(raw).trim()):_parseMoneyFallback(String(raw).trim());
 }
-let intPart=raw,decPart='';
-if(decSep){
-const idx=raw.lastIndexOf(decSep);
-intPart=raw.slice(0,idx);
-decPart=raw.slice(idx+1);
+// Fallback kompatibilitas untuk harness/halaman lama yang memuat wrapper tanpa
+// kalkulator-input.js. Bundle produksi selalu memakai parseIdNumber/parseQuantityID.
+function _parseMoneyFallback(v){
+if(v===null||v===undefined||String(v).trim()==='')return NaN;
+let s=String(v).trim().replace(/^(?:rp|idr)\.?\s*/i,'');let neg=false,m;
+if((m=s.match(/^\(\s*([^()]*?)\s*\)$/))){neg=true;s=m[1];}
+if(s[0]==='-'||s[0]==='+'){neg=s[0]==='-'?!neg:neg;s=s.slice(1);}
+let mult=1;if((m=s.match(/\s*(rb|ribu|k|jt|juta)\.?$/i))){mult=/^(?:jt|juta)$/i.test(m[1])?1e6:1e3;s=s.slice(0,m.index);}
+if(!/^\d[\d.,]*$/.test(s))return NaN;
+const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+if(comma>=0&&dot>=0){if(comma>dot)s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');}
+else if(comma>=0){const tail=s.length-comma-1;s=tail>0&&tail<=2?s.replace(',','.'):s.replace(/,/g,'');}
+else if(dot>=0){const tail=s.length-dot-1;if(s.split('.').length>2||(/^[1-9]\d{0,2}\.\d{3}$/.test(s)))s=s.replace(/\./g,'');else if(tail>2&&s[0]!=='0')s=s.replace(/\./g,'');}
+const n=Number(s)*mult;return Number.isFinite(n)?(neg?-n:n):NaN;
 }
-intPart=intPart.replace(/[.,]/g,'');
-const n=parseFloat(intPart+(decPart?'.'+decPart:''));
-return n;
+function _parseQuantityFallback(v){
+if(v===null||v===undefined||String(v).trim()==='')return NaN;
+let s=String(v).trim().replace(/\s*(?:kg|gram|gr|g|m²|m2|cm|mm|tahun|th|unit|pcs|lembar|%)\s*$/i,'');
+if(!/^\s*[+-]?\s*\d[\d.,]*\s*$/.test(s))return NaN;
+const comma=s.lastIndexOf(','),dot=s.lastIndexOf('.');
+if(comma>=0&&dot>=0){const i=Math.max(comma,dot);s=s.slice(0,i).replace(/[.,]/g,'')+'.'+s.slice(i+1).replace(/[.,]/g,'');}
+else if(comma>=0){if(s.split(',').length!==2)s=s.replace(/,/g,'');else s=s.replace(',','.');}
+else if(dot>=0){if(s.split('.').length>2)s=s.replace(/\./g,'');}
+const n=Number(s);return Number.isFinite(n)?n:NaN;
 }
-// S679 (rekomendasi #4 audit S677): breadcrumb tab utama, pola sama dgn
-// KEU_TAB_LABEL (tx-list-cashflow.js).
+// S679: label breadcrumb tab utama, dipakai setPajakTab().
 const PAJAK_TAB_LABEL={zakat:'Zakat',pajak:'Pajak (PPh 21)'};
 function setPajakTab(tab,el){
 if(!Object.prototype.hasOwnProperty.call(PAJAK_TAB_LABEL,tab))tab='zakat';
@@ -176,7 +162,7 @@ function totalAssetValue(){return Aset.totalValue();}
 // ter-update tiap kali produk ditambah/diedit/dihapus di Etalase — tidak perlu CRUD terpisah.
 function totalInventoriBisnisValue(){return Etalase.totalModalStok();}
 function isNoSpendDay(dateStr){
-return !D.transactions.some(t=>t.type==='expense'&&t.date===dateStr);
+return !(D.transactions||[]).some(t=>t&&t.type==='expense'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&String(t.date||'').slice(0,10)===dateStr);
 }
 function computeNoSpendLast30(){
 let count=0;

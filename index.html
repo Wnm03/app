@@ -55,7 +55,7 @@
 
   Rincian 105 blok yang dipindah, jadi 2 file baru:
     - 101 blok `<script>document.write(MODAL_HTML[N]);</script>` (N=0..100)
-      -> `<script src="modules/shared/modal-write.js?v=2933"
+      -> `<script src="modules/shared/modal-write.js?v=3009"
          data-modal-index="N"></script>`. modal-write.js baca
       data-modal-index via document.currentScript, lalu document.write()
       MODAL_HTML[N] yang sama seperti sebelumnya -- posisi insert di DOM
@@ -67,7 +67,7 @@
     - 4 blok boot-time (debug console Eruda, _loadScriptOnce()+ensure*()
       lazy-load helper, __moduleLoadFail + global runtime error banner,
       anti-flash reload saat Service Worker controllerchange) -> digabung
-      1 file `modules/shared/boot-early.js?v=2933`, dipanggil lewat SATU
+      1 file `modules/shared/boot-early.js?v=3009`, dipanggil lewat SATU
       `<script src="...">` (tanpa defer/async) persis di posisi blok
       pertama; urutan relatif ke bundle-load-guard.js (harus tetap SEBELUM)
       tidak berubah.
@@ -180,19 +180,19 @@
 <link rel="preconnect" href="https://accounts.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://accounts.google.com">
 <title>Keluarga W</title>
-<link rel="stylesheet" href="styles.css?v=2933">
-<link rel="stylesheet" href="modern-ui-layer.css?v=2933">
-<link rel="stylesheet" href="minimal-ui-theme.css?v=2933">
-<link rel="stylesheet" href="pwa-ui-layer.css?v=2933">
-<link rel="stylesheet" href="tokens.css?v=2933">
-<script src="nav-scroll.js?v=2933" defer></script>
-<script src="modules/shared/boot-early.js?v=2933"></script>
+<link rel="stylesheet" href="styles.css?v=3009">
+<link rel="stylesheet" href="modern-ui-layer.css?v=3009">
+<link rel="stylesheet" href="minimal-ui-theme.css?v=3009">
+<link rel="stylesheet" href="pwa-ui-layer.css?v=3009">
+<link rel="stylesheet" href="tokens.css?v=3009">
+<script src="nav-scroll.js?v=3009" defer></script>
+<script src="modules/shared/boot-early.js?v=3009"></script>
 
 
 
-<script src="modules/shared/segmented-control.js?v=2933"></script>
-<script src="modules/shared/bundle-load-guard.js?v=2933" data-guard-src="app-bundle-a.min.js?v=2933" data-guard-id="appBundleAScript"></script>
-<script src="modules/shared/smoke-test.js?v=2933" defer></script>
+<script src="modules/shared/segmented-control.js?v=3009"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3009" data-guard-src="app-bundle-a.min.js?v=3009" data-guard-id="appBundleAScript"></script>
+<script src="modules/shared/smoke-test.js?v=3009" defer></script>
 <link rel="icon" type="image/svg+xml" href="icon-192.svg">
 <link rel="manifest" id="pwaManifestLink" href="manifest.json">
 
@@ -1222,6 +1222,7 @@
     <button class="cn-tab active tab-fixed-pad" data-action="setShopTab" data-args='["kasir", "$el"]'>🧠 Kasir AI</button>
     <button class="cn-tab tab-fixed-pad" data-action="setShopTab" data-args='["jual", "$el"]'>🛒 Manual</button>
     <button class="cn-tab tab-fixed-pad" data-action="setShopTab" data-args='["etalase", "$el"]'>📦 Etalase <span id="shopPreorderTabBadge" class="shop-tag" style="display:none"></span></button>
+    <button class="cn-tab tab-fixed-pad" data-action="setShopTab" data-args='["kulak", "$el"]'>⚖️ Pembanding Kulak</button>
     <button class="cn-tab tab-fixed-pad" data-action="setShopTab" data-args='["produsen", "$el"]'>🏭 Produsen</button>
     <button class="cn-tab tab-fixed-pad" data-action="setShopTab" data-args='["riwayat", "$el"]'>📋 Riwayat</button>
     <button class="cn-tab tab-fixed-pad" data-action="setShopTab" data-args='["pelanggan", "$el"]'>👤 Pelanggan</button>
@@ -1301,6 +1302,27 @@
   </div>
 
   <!-- PRODUSEN -->
+  <div id="shopTab-kulak" class="u-dnone">
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">SHOP · PENGADAAN</span><h2>Pembanding Harga Kulak</h2><p>Bandingkan total biaya pembelian, bukan hanya harga per paket. Penawaran tidak mengubah harga beli, stok, kas, atau laba.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div>
+    <div class="card u-mt12"><div class="card-title">Ringkasan kulak</div><div id="pcDashboard"><p class="u-t2">Memuat ringkasan…</p></div></div>
+    <div class="card u-mt12" id="pcQuoteForm"><div class="card-title">＋ Catat penawaran supplier</div><p class="u-fs12 u-t2">Setiap simpan membuat catatan baru. Koreksi tidak menimpa penawaran lama.</p><div id="pcCorrectionNote" class="u-fs12 u-mb8"></div>
+      <div class="u-grid2"><label class="fg">Barang<select class="fi" id="pcProduct" data-onchange="ShopPurchaseCompare.onProductChange" data-onchange-args='["$value"]'><option value="">Pilih barang</option></select></label><label class="fg">Supplier<select class="fi" id="pcSupplier"><option value="">Pilih supplier</option></select></label></div>
+      <div class="u-grid2"><label class="fg">Satuan dasar produk<input class="fi" id="pcBaseUnit" placeholder="mis. kg, pcs, liter"></label><label class="fg">Satuan beli/paket<input class="fi" id="pcPurchaseUnit" placeholder="mis. dus, karung, botol"></label></div><button class="btn btn-ghost btn-sm u-mb8" data-action="ShopPurchaseCompare.setProductBaseUnit">Tetapkan satuan dasar ke master produk</button>
+      <div class="u-grid2"><label class="fg">Isi paket dalam satuan dasar<input class="fi" type="number" min="0.000001" step="any" id="pcFactor" value="1"></label><label class="fg">Harga per paket (Rp)<input class="fi" type="number" min="1" step="1" id="pcUnitPrice" inputmode="numeric"></label></div>
+      <div class="u-grid2"><label class="fg">MOQ (paket)<input class="fi" type="number" min="1" step="1" id="pcMoq" value="1"></label><label class="fg">Kelipatan pembelian<input class="fi" type="number" min="1" step="1" id="pcMultiple" value="1"></label></div>
+      <div class="u-grid2"><label class="fg">Bonus satuan dasar/paket<input class="fi" type="number" min="0" step="any" id="pcBonus" value="0"></label><label class="fg">Ongkir per pesanan (Rp)<input class="fi" type="number" min="0" step="1" id="pcShipping" value="0"></label></div>
+      <div class="u-grid2"><label class="fg">Tipe biaya tambahan<select class="fi" id="pcFeeType"><option value="PER_ORDER">Per pesanan (Rp)</option><option value="PER_UNIT">Per satuan dasar (Rp)</option><option value="PERCENT">Persentase (%)</option></select></label><label class="fg">Biaya tambahan (Rp)<input class="fi" type="number" min="0" step="1" id="pcFeeAmount" value="0"></label></div>
+      <div class="u-grid2"><label class="fg">Biaya tambahan (%)<input class="fi" type="number" min="0" max="100" step="0.01" id="pcFeePercent" value="0"></label><label class="fg">Diskon total pesanan (Rp)<input class="fi" type="number" min="0" step="1" id="pcDiscount" value="0"></label></div>
+      <label class="fg">Harga bertingkat (format minPaket=harga; pisahkan koma)<input class="fi" id="pcTiers" placeholder="mis. 3=85000, 5=82000"></label>
+      <div class="u-grid2"><label class="fg">Berlaku sampai<input class="fi" type="date" id="pcValidUntil"></label><label class="fg">Lead time (hari)<input class="fi" type="number" min="0" step="1" id="pcLeadTime" placeholder="opsional"></label></div>
+      <label class="fg">Syarat pembayaran<input class="fi" id="pcPaymentTerms" placeholder="mis. tunai, tempo 7 hari"></label><label class="fg">Catatan<input class="fi" id="pcNote" placeholder="opsional"></label>
+      <button class="btn btn-primary btn-full" data-action="ShopPurchaseCompare.saveQuote">Simpan penawaran (append-only)</button>
+    </div>
+    <div class="card u-mt12"><div class="card-title">Bandingkan untuk kebutuhan</div><div class="u-grid2"><label class="fg">Barang<select class="fi" id="pcCompareProduct" data-onchange="ShopPurchaseCompare.onCompareProductChange" data-onchange-args='["$value"]'><option value="">Pilih barang</option></select></label><label class="fg">Kebutuhan satuan dasar<input class="fi" id="pcNeedQty" type="number" min="0.000001" step="any" value="1"></label></div><label class="fg">Satuan dasar pembanding<input class="fi" id="pcCompareBaseUnit" placeholder="harus sama dengan satuan penawaran"></label><button class="btn btn-primary btn-full" data-action="ShopPurchaseCompare.compare">Bandingkan total biaya</button><div id="pcCompareResult" class="u-mt8"><p class="u-t2">Pilih barang dan jalankan perbandingan.</p></div></div>
+    <div class="card u-mt12"><div class="card-title">Detail supplier</div><label class="fg">Supplier<select class="fi" id="pcSupplierDetail" data-onchange="ShopPurchaseCompare.onSupplierChange"><option value="">Pilih supplier</option></select></label><button class="btn btn-ghost btn-sm" data-action="ShopPurchaseCompare.renderSupplier">Tampilkan detail supplier</button><div id="pcSupplierResult" class="u-mt8"></div></div>
+    <div class="card u-mt12"><div class="card-title">Riwayat harga barang</div><label class="fg">Barang<select class="fi" id="pcHistoryProduct" data-onchange="ShopPurchaseCompare.onHistoryProductChange"><option value="">Pilih barang</option></select></label><button class="btn btn-ghost btn-sm" data-action="ShopPurchaseCompare.renderHistory">Tampilkan riwayat harga</button><div id="pcHistoryResult" class="u-mt8"></div></div>
+    <div class="u-fs11 u-t2 u-mb12">Harga efektif per satuan dasar = (harga barang + ongkir + biaya tambahan − diskon) / jumlah satuan dasar diterima. Biaya persentase dihitung dari subtotal barang; biaya per satuan dihitung dari seluruh satuan dasar termasuk bonus. Satuan yang tidak dapat disetarakan tidak masuk peringkat.</div>
+  </div>
   <div id="shopTab-produsen" class="u-dnone">
     <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Produsen & Supplier</h2><p>Kelola sumber pembelian dan harga per supplier.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><button class="btn btn-primary btn-full" style="padding:14px;margin:12px 0" data-action="openProdusenModal" aria-label="Edit/Buka">+ Tambah Produsen</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="exportShopProdusenXLSX">📤 Export Excel (Produsen)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportShopExcelModal" data-args='["produsen"]'>📥 Import Excel (Produsen)</button><div class="u-fs12 u-t2 u-mb8">💡 Harga beli tiap produsen bisa beda-beda untuk produk yang sama. Atur harga per produsen lewat tombol "💰 Atur Harga".</div><div class="card"><div class="card-title">🏭 Daftar Produsen / Supplier</div><div id="produsenList" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon">🏭</div><div class="empty-text">Belum ada produsen</div></div></div></div>
   </div>
@@ -1313,7 +1335,7 @@
   <!-- PELANGGAN -->
   <div id="shopTab-pelanggan" class="u-dnone">
     <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Pelanggan</h2><p>Ringkasan pelanggan dan riwayat pembelian.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mt12"><div class="card-title">👤 Daftar Pelanggan <button class="card-setting-btn" data-action="exportShopPelangganXLSX">📤 Excel</button></div><div class="u-hint10">Pelanggan dengan 3x order atau lebih otomatis ditandai 🌟 Langganan. Tap untuk lihat riwayat harga per produk.</div><div id="customerList" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div></div></div><!-- LAPORAN (kw-shop-laporan-tab): tab & UI-nya sebelumnya belum pernah dibangun walau logic-nya (Laporan.renderTab()/topProdukAgg()/ renderTopProduk()/renderTopPelanggan()/setPeriodeLap()/getRangeLap() di cobek-order.js, exportLaporanShopXLSX() di cobek-io.js) sudah ada sejak lama — setShopTab() (cobek-io.js, tidak disentuh) sudah memanggil Laporan.renderTab() saat t==='laporan', hanya markup-nya yang baru ditambahkan di sini. Filter periode (lapPeriodeChips/ lapCustomRange) TERPISAH dari filter periode tab Riwayat (shopPeriodeChips/shopCustomRange) — lihat catatan Laporan.periodeLap di cobek-order.js. Kartu stat pakai reuse .grid2/.stat-box/.stat-val/ .stat-label yang sudah ada (pola sama dgn cfIncAvg/cfExpAvg di tab Laporan Keuangan) supaya bisa 4 kartu tanpa bikin class grid-4 baru (.shop-grid yang ada cuma utk 3 kolom). Grafik pakai .grafik-bar-wrap yang sama dgn tab Riwayat (Laporan.renderGrafik() generik, sudah menerima elId). --><div id="shopTab-laporan" class="u-dnone"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Laporan Shop</h2><p>Ringkasan performa penjualan dan pelanggan.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mt12"><div class="card-title">Basis penghitungan omzet <button class="card-setting-btn" data-action="exportLaporanShopXLSX">📤 Excel</button></div><div class="u-fs12 u-t2 u-mb8" id="shopRevenueModeNote">Pilihan ini hanya mengubah laporan; transaksi tersimpan tidak diubah. Transaksi lama tanpa data ongkir ditandai agar hasil tidak dianggap pasti.</div><div class="filter-scroll segmented-control" id="shopRevenueModeToggle" data-segmented-control="shop-revenue-mode"><button type="button" class="chip-btn active" data-shop-revenue-mode="include-shipping" data-action="setShopRevenueMode" data-args='["include-shipping", "$el"]' aria-pressed="true">Termasuk ongkir</button><button type="button" class="chip-btn" data-shop-revenue-mode="exclude-shipping" data-action="setShopRevenueMode" data-args='["exclude-shipping", "$el"]' aria-pressed="false">Tanpa ongkir</button></div></div><!-- FAB Laporan Shop: kontekstual, ditaruh DI DALAM #shopTab-laporan (pola sama dgn #laporanFab di #keuanganTab-laporan, REPORTS-2.0.md) supaya hanya tampil saat tab Laporan aktif, otomatis ikut ter- toggle 'u-dnone' oleh setShopTab() yang sudah ada tanpa JS baru. #shopFab (Sprint 2 Tahap 2) tidak diubah — tetap tampil di semua tab Shop termasuk tab ini. 100% reuse class CSS `.keu-fab*` & fungsi export yang sudah ada (exportLaporanShopXLSX()/ exportShopSemuaXLSX(), cobek-io.js, tidak diubah). --><div class="keu-fab u-dnone" id="shopLaporanFab" aria-hidden="true" inert></div><div class="filter-scroll u-mt12" id="lapPeriodeChips"><button class="chip-btn" data-action="setLaporanPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setLaporanPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="lapCustomRange"><div class="u-grid2"><div><label class="fl" for="lapFrom">Dari</label><input type="date" class="fi" id="lapFrom" data-onchange="renderShopLaporan"></div><div><label class="fl" for="lapTo">Sampai</label><input type="date" class="fi" id="lapTo" data-onchange="renderShopLaporan"></div></div></div><div class="grid2"><div class="stat-box u-tac"><div class="stat-val u-fs14" id="lapTrip">0</div><div class="stat-label">Transaksi</div></div>
-      <div class="stat-box u-tac"><div class="stat-val u-fs14" id="lapOmzet">Rp 0</div><div class="stat-label">Omzet</div></div>
+      <div class="stat-box u-tac"><div class="stat-val u-fs14" id="lapOmzet">Rp 0</div><div class="stat-label">Omzet (termasuk ongkir)</div></div>
     </div>
     <div class="grid2">
       <!-- S337 (konsistensi pola badge/progress-bar Dashboard Hub & Laporan
@@ -1637,7 +1659,7 @@
   </div>
 </div>
 
-<script src="modules/shared/modal-write.js?v=2933" data-modal-range="0-102"></script>
+<script src="modules/shared/modal-write.js?v=3009" data-modal-range="0-102"></script>
 <!-- MODAL: HASIL CEK REFERENSI VIA AI -->
 <!-- modal:refAiModal externalized to modals.js -->
 <!-- MODAL: RIWAYAT SKOR HIDUP SEIMBANG -->
@@ -3544,7 +3566,7 @@
 <!-- modal:monthlyGajiModal (FIX: modal hilang dari HTML, MODAL_HTML index drift) -->
 <!-- modal:fuelRefModal (S751, sesi 2/3 dari fitur Referensi Harga BBM via AI) -->
 
-<script src="modules/shared/bundle-load-guard.js?v=2933" data-guard-src="app-bundle-b.min.js?v=2933" data-guard-id="appBundleBScript"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3009" data-guard-src="app-bundle-b.min.js?v=3009" data-guard-id="appBundleBScript"></script>
 <!-- S2015-S2030 historical runtime wrappers removed from HTML. Native APP MAIN SOT + compatibility layer own production runtime; historical files remain audit/test artifacts. -->
 </body>
 </html>

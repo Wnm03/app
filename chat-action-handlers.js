@@ -3,7 +3,7 @@
 // Isi: MODULE_FEATURES_VERSION (konstanta versi, dicek sinkron oleh diagnostik-versi.js) + CHAT_ACTION_LABELS (label tombol usul per tipe aksi) + CHAT_ACTION_HANDLERS (eksekusi nyata tiap tipe aksi ke D.*, dipanggil dari chat-action.js via chatActionInnerHTML/extractChatAction) + CHAT_ACTION_EDIT_FIELDS (skema field utk form edit usulan sebelum dieksekusi).
 // PENTING: dimuat di GROUP_A build.js, tepat di posisi lama features-budget-laporan-carnotes-pelanggan.js (setelah car-notes.js, sebelum edukasi-dana.js) — urutan load antar file GROUP_A jangan diubah sembarangan.
 
-const MODULE_FEATURES_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-2933';
+const MODULE_FEATURES_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3009';
 // S2853 — helper resolusi nama -> id untuk aksi chat. Nama yang DISEBUT tapi tidak dikenali/ambigu = error (bukan diam-diam jatuh ke akun pertama).
 function _chatResolveAccountId(name){
 const n=String(name||'').trim().toLowerCase();
@@ -198,11 +198,19 @@ const name=String(data.ownerName||data.name||'').trim();
 if(!name)throw new Error('Nama pemilik dana titipan tidak boleh kosong');
 const principal=Number(data.amount);
 if(!Number.isFinite(principal)||principal<0)throw new Error('Pokok dana titipan harus angka >= 0');
+// Audit #35: pemilik baru di registry TIDAK boleh tertinggal kalau komitmen gagal disimpan (batas pool, state basi, dll).
+const _regSnap=JSON.stringify(Array.isArray(D.ownerRegistry)?D.ownerRegistry:[]);
 const ownerId=OwnerRegistry.findOrCreate(name);
 if(!ownerId)throw new Error('Pemilik titipan gagal dibuat');
 const prev=(D.titipanCommitments||[]).find(c=>c&&String(c.ownerId)===String(ownerId));
-const rec=DanaTitipanPortfolioAPI.saveCommitment({ownerId,ownerName:name,principalAmount:principal,committedDate:_chatDateOrEmpty(data.date)||undefined,notes:data.note!==undefined?String(data.note):undefined});
+let rec;
+try{
+rec=DanaTitipanPortfolioAPI.saveCommitment({ownerId,ownerName:name,principalAmount:principal,committedDate:_chatDateOrEmpty(data.date)||undefined,notes:data.note!==undefined?String(data.note):undefined});
 if(rec&&rec.ok===false)throw new Error('Pokok dana titipan gagal disimpan ('+(rec.code||'error')+')');
+}catch(err){
+if(JSON.stringify(Array.isArray(D.ownerRegistry)?D.ownerRegistry:[])!==_regSnap){try{D.ownerRegistry=JSON.parse(_regSnap);if(typeof save==='function')save();}catch(e2){void e2;}}
+throw err;
+}
 try{if(typeof DanaTitipanPortfolioPresenter!=='undefined'){DanaTitipanPortfolioPresenter.render();if(typeof DanaTitipanPortfolioPresenter.renderInto==='function')DanaTitipanPortfolioPresenter.renderInto('danaTitipanTabList');}}catch(e){void e;}
 refreshCurrentPage();
 return 'Dana Titipan '+name+' pokok '+fmtFull(principal)+(prev?' diperbarui (sebelumnya '+fmtFull(prev.principalAmount)+')':' tersimpan');

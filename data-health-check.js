@@ -26,21 +26,27 @@
 const DH_COLLAPSE_MIN=5;
 // Batas kartu yg DIRENDER per grup PERINGATAN (hanya tampilan; nilai kembalian & hitungan ringkasan tetap lengkap). Error tidak pernah dibatasi.
 const DH_GROUP_CAP=100;
+// S19-D #40: tanggal LOKAL (toISOString = UTC, bisa mundur sehari di WIB).
+function _dhLocalYmd(ms){const d=new Date(ms);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 let _dhOpenGroups=new Set();
 let _dhGroupTitles=[];
 function runDataHealthCheck(){
 const issues=[];
-const accIds=new Set(D.accounts.map(a=>a.id));
-const vehIds=new Set(D.vehicles.map(v=>v.id));
+const _dhL=x=>Array.isArray(x)?x.filter(e=>e!=null&&typeof e==='object'):[];
+const accIds=new Set(_dhL(D.accounts).map(a=>a.id));
+const vehIds=new Set(_dhL(D.vehicles).map(v=>v.id));
 const txIds=new Set();
 const dupTxIds=[];
-D.transactions.forEach(t=>{
+_dhL(D.transactions).forEach(t=>{
 if(txIds.has(t.id))dupTxIds.push(t.id); else txIds.add(t.id);
 if(t.accountId && !accIds.has(t.accountId)){
 issues.push({level:'error',title:'Transaksi dengan akun tidak valid',detail:`"${t.note||t.category||t.id}" (${t.date||'?'}) menunjuk ke akun yang sudah dihapus.`});
 }
 if(!t.amount || isNaN(t.amount) || t.amount<=0){
 issues.push({level:'error',title:'Transaksi dengan jumlah tidak valid',detail:`"${t.note||t.category||t.id}" (${t.date||'?'}) punya jumlah kosong/0/negatif.`});
+}else if(typeof t.amount!=='number'||!Number.isFinite(t.amount)){
+// S19-D #39: Infinity atau string ("5000") lolos cek di atas tapi merusak penjumlahan saldo.
+issues.push({level:'error',title:'Transaksi dengan jumlah bukan angka',detail:`"${t.note||t.category||t.id}" (${t.date||'?'}) punya jumlah ${typeof t.amount==='number'?'tak hingga (Infinity)':'berupa teks'}, bukan angka biasa.`});
 }
 if(!t.date || isNaN(new Date(t.date).getTime())){
 issues.push({level:'error',title:'Transaksi dengan tanggal tidak valid',detail:`"${t.note||t.category||t.id}" punya tanggal kosong/rusak.`});
@@ -88,7 +94,7 @@ issues.push({level:'warn',title:'Transaksi tertaut ke Aset Multi-Owner yang redu
 // di-skip sepenuhnya (`if(t.deductionOwnerId)`), TETAP dianggap VALID,
 // bukan error.
 if(t.deductionOwnerId){
-const dOwnerAcc=D.accounts.find(a=>sameId(a.id,t.accountId));
+const dOwnerAcc=_dhL(D.accounts).find(a=>sameId(a.id,t.accountId));
 if(!dOwnerAcc){
 // B. account tidak ditemukan -- t.accountId sendiri sudah ditandai error
 // oleh cek "Transaksi dengan akun tidak valid" di atas; di sini cukup
@@ -128,7 +134,7 @@ if(!isOwnerOfThisAcc){
 // cabang utama (DL-Next-7). Guard `typeof` + fallback ke `a.owners||[]`
 // lama dipertahankan (0 crash kalau fungsi belum termuat). Wording pesan
 // kasus C TIDAK berubah (sudah cukup akurat generik).
-const existsOnOtherAcc=D.accounts.some(a=>{
+const existsOnOtherAcc=_dhL(D.accounts).some(a=>{
 if(sameId(a.id,dOwnerAcc.id))return false;
 let otherOwners=a.owners||[];
 if(typeof resolveOwnerDefaultForAccount==='function'){
@@ -170,7 +176,7 @@ if(prodIdSeen.has(p.id))dupProductIds.push(p.id); else prodIdSeen.add(p.id);
 if(dupProductIds.length){
 issues.push({level:'error',title:'ID produk duplikat',detail:`${dupProductIds.length} produk di etalase Shop punya ID yang sama (bisa bikin stok/harga salah hitung). ID: ${[...new Set(dupProductIds)].slice(0,5).join(', ')}${dupProductIds.length>5?'...':''}`});
 }
-D.bills.forEach(b=>{
+_dhL(D.bills).forEach(b=>{
 if(b.accountId && !accIds.has(b.accountId)){
 issues.push({level:'warn',title:'Tagihan dengan akun tidak valid',detail:`"${escapeHtml(b.name)}" menunjuk ke akun yang sudah dihapus.`});
 }
@@ -367,7 +373,7 @@ if(u.accountId && !accIds.has(u.accountId)){
 issues.push({level:'warn',title:'Unit Sewa Kios dengan akun tujuan tidak valid',detail:`"${escapeHtml(u.name||'?')}" menunjuk ke akun tujuan pembayaran sewa yang sudah dihapus, cek/lepas tautannya di modal Unit Kios.`});
 }
 });
-D.bbmLogs.forEach(b=>{
+_dhL(D.bbmLogs).forEach(b=>{
 if(b.vehicleId && !vehIds.has(b.vehicleId)){
 issues.push({level:'error',title:'Catatan BBM dengan kendaraan tidak valid',detail:`Catatan BBM tgl ${b.date||'?'} menunjuk ke kendaraan yang sudah dihapus.`});
 }
@@ -530,7 +536,7 @@ issues.push({level:'error',title:'Stok sparepart minus',detail:`"${escapeHtml(p.
 // Pola & level SAMA PERSIS cek assetId Transaksi/Piutang/Utang di atas.
 // Murni baca, TIDAK auto-repair/auto-null/auto-delete (guardrail S506 §9 —
 // level warn saja, bukan error yang blokir app).
-D.vehicles.forEach(v=>{
+_dhL(D.vehicles).forEach(v=>{
 if(v.assetId && !(D.assets||[]).some(a=>sameId(a.id,v.assetId))){
 issues.push({level:'warn',title:'Kendaraan tertaut ke Buku Aset yang sudah dihapus',detail:`"${escapeHtml(v.name||'?')}" masih menyimpan tautan ke entry Buku Aset yang sudah dihapus -- cek/lepas tautannya di modal Kelola Kendaraan.`});
 }
@@ -542,12 +548,12 @@ issues.push({level:'warn',title:'Kendaraan tertaut ke Buku Aset yang sudah dihap
 // menghapus/mengubah data (guardrail S506 §10: "jangan merusak data
 // existing").
 const vehAssetIdCount={};
-D.vehicles.forEach(v=>{
+_dhL(D.vehicles).forEach(v=>{
 if(v.assetId)vehAssetIdCount[v.assetId]=(vehAssetIdCount[v.assetId]||0)+1;
 });
 Object.keys(vehAssetIdCount).forEach(aid=>{
 if(vehAssetIdCount[aid]>1){
-const names=D.vehicles.filter(v=>v.assetId===aid).map(v=>v.name).join(', ');
+const names=_dhL(D.vehicles).filter(v=>v.assetId===aid).map(v=>v.name).join(', ');
 issues.push({level:'warn',title:'Entry Buku Aset ditautkan ke lebih dari 1 kendaraan',detail:`${vehAssetIdCount[aid]} kendaraan menunjuk ke entry Buku Aset yang sama (${names}) -- cek apakah memang disengaja, lepas tautan salah satunya di modal Kelola Kendaraan kalau keliru.`});
 }
 });
@@ -562,7 +568,7 @@ issues.push({level:'warn',title:'Entry Buku Aset ditautkan ke lebih dari 1 kenda
 // ikut ke Total Aset/Net Worth & tinggal buka+simpan modal Kelola Kendaraan utk
 // melengkapi. isVehicleOwnershipSelf() reuse OwnershipEngine (S196), guard
 // typeof sama pola cek lain di file ini.
-D.vehicles.forEach((v,vIdx)=>{
+_dhL(D.vehicles).forEach((v,vIdx)=>{
 if(!v.assetId&&typeof isVehicleOwnershipSelf==='function'&&isVehicleOwnershipSelf(v.id)){
 issues.push({level:'warn',title:'Kendaraan milik sendiri belum tercatat nilainya di Buku Aset',detail:`"${escapeHtml(v.name||'?')}" (kepemilikan Milik Sendiri) belum tertaut ke entry Buku Aset mana pun -- nilainya belum ikut dihitung ke Total Aset/Kekayaan Bersih. Buka modal Kelola Kendaraan, edit kendaraan ini, isi field "Nilai/Harga Kendaraan" lalu Simpan Perubahan supaya otomatis tercatat.`,actions:[{label:'✏️ Buka Kendaraan',action:'editVehicle',args:[vIdx]}]});
 }
@@ -760,22 +766,37 @@ issues.push({level:'warn',title:'Akun tertaut aset memuat dana klien',detail:`Ak
 // yang salah. Canonical relation tetap categoryId -> D.sparepartCats, dengan
 // resolveServisCatForVehicle() hanya sebagai fallback legacy untuk log lama.
 // S2818 F4/F8/F9: temuan yang punya tombol perbaikan (konfirmasi dulu, transaksi = sumber kebenaran).
+// S19-D #38/#42: tiap cek dibungkus try/catch sendiri supaya satu error tidak membungkam empat cek lain,
+// dan cek yang gagal tampil sebagai isu (bukan hanya console.warn) agar tidak terkesan "bersih".
+const _dhSkip=(nama,e)=>{
+  if(typeof console!=='undefined'&&console.warn)console.warn('[DataHealth] cek '+nama+' dilewati:',e&&e.message);
+  issues.push({level:'warn',title:'Pemeriksaan dilewati karena error',detail:`Cek "${nama}" gagal dijalankan (${escapeHtml(String((e&&e.message)||e||'error tidak diketahui'))}). Hasil cek lain tetap berlaku, tetapi bagian ini belum terperiksa.`});
+};
 try{
   if(typeof TitipanReconcile!=='undefined'&&TitipanReconcile&&typeof TitipanReconcile.checkPinjamUtangLinkage==='function'){
     const _pl=TitipanReconcile.checkPinjamUtangLinkage();
     const _n=(_pl.amountMismatch||[]).length+(_pl.missingDebt||[]).length;
     if(_n>0)issues.push({level:'warn',title:'Utang "Pinjam Dana Titipan" tidak sinkron dengan transaksi',detail:`${(_pl.amountMismatch||[]).length} utang berbeda nominal dari transaksinya, ${(_pl.missingDebt||[]).length} transaksi pinjam belum punya utang. Perbaiki menyamakan utang belum lunas dengan nominal transaksi.`,actions:[{label:'🔧 Sinkronkan utang',action:'DataHealth.repairPinjamUtang',args:[]}]});
   }
+}catch(_e){_dhSkip('sinkron utang Pinjam Dana Titipan',_e);}
+try{
   const _ri=(typeof Renov!=='undefined'&&Renov&&typeof Renov.reconcileItemAccounts==='function')?Renov.reconcileItemAccounts(true):0;
   if(_ri>0)issues.push({level:'warn',title:'Item Renovasi memakai akun yang tidak valid',detail:`${_ri} item menyimpan akun yang sudah tidak ada, sementara transaksinya punya akun sendiri. Perbaiki menyamakan akun item dengan akun transaksi.`,actions:[{label:'🔧 Samakan akun item',action:'DataHealth.repairRenovItemAccounts',args:[]}]});
+}catch(_e){_dhSkip('akun item Renovasi',_e);}
+try{
+  // S19-D #40: tanggal jauh di masa depan dicek untuk SEMUA transaksi; tombol koreksi hanya bila ID = timestamp pembuatan.
   const _yr=new Date().getFullYear();
-  (D.transactions||[]).forEach(t=>{
-    if(!t||!/^\d{4}-/.test(String(t.date||'')))return;
+  _dhL(D.transactions).forEach(t=>{
+    if(!/^\d{4}-/.test(String(t.date||'')))return;
     if(Number(String(t.date).slice(0,4))<_yr+5)return;
     const ms=Number(t.id);
-    if(!(ms>1e12&&ms<4e12))return;
-    issues.push({level:'warn',title:'Transaksi bertanggal jauh di masa depan',detail:`Transaksi "${t.note||t.category||'?'}" bertanggal ${t.date}, padahal dibuat ${new Date(ms).toISOString().slice(0,10)}. Kemungkinan salah ketik tahun.`,actions:[{label:'📅 Pakai tanggal pembuatan',action:'DataHealth.fixFutureTxDate',args:[String(t.id)]}]});
+    const idIsTs=ms>1e12&&ms<4e12;
+    const issue={level:'warn',title:'Transaksi bertanggal jauh di masa depan',detail:`Transaksi "${escapeHtml(t.note||t.category||'?')}" bertanggal ${escapeHtml(t.date)}`+(idIsTs?`, padahal dibuat ${_dhLocalYmd(ms)}. Kemungkinan salah ketik tahun.`:`. Kemungkinan salah ketik tahun; ID transaksi bukan penanda waktu, jadi tanggal harus dikoreksi manual.`)};
+    if(idIsTs)issue.actions=[{label:'📅 Pakai tanggal pembuatan',action:'DataHealth.fixFutureTxDate',args:[String(t.id)]}];
+    issues.push(issue);
   });
+}catch(_e){_dhSkip('tanggal jauh di masa depan',_e);}
+try{
   // S2819: nominal pecahan (bukan rupiah utuh) pada transaksi, utang, dan piutang.
   // Nilai unit/harga satuan aset & investasi memang boleh pecahan -> tidak dicek di sini.
   // S2820 (F6): log BBM/servis yang punya biaya tapi belum tertaut ke transaksi. Yang cocok tanggal+nominal+akun+kategori kendaraan
@@ -783,10 +804,12 @@ try{
   const _vl=DataHealth._collectUnlinkedVehicleLogs();
   if(_vl.matched.length>0)issues.push({level:'warn',title:'Log kendaraan bisa ditautkan ke transaksi yang sudah ada',detail:`${_vl.matched.length} log BBM/servis (Rp${Math.round(_vl.matched.reduce((a,m)=>a+m.log.cost,0)).toLocaleString('id-ID')}) punya transaksi dengan tanggal, nominal, akun, dan kendaraan yang sama tetapi belum tertaut. Menautkan tidak mengubah nominal atau saldo.`,actions:[{label:`🔗 Tautkan ${_vl.matched.length} log`,action:'DataHealth.linkVehicleLogs',args:[]}]});
   if(_vl.rest.length>0)issues.push({level:'warn',title:'Log kendaraan berbiaya tanpa transaksi',detail:`${_vl.rest.length} log (Rp${Math.round(_vl.rest.reduce((a,r)=>a+r.log.cost,0)).toLocaleString('id-ID')}) belum punya transaksi. Tidak dibuat otomatis karena akan menurunkan saldo akun. Contoh: ${_vl.rest.slice(0,4).map(r=>`${r.kind==='bbm'?'BBM':'Servis'} ${r.log.date} Rp${Math.round(r.log.cost).toLocaleString('id-ID')}`).join('; ')}. Catat transaksinya dari log yang memang dibayar, atau tandai abaikan.`,actions:[{label:'🙈 Abaikan sisa log',action:'DataHealth.ignoreVehicleLogsWithoutTx',args:[]}]});
+}catch(_e){_dhSkip('log kendaraan tanpa transaksi',_e);}
+try{
   const _fr=DataHealth._collectFractionalAmounts();
   const _frN=_fr.tx.length+_fr.debts.length+_fr.piutang.length;
   if(_frN>0)issues.push({level:'warn',title:'Nominal pecahan (bukan rupiah utuh)',detail:`${_fr.tx.length} transaksi, ${_fr.debts.length} utang, ${_fr.piutang.length} piutang memakai nominal bersen/desimal (mis. 9.145.761,35). Rupiah tidak punya pecahan, jadi saldo dan total bisa tampak janggal. Pembulatan mengubah tiap nominal paling banyak Rp0,5; backup dulu sebelum menekan tombol.`,actions:[{label:'🔢 Bulatkan nominal',action:'DataHealth.roundFractionalAmounts',args:[]}]});
-}catch(_e){if(typeof console!=='undefined'&&console.warn)console.warn('[DataHealth] cek perbaikan S2818/S2819 dilewati:',_e&&_e.message);}
+}catch(_e){_dhSkip('nominal pecahan',_e);}
 if(Array.isArray(D.servisLogs)){
   D.servisLogs.forEach(s=>{
     if(!s||!s.item)return;
@@ -876,16 +899,6 @@ return _head+`<div${_isG?` data-dh-grp="${_g}"${_open?'':' hidden'}`:''} style="
     </div>${_capOn&&_n===DH_GROUP_CAP?`<div data-dh-note="${_g}" data-dh-grp="${_g}"${_open?'':' hidden'} class="u-fs12 u-t2" style="margin:0 0 8px;padding:6px 10px">Menampilkan ${DH_GROUP_CAP} dari ${_cnt[i.title]} temuan jenis ini. Perbaiki yang tampil lalu pindai ulang untuk melihat sisanya.</div>`:''}`;}).join('');
 }
 }
-// S2916 — gerbang hak pemilik lintas fitur (baca-saja): kartu Dana Titipan, Buku Utang "Dana titipan akun" dan pencairan laba proyek harus saling cocok.
-try{
-if(typeof DanaTitipanPortfolioAPI!=='undefined'&&typeof DanaTitipanPortfolioAPI.build==='function'){
-const _tp=DanaTitipanPortfolioAPI.build();
-(_tp&&_tp.owners||[]).forEach(o=>{
-if(o.akunTitipanLive&&Math.abs((o.akunTitipanTotal||0)-(o.akunTitipanDebtTotal||0))>1){
-issues.push({level:'warn',title:'Dana titipan akun belum sinkron dengan Buku Utang',detail:`${escapeHtml(o.ownerName||'Pemilik')}: saldo rekening titipan x porsi = ${fmtFull(o.akunTitipanTotal||0)}, tetapi baris Buku Utang "Dana titipan akun" ${fmtFull(o.akunTitipanDebtTotal||0)}. Kartu Dana Titipan memakai saldo rekening (angka terbaru); baris utang menyusul saat data disimpan berikutnya.`});
-}
-});
-}
 (D.renovProjects||[]).forEach(p=>{
 const f=p&&p.pencairanFinal;if(!f||!Array.isArray(f.rows))return;
 f.rows.forEach(r=>{
@@ -903,7 +916,6 @@ _ar.duplicateNames.forEach(d=>issues.push({level:'warn',title:'Nama pemilik gand
 _ar.staleNames.forEach(x=>issues.push({level:'warn',title:'Nama pemilik basi di salah satu fitur',detail:`${escapeHtml(x.kind)}: tertulis "${escapeHtml(x.rowName)}", daftar pemilik "${escapeHtml(x.registryName)}". Ubah nama sekali lagi lewat Daftar Pemilik untuk menyamakan.`}));
 }
 }catch(_eRef){console.warn('[health] cek referensi pemilik dilewati',_eRef);}
-}catch(_eHak){console.warn('[health] cek hak pemilik dilewati',_eHak);}
 _renderDataHealth(issues);
 openModal('dataHealthModal');
 return issues;
@@ -932,6 +944,7 @@ async repairPinjamUtang(){
 if(typeof TitipanReconcile==='undefined'||!TitipanReconcile||typeof TitipanReconcile.repairPinjamUtangLinkage!=='function'){toast('⚠️ Modul rekonsiliasi Titipan tidak tersedia');return;}
 if(typeof askConfirm==='function'&&!await askConfirm('Samakan nominal utang "Pinjam Dana Titipan" (yang belum lunas) dengan nominal transaksinya, dan buat utang untuk transaksi pinjam yang belum punya? Utang yang sudah lunas tidak diubah.',{title:'Sinkronkan utang titipan',okText:'Ya, sinkronkan'}))return;
 const r=TitipanReconcile.repairPinjamUtangLinkage();
+if(r&&(r.blocked||r.persisted===false)){toast(r.blocked?'⚠️ Data berubah di tab lain. Muat ulang halaman lalu coba lagi.':'⚠️ Gagal menyimpan, perubahan dibatalkan');return;}
 toast(`🔧 ${r.fixed} utang disamakan, ${r.created} utang dibuat`);
 if(typeof runDataHealthCheck==='function')runDataHealthCheck();
 },
@@ -1001,7 +1014,9 @@ if(typeof runDataHealthCheck==='function')runDataHealthCheck();
 async fixFutureTxDate(txId){
 const t=(D.transactions||[]).find(x=>x&&String(x.id)===String(txId));
 if(!t){toast('⚠️ Transaksi tidak ditemukan');return;}
-const d=new Date(Number(t.id)).toISOString().slice(0,10);
+const _ms=Number(t.id);
+if(!(_ms>1e12&&_ms<4e12)){toast('⚠️ ID transaksi bukan penanda waktu, koreksi tanggal manual');return;}
+const d=_dhLocalYmd(_ms);
 if(typeof askConfirm==='function'&&!await askConfirm(`Ubah tanggal transaksi dari ${t.date} menjadi ${d} (tanggal pembuatan)?`,{title:'Koreksi tanggal',okText:'Ya, ubah'}))return;
 if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.updateById==='function')FinanceTxSOT.updateById(t.id,{date:d});else t.date=d;
 if(typeof save==='function')save();

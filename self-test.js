@@ -298,6 +298,7 @@ const ok=await askConfirm(
 );
 if(!ok)return;
 let synced=0,removed=0,unresolved=[];
+const _repSnap={};['debts','assets','investments','accounts','transactions'].forEach(k=>{try{_repSnap[k]=JSON.parse(JSON.stringify(D[k]));}catch(_e){void _e;}});
 if(pre.missing.length&&typeof TitipanReconcile.repairMissing==='function'){
 const rm=TitipanReconcile.repairMissing();
 synced=rm.synced;
@@ -332,7 +333,8 @@ txCleared=rt.cleared;
 txUnresolved=rt.unresolved||[];
 }
 if(synced>0||removed>0||accSynced>0||accRemoved>0||ownerUnified>0||debtNameSynced>0||txFixed>0||txCleared>0){
-save();
+// Audit #29: hasil save() diperiksa; gagal -> kembalikan data, jangan toast sukses.
+if(save()===false){Object.keys(_repSnap).forEach(k=>{D[k]=_repSnap[k];});toast('⚠️ Perbaikan gagal disimpan, perubahan dibatalkan');return;}
 const msgs=[];
 if(synced>0)msgs.push(synced+' aset/holding disinkron ulang');
 if(removed>0)msgs.push(removed+' baris orphan dibersihkan');
