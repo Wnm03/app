@@ -494,7 +494,7 @@ riwayatEl.innerHTML=tertaut.map(x=>`<div class="u-fs12 u-mb6"><b>${escapeHtml(x.
 const nilaiEl=document.getElementById('lapAsetNilai');
 if(nilaiEl){
 const n=data.nilaiAset;
-const cls=n.selisih>=0?'green':'red';
+const cls=(typeof moneyTone==='function'?moneyTone(n.selisih):(n.selisih<0?'red':(n.selisih>0?'green':'')));
 nilaiEl.innerHTML=`<div class="u-fs12 u-mb6">Nilai Pasar: <b>${fmtFull(n.totalPasar)}</b> · Nilai Buku: <b>${fmtFull(n.totalBuku)}</b></div><div class="u-fs12 ${cls}">Selisih: ${fmtFullSigned(n.selisih)} (${n.selisih>=0?'+':''}${n.selisihPct.toFixed(2)}%)</div>`;
 }
 // (4) Penyusutan

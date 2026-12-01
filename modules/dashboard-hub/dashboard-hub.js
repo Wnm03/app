@@ -370,7 +370,8 @@ const DashboardHubHero = {
     const money = (n) => (typeof fmt === 'function') ? fmt(n) : ('Rp ' + Math.round(n || 0));
     const saldo = ((typeof saldoPribadiSafe==='function'||typeof totalSaldoAkun==='function')?(typeof saldoPribadiSafe==='function'?saldoPribadiSafe():totalSaldoAkun()):null);
     saldoEl.textContent = saldo === null ? '—' : (saldo < 0 ? '-' : '') + money(Math.abs(saldo));
-    saldoEl.className = 'dashhub-hero-balance-val' + (saldo !== null && saldo < 0 ? ' red' : '');
+    const _saldoTone = saldo === null ? '' : (typeof moneyTone === 'function' ? moneyTone(saldo) : (saldo < 0 ? 'red' : (saldo > 0 ? 'green' : '')));
+    saldoEl.className = 'dashhub-hero-balance-val' + (_saldoTone ? ' ' + _saldoTone : '');
     if (typeof catatanHubSaldoKlienSafe === 'function') catatanHubSaldoKlienSafe(saldoEl);
     if (typeof catatanHubTitipanSafe === 'function') catatanHubTitipanSafe(saldoEl);
     if (typeof catatanHubTalanganSafe === 'function') catatanHubTalanganSafe(saldoEl);

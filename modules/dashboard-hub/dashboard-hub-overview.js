@@ -118,14 +118,32 @@ const DashboardHubOverview = {
     if (!groups.length) {
       el.innerHTML = '<div class="dhb-ov-ok">✅ Semua domain aman — tidak ada tagihan jatuh tempo, anggaran jebol, servis, atau kewajiban zakat yang menunggu.</div>';
     } else {
-      el.innerHTML = groups.map((g) => `
+      const card = (g) => `
         <button type="button" class="dhb-ov-att dhb-ov-${g.worst}" data-action="DashboardHubOverview.go" data-args='${_dhoEsc(JSON.stringify([g.key]))}'>
           <span class="dhb-ov-att-ico">${g.icon}</span>
           <span class="dhb-ov-att-txt"><b>${_dhoEsc(g.label)}</b><span>${_dhoEsc(g.message)}</span></span>
           <span class="dhb-ov-att-n">${g.count}</span>
-        </button>`).join('');
+        </button>`;
+      // Layar pertama hanya 3 grup teratas (urutan registry tidak diubah); sisanya dilipat di balik tombol.
+      const LIMIT = 3;
+      const rest = groups.slice(LIMIT);
+      const open = !!this._attOpen;
+      el.innerHTML = groups.slice(0, LIMIT).map(card).join('') + (rest.length
+        ? `<div id="dashHubAttentionMore"${open ? '' : ' hidden'}>${rest.map(card).join('')}</div>
+        <button type="button" class="dhb-ov-more" id="dashHubAttentionMoreBtn" data-action="DashboardHubOverview.toggleAttentionMore" aria-expanded="${open}" aria-controls="dashHubAttentionMore">${open ? 'Sembunyikan' : 'Lihat ' + rest.length + ' lainnya'}</button>`
+        : '');
     }
     if (wrap) wrap.style.display = '';
+  },
+
+  toggleAttentionMore() {
+    this._attOpen = !this._attOpen;
+    const more = document.getElementById('dashHubAttentionMore');
+    const btn = document.getElementById('dashHubAttentionMoreBtn');
+    if (!more || !btn) return;
+    more.hidden = !this._attOpen;
+    btn.setAttribute('aria-expanded', String(this._attOpen));
+    btn.textContent = this._attOpen ? 'Sembunyikan' : 'Lihat ' + more.querySelectorAll('.dhb-ov-att').length + ' lainnya';
   },
 
   go(key) {

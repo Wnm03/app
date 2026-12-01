@@ -49,6 +49,9 @@
 function fmt(n){return fmtFull(n);}
 function fmtFull(n){return'Rp '+Math.round(Number(Math.abs(n||0))).toLocaleString('id-ID');}
 function fmtFullSigned(n){n=Number(n||0);return(n<0?'-':'')+'Rp '+Math.round(Math.abs(n)).toLocaleString('id-ID');}
+// moneyTone — SATU aturan warna angka uang (UI/UX G4): >0 'green', <0 'red', 0/NaN '' (netral, tanpa kelas).
+// Pembulatan sama dgn fmtFull (nilai yg tampil Rp 0 tidak diberi warna). Hanya kelas CSS; nilai/tanda angka tidak diubah.
+function moneyTone(n){n=Math.round(Number(n)||0);return n>0?'green':(n<0?'red':'');}
 function calculateNetProfit(subtotal,modal,diskon){const revenue=Math.max(0,Number(subtotal)||0)-Math.min(Math.max(0,Number(diskon)||0),Math.max(0,Number(subtotal)||0));return revenue-(Number(modal)||0);}
 // BUGFIX (laporan user: toast pesan error scan sparepart "hilang"/tidak
 // kebaca): dulu tiap panggilan toast() bikin setTimeout sendiri TANPA

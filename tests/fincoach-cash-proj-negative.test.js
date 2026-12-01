@@ -12,6 +12,8 @@
 // extraGlobals di sini -- supaya sisaKewajiban bisa dikontrol presisi per test tanpa
 // perlu memuat tagihan-kalender.js utuh (mirip pola stub fmtFull di test lain).
 
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
@@ -24,7 +26,7 @@ const m = now.getMonth();
 // tests/hitungkas-normalisasi-financial-calc.test.js &
 // tests/fi-monthly-surplus-override.test.js).
 const safeDayThisMonth = Math.min(10, now.getDate());
-const dInMonth = new Date(y, m, safeDayThisMonth).toISOString().slice(0, 10);
+const dInMonth = __ymd(new Date(y, m, safeDayThisMonth));
 
 function fmtFullStub(n) { return String(n); }
 

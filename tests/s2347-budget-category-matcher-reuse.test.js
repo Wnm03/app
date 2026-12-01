@@ -1,4 +1,6 @@
 'use strict';
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -30,7 +32,7 @@ function loadBudget(transactions) {
   return { Budget: context.__Budget, context };
 }
 
-const today = new Date().toISOString().slice(0, 10);
+const today = __ymd(new Date());
 
 test('S2347 getUsed resolves category metadata once per budget scan and preserves matching totals', () => {
   const transactions = Array.from({ length: 150 }, (_, i) => ({

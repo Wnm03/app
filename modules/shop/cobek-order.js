@@ -661,7 +661,7 @@ return`<div class="tx-item u-pointer" data-action="Order.openEditModal" data-arg
 return`<div class="tx-item">
       <div class="tx-icon u-bgaccsoft">🪨</div>
       <div class="tx-info"><div class="tx-name">${t.date} · ${t.sets} set (data lama)</div><div class="tx-meta">${escapeHtml(t.note||'Trip Shop')}</div></div>
-      <div class="tx-amount ${Number(t.profit)<0?'red':'green'}">${Number(t.profit)<0?'':'+'}${fmtFullSigned(t.profit)}</div>
+      <div class="tx-amount ${(typeof moneyTone==='function'?moneyTone(Number(t.profit)):(Number(t.profit)<0?'red':(Number(t.profit)>0?'green':'')))}">${Number(t.profit)<0?'':'+'}${fmtFullSigned(t.profit)}</div>
       <button class="tx-del" data-action="delShop" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Retur/Batalkan transaksi" title="Retur/Batalkan transaksi">↩️</button>
     </div>`;
 }
@@ -731,18 +731,30 @@ else if(this.periode==='tahun'){from=new Date(now.getFullYear(),0,1);}
 else{const f=document.getElementById('shopFrom').value,t2=document.getElementById('shopTo').value;return{from:f?new Date(f):new Date(0),to:t2?new Date(t2+'T23:59:59'):now};}
 return{from,to:now};
 },
+// renderKpi: kartu ringkasan Shop (Transaksi/Omzet/Untung + Modal Stok). Dipisah dari render() karena kartu ini
+// tampil di atas SEMUA sub-tab, sedangkan render() (daftar riwayat) hanya dipanggil di sub-tab Riwayat.
+// Dipanggil dari showPage('shop') supaya angkanya tidak tertahan di placeholder 0 pada sub-tab lain.
+renderKpi(inRangeArg){
+let inRange=inRangeArg;
+if(!inRange){const {from,to}=this.getRange();inRange=D.cobek.filter(t=>{const d=new Date(t.date);return d>=from&&d<=to;});}
+const inRangeSelf=inRange.filter(isCobekOwnershipSelf);
+const cTripEl=document.getElementById('cTrip');if(cTripEl)cTripEl.textContent=inRangeSelf.length;
+const omzet=inRangeSelf.reduce((s,t)=>s+this.revenueAmount(t),0);
+const cSetEl=document.getElementById('cSet');if(cSetEl)cSetEl.textContent=fmt(omzet);
+const cUntungEl=document.getElementById('cUntung');if(cUntungEl)cUntungEl.textContent=fmt(inRangeSelf.reduce((s,t)=>s+(t.profit||0),0));
+// Periode dipilih di chip tab Riwayat tapi kartu ini tampil di semua sub-tab: sebutkan periodenya di label
+// (hanya tampilan; 'selamanya' = bawaan, label tetap polos).
+const perLbl={hari:'Hari ini',minggu:'Minggu ini',bulan:'Bulan ini',tahun:'Tahun ini',custom:'Rentang kustom'}[this.periode]||'';
+[['cTrip','Transaksi'],['cSet','Omzet'],['cUntung','Total Untung']].forEach(([id,base])=>{const v=document.getElementById(id);const l=v&&v.nextElementSibling;if(l)l.textContent=perLbl?base+' · '+perLbl:base;});
+Etalase.renderModalStat();
+},
 render(){
 const {from,to}=this.getRange();
 const inRange=D.cobek.filter(t=>{const d=new Date(t.date);return d>=from&&d<=to;});
 // Sesi 194 (Ownership Sync Shop): kartu ringkasan (cTrip/cSet/cUntung) HANYA
 // hitung transaksi ownership SELF — shopList di bawah TETAP tampilkan semua
 // transaksi di periode ini apa adanya (pola sama Aset.renderList()/Buku Aset).
-const inRangeSelf=inRange.filter(isCobekOwnershipSelf);
-const cTripEl=document.getElementById('cTrip');if(cTripEl)cTripEl.textContent=inRangeSelf.length;
-const omzet=inRangeSelf.reduce((s,t)=>s+this.revenueAmount(t),0);
-const cSetEl=document.getElementById('cSet');if(cSetEl)cSetEl.textContent=fmt(omzet);
-const cUntungEl=document.getElementById('cUntung');if(cUntungEl)cUntungEl.textContent=fmt(inRangeSelf.reduce((s,t)=>s+(t.profit||0),0));
-Etalase.renderModalStat();
+this.renderKpi(inRange);
 const sorted=[...inRange].sort((a,b)=>(b.id||0)-(a.id||0));
 const el=document.getElementById('shopList');
 if(el)el.innerHTML=sorted.length?sorted.map(t=>shopOrderRowHTML(t)).join(''):'<div class="empty"><div class="empty-icon">🪨</div><div class="empty-text">Belum ada transaksi di periode ini</div></div>';

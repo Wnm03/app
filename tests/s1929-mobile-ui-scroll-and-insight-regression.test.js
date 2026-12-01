@@ -37,7 +37,7 @@ test('S1929: domain UI keeps the last content reachable above the floating botto
   const css=read('styles.css');
   const pwa=read('pwa-ui-layer.css');
   assert.match(css,/padding-bottom:calc\(108px \+ env\(safe-area-inset-bottom,0px\)\)/);
-  assert.match(pwa,/padding-bottom:calc\(108px\+env\(safe-area-inset-bottom,0px\)\)/);
+  assert.match(pwa,/padding-bottom:calc\(108px \+ env\(safe-area-inset-bottom,0px\)\)/);
 });
 
 test('S1929: Feature Insight preserves intentional bold markup without rendering raw HTML tags',()=>{

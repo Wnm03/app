@@ -324,7 +324,7 @@ KeuanganInsight.render(isCurMonth?{now,m:curMonth,y:curYear,txM,inc:incReal,exp:
 }
 document.getElementById('mIncome').textContent=fmtFull(incReal);
 document.getElementById('mExpense').textContent=fmtFull(expReal);
-const nEl=document.getElementById('mNet');nEl.textContent=(net<0?'-':'')+fmtFull(net);nEl.className='stat-val '+(net>=0?'green':'red');
+const nEl=document.getElementById('mNet');nEl.textContent=(net<0?'-':'')+fmtFull(net);nEl.className='stat-val '+(typeof moneyTone==='function'?moneyTone(net):(net<0?'red':(net>0?'green':'')));
 // GAP FIX Kekayaan Bersih: kartu "📊 Kekayaan Bersih" (#kbSaldoAkun/
 // #kbTotalAset/#kbUtang/#kbPiutang/#kbInventori/#kbNetWorth) DIPINDAH ke
 // halaman #page-keuangan ini (lihat komentar di index.html/
@@ -550,7 +550,7 @@ else _noteEl.textContent='';
 }}}
 document.getElementById('lapIn').textContent=fmt(inc);
 document.getElementById('lapOut').textContent=fmt(exp);
-const nEl=document.getElementById('lapNet');nEl.textContent=(net<0?'-':'')+fmt(Math.abs(net));nEl.className='stat-val '+(net>=0?'green':'red');
+const nEl=document.getElementById('lapNet');nEl.textContent=(net<0?'-':'')+fmt(Math.abs(net));nEl.className='stat-val '+(typeof moneyTone==='function'?moneyTone(net):(net<0?'red':(net>0?'green':'')));
 // S336 (konsistensi pola Dashboard Hub — DashboardHubAnalytics.render()):
 // badge "⚠️ Kurang" + varian --warn saat Bersih<0, dan progress bar
 // Masuk-vs-Keluar. 0 kalkulasi baru — reuse penuh inc/exp/net yang sudah
@@ -1121,6 +1121,7 @@ const sGajiBulananTetapEl=document.getElementById('sGajiBulananTetap'); if(sGaji
 const sGajiBulananTanggalEl=document.getElementById('sGajiBulananTanggal'); if(sGajiBulananTanggalEl) sGajiBulananTanggalEl.value=D.profile.gajiBulananTanggal||'';
 onTipeGajiChange();
 }
+if(typeof updateMoneyHints==='function') updateMoneyHints();
 const sInsightMingguanAktifEl=document.getElementById('sInsightMingguanAktif'); if(sInsightMingguanAktifEl) sInsightMingguanAktifEl.checked=!(D.profile&&D.profile.insightMingguanAktif===false);
 const sTglLahirEl=document.getElementById('sTanggalLahir'); if(sTglLahirEl) sTglLahirEl.value=(D.profile&&D.profile.tanggalLahir)||'';
 const kawinVal=!!(D.profile&&D.profile.statusKawin);

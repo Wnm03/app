@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3010';
+const MODULE_RENDER_VERSION='s2854-chat-aksi-bayar-lunasi-titipan-renov-stok-3034';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -83,6 +83,7 @@ if(name==='shop'){
   // Shop sebelumnya merender 5+ presenter besar sekaligus saat masuk halaman,
   // walaupun hanya satu sub-tab yang terlihat. Sekarang 1 sub-tab = 1 render owner.
   const tab=getActivePageTab('page-shop','kasir');
+  if(typeof Laporan!=='undefined'&&typeof Laporan.renderKpi==='function')Laporan.renderKpi();
   if(tab==='kasir'){
     if(typeof Kasir!=='undefined')Kasir.render();
   }else if(tab==='jual'){
@@ -143,7 +144,7 @@ const totalSubEl=document.getElementById('accGridTotalSub');
 if(totalEl){
 const t=totalSaldoAkun();
 totalEl.textContent=(t<0?'-':'')+fmt(Math.abs(t));
-totalEl.className='stat-val '+(t<0?'red':'green');
+totalEl.className='stat-val '+((typeof moneyTone==='function'?moneyTone(t):(t<0?'red':(t>0?'green':''))));
 }
 if(totalSubEl){
 const linked=linkedAssetAccountIds();
@@ -325,7 +326,7 @@ return`<div class="acc-card" style="${off?'opacity:.55':''}" data-action="openAc
       ${linkedTxHint}
       ${titipanGapLine}
       ${klienLine}
-      <div class="acc-card-bal ${bal<0?'red':'green'}">${bal<0?'-':''}${fmt(Math.abs(bal))}</div>${(()=>{const pb=(typeof recalcAccProjectedBalance==='function')?recalcAccProjectedBalance(a.id):bal;return pb!==bal?`<div class="u-fs11 u-t2">📅 Proyeksi ${pb<0?'-':''}${fmt(Math.abs(pb))} (termasuk transaksi bertanggal setelah hari ini)</div>`:'';})()}
+      <div class="acc-card-bal ${(typeof moneyTone==='function'?moneyTone(bal):(bal<0?'red':(bal>0?'green':'')))}">${bal<0?'-':''}${fmt(Math.abs(bal))}</div>${(()=>{const pb=(typeof recalcAccProjectedBalance==='function')?recalcAccProjectedBalance(a.id):bal;return pb!==bal?`<div class="u-fs11 u-t2">📅 Proyeksi ${pb<0?'-':''}${fmt(Math.abs(pb))} (termasuk transaksi bertanggal setelah hari ini)</div>`:'';})()}
     </div>`;
 }).join('');
 }
@@ -337,10 +338,10 @@ if(!D.accounts.length){el.innerHTML='<div class="empty"><div class="empty-text">
 const visible=D.accounts.filter(a=>a.includeInBalance!==false);
 el.innerHTML=(visible.length?visible:D.accounts).map(a=>{
 const bal=recalcAccBalance(a.id);
-return`<div class="aset-item"><div class="tx-icon u-bgaccsoft">${escapeHtml(a.emoji)}</div><div class="tx-info"><div class="tx-name">${escapeHtml(a.name)}</div></div><div class="tx-amount ${bal<0?'red':'green'}">${bal<0?'-':''}${fmt(Math.abs(bal))}</div></div>`;
+return`<div class="aset-item"><div class="tx-icon u-bgaccsoft">${escapeHtml(a.emoji)}</div><div class="tx-info"><div class="tx-name">${escapeHtml(a.name)}</div></div><div class="tx-amount ${(typeof moneyTone==='function'?moneyTone(bal):(bal<0?'red':(bal>0?'green':'')))}">${bal<0?'-':''}${fmt(Math.abs(bal))}</div></div>`;
 }).join('');
 const tEl=document.getElementById('dashAccTotal');
-if(tEl){const t=totalSaldoAkun();tEl.textContent=(t<0?'-':'')+fmt(Math.abs(t));tEl.className='stat-val '+(t<0?'red':'green');if(typeof catatanSaldoKlienSafe==='function')catatanSaldoKlienSafe(tEl,'dashAccTotalKlien',true);}
+if(tEl){const t=totalSaldoAkun();tEl.textContent=(t<0?'-':'')+fmt(Math.abs(t));tEl.className='stat-val '+((typeof moneyTone==='function'?moneyTone(t):(t<0?'red':(t>0?'green':''))));if(typeof catatanSaldoKlienSafe==='function')catatanSaldoKlienSafe(tEl,'dashAccTotalKlien',true);}
 }
 
 function renderLapAccList(){
@@ -355,11 +356,11 @@ const badge=off?' <span class="u-fs12t2">(tidak dihitung)</span>':(linked?' <spa
 return`<div class="aset-item" style="${off?'opacity:.5':''};cursor:pointer" data-action="quickToggleInclude" data-args="${escapeHtml(JSON.stringify([a.id]))}">
       <div class="tx-icon u-bgaccsoft">${escapeHtml(a.emoji)}</div>
       <div class="tx-info"><div class="tx-name">${escapeHtml(a.name)}${badge}</div></div>
-      <div class="tx-amount ${bal<0?'red':'green'}">${bal<0?'-':''}${fmt(Math.abs(bal))}</div>
+      <div class="tx-amount ${(typeof moneyTone==='function'?moneyTone(bal):(bal<0?'red':(bal>0?'green':'')))}">${bal<0?'-':''}${fmt(Math.abs(bal))}</div>
     </div>`;
 }).join('');
 const tEl=document.getElementById('lapAccTotal');
-if(tEl){const t=totalSaldoAkun();tEl.textContent=(t<0?'-':'')+fmt(Math.abs(t));tEl.className='stat-val '+(t<0?'red':'green');if(typeof catatanSaldoKlienSafe==='function')catatanSaldoKlienSafe(tEl,'lapAccTotalKlien',true);}
+if(tEl){const t=totalSaldoAkun();tEl.textContent=(t<0?'-':'')+fmt(Math.abs(t));tEl.className='stat-val '+((typeof moneyTone==='function'?moneyTone(t):(t<0?'red':(t>0?'green':''))));if(typeof catatanSaldoKlienSafe==='function')catatanSaldoKlienSafe(tEl,'lapAccTotalKlien',true);}
 }
 
 function renderReceiptInsight(amt,catName,guessedCat){
@@ -1274,7 +1275,7 @@ const warnHtml=f.hasEnoughData?'':`
 <div class="u-fs10 u-t2 u-mt2">⚠️ Riwayat absensi belum cukup -- estimasi gaji bulan ke-2 dst di bawah dianggap 0 (bukan proyeksi sungguhan, lihat "pola") sampai riwayat cukup.</div>`;
 const confidenceIcon={tinggi:'●',sedang:'◐',rendah:'○'};
 const rows=f.months.slice(1).map(o=>{
-const cls=o.proyeksiKas<0?'red':'green';
+const cls=(typeof moneyTone==='function'?moneyTone(o.proyeksiKas):(o.proyeksiKas<0?'red':(o.proyeksiKas>0?'green':'')));
 const saldoCls=(o.proyeksiSaldoKumulatif!=null&&o.proyeksiSaldoKumulatif<0)?'red':'';
 const saldoSuffix=(o.proyeksiSaldoKumulatif!=null)?` <span class="${saldoCls}">(saldo ${fmtFullSigned(o.proyeksiSaldoKumulatif)})</span>`:'';
 const confIcon=confidenceIcon[o.confidence]||'';
@@ -1310,7 +1311,7 @@ if(typeof recordCashProjectionSnapshot==='function'){
 try{recordCashProjectionSnapshot(ctx&&ctx.m,ctx&&ctx.y,{billWindowMode:cfg.billWindowMode,cycleStartDay:cfg.cycleStartDay,includeKiriman:cfg.includeKiriman,includePendingGaji:cfg.includePendingGaji});}
 catch(e){console.warn('_renderCashProjectionCard: gagal simpan snapshot kalibrasi',e);}
 }
-const kasCls=r.proyeksiKas<0?'red':'green';
+const kasCls=(typeof moneyTone==='function'?moneyTone(r.proyeksiKas):(r.proyeksiKas<0?'red':(r.proyeksiKas>0?'green':'')));
 const momHtml=_dashCashProjMoMHtml(r,ctx,cfg);
 const insightHtml=_dashCashProjInsightHtml(r);
 // saldoKasSekarang/proyeksiSaldoAkhirBulan (quick win #1) -- null kalau totalSaldoAkun()
@@ -1318,7 +1319,7 @@ const insightHtml=_dashCashProjInsightHtml(r);
 const saldoHtml=(r.saldoKasSekarang!=null)?`
 <div class="u-tac u-mt10 divider-top">
 <div class="u-fs11 u-t2">Proyeksi Saldo Akhir Bulan</div>
-<div class="stat-val ${r.proyeksiSaldoAkhirBulan<0?'red':'green'} u-fs16">${fmtFullSigned(r.proyeksiSaldoAkhirBulan)}</div>
+<div class="stat-val ${(typeof moneyTone==='function'?moneyTone(r.proyeksiSaldoAkhirBulan):(r.proyeksiSaldoAkhirBulan<0?'red':(r.proyeksiSaldoAkhirBulan>0?'green':'')))} u-fs16">${fmtFullSigned(r.proyeksiSaldoAkhirBulan)}</div>
 <div class="u-fs10 u-t2 u-mt4">Saldo kas sekarang ${fmtFull(r.saldoKasSekarang)} + Proyeksi Kas ${fmtFullSigned(r.proyeksiKas)} di atas -- lebih menunjukkan posisi akhir sebenarnya drpd delta saja (defisit kecil bisa tetap aman kalau saldo sekarang masih longgar).</div>
 </div>`:'';
 // topKewajiban (quick win #5) -- Top-3 kontributor Sisa Kewajiban terbesar.
@@ -1354,7 +1355,7 @@ try{
 const surplusMonthsOverride=cfg.surplusMonths;
 const surplus=fiMonthlySurplus(surplusMonthsOverride);
 const surplusMonths=surplusMonthsOverride||((typeof FI!=='undefined'&&typeof FI.effectiveMonths==='function')?FI.effectiveMonths():null);
-const surplusCls=surplus<0?'red':'green';
+const surplusCls=(typeof moneyTone==='function'?moneyTone(surplus):(surplus<0?'red':(surplus>0?'green':'')));
 surplusHtml=`
 <div class="u-tac u-mt10 divider-top">
 <div class="u-fs11 u-t2">Rata-rata Surplus Bulanan${surplusMonths?` (${surplusMonths} bln terakhir)`:''}</div>

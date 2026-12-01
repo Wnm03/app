@@ -9,6 +9,8 @@
 //   - PPh21.hitung()/isiDariTransaksi() (kalkulasi progresif + save())
 //   - PajakUMKM.render() (kalkulasi murni, tanpa save())
 
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
@@ -209,7 +211,7 @@ test('Zakat.hitungPenghasilan() -> wajib zakat kalau income bulan ini >= nisab, 
   const calls = [];
   const now = new Date();
   const D = makeD({
-    transactions: [{ type: 'income', amount: 6000000, date: now.toISOString().slice(0, 10) }],
+    transactions: [{ type: 'income', amount: 6000000, date: __ymd(now) }],
   });
   const els = { zpIncomeBulan: {}, zpNisabBulan: {}, zpStatus: { style: {} }, zpJumlah: {} };
   const { Zakat } = makeCtx({ document: makeDoc(els), D, calls });
@@ -414,7 +416,7 @@ test('PPh21.isiDariTransaksi() -> isi rata-rata pemasukan/bulan dari transaksi t
 test('PajakUMKM.render() -> pajak final 0.5% dari omzet cobek bulan berjalan', () => {
   const calls = [];
   const now = new Date();
-  const D = makeD({ cobek: [{ total: 20000000, date: now.toISOString().slice(0, 10) }] });
+  const D = makeD({ cobek: [{ total: 20000000, date: __ymd(now) }] });
   const els = { umkmOmzet: {}, umkmPajak: {} };
   const { PajakUMKM } = makeCtx({ document: makeDoc(els), D, calls });
   PajakUMKM.render();

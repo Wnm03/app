@@ -1,6 +1,8 @@
 'use strict';
 // Audit Bagian A, batch "ringan" (S19-A): temuan 1, 14, 15, 16, 19, 28, 49, 89, 98.
 // Pola loadSource; tiap kasus gagal di basis tanpa patch dan lulus sesudahnya.
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadSource } = require('./helpers/loadSource');
@@ -135,7 +137,7 @@ test('S19-A-89: isNoSpendDay mengabaikan pengeluaran hitungKas:false dan aliran 
       { type: 'expense', date: '2026-11-13', amount: 50000, _klien: true },
     ],
   };
-  const ctx = { D, window: {}, console, isAliranKlienSafe: (t) => !!t._klien, Etalase: { totalModalStok: () => 0 }, dateToISO: (d) => d.toISOString().slice(0, 10) };
+  const ctx = { D, window: {}, console, isAliranKlienSafe: (t) => !!t._klien, Etalase: { totalModalStok: () => 0 }, dateToISO: (d) => __ymd(d) };
   const c = loadSource(['pajak-aset-ui-wrappers.js'], ctx, ['isNoSpendDay']);
   assert.strictEqual(c.isNoSpendDay('2026-11-10'), true, 'catatan saja bukan belanja');
   assert.strictEqual(c.isNoSpendDay('2026-11-11'), false, 'belanja biasa memutus');

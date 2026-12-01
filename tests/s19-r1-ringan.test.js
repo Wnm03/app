@@ -1,6 +1,8 @@
 'use strict';
 // Audit lanjutan, kelompok R1 (ringan): temuan 12, 20, 26, 29, 31, 35, 37, 2.
 // Pola loadSource; tiap kasus harus gagal di kode lama dan lulus di kode baru.
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -56,7 +58,7 @@ function filtered(scope, txs, extra) {
   ctx.showFilteredTx(scope, 'x', 'T', 'acc1');
   return els.filterTxSummary.textContent;
 }
-const today = new Date().toISOString().slice(0, 10);
+const today = __ymd(new Date());
 test('R1-20: scope account, transfer_in dihitung positif', () => {
   const s = filtered('account', [
     { id: 'a', accountId: 'acc1', type: 'transfer_in', amount: 500, date: today },

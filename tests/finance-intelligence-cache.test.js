@@ -5,6 +5,8 @@
 // tetap benar, cache dipakai utk panggilan tanpa argumen, argumen eksplisit
 // SELALU bypass cache (fresh), dan invalidateCache() bikin data ikut update.
 
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
@@ -13,8 +15,8 @@ function makeD() {
   return {
     accounts: [{ id: 'a1', name: 'Kas', baseBalance: 1000000, includeInBalance: true }],
     transactions: [
-      { accountId: 'a1', type: 'income', amount: 500000, date: new Date().toISOString().slice(0, 10) },
-      { accountId: 'a1', type: 'expense', amount: 200000, date: new Date().toISOString().slice(0, 10) },
+      { accountId: 'a1', type: 'income', amount: 500000, date: __ymd(new Date()) },
+      { accountId: 'a1', type: 'expense', amount: 200000, date: __ymd(new Date()) },
     ],
     bills: [],
     budgets: [],
@@ -34,7 +36,7 @@ test('computeCashflowForecast() — cache dipakai ulang sampai di-invalidate', (
   const D = makeD();
   const ctx = makeCtx(D);
   const first = ctx.computeCashflowForecast();
-  D.transactions.push({ accountId: 'a1', type: 'income', amount: 999999999, date: new Date().toISOString().slice(0, 10) });
+  D.transactions.push({ accountId: 'a1', type: 'income', amount: 999999999, date: __ymd(new Date()) });
   const second = ctx.computeCashflowForecast();
   assert.equal(second.incAvg, first.incAvg, 'masih cache lama sebelum invalidate');
   ctx.invalidateCashflowForecastCache();
@@ -47,7 +49,7 @@ test('FinanceIntelligence.incomeVsExpense() tanpa argumen — dicache; dengan ra
   const ctx = makeCtx(D);
   const a = ctx.FinanceIntelligence.incomeVsExpense();
   assert.equal(a.income, 500000);
-  D.transactions.push({ accountId: 'a1', type: 'income', amount: 100000, date: new Date().toISOString().slice(0, 10) });
+  D.transactions.push({ accountId: 'a1', type: 'income', amount: 100000, date: __ymd(new Date()) });
   const b = ctx.FinanceIntelligence.incomeVsExpense();
   assert.equal(b.income, 500000, 'masih cache lama (panggilan tanpa argumen)');
   const explicitRange = { from: new Date(2000, 0, 1), to: new Date(2000, 11, 31) };
@@ -71,7 +73,7 @@ test('FinanceIntelligence.budgetSummary() tanpa argumen — dicache; dgn month/y
   ctx.Budget = global.Budget;
   const a = ctx.FinanceIntelligence.budgetSummary();
   assert.equal(a.totalUsed, 200000);
-  D.transactions.push({ accountId: 'a1', type: 'expense', amount: 300000, date: new Date().toISOString().slice(0, 10) });
+  D.transactions.push({ accountId: 'a1', type: 'expense', amount: 300000, date: __ymd(new Date()) });
   const b = ctx.FinanceIntelligence.budgetSummary();
   assert.equal(b.totalUsed, 200000, 'masih cache lama (tanpa argumen)');
   const c = ctx.FinanceIntelligence.budgetSummary(0, 1999);

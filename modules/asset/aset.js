@@ -167,7 +167,7 @@ const modal=calcPreviewValue(document.getElementById('assetModalInvestasi').valu
 if(!modal){box.innerHTML='';return;}
 const untung=nilai-modal;
 const pct=modal?(untung/modal*100):0;
-const cls=untung>=0?'green':'red';
+const cls=(typeof moneyTone==='function'?moneyTone(untung):(untung<0?'red':(untung>0?'green':'')));
 box.innerHTML='Estimasi untung/rugi: <b class="'+cls+'">'+(untung>=0?'+':'')+fmtFull(untung)+' ('+(pct>=0?'+':'')+pct.toFixed(2)+'%)</b>';
 },
 toggleZakatable(){
@@ -1127,7 +1127,7 @@ perKategori[jenis].nilai+=pasar;
 });
 const selisih=totalPasar-totalBuku;
 const selisihPct=totalBuku?(selisih/totalBuku*100):0;
-const selisihCls=selisih>=0?'green':'red';
+const selisihCls=(typeof moneyTone==='function'?moneyTone(selisih):(selisih<0?'red':(selisih>0?'green':'')));
 document.getElementById('assetDashTotal').textContent=fmtFull(totalPasar);
 document.getElementById('assetDashBuku').textContent=fmtFull(totalBuku);
 document.getElementById('assetDashPasar').textContent=fmtFull(totalPasar);
@@ -1268,7 +1268,7 @@ const rk=document.getElementById('assetInvestasiRingkasan');if(rk)rk.innerHTML='
 return;
 }
 const{totalModal,totalNilai,gain,roiPct,yieldPct,best,worst,tracked}=perf;
-const gainCls=gain>=0?'green':'red';
+const gainCls=(typeof moneyTone==='function'?moneyTone(gain):(gain<0?'red':(gain>0?'green':'')));
 const roiEl=document.getElementById('assetInvestasiROI');
 if(roiEl)roiEl.innerHTML=`<b class="${gainCls}">${roiPct>=0?'+':''}${roiPct.toFixed(2)}%</b>`;
 const gainEl=document.getElementById('assetInvestasiGain');
@@ -1276,7 +1276,7 @@ if(gainEl)gainEl.innerHTML=`<b class="${gainCls}">${fmtFullSigned(gain)} (${roiP
 const yieldEl=document.getElementById('assetInvestasiYield');
 if(yieldEl){
 yieldEl.innerHTML=(yieldPct==null)?'<span class="u-t2">Belum bisa dihitung (tanggal aset belum diisi / kurang dari 1 hari)</span>':
-`<b class="${yieldPct>=0?'green':'red'}">${yieldPct>=0?'+':''}${yieldPct.toFixed(2)}%/tahun</b>`;
+`<b class="${(typeof moneyTone==='function'?moneyTone(yieldPct):(yieldPct<0?'red':(yieldPct>0?'green':'')))}">${yieldPct>=0?'+':''}${yieldPct.toFixed(2)}%/tahun</b>`;
 }
 const ringkasanEl=document.getElementById('assetInvestasiRingkasan');
 if(ringkasanEl){

@@ -406,7 +406,7 @@ let html=`
 <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="u-t2">Total setara emas 24K</span><b>${gramEquiv.toFixed(3)} gram</b></div>
 <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="u-t2">Total modal/harga beli</span><b>${fmtFull(modal)}</b></div>
 <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="u-t2">Estimasi nilai sekarang</span><b>${fmtFull(nilaiSekarang)}</b></div>
-<div style="display:flex;justify-content:space-between"><span class="u-t2">Untung/rugi vs modal</span><b class="${untung>=0?'green':'red'}">${untung>=0?'+':''}${(typeof fmtFullSigned==='function'?fmtFullSigned(untung):fmtFull(untung))} (${untungPct>=0?'+':''}${untungPct.toFixed(1)}%)</b></div>
+<div style="display:flex;justify-content:space-between"><span class="u-t2">Untung/rugi vs modal</span><b class="${(typeof moneyTone==='function'?moneyTone(untung):(untung<0?'red':(untung>0?'green':'')))}">${untung>=0?'+':''}${(typeof fmtFullSigned==='function'?fmtFullSigned(untung):fmtFull(untung))} (${untungPct>=0?'+':''}${untungPct.toFixed(1)}%)</b></div>
 </div>
 <div style="background:${sudahNisab?'var(--accent3-soft)':'var(--surface2)'};border-radius:12px;padding:14px;margin-bottom:14px">
 <div class="u-fs12t2" style="margin-bottom:6px">Nisab zakat emas (standar umum: 85 gram emas 24K)</div>

@@ -30,6 +30,8 @@ function makeCtx(D, extra = {}) {
     D,
     document,
     todayStr: () => '2026-11-29',
+    // Waktu dibekukan ke 29 Nov 2026 (sama dengan todayStr) supaya nilai penyusutan harapan tidak bergeser tiap bulan.
+    Date: class extends Date { constructor(...a) { a.length ? super(...a) : super(2026, 10, 29, 12); } static now() { return new Date(2026, 10, 29, 12).getTime(); } },
     dateToISO: (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,
     fmt: (n) => `Rp${Math.round(n || 0)}`,
     fmtFull: (n) => `Rp${Math.round(n || 0)}`,

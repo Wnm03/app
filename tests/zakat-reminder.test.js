@@ -7,6 +7,8 @@
 // hitungMaal() yang DOM-bound), kenapa haul dibaca READ-ONLY, dan kenapa
 // exclusion "sudah dibayar" hanya perlu untuk Penghasilan.
 
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
@@ -14,7 +16,7 @@ const { loadSource } = require('./helpers/loadSource');
 function isoMonthsAgo(days) {
   const d = new Date();
   d.setDate(d.getDate() - days);
-  return d.toISOString().slice(0, 10);
+  return __ymd(d);
 }
 
 function makeCtx(D, extra) {
@@ -70,7 +72,7 @@ test('penghasilanReminder(): sudah dicatat di zakatLog bulan ini -> dikecualikan
     transactions: [{ type: 'income', amount: 10000000, date: new Date().toISOString() }],
     pajakZakat: {
       nisabPenghasilanBulan: 7640144,
-      zakatLog: [{ jenis: 'penghasilan', tanggal: new Date().toISOString().slice(0, 10), jumlah: 250000 }],
+      zakatLog: [{ jenis: 'penghasilan', tanggal: __ymd(new Date()), jumlah: 250000 }],
     },
   };
   assert.equal(makeCtx(D).penghasilanReminder().length, 0);

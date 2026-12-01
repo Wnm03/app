@@ -15,11 +15,18 @@ const mbWrap=document.getElementById('sGajiBulananWrap');
 if(mgWrap) mgWrap.classList.toggle('u-dnone',tipe!=='mingguanTetap');
 if(mbWrap) mbWrap.classList.toggle('u-dnone',tipe!=='bulananTetap');
 }
+// Field nominal rupiah Pengaturan tampil dgn pemisah ribuan (65.000) saat tidak fokus; nilai tersimpan tetap angka murni.
+// Titik 3-digit = ribuan (kontrak sama dgn parseIdNumber). Bukan angka -> NaN.
+function _angkaNominal(v){
+const s=String(v==null?'':v).trim();
+if(!/^\d+(?:\.\d{3})*$/.test(s)&&!/^\d+$/.test(s))return NaN;
+return parseInt(s.replace(/\./g,''),10);
+}
 // S19-D #85: bedakan "kosong/tidak valid" (pertahankan nilai lama; default hanya bila belum pernah diatur) dari angka sah.
 // bolehNol=true hanya utk Kiriman Mingguan (0 = tidak kirim uang, sah); kolom lain 0 tidak bermakna (sama dgn pembaca di payroll-absensi.js).
 function _profilAngka(el,lama,bolehNol,desimal,bawaan){
 const raw=el?String(el.value==null?'':el.value).trim():'';
-const n=desimal?parseFloat(raw):parseInt(raw,10);
+const n=desimal?parseFloat(raw):_angkaNominal(raw);
 if(raw!==''&&Number.isFinite(n)&&(bolehNol?n>=0:n>0))return n;
 if(typeof lama==='number'&&Number.isFinite(lama)&&(bolehNol?lama>=0:lama>0))return lama;
 return bawaan;
@@ -29,8 +36,8 @@ D.profile.nama=document.getElementById('sNama').value||'W';
 D.profile.gajiPokok=_profilAngka(document.getElementById('sGaji'),D.profile.gajiPokok,false,false,65000);
 D.profile.kiriman=_profilAngka(document.getElementById('sKirim'),D.profile.kiriman,true,false,500000);
 const sTipeGajiEl=document.getElementById('sTipeGaji'); if(sTipeGajiEl) D.profile.tipeGaji=sTipeGajiEl.value;
-const sGajiPokokMingguanEl=document.getElementById('sGajiPokokMingguan'); if(sGajiPokokMingguanEl) D.profile.gajiPokokMingguan=parseInt(sGajiPokokMingguanEl.value)||0;
-const sGajiBulananTetapEl=document.getElementById('sGajiBulananTetap'); if(sGajiBulananTetapEl) D.profile.gajiBulananTetap=parseInt(sGajiBulananTetapEl.value)||0;
+const sGajiPokokMingguanEl=document.getElementById('sGajiPokokMingguan'); if(sGajiPokokMingguanEl) D.profile.gajiPokokMingguan=_angkaNominal(sGajiPokokMingguanEl.value)||0;
+const sGajiBulananTetapEl=document.getElementById('sGajiBulananTetap'); if(sGajiBulananTetapEl) D.profile.gajiBulananTetap=_angkaNominal(sGajiBulananTetapEl.value)||0;
 const sGajiBulananTanggalEl=document.getElementById('sGajiBulananTanggal'); if(sGajiBulananTanggalEl) D.profile.gajiBulananTanggal=Math.max(1,Math.min(31,parseInt(sGajiBulananTanggalEl.value)||1));
 const sLemburMxEl2=document.getElementById('sLemburMx'); if(sLemburMxEl2) D.profile.lemburMultiplier=_profilAngka(sLemburMxEl2,D.profile.lemburMultiplier,false,true,1.5);
 const sTarifMingguEl2=document.getElementById('sTarifMinggu'); if(sTarifMingguEl2) D.profile.tarifMinggu=_profilAngka(sTarifMingguEl2,D.profile.tarifMinggu,false,false,139000);
@@ -141,4 +148,33 @@ hint.innerHTML='Buat API key gratis di <a class="u-cacc hint-ext-link" href="htt
 keyEl.placeholder='sk-ant-...';
 hint.innerHTML='Buat API key di <a class="u-cacc hint-ext-link" href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>. Key disimpan terenkripsi di HP ini (PIN sebagai kunci), tidak dikirim ke mana pun selain ke Anthropic, & tidak ikut ke file backup.';
 }
+}
+
+// Petunjuk ribuan untuk input nominal Pengaturan. Field bertipe number tidak bisa menampilkan "65.000",
+// jadi label kecil "= Rp 65.000" ditaruh di bawah field. Nilai input TIDAK diubah (parseInt(el.value) tetap aman).
+const _MONEY_HINT_IDS=['sGaji','sGajiPokokMingguan','sGajiBulananTetap','sKirim','sTarifMinggu'];
+function _hintRibuan(v){
+const n=_angkaNominal(v);
+return Number.isFinite(n)&&n>0?'= Rp '+n.toLocaleString('id-ID'):'';
+}
+// Tampilan field: ribuan saat tidak fokus, angka murni saat fokus (supaya mengetik tidak loncat kursor).
+function _formatFieldNominal(el){
+if(!el||el===document.activeElement)return;
+const n=_angkaNominal(el.value);
+if(Number.isFinite(n))el.value=n>0?n.toLocaleString('id-ID'):String(n);
+}
+function updateMoneyHints(){
+if(typeof document==='undefined')return;
+_MONEY_HINT_IDS.forEach(function(id){
+const el=document.getElementById(id); if(!el)return;
+let h=document.getElementById(id+'Hint');
+if(!h){h=document.createElement('div');h.id=id+'Hint';h.className='form-hint money-hint';h.setAttribute('aria-live','polite');h.style.cssText='font-size:12px;color:var(--text2);margin-top:4px';el.insertAdjacentElement('afterend',h);}
+h.textContent=el===document.activeElement?_hintRibuan(el.value):'';
+_formatFieldNominal(el);
+});
+}
+if(typeof document!=='undefined'&&document.addEventListener){
+document.addEventListener('input',function(e){const t=e.target; if(t&&t.id&&_MONEY_HINT_IDS.indexOf(t.id)>=0)updateMoneyHints();});
+document.addEventListener('focusin',function(e){const t=e.target; if(t&&t.id&&_MONEY_HINT_IDS.indexOf(t.id)>=0){const n=_angkaNominal(t.value); if(Number.isFinite(n))t.value=String(n); updateMoneyHints();}});
+document.addEventListener('focusout',function(e){const t=e.target; if(t&&t.id&&_MONEY_HINT_IDS.indexOf(t.id)>=0)setTimeout(updateMoneyHints,0);});
 }

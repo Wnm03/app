@@ -257,7 +257,7 @@ html body #page-carnotes .tx-item:has(>.u-flex>.tx-amount) .tx-del{flex:0 0 auto
 .ss-input{flex:0 0 auto;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-bottom:1px solid var(--border2,#444);background:var(--surface3,#262626);color:var(--text,#fff);font:inherit;font-size:var(--fs-body-lg,15px);outline:none}
 .ss-input:focus{box-shadow:inset 0 0 0 2px var(--accent-soft,rgba(120,120,255,.3))}
 .ss-list{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:4px}
-.ss-group{padding:8px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text2,#aaa)}
+.ss-group{padding:8px 10px 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text2,#aaa)}
 .ss-opt{padding:11px 12px;border-radius:8px;color:var(--text,#fff);font-size:var(--fs-body-lg,15px);line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
 .ss-opt.is-active{background:var(--accent-soft,rgba(120,120,255,.2))}
 .ss-opt.is-selected{font-weight:700;color:var(--accent,#8c8cff)}

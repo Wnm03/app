@@ -58,7 +58,7 @@
 
   Rincian 105 blok yang dipindah, jadi 2 file baru:
     - 101 blok `<script>document.write(MODAL_HTML[N]);</script>` (N=0..100)
-      -> `<script src="modules/shared/modal-write.js?v=3010"
+      -> `<script src="modules/shared/modal-write.js?v=3034"
          data-modal-index="N"></script>`. modal-write.js baca
       data-modal-index via document.currentScript, lalu document.write()
       MODAL_HTML[N] yang sama seperti sebelumnya -- posisi insert di DOM
@@ -70,7 +70,7 @@
     - 4 blok boot-time (debug console Eruda, _loadScriptOnce()+ensure*()
       lazy-load helper, __moduleLoadFail + global runtime error banner,
       anti-flash reload saat Service Worker controllerchange) -> digabung
-      1 file `modules/shared/boot-early.js?v=3010`, dipanggil lewat SATU
+      1 file `modules/shared/boot-early.js?v=3034`, dipanggil lewat SATU
       `<script src="...">` (tanpa defer/async) persis di posisi blok
       pertama; urutan relatif ke bundle-load-guard.js (harus tetap SEBELUM)
       tidak berubah.
@@ -183,19 +183,19 @@
 <link rel="preconnect" href="https://accounts.google.com" crossorigin>
 <link rel="dns-prefetch" href="https://accounts.google.com">
 <title>Keluarga W</title>
-<link rel="stylesheet" href="styles.css?v=3010">
-<link rel="stylesheet" href="modern-ui-layer.css?v=3010">
-<link rel="stylesheet" href="minimal-ui-theme.css?v=3010">
-<link rel="stylesheet" href="pwa-ui-layer.css?v=3010">
-<link rel="stylesheet" href="tokens.css?v=3010">
-<script src="nav-scroll.js?v=3010" defer></script>
-<script src="modules/shared/boot-early.js?v=3010"></script>
+<link rel="stylesheet" href="styles.css?v=3034">
+<link rel="stylesheet" href="modern-ui-layer.css?v=3034">
+<link rel="stylesheet" href="minimal-ui-theme.css?v=3034">
+<link rel="stylesheet" href="pwa-ui-layer.css?v=3034">
+<link rel="stylesheet" href="tokens.css?v=3034">
+<script src="nav-scroll.js?v=3034" defer></script>
+<script src="modules/shared/boot-early.js?v=3034"></script>
 
 
 
-<script src="modules/shared/segmented-control.js?v=3010"></script>
-<script src="modules/shared/bundle-load-guard.js?v=3010" data-guard-src="app-bundle-a.min.js?v=3010" data-guard-id="appBundleAScript"></script>
-<script src="modules/shared/smoke-test.js?v=3010" defer></script>
+<script src="modules/shared/segmented-control.js?v=3034"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3034" data-guard-src="app-bundle-a.min.js?v=3034" data-guard-id="appBundleAScript"></script>
+<script src="modules/shared/smoke-test.js?v=3034" defer></script>
 <link rel="icon" type="image/svg+xml" href="icon-192.svg">
 <link rel="manifest" id="pwaManifestLink" href="manifest.json">
 
@@ -272,7 +272,7 @@
 <!-- KEUANGAN -->
 <div class="page" id="page-keuangan">
   <div class="page-settings-btn">
-    <div class="page-title">💰 Keuangan</div>
+    <div class="page-title">💰 Uang</div>
   </div>
   <div class="cn-tabs">
     <button class="cn-tab active" data-action="setKeuanganTab" data-args='["kelola", "$el"]'>💰 Kelola</button>
@@ -1193,7 +1193,7 @@
 <!-- SHOP -->
 <div class="page" id="page-shop">
   <div class="page-settings-btn">
-    <div class="page-title">🪨 Bisnis Shop</div>
+    <div class="page-title">🪨 Shop</div>
   </div>
   <div class="pwa-domain-page pwa-domain-shop">
     <button class="qs-btn" data-action="openQS" data-args='["qsShop"]' aria-label="Buka menu cepat"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Atur</button>
@@ -1247,7 +1247,7 @@
 
   <!-- KASIR AI (baru, v127; redesign tampilan profesional di v196, kw196-kasir-pro-redesign) -->
   <div id="shopTab-kasir" class="kasir-wrap">
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Kasir AI</h2><p>Transaksi cepat dengan pencarian produk, keranjang, dan pembayaran.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="kasir-toolbar"><div class="search-wrap u-mb10" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text3)"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="fi" id="kasirSearch" style="padding-left:38px" placeholder="Cari produk..." data-oninput="Kasir.onSearch" data-oninput-args='["$value"]' autocomplete="off"></div><div class="u-flex u-gap8" style="align-items:center"><div class="u-flex u-gap8 u-flex1 segmented-control" id="kasirPriceToggle" data-segmented-control="kasir-price" aria-label="Jenis harga"><button type="button" class="chip-btn active u-flex1" data-action="Kasir.setPriceType" data-args='["jual", "$el"]'>Harga Jual</button><button type="button" class="chip-btn u-flex1" data-action="Kasir.setPriceType" data-args='["reseller", "$el"]'>Harga Reseller</button></div><div class="u-flex u-gap6 kasir-view-toggle segmented-control is-grid seg-2" id="kasirViewToggle" data-segmented-control="kasir-view" aria-label="Tampilan kasir"><button type="button" class="chip-btn active" data-view="grid" data-action="Kasir.setViewMode" data-args='["grid", "$el"]' title="Tampilan grid" aria-label="Tampilan grid">▦</button><button type="button" class="chip-btn" data-view="list" data-action="Kasir.setViewMode" data-args='["list", "$el"]' title="Tampilan list ringkas" aria-label="Tampilan list ringkas">☰</button></div></div></div><div class="kasir-kat-chips" id="kasirKategoriChips" style="display:none"></div><div class="kasir-grid" id="kasirGrid"></div><div class="card u-mt12" id="kasirDailyRecapCard"><div class="card-title">🧾 Rekap kasir hari ini <button type="button" class="card-setting-btn" data-action="Kasir.renderDailyRecap">↻ Perbarui</button></div><div id="kasirDailyRecapBody" class="u-fs12 u-t2">Ringkasan read-only dari transaksi tersimpan.</div></div><div class="card u-mt12" id="kasirAiCard" style="display:none"><div class="card-title">🤖 Saran AI Kasir</div><div id="kasirAiBody"></div></div><div class="kasir-cart-card u-mt12" id="kasirCheckoutSection"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">🛒 Keranjang <span class="u-flex u-gap6" style="flex-wrap:wrap"><button type="button" class="card-setting-btn" data-action="Kasir.holdCart">⏸ Tahan</button><button type="button" class="card-setting-btn" data-action="Kasir.aiSuggest">🤖 Saran AI</button></span></div><div id="kasirCartList" class="u-mb10"></div><div id="kasirHeldCarts" class="u-mb10" aria-live="polite"></div><div class="kasir-cart-fields"><div class="u-grid2"><div class="fg"><label class="fl" for="kasirDiskon">Diskon (Rp)</label><input type="number" class="fi" id="kasirDiskon" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div><div class="fg"><label class="fl" for="kasirOngkir">Ongkos Kirim (Rp)</label><input type="number" class="fi" id="kasirOngkir" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div></div><div class="fg"><label class="fl" for="kasirCustName">Nama Pembeli (opsional)</label><input type="text" class="fi" id="kasirCustName" placeholder="Bu Rina" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirCustPhone">No. HP (opsional)</label><input type="text" class="fi" id="kasirCustPhone" placeholder="08xx" autocomplete="off"></div><!-- kw-kasir-audit-1: Alamat opsional — dulu Kasir selalu kirim address:'' kosong ke recordShopSale(), beda dari Order yang punya field ini (oCustAddr). Additive, tidak mengubah recordShopSale(). --><div class="fg"><label class="fl" for="kasirCustAddr">Alamat (opsional)</label><input type="text" class="fi" id="kasirCustAddr" placeholder="Alamat kirim" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirAcc">Uang Masuk ke Akun</label><select class="fs" id="kasirAcc" data-onchange="Kasir.onAccSelectChange"></select></div><!-- kw-kasir-audit-2: Toggle "sudah diserahkan" — dulu Kasir selalu hardcode delivered:true. Sama pola dgn oDelivered di orderModal. --><div class="setting-item" style="padding:10px 0"><div id="kasirDeliveredLbl" style="font-size:12px;font-weight:600">✅ Sudah diserahkan ke pelanggan</div><label class="tgl-switch"><input type="checkbox" id="kasirDelivered" checked data-onchange="toggleKasirDeliveredField"><span class="tgl-track"></span></label></div><!-- kw-kasir-audit-3: DP/Uang Diterima — dulu Kasir selalu dianggap lunas penuh, beda dari Order (oDP) yang sisa Total-DP-nya otomatis tercatat sbg Piutang. --><div class="fg"><label class="fl" for="kasirDP">Uang Diterima / DP (Rp) <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3)">(opsional, kosongkan kalau lunas penuh)</span></label><input type="number" class="fi" id="kasirDP" placeholder="Kosongkan = lunas penuh" inputmode="numeric" data-oninput="Kasir.renderCart"><div style="font-size:11px;color:var(--text2);margin-top:4px">Kalau diisi lebih kecil dari Total Tagihan, sisanya otomatis tercatat sbg Piutang.</div></div>
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Kasir AI</h2><p>Transaksi cepat dengan pencarian produk, keranjang, dan pembayaran.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="kasir-toolbar"><div class="search-wrap u-mb10" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text3)"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="fi" id="kasirSearch" style="padding-left:38px" placeholder="Cari produk..." data-oninput="Kasir.onSearch" data-oninput-args='["$value"]' autocomplete="off"></div><div class="u-flex u-gap8" style="align-items:center"><div class="u-flex u-gap8 u-flex1 segmented-control" id="kasirPriceToggle" data-segmented-control="kasir-price" aria-label="Jenis harga"><button type="button" class="chip-btn active u-flex1" data-action="Kasir.setPriceType" data-args='["jual", "$el"]'>Harga Jual</button><button type="button" class="chip-btn u-flex1" data-action="Kasir.setPriceType" data-args='["reseller", "$el"]'>Harga Reseller</button></div><div class="u-flex u-gap6 kasir-view-toggle segmented-control is-grid seg-2" id="kasirViewToggle" data-segmented-control="kasir-view" aria-label="Tampilan kasir"><button type="button" class="chip-btn active" data-view="grid" data-action="Kasir.setViewMode" data-args='["grid", "$el"]' title="Tampilan grid" aria-label="Tampilan grid">▦</button><button type="button" class="chip-btn" data-view="list" data-action="Kasir.setViewMode" data-args='["list", "$el"]' title="Tampilan list ringkas" aria-label="Tampilan list ringkas">☰</button></div></div></div><div class="kasir-kat-chips" id="kasirKategoriChips" style="display:none"></div><div class="kasir-grid" id="kasirGrid"></div><div class="card u-mt12" id="kasirDailyRecapCard"><div class="card-title">🧾 Rekap kasir hari ini <button type="button" class="card-setting-btn" data-action="Kasir.renderDailyRecap">↻ Perbarui</button></div><div id="kasirDailyRecapBody" class="u-fs12 u-t2">Ringkasan read-only dari transaksi tersimpan.</div></div><div class="card u-mt12" id="kasirAiCard" style="display:none"><div class="card-title">🤖 Saran AI Kasir</div><div id="kasirAiBody"></div></div><div class="kasir-cart-card u-mt12" id="kasirCheckoutSection"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">🛒 Keranjang <span class="u-flex u-gap6" style="flex-wrap:wrap"><button type="button" class="card-setting-btn" data-action="Kasir.holdCart">⏸ Tahan</button><button type="button" class="card-setting-btn" data-action="Kasir.aiSuggest">🤖 Saran AI</button></span></div><div id="kasirCartList" class="u-mb10"></div><div id="kasirHeldCarts" class="u-mb10" aria-live="polite"></div><div class="kasir-cart-fields"><div class="u-grid2"><div class="fg"><label class="fl" for="kasirDiskon">Diskon (Rp)</label><input type="number" class="fi" id="kasirDiskon" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div><div class="fg"><label class="fl" for="kasirOngkir">Ongkos Kirim (Rp)</label><input type="number" class="fi" id="kasirOngkir" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div></div><div class="fg"><label class="fl" for="kasirCustName">Nama Pembeli (opsional)</label><input type="text" class="fi" id="kasirCustName" placeholder="Bu Rina" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirCustPhone">No. HP (opsional)</label><input type="text" class="fi" id="kasirCustPhone" placeholder="08xx" autocomplete="off"></div><!-- kw-kasir-audit-1: Alamat opsional — dulu Kasir selalu kirim address:'' kosong ke recordShopSale(), beda dari Order yang punya field ini (oCustAddr). Additive, tidak mengubah recordShopSale(). --><div class="fg"><label class="fl" for="kasirCustAddr">Alamat (opsional)</label><input type="text" class="fi" id="kasirCustAddr" placeholder="Alamat kirim" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirAcc">Uang Masuk ke Akun</label><select class="fs" id="kasirAcc" data-onchange="Kasir.onAccSelectChange"></select></div><!-- kw-kasir-audit-2: Toggle "sudah diserahkan" — dulu Kasir selalu hardcode delivered:true. Sama pola dgn oDelivered di orderModal. --><div class="setting-item" style="padding:10px 0"><div id="kasirDeliveredLbl" style="font-size:12px;font-weight:600">✅ Sudah diserahkan ke pelanggan</div><label class="tgl-switch"><input type="checkbox" id="kasirDelivered" checked data-onchange="toggleKasirDeliveredField"><span class="tgl-track"></span></label></div><!-- kw-kasir-audit-3: DP/Uang Diterima — dulu Kasir selalu dianggap lunas penuh, beda dari Order (oDP) yang sisa Total-DP-nya otomatis tercatat sbg Piutang. --><div class="fg"><label class="fl" for="kasirDP">Uang Diterima / DP (Rp) <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3)">(opsional, kosongkan kalau lunas penuh)</span></label><input type="number" class="fi" id="kasirDP" placeholder="Kosongkan = lunas penuh" inputmode="numeric" data-oninput="Kasir.renderCart"><div style="font-size:12px;color:var(--text2);margin-top:4px">Kalau diisi lebih kecil dari Total Tagihan, sisanya otomatis tercatat sbg Piutang.</div></div>
         <div class="fg u-mb0"><label class="fl" for="kasirNote">Catatan (opsional)</label><input type="text" class="fi" id="kasirNote" placeholder="Catatan tambahan..."></div>
       </div>
 
@@ -1423,7 +1423,7 @@
        Beranda (lihat DASHBOARD-DEDUP.md fix #1) SUDAH DIHAPUS dari
        styles.css supaya sekarang tampil normal di tab ini. -->
   <div id="shopTab-bi" class="u-dnone">
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Business Intelligence</h2><p>Insight operasional tanpa memenuhi layar dengan dashboard berat.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="dashhub-wrap card u-mb12" id="shopBusinessEngineWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["shopBusinessEngineWrap","$event"]'><div class="dashhub-cat-icon">🪨</div><div><div class="dashhub-cat-label">Shop Business Engine</div><div class="dashhub-cat-desc">Nilai stok, rencana restock &amp; margin Shop bulan ini — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="shopBusinessEngineWrap-chev" data-action="toggleCardCollapse" data-args='["shopBusinessEngineWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="shopBusinessEngineWrap-cbody"><div class="findash-grid" id="shopBusinessEngineGrid"></div></div></div><div class="dashhub-wrap card u-mb12" id="tripPresenterWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["tripPresenterWrap","$event"]'><div class="dashhub-cat-icon">🚚</div><div><div class="dashhub-cat-label">Pengiriman Shop</div><div class="dashhub-cat-desc">Jumlah trip, ongkir &amp; margin pengiriman bulan ini — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="tripPresenterWrap-chev" data-action="toggleCardCollapse" data-args='["tripPresenterWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="tripPresenterWrap-cbody"><div class="findash-grid" id="tripPresenterGrid"></div></div></div><div class="dashhub-wrap card u-mb12" id="businessFlowWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["businessFlowWrap","$event"]'><div class="dashhub-cat-icon">🔁</div><div><div class="dashhub-cat-label">Alur Bisnis Shop</div><div class="dashhub-cat-desc">Purchase → Trip → Stock → Sale — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="businessFlowWrap-chev" data-action="toggleCardCollapse" data-args='["businessFlowWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="businessFlowWrap-cbody"><div class="findash-grid" id="businessFlowGrid"></div><div id="businessFlowTransferList" class="u-mt10"></div><div id="businessFlowPurchaseOrderBatchList" class="u-mt10"></div></div></div><div class="dashhub-wrap card u-mb12" id="biHealthScoreWrap"><div class="card-title">❤️ Business Health Score</div><div class="findash-grid" id="biHealthScoreGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biDecisionPanelWrap"><div class="card-title">🧭 Keputusan Operasional</div><div class="findash-grid" id="biDecisionPanelGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biTrendWrap"><div class="card-title">📈 Tren Shop</div><div class="findash-grid" id="biTrendGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biExecutiveSummaryWrap"><div class="card-title">📋 Ringkasan Eksekutif</div><div class="findash-grid" id="biExecutiveSummaryGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biAiInsightWrap"><div class="card-title">💡 Insight Shop</div><div id="biAiInsightBody"></div></div></div></div></div><!-- CAR NOTES --><div class="page" id="page-carnotes"><div class="page-settings-btn"><div class="page-title">🏍️ Car Notes</div></div><div class="pwa-domain-page pwa-domain-car"><button class="qs-btn" data-action="openQS" data-args='["qsCarnotes"]' aria-label="Buka menu cepat"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">WORKSPACE</span><h2>Business Intelligence</h2><p>Insight operasional tanpa memenuhi layar dengan dashboard berat.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="dashhub-wrap card u-mb12" id="shopBusinessEngineWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["shopBusinessEngineWrap","$event"]'><div class="dashhub-cat-icon">🪨</div><div><div class="dashhub-cat-label">Shop Business Engine</div><div class="dashhub-cat-desc">Nilai stok, rencana restock &amp; margin Shop bulan ini — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="shopBusinessEngineWrap-chev" data-action="toggleCardCollapse" data-args='["shopBusinessEngineWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="shopBusinessEngineWrap-cbody"><div class="findash-grid" id="shopBusinessEngineGrid"></div></div></div><div class="dashhub-wrap card u-mb12" id="tripPresenterWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["tripPresenterWrap","$event"]'><div class="dashhub-cat-icon">🚚</div><div><div class="dashhub-cat-label">Pengiriman Shop</div><div class="dashhub-cat-desc">Jumlah trip, ongkir &amp; margin pengiriman bulan ini — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="tripPresenterWrap-chev" data-action="toggleCardCollapse" data-args='["tripPresenterWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="tripPresenterWrap-cbody"><div class="findash-grid" id="tripPresenterGrid"></div></div></div><div class="dashhub-wrap card u-mb12" id="businessFlowWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["businessFlowWrap","$event"]'><div class="dashhub-cat-icon">🔁</div><div><div class="dashhub-cat-label">Alur Bisnis Shop</div><div class="dashhub-cat-desc">Purchase → Trip → Stock → Sale — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="businessFlowWrap-chev" data-action="toggleCardCollapse" data-args='["businessFlowWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="businessFlowWrap-cbody"><div class="findash-grid" id="businessFlowGrid"></div><div id="businessFlowTransferList" class="u-mt10"></div><div id="businessFlowPurchaseOrderBatchList" class="u-mt10"></div></div></div><div class="dashhub-wrap card u-mb12" id="biHealthScoreWrap"><div class="card-title">❤️ Business Health Score</div><div class="findash-grid" id="biHealthScoreGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biDecisionPanelWrap"><div class="card-title">🧭 Keputusan Operasional</div><div class="findash-grid" id="biDecisionPanelGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biTrendWrap"><div class="card-title">📈 Tren Shop</div><div class="findash-grid" id="biTrendGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biExecutiveSummaryWrap"><div class="card-title">📋 Ringkasan Eksekutif</div><div class="findash-grid" id="biExecutiveSummaryGrid"></div></div><div class="dashhub-wrap card u-mb12" id="biAiInsightWrap"><div class="card-title">💡 Insight Shop</div><div id="biAiInsightBody"></div></div></div></div></div><!-- CAR NOTES --><div class="page" id="page-carnotes"><div class="page-settings-btn"><div class="page-title">🏍️ Mobil</div></div><div class="pwa-domain-page pwa-domain-car"><button class="qs-btn" data-action="openQS" data-args='["qsCarnotes"]' aria-label="Buka menu cepat"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <section class="pwa-domain-hero" aria-labelledby="carDomainTitle"><div class="pwa-domain-hero-main"><div class="pwa-domain-eyebrow">UANG MOBIL · KENDARAAN</div><h1 id="carDomainTitle">Biaya kendaraan</h1><p>Pantau kendaraan aktif, BBM, servis, pajak & SIM, perjalanan, dan insight biaya tanpa meninggalkan mode offline.</p><div class="pwa-domain-status-row"><span class="pwa-status-pill" data-pwa-status>Online • tersimpan lokal</span><span class="pwa-status-pill">Konteks kendaraan aktif</span></div></div><div class="pwa-domain-hero-actions"><button class="pwa-action-card pwa-action-primary" type="button" data-action="openVehicleModal"><span>🚗</span><b>Tambah kendaraan</b><small>Kelola armada</small></button><button class="pwa-action-card" type="button" data-action="openKmModal"><span>📏</span><b>Update KM</b><small>Odometer terbaru</small></button><button class="pwa-action-card" type="button" data-action="VehicleCatalogUI.open"><span>🧰</span><b>Katalog part</b><small>Komponen servis</small></button></div></section>
     <div class="card u-mb12 u-dnone" id="mobilInsightCard">
       <div class="card-title">💡 Insight Mobil</div>
@@ -1536,7 +1536,7 @@
         <button class="btn btn-ghost btn-full btn-sm u-mt8" data-action="syncSparepartFromCatalog">🔄 Sinkron dari Katalog Suku Cadang</button>
         <button class="btn btn-ghost btn-full btn-sm u-mt8" data-action="openSparepartCsvImportModal">📊 Import CSV (Kategori)</button>
         <button class="btn btn-ghost btn-full btn-sm u-mt8" data-action="exportSparepartCategoryCSV">📤 Export CSV (Kategori)</button>
-        <div style="font-size:11px;color:var(--text2);margin-top:6px;line-height:1.5">💡 Menarik part yang sudah ditandai kompatibel dengan kendaraan ini di 📦 Katalog Suku Cadang, lalu otomatis buat Kategori &amp; Stok Sparepart-nya. Interval servis diisi dari referensi Torsi (🔩) kalau tersedia — bisa diedit lagi kapan saja.</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:6px;line-height:1.5">💡 Menarik part yang sudah ditandai kompatibel dengan kendaraan ini di 📦 Katalog Suku Cadang, lalu otomatis buat Kategori &amp; Stok Sparepart-nya. Interval servis diisi dari referensi Torsi (🔩) kalau tersedia — bisa diedit lagi kapan saja.</div>
       </div>
     </details>
     <div class="card"><div class="card-title">📊 Dashboard Sparepart</div><div id="sparepartDashboard"></div></div>
@@ -1662,7 +1662,7 @@
   </div>
 </div>
 
-<script src="modules/shared/modal-write.js?v=3010" data-modal-range="0-102"></script>
+<script src="modules/shared/modal-write.js?v=3034" data-modal-range="0-102"></script>
 <!-- MODAL: HASIL CEK REFERENSI VIA AI -->
 <!-- modal:refAiModal externalized to modals.js -->
 <!-- MODAL: RIWAYAT SKOR HIDUP SEIMBANG -->
@@ -1993,18 +1993,18 @@
         <option value="mingguanTetap">Mingguan Tetap</option>
         <option value="bulananTetap">Bulanan Tetap</option>
       </select>
-      <div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.5">Menentukan bagaimana pokok gaji mingguan (💰 Sabtu Gajian!) dihitung. "Harian/Borongan" pakai jumlah pokok harian dari Absensi seperti biasa (tidak berubah).</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5">Menentukan bagaimana pokok gaji mingguan (💰 Sabtu Gajian!) dihitung. "Harian/Borongan" pakai jumlah pokok harian dari Absensi seperti biasa (tidak berubah).</div>
     </div>
-    <div class="fg" id="sGajiHarianWrap"><label class="fl" for="sGaji">Gaji Pokok Harian (Rp)</label><input class="fi" id="sGaji" type="number" inputmode="numeric" data-oninput="autoSaveProfile"></div>
-    <div class="fg u-dnone" id="sGajiMingguanWrap"><label class="fl" for="sGajiPokokMingguan">Gaji Pokok Mingguan (Rp)</label><input class="fi" id="sGajiPokokMingguan" type="number" inputmode="numeric" placeholder="0" data-oninput="autoSaveProfile"><div style="font-size:11px;color:var(--text2);margin-top:4px;line-height:1.5">Nominal flat per minggu -- lembur/tambahan/potongan harian dari Absensi tetap ikut dijumlah di atas nominal ini.</div></div>
+    <div class="fg" id="sGajiHarianWrap"><label class="fl" for="sGaji">Gaji Pokok Harian (Rp)</label><input class="fi" id="sGaji" type="text" inputmode="numeric" data-oninput="autoSaveProfile"></div>
+    <div class="fg u-dnone" id="sGajiMingguanWrap"><label class="fl" for="sGajiPokokMingguan">Gaji Pokok Mingguan (Rp)</label><input class="fi" id="sGajiPokokMingguan" type="text" inputmode="numeric" placeholder="0" data-oninput="autoSaveProfile"><div style="font-size:12px;color:var(--text2);margin-top:4px;line-height:1.5">Nominal flat per minggu -- lembur/tambahan/potongan harian dari Absensi tetap ikut dijumlah di atas nominal ini.</div></div>
     <div class="fg u-dnone" id="sGajiBulananWrap">
-      <label class="fl" for="sGajiBulananTetap">Gaji Bulanan Tetap (Rp)</label><input class="fi" id="sGajiBulananTetap" type="number" inputmode="numeric" placeholder="0" data-oninput="autoSaveProfile">
+      <label class="fl" for="sGajiBulananTetap">Gaji Bulanan Tetap (Rp)</label><input class="fi" id="sGajiBulananTetap" type="text" inputmode="numeric" placeholder="0" data-oninput="autoSaveProfile">
       <label class="fl" style="margin-top:10px" for="sGajiBulananTanggal">Tanggal Gajian (1-31)</label><input class="fi" id="sGajiBulananTanggal" type="number" min="1" max="31" inputmode="numeric" placeholder="25" data-oninput="autoSaveProfile">
       <button type="button" class="btn btn-ghost btn-full btn-sm u-mt8" data-action="openMonthlyGajiModal">💰 Catat Gaji Bulan Ini</button>
     </div>
-    <div class="fg"><label class="fl" for="sKirim">Kiriman Mingguan (Rp)</label><input class="fi" id="sKirim" type="number" inputmode="numeric" data-oninput="autoSaveProfile"></div>
+    <div class="fg"><label class="fl" for="sKirim">Kiriman Mingguan (Rp)</label><input class="fi" id="sKirim" type="text" inputmode="numeric" data-oninput="autoSaveProfile"></div>
     <div class="fg"><label class="fl" for="sLemburMx">Kali Lipat Lembur (dari upah/jam)</label><input class="fi" id="sLemburMx" type="number" step="0.1" inputmode="decimal" placeholder="1.5" data-oninput="autoSaveProfile"></div>
-    <div class="fg"><label class="fl" for="sTarifMinggu">Tarif Hari Minggu (Rp)</label><input class="fi" id="sTarifMinggu" type="number" inputmode="numeric" placeholder="139000" data-oninput="autoSaveProfile"></div>
+    <div class="fg"><label class="fl" for="sTarifMinggu">Tarif Hari Minggu (Rp)</label><input class="fi" id="sTarifMinggu" type="text" inputmode="numeric" placeholder="139000" data-oninput="autoSaveProfile"></div>
     <div class="fg u-mb0">
       <div class="setting-item" style="padding:0">
         <div><div class="setting-label">🎯 Insight Target Mingguan</div><div class="setting-sub">Tampilkan kartu perbandingan Kiriman Mingguan vs gaji minggu ini di kartu Absensi</div></div>
@@ -2047,15 +2047,24 @@
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-title">💰 Saran Alokasi Gaji</div>
+  <div class="card card-collapse" id="cardStgAlokasi">
+    <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgAlokasi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgAlokasiBody">
+      <span>💰 Saran Alokasi Gaji</span>
+      <span class="card-collapse-chevron">▼</span>
+    </div>
+    <div class="single-collapse-body" id="cardStgAlokasiBody">
     <div class="u-hint10">Dihitung dari rata-rata transaksi Pemasukan asli kamu (bukan dari field "Gaji Pokok Harian" di atas, yang khusus utk kalkulator upah harian/lembur). Rumus umum: Dana Darurat 6× & Target Pensiun/FI ikut asumsi SWR-mu = target, sisanya saran alokasi bulanan 50% biaya hidup / 30% investasi / 20% self-reward. Cuma saran hitung-hitungan — tidak otomatis tersimpan ke mana pun.</div>
     <button type="button" class="btn btn-ghost btn-full" data-action="renderSalaryAllocationSuggestion">💡 Hitung Saran Alokasi</button>
     <div class="u-fs12 u-t2 u-lh15 u-mt8 u-dnone" id="salaryAllocHint"></div>
   </div>
+  </div>
 
-  <div class="card">
-    <div class="card-title">🤖 AI Asisten</div>
+  <div class="card card-collapse" id="cardStgAi">
+    <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgAi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgAiBody">
+      <span>🤖 AI Asisten</span>
+      <span class="card-collapse-chevron">▼</span>
+    </div>
+    <div class="single-collapse-body" id="cardStgAiBody">
     <div class="fg u-mb6"><label class="fl" for="sApiProvider">Provider AI</label>
       <select class="fs" id="sApiProvider" data-oninput="autoSaveProfile,toggleApiKeyHint">
         <option value="claude">Claude (Anthropic)</option>
@@ -2085,6 +2094,7 @@
     <div class="hr-divider"></div>
     <div class="fg u-mb0"><label class="fl" for="sAIAssetZakatMin">Ambang Minimal Zakat Maal (Rp)</label><input class="fi" id="sAIAssetZakatMin" type="number" min="0" step="10000" inputmode="numeric" placeholder="0" data-oninput="autoSaveProfile"></div>
     <div class="u-fs11 u-t2 u-lh15">AI akan mengingatkan zakat hanya kalau estimasi Zakat Maal di atas nominal ini. Default Rp0 (selalu diingatkan selama ada zakat).</div>
+  </div>
   </div>
 
   <div class="card">
@@ -2188,7 +2198,7 @@
     <div class="card-title">🔗 Pengaturan Lanjutan per Fitur</div>
     <div class="u-hint10">Kelola kategori, import data, dan kategori sparepart sekarang ada langsung di halaman fiturnya masing-masing (buka, lalu scroll ke bawah).</div>
     <button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="showPage" data-args='["keuangan", "$nav:1"]'>💰 Kategori & Import → Keuangan</button>
-    <button class="btn btn-ghost btn-full btn-sm" data-action="showPage" data-args='["carnotes", "$nav:4"]'>🏍️ Kategori Sparepart → Car Notes</button>
+    <button class="btn btn-ghost btn-full btn-sm" data-action="showPage" data-args='["carnotes", "$nav:4"]'>🏍️ Kategori Sparepart → Mobil</button>
   </div>
 
   <!-- TAGIHAN / CICILAN / LANGGANAN -->
@@ -2272,8 +2282,12 @@
   </div>
 
   <!-- GOOGLE (GABUNGAN): hubungkan + sync Drive & Sheets (S2744) -->
-  <div class="card">
-    <div class="card-title">🔗 Google (Drive + Sheets)</div>
+  <div class="card card-collapse" id="cardStgGoogle">
+    <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgGoogle"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgGoogleBody">
+      <span>🔗 Google (Drive + Sheets)</span>
+      <span class="card-collapse-chevron">▼</span>
+    </div>
+    <div class="single-collapse-body" id="cardStgGoogleBody">
     <div class="setting-item">
       <div><div class="setting-label">Status koneksi</div><div class="setting-sub" id="gcStatus">Belum terhubung sesi ini</div></div>
     </div>
@@ -2282,10 +2296,15 @@
     <button id="gcDisconnectBtn" class="btn btn-ghost btn-full btn-sm u-mt8 u-dnone u-cacc4" data-action="gdriveDisconnect">🔌 Putuskan Koneksi Google</button>
     <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Satu kali login untuk Drive dan Sheets. "Sync Semua" menjalankan Backup ke Drive lalu Sync ke Sheets. Restore dari Drive dan Tarik dari Sheets sengaja tetap terpisah di kartu masing-masing karena menimpa data di HP. Client ID, auto-sync, dan Spreadsheet ID diatur di kartu di bawah.</div>
   </div>
+  </div>
 
   <!-- GOOGLE DRIVE BACKUP -->
-  <div class="card">
-    <div class="card-title">☁️ Backup Otomatis ke Google Drive</div>
+  <div class="card card-collapse" id="cardStgBackupAuto">
+    <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgBackupAuto"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgBackupAutoBody">
+      <span>☁️ Backup Otomatis ke Google Drive</span>
+      <span class="card-collapse-chevron">▼</span>
+    </div>
+    <div class="single-collapse-body" id="cardStgBackupAutoBody">
     <div class="fg"><label class="fl" for="gdClientId">Google OAuth Client ID</label><input class="fi" id="gdClientId" placeholder="xxxxxxxx.apps.googleusercontent.com" data-oninput="gdriveSaveClientId"></div>
     <div class="u-fs12 u-t2 u-lh15 u-mb10">Buat gratis di <b>Google Cloud Console → APIs & Services → Credentials</b>, buat OAuth Client ID tipe "Web application", tambahkan domain/origin tempat app ini dibuka, lalu tempel Client ID-nya di sini. Sekali setting, dipakai terus.</div>
     <div class="u-fs12 u-cacc4 u-lh15 u-mb10 u-fw600">⚠️ Wajib: app ini harus dibuka lewat alamat https:// (contoh: hosting gratis di GitHub Pages/Netlify/Vercel), BUKAN dibuka langsung dari file di HP. Google Sign-In tidak bisa jalan kalau app dibuka sebagai file lokal.</div>
@@ -2297,10 +2316,15 @@
     <button class="btn btn-ghost btn-full btn-sm u-mt8" data-action="gdriveRestoreNow">📥 Restore Data dari Google Drive</button>
     <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Backup tersimpan sebagai 1 file JSON di Drive milikmu sendiri (folder app-specific), aman walau cache HP dihapus. Data tidak pernah lewat server Anthropic/pihak ketiga lain. Tombol "Hubungkan Google" (kartu paling atas) cuma login (tidak langsung kirim/timpa data) — Backup dan Restore baru jalan kalau tombolnya sendiri dipencet. Status koneksi di kartu Google paling atas menampilkan email akun yang lagi login & perkiraan sisa waktu sesi, supaya kamu tidak salah akun sebelum Restore. Pencet "Putuskan Koneksi" kalau mau logout manual (mis. abis pinjam HP orang).</div>
   </div>
+  </div>
 
   <!-- GOOGLE SHEETS SYNC -->
-  <div class="card">
-    <div class="card-title">📊 Sinkron ke Google Sheets</div>
+  <div class="card card-collapse" id="cardStgSheets">
+    <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgSheets"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgSheetsBody">
+      <span>📊 Sinkron ke Google Sheets</span>
+      <span class="card-collapse-chevron">▼</span>
+    </div>
+    <div class="single-collapse-body" id="cardStgSheetsBody">
     <div class="u-fs12 u-t2 u-lh15 u-mb10">Pakai Client ID yang sama dengan Google Drive di atas (isi dulu kartu Drive kalau belum). "Sync Sekarang" bikin 1 Spreadsheet baru otomatis (atau pakai yang sudah ada kalau kamu isi ID-nya di bawah), 1 tab per modul. Baris yang isinya sama persis dilewati; yang berubah ditimpa; yang baru ditambahkan; <b>baris yang item-nya sudah dihapus di HP ikut dihapus dari Sheets</b>. "Tarik dari Sheets" otomatis push dulu, baru menimpa total data di HP per modul.</div>
     <div class="u-fs12 u-cacc4 u-lh15 u-mb10 u-fw600">⚠️ Karena baris yatim otomatis terhapus: jangan tambah baris manual di Sheets dengan ID sembarangan (kolom A) — kalau ID itu tidak dikenal HP, baris itu akan ikut kehapus di sync berikutnya.</div>
     <div class="fg"><label class="fl" for="gsSpreadsheetId">Spreadsheet ID (kosongkan biar dibuatkan otomatis)</label><input class="fi" id="gsSpreadsheetId" placeholder="1AbCdEfG... (dari URL sheets, opsional)" data-oninput="sheetsSaveSpreadsheetId"></div>
@@ -2313,9 +2337,14 @@
     <div class="u-fs12 u-mt6 u-lh15" id="gsLink"></div>
     <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Yang di-backup per-baris (semua data, tanpa batas tanggal): transaksi keuangan, shop, produk etalase, catatan mobil (bbm, servis, jalan, KM, stok sparepart), tagihan/cicilan, target tabungan, dana pendidikan, dan absensi/gaji harian. Modul lain (budget, produsen, aset, dll) belum di sini — pakai "Backup Semua (1 klik)"/Google Drive untuk itu, yang men-dump seluruh data apa adanya. Semua tab di atas sudah punya kolom asli per data (nama, harga jual, harga beli, stok, dll — kebaca manusiawi, bisa langsung export CSV, dan datanya bisa langsung diedit dari Sheets). "Sync Sekarang" hanya menulis baris yang isinya benar-benar berubah (baris identik dilewati, hemat kuota). "Tarik dari Sheets" otomatis push dulu (supaya perubahan lokal yg belum ke-sync tidak hilang), baru menimpa TOTAL tiap modul dengan isi Spreadsheet — dipakai kalau kamu edit langsung di Sheets (misal ubah harga produk), atau pindah HP.</div>
   </div>
+  </div>
 
-  <div class="card">
-    <div class="card-title">📦 Kapasitas Penyimpanan HP</div>
+  <div class="card card-collapse" id="cardStgKapasitas">
+    <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgKapasitas"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgKapasitasBody">
+      <span>📦 Kapasitas Penyimpanan HP</span>
+      <span class="card-collapse-chevron">▼</span>
+    </div>
+    <div class="single-collapse-body" id="cardStgKapasitasBody">
     <div class="u-hint10">Semua data app ini disimpan di penyimpanan lokal browser (localStorage), yang biasanya dibatasi ±5MB per aplikasi oleh HP/browser. Kalau sudah penuh, data baru bisa gagal tersimpan. Pantau di sini sebelum kepenuhan.</div>
     <div id="storageOverallBar" class="u-mb12"></div>
     <div class="u-fs11 u-ctext3 u-lh14" id="storageActualQuota" style="margin:-8px 0 12px"></div>
@@ -2323,6 +2352,7 @@
     <div id="archiveSuggestHint"></div>
     <button class="btn btn-ghost btn-full btn-sm u-mt10" data-action="openArchiveModal" aria-label="Edit/Buka">🗄️ Arsipkan Data Lama (Pilih Tahun)</button>
     <div class="u-mt12" id="archiveHistoryWrap"></div>
+  </div>
   </div>
 
   <div class="card">
@@ -2358,7 +2388,7 @@
         <option value="5m">5 menit</option>
       </select>
     </div>
-    <div style="font-size:11px;color:var(--text2);line-height:1.6;margin-top:8px">🔒 Salah PIN 5x berturut-turut akan mengunci keypad sementara — durasi makin lama tiap kali terulang: 30 detik → 1 menit → 2 menit → 5 menit → 10 menit.</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.6;margin-top:8px">🔒 Salah PIN 5x berturut-turut akan mengunci keypad sementara — durasi makin lama tiap kali terulang: 30 detik → 1 menit → 2 menit → 5 menit → 10 menit.</div>
   </div>
 
   <div class="card">
@@ -2667,7 +2697,7 @@
      (dashboard-hub-registry.js). -->
 <div class="page active" id="page-dashboard-hub">
   <div class="page-settings-btn">
-    <div class="page-title">🧭 Dashboard Hub</div>
+    <div class="page-title">🧭 Beranda</div>
     <button class="qs-btn" data-action="backToSettingsPage" aria-label="Kembali ke Pengaturan">←</button>
   </div>
   <!-- SEARCH (dipindah ke atas, tepat di bawah judul halaman -- rekomendasi
@@ -3569,7 +3599,7 @@
 <!-- modal:monthlyGajiModal (FIX: modal hilang dari HTML, MODAL_HTML index drift) -->
 <!-- modal:fuelRefModal (S751, sesi 2/3 dari fitur Referensi Harga BBM via AI) -->
 
-<script src="modules/shared/bundle-load-guard.js?v=3010" data-guard-src="app-bundle-b.min.js?v=3010" data-guard-id="appBundleBScript"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3034" data-guard-src="app-bundle-b.min.js?v=3034" data-guard-id="appBundleBScript"></script>
 <!-- S2015-S2030 historical runtime wrappers removed from HTML. Native APP MAIN SOT + compatibility layer own production runtime; historical files remain audit/test artifacts. -->
 </body>
 </html>

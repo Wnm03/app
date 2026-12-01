@@ -40,7 +40,7 @@ test('S1920 settings search: moved vehicle/dashboard settings are discoverable',
   const src = read('modules/shared/pengaturan-search.js');
   assert.match(src, /Kendaraan, BBM, Servis, Pajak & SIM/);
   assert.match(src, /page:'carnotes'/);
-  assert.match(src, /Dashboard Hub \/ Beranda/);
+  assert.match(src, /Tampilan Beranda → Beranda/); // G3: nama halaman konsisten dgn menu bawah
   assert.match(src, /page:'dashboard-hub'/);
 });
 

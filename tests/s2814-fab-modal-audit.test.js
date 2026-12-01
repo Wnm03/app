@@ -35,8 +35,8 @@ test('S2814 #3/#4: toggle Nonaktif tidak menyusut; font ringkasan Car Notes >= 1
   assert.match(ui, /#productModal #pStockKoreksiBtn\s*\{[^}]*flex:\s*0 0 auto[^}]*min-width:\s*max-content/);
   assert.match(ui, /#productModal \.u-grid2\s*\{[^}]*align-items:\s*end/);
   const css = read('styles.css');
-  assert.match(css, /\.cn-summary-metric-label\{font-size:11px/);
-  assert.match(css, /\.cn-summary-action\{[^}]*font:700 11px/);
-  assert.match(css, /\.cn-summary-action \{ min-width: 54px; min-height: 54px; font-size: 11px; \}/);
+  assert.match(css, /\.cn-summary-metric-label\{font-size:12px/);
+  assert.match(css, /\.cn-summary-action\{[^}]*font:700 12px/);
+  assert.match(css, /\.cn-summary-action \{ min-width: 54px; min-height: 54px; font-size: 12px; \}/);
   assert.doesNotMatch(css, /\.cn-summary-action \{[^}]*font-size: 9px/);
 });

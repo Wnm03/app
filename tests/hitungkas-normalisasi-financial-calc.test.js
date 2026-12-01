@@ -18,6 +18,8 @@
 // jadi false-negative. Ketidaksimetrisan memastikan test benar2 red kalau
 // SALAH SATU sisi saja lupa di-guard.
 
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
@@ -66,7 +68,7 @@ const m = now.getMonth();
 // "d<=now" di FI.annualExpense()/monthlySurplus()/dst, bikin test ini
 // false-fail padahal bukan bug source (bukan soal hitungKas sama sekali).
 const safeDayThisMonth = Math.min(10, now.getDate());
-const dInMonth = new Date(y, m, safeDayThisMonth).toISOString().slice(0, 10);
+const dInMonth = __ymd(new Date(y, m, safeDayThisMonth));
 
 // --- 1. FI.annualExpense() ---
 
@@ -153,7 +155,7 @@ test('DanaDaruratAI.computeRecommendation() — income hitungKas:false tidak iku
     // deklarasi dInMonth) supaya tidak jadi tanggal masa depan; bulan-bulan
     // sebelumnya aman pakai tanggal 10 apa adanya.
     const day = i === 0 ? safeDayThisMonth : 10;
-    const d = new Date(y, m - i, day).toISOString().slice(0, 10);
+    const d = __ymd(new Date(y, m - i, day));
     txs.push({ type: 'income', amount: 900000, date: d });
   }
   txs.push({ type: 'income', amount: 9000000, date: dInMonth, hitungKas: false });

@@ -5,14 +5,14 @@ const assert=require('node:assert/strict');
 const {loadSource}=require('./helpers/loadSource');
 
 test('R7 #76: SalaryAllocation tidak memasukkan pemasukan aliran klien',()=>{
- const now=new Date();const date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-10';
+ const now=new Date();const date=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(Math.min(10,now.getDate())).padStart(2,'0');
  const D={transactions:[{type:'income',amount:100,date},{type:'income',amount:900,date,clientFlow:true}]};
  const ctx=loadSource(['modules/shared/modules-calc.js'],{D,isAliranKlienSafe:t=>!!t.clientFlow},['SalaryAllocation']);
  assert.equal(ctx.SalaryAllocation.avgMonthlyIncome(),100);
 });
 
 test('R7 #76: DanaDaruratAI tidak memakai pemasukan klien untuk mengubah estimasi stabilitas income',()=>{
- const now=new Date();const months=[0,1,2].map(i=>{const d=new Date(now.getFullYear(),now.getMonth()-i,10);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-10';});
+ const now=new Date();const months=[0,1,2].map(i=>{const day=i===0?Math.min(10,now.getDate()):10;const d=new Date(now.getFullYear(),now.getMonth()-i,day);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');});
  const transactions=months.map(date=>({type:'income',amount:100,date}));transactions.push({type:'income',amount:10000,date:months[0],clientFlow:true});
  const D={transactions,workDays:[],finansialFreedom:{avgMonths:6},assets:[],accounts:[],debts:[],pajakZakat:{}};
  const ctx=loadSource(['modules/shared/modules-calc.js'],{D,isAliranKlienSafe:t=>!!t.clientFlow,budgetMatchesTx:()=>true},['DanaDaruratAI']);

@@ -96,14 +96,14 @@ if(head)head.setAttribute('aria-expanded',isOpen?'true':'false');
 //     fungsi global), dipakai utk fitur yang bentuknya modal (bukan halaman),
 //     sama kayak target FEATURE_REGISTRY.
 const STG_EXTERNAL_SETTINGS_INDEX=[
-{label:'💰 Kategori & Import Transaksi → Keuangan',keywords:'kategori import transaksi csv excel',page:'keuangan'},
-{label:'🏍️ Kategori Sparepart → Car Notes',keywords:'kategori sparepart mobil motor car notes',page:'carnotes'},
+{label:'💰 Kategori & Import Transaksi → Uang',keywords:'kategori import transaksi csv excel',page:'keuangan'},
+{label:'🏍️ Kategori Sparepart → Mobil',keywords:'kategori sparepart mobil motor car notes',page:'carnotes'},
 {label:'🛒 Katalog Sparepart per Kendaraan (Shop)',keywords:'katalog sparepart kendaraan shop dinamis interval servis',action:'openShopKatalogDinamis'},
 {label:'🕌 Harga Emas, Nisab & PBB → Pajak & Zakat',keywords:'emas nisab zakat pbb pajak njoptkp tarif referensi harga emas',page:'pajak'},
 {label:'🎁 Level & Toleransi → Self Reward',keywords:'self reward hadiah level toleransi telat',action:'SelfRewardView.open'},
-{label:'📊 Pengaturan Anggaran → Keuangan (tab Budget)',keywords:'budget anggaran atur anggaran',page:'keuangan'},
-{label:'🏍️ Kendaraan, BBM, Servis, Pajak & SIM → Car Notes',keywords:'kendaraan bbm servis pajak sim mobil motor car notes',page:'carnotes'},
-{label:'🧭 Dashboard Hub / Beranda → Dashboard Hub',keywords:'dashboard hub beranda tampilan dashboard',page:'dashboard-hub'}
+{label:'📊 Pengaturan Anggaran → Uang (tab Budget)',keywords:'budget anggaran atur anggaran',page:'keuangan'},
+{label:'🏍️ Kendaraan, BBM, Servis, Pajak & SIM → Mobil',keywords:'kendaraan bbm servis pajak sim mobil motor car notes',page:'carnotes'},
+{label:'🧭 Tampilan Beranda → Beranda',keywords:'dashboard hub beranda tampilan dashboard',page:'dashboard-hub'}
 ];
 function _stgOpenExternal(item){
 if(item.action){

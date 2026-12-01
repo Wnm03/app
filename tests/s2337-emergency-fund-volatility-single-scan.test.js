@@ -1,4 +1,6 @@
 'use strict';
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadSource } = require('./helpers/loadSource');
@@ -29,7 +31,7 @@ test('S2337 emergency-fund monthly volatility matches legacy result while scanni
   const now = new Date();
   const txs = [];
   for (let i = 0; i < 6; i++) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, Math.min(10, now.getDate())).toISOString().slice(0, 10);
+    const date = __ymd(new Date(now.getFullYear(), now.getMonth() - i, Math.min(10, now.getDate())));
     for (let j = 0; j < 20; j++) txs.push({ type: 'income', amount: 500000 + i * 25000, date });
     txs.push({ type: 'income', amount: 9000000, date, hitungKas: false });
     txs.push({ type: 'expense', amount: 700000, date });
@@ -47,7 +49,7 @@ test('S2337 recommendation keeps Catatan saja income excluded from volatility', 
   const now = new Date();
   const txs = [];
   for (let i = 0; i < 3; i++) {
-    const date = new Date(now.getFullYear(), now.getMonth() - i, Math.min(10, now.getDate())).toISOString().slice(0, 10);
+    const date = __ymd(new Date(now.getFullYear(), now.getMonth() - i, Math.min(10, now.getDate())));
     txs.push({ type: 'income', amount: 900000, date });
     txs.push({ type: 'income', amount: 9000000, date, hitungKas: false });
   }

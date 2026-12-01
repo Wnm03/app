@@ -2,6 +2,8 @@
 // tests/dashboard-hub-overview-s2612.test.js — Pusat Pantau Beranda
 // (modules/dashboard-hub/dashboard-hub-overview.js). Presenter read-only:
 // mengelompokkan PriorityEngine per domain, membangun tile domain, dan tren 6 bulan.
+// Tanggal LOKAL (toISOString() memakai UTC: tengah malam WIB tanggal 1 jatuh ke bulan sebelumnya).
+const __ymd = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -62,7 +64,7 @@ test('renderAttention: kosong -> pesan aman; ada item -> tombol per domain + bad
 });
 
 test('tiles: arus kas dihitung dari transaksi bulan berjalan; domain tanpa data tidak muncul', () => {
-  const now = new Date(); const d = (n) => new Date(now.getFullYear(), now.getMonth(), n, 12).toISOString().slice(0, 10);
+  const now = new Date(); const d = (n) => __ymd(new Date(now.getFullYear(), now.getMonth(), n, 12));
   const D = { transactions: [
     { type: 'income', amount: 1000, date: d(1) }, { type: 'expense', amount: 400, date: d(2) },
     { type: 'expense', amount: 999, date: d(3), hitungKas: false },
@@ -83,7 +85,7 @@ test('renderTiles: tanpa data sama sekali -> empty state, tidak throw', () => {
 
 test('renderTrend: 6 kolom bulan + rata-rata; kosong -> pesan', () => {
   const now = new Date();
-  const D = { transactions: [{ type: 'income', amount: 500, date: now.toISOString().slice(0, 10) }, { type: 'expense', amount: 200, category: 'Makan', date: now.toISOString().slice(0, 10) }] };
+  const D = { transactions: [{ type: 'income', amount: 500, date: __ymd(now) }, { type: 'expense', amount: 200, category: 'Makan', date: __ymd(now) }] };
   const a = makeCtx({ D });
   ov(a.ctx).renderTrend();
   assert.equal((a.els.dashHubTrendBody.innerHTML.match(/dhb-tr-col/g) || []).length, 6);

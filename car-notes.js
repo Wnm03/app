@@ -408,7 +408,7 @@ save();renderCnTab();renderDashboard();renderKeuangan();toast('🗑 Catatan BBM 
 svgCostBar(months,byMonth){
 if(!months.length)return '<div class="u-fs12 u-t2 u-tac" style="padding:14px 0">Belum ada data biaya BBM di periode ini.</div>';
 const maxCost=Math.max(...months.map(m=>byMonth[m].cost),1);
-const barW=34,gap=18,padL=10,chartH=64;
+const barW=44,gap=28,padL=10,chartH=64;
 const w=months.length*(barW+gap)+padL;
 let bars='';
 months.forEach((m,idx)=>{
@@ -417,28 +417,29 @@ const h=Math.max(4,Math.round((val/maxCost)*chartH));
 const x=padL+idx*(barW+gap);
 const y=chartH-h+18;
 bars+=`<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" style="fill:var(--accent2)"/>`
-+`<text x="${x+barW/2}" y="${y-6}" text-anchor="middle" style="font-size:9px;fill:var(--text2);font-family:'Plus Jakarta Sans',sans-serif">${fmt(val)}</text>`
-+`<text x="${x+barW/2}" y="${chartH+32}" text-anchor="middle" style="font-size:9px;fill:var(--text3);font-family:'Plus Jakarta Sans',sans-serif">${byMonth[m].label}</text>`;
++`<text x="${x+barW/2}" y="${y-6}" text-anchor="middle" style="font-size:12px;fill:var(--text2);font-family:'Plus Jakarta Sans',sans-serif">${fmt(val)}</text>`
++`<text x="${x+barW/2}" y="${chartH+32}" text-anchor="middle" style="font-size:12px;fill:var(--text3);font-family:'Plus Jakarta Sans',sans-serif">${byMonth[m].label}</text>`;
 });
-return `<svg class="u-w100" viewBox="0 0 ${w} ${chartH+40}" style="height:auto;display:block">${bars}</svg>`;
+// min-width = lebar gambar (skala 1:1) supaya teks SVG tidak mengecil di bawah 12px; wadah bisa digeser bila sempit.
+return `<div style="overflow-x:auto"><svg class="u-w100" viewBox="0 0 ${w} ${chartH+40}" style="height:auto;display:block;min-width:${w}px">${bars}</svg></div>`;
 },
 svgEffLine(points){
 if(points.length<2)return '<div class="u-fs12 u-t2 u-tac" style="padding:14px 0">Butuh minimal 3 isi BBM "penuh" (full tank) berurutan buat menghitung tren efisiensi.</div>';
 const vals=points.map(p=>p.kml);
 const max=Math.max(...vals),min=Math.min(...vals);
 const range=(max-min)||1;
-const padT=14,padB=22,padX=10;
-const w=Math.max(points.length*54,200),h=64;
+const padT=18,padB=26,padX=18;
+const w=Math.max(points.length*64,240),h=64;
 const stepX=points.length>1?(w-padX*2)/(points.length-1):0;
 const coords=points.map((p,i)=>({x:padX+i*stepX,y:padT+(1-(p.kml-min)/range)*(h-padT-padB),...p}));
 const poly=coords.map(c=>`${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
 let dots='';
 coords.forEach(c=>{
 dots+=`<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" style="fill:var(--accent3)"/>`
-+`<text x="${c.x.toFixed(1)}" y="${(c.y-8).toFixed(1)}" text-anchor="middle" style="font-size:9px;fill:var(--text2);font-family:'Plus Jakarta Sans',sans-serif">${c.kml.toFixed(1)}</text>`
-+`<text x="${c.x.toFixed(1)}" y="${h+10}" text-anchor="middle" style="font-size:8px;fill:var(--text3);font-family:'Plus Jakarta Sans',sans-serif">${c.label}</text>`;
++`<text x="${c.x.toFixed(1)}" y="${(c.y-8).toFixed(1)}" text-anchor="middle" style="font-size:12px;fill:var(--text2);font-family:'Plus Jakarta Sans',sans-serif">${c.kml.toFixed(1)}</text>`
++`<text x="${c.x.toFixed(1)}" y="${h+10}" text-anchor="middle" style="font-size:12px;fill:var(--text3);font-family:'Plus Jakarta Sans',sans-serif">${c.label}</text>`;
 });
-return `<svg class="u-w100" viewBox="0 0 ${w} ${h+20}" style="height:auto;display:block"><polyline points="${poly}" style="fill:none;stroke:var(--accent3);stroke-width:2"/>${dots}</svg>`;
+return `<div style="overflow-x:auto"><svg class="u-w100" viewBox="0 0 ${w} ${h+20}" style="height:auto;display:block;min-width:${w}px"><polyline points="${poly}" style="fill:none;stroke:var(--accent3);stroke-width:2"/>${dots}</svg></div>`;
 },
 renderTrend(logs){
 const box=document.getElementById('bbmTrendCard');

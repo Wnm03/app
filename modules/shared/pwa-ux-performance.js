@@ -552,6 +552,11 @@
       // P1-4: the large add-vehicle hero is for the first-run empty state only.
       const carPage=byId('page-carnotes'),carHeroAdd=carPage&&carPage.querySelector('.pwa-domain-hero-actions [data-action="openVehicleModal"]'),carSummary=carPage&&carPage.querySelector('.cn-vehicle-summary-head'),carManage=carSummary&&carSummary.querySelector('.cn-summary-link'),vehicleSelect=byId('vehicleSelect'),curKm=byId('cnCurKm');
       const syncCarFirstRun=function(){const vehicles=typeof D!=='undefined'&&Array.isArray(D.vehicles)?D.vehicles:[];const empty=vehicles.length===0;if(carHeroAdd)carHeroAdd.hidden=!empty;if(carManage){if(empty){carManage.hidden=true;}else{carManage.hidden=false;carManage.textContent='＋';carManage.setAttribute('aria-label','Tambah kendaraan');carManage.title='Tambah kendaraan';}}};
+      // Mobil: tombol pengaturan ikut baris judul (pola sama dgn Shop) & breadcrumb tab/sub-tab disembunyikan
+      // karena hanya mengulang tab yang sudah tampil aktif tepat di atasnya ("BBM" muncul 4x -> 2x).
+      const carSettingsRow=carPage&&carPage.querySelector('.page-settings-btn'),carQuickSettings=carPage&&carPage.querySelector('.pwa-domain-car > .qs-btn');
+      if(carSettingsRow&&carQuickSettings&&!carSettingsRow.contains(carQuickSettings))carSettingsRow.appendChild(carQuickSettings);
+      ['cnBreadcrumbSub','cnbBreadcrumbSub'].forEach(function(id){const el=byId(id),wrap=el&&el.closest('.page-breadcrumb');if(wrap)wrap.hidden=true;});
       if(carPage){syncCarFirstRun();if(vehicleSelect&&typeof MutationObserver==='function')new MutationObserver(syncCarFirstRun).observe(vehicleSelect,{childList:true,subtree:true});}
       if(curKm){const syncKmHint=function(){const zero=/^\s*0(?:[.,]0+)?\s*(?:km)?\s*$/i.test(String(curKm.textContent||''));let link=byId('cnKmInitialLink');if(zero&&typeof D!=='undefined'&&Array.isArray(D.vehicles)&&D.vehicles.length){if(!link){link=make('button','cn-km-initial-link','Isi KM awal');link.type='button';link.id='cnKmInitialLink';link.setAttribute('data-action','openKmModal');link.setAttribute('aria-label','Isi kilometer awal kendaraan');curKm.insertAdjacentElement('afterend',link);}curKm.hidden=true;link.hidden=false;}else{curKm.hidden=false;if(link)link.hidden=true;}};if(typeof MutationObserver==='function'){new MutationObserver(syncKmHint).observe(curKm,{childList:true,characterData:true,subtree:true});if(vehicleSelect)new MutationObserver(syncKmHint).observe(vehicleSelect,{childList:true,subtree:true});}syncKmHint();}
       const bbmHeading=carPage&&carPage.querySelector('#cnTab-bbm .pwa-workspace-head h2');if(bbmHeading&&bbmHeading.textContent.trim()==='BBM')bbmHeading.textContent='Isi Bahan Bakar';
@@ -726,9 +731,30 @@
     };
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
   };
+  // UI/UX G5: petunjuk geser (pudar di tepi) untuk tab/chip yang kontennya melebihi lebar layar. SATU implementasi bersama:
+  // class .sw-hint-r (masih ada konten di kanan) / .sw-hint-l (sudah tergeser, ada konten di kiri) di-toggle berdasarkan ukuran
+  // nyata; efeknya mask-image di CSS (styles.css), jadi tidak menangkap sentuhan. Presentasi saja, tidak menyentuh data/handler.
+  PWAUX.installSwipeHints=function(){
+    if(typeof document==='undefined'||typeof window==='undefined')return;
+    const SEL='.cn-tabs,.vehicle-select,.filter-scroll,.kasir-kat-chips,.trs-chip-row,.ai-suggest,#servisMasterCategoryChipRow';
+    const upd=function(el){if(!el||!el.classList)return;const max=el.scrollWidth-el.clientWidth,x=Math.abs(el.scrollLeft),more=max>2;el.classList.toggle('sw-hint-r',more&&x<max-2);el.classList.toggle('sw-hint-l',more&&x>2);};
+    let raf=0;
+    const all=function(){raf=0;document.querySelectorAll(SEL).forEach(upd);};
+    const sched=function(){if(raf)return;raf=(window.requestAnimationFrame||function(f){return setTimeout(f,16);})(all);};
+    const setup=function(){
+      document.addEventListener('scroll',function(e){const t=e.target;if(t&&t!==document&&t.matches&&t.matches(SEL))upd(t);},true);
+      window.addEventListener('resize',sched);window.addEventListener('orientationchange',sched);
+      document.addEventListener('click',function(){setTimeout(sched,350);},true);
+      const root=document.getElementById('scrollRoot');
+      if(root&&typeof MutationObserver!=='undefined')new MutationObserver(sched).observe(root,{childList:true,subtree:true});
+      sched();
+    };
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
+  };
   PWAUX.installTxLinkHints();
   PWAUX.installOrderPoPresentation();
   PWAUX.installStatus();
+  PWAUX.installSwipeHints(); // sebelum installViewportState: listener resize milik viewport tetap yang terakhir terdaftar (S2333)
   PWAUX.installViewportState();
   PWAUX.installStorageMonitor();
   PWAUX.installKeyboardInset();
