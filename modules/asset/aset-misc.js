@@ -367,6 +367,8 @@ if(!list.length){card.classList.add('u-dnone');return;}
 card.classList.remove('u-dnone');
 const totalNilai=list.reduce((s,a)=>s+Aset.selfOwnedNilai(a,a.nilai||0),0);
 const insights=AssetInsight.compute();
+// Audit UI V3: kartu insight tanpa isi khusus disembunyikan (pola FeatureInsightUI.renderInto).
+if(!insights.length){card.classList.add('u-dnone');box.innerHTML='';return;}
 box.innerHTML=`<div class=\"u-fs20 u-fw700 u-mb4\">${fmtFull(totalNilai)}</div><div class=\"u-fs11 u-t2 u-mb10\">Total nilai ${list.length} aset tercatat</div>`+
 (insights.length?insights.map(t=>`<div class=\"u-fs12 u-lh15 u-mb8\">${t}</div>`).join(''):'<div class=\"u-fs12 u-t2 u-lh15\">Belum ada insight khusus — data aset kamu sejauh ini terlihat wajar.</div>');
 }

@@ -139,7 +139,7 @@ const PropertyManagementPresenter = {
       return { icon: '📉', label: 'Penyusutan Properti', value: '—', cls: '', sub: d && d.reason, onClick };
     }
     if (d.jumlahAktif === 0) {
-      return { icon: '📉', label: 'Penyusutan Properti', value: 'Belum ada yang dilacak', cls: '', sub: 'Aktifkan penyusutan lewat menu 📦 Aset.', onClick };
+      return { icon: '📉', label: 'Penyusutan Properti', value: 'Belum ada yang dilacak', cls: 'findash-empty', sub: 'Aktifkan penyusutan lewat menu 📦 Aset.', onClick };
     }
     return {
       icon: '📉',

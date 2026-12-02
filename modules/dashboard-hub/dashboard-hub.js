@@ -236,6 +236,9 @@ function dashHubNavigateToFeature(target) {
         // S2742: kartu yang dilipat ke "Lainnya" (Laporan Keuangan) harus terbuka dulu supaya bisa di-scroll.
         const lipat = typeof el.closest === 'function' ? el.closest('details.kb-lainnya') : null;
         if (lipat && !lipat.open) lipat.open = true;
+        // Kartu Pengaturan lipat (.card-collapse): buka dulu agar target goTo terlihat & bisa difokus.
+        const kartuLipat = typeof el.closest === 'function' ? el.closest('.card-collapse') : null;
+        if (kartuLipat && !kartuLipat.classList.contains('open') && typeof toggleSingleCardCollapse === 'function') toggleSingleCardCollapse(kartuLipat.id);
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         el.classList.remove('flash-highlight');
         void el.offsetWidth;
@@ -572,6 +575,7 @@ const DashboardHub = {
   },
 
   renderSection(tab) {
+    if (tab !== 'insight') this._insightRenderToken = (this._insightRenderToken || 0) + 1; // batalkan antrean Insight yang belum selesai
     const safe = (name, fn) => {
       try { fn(); } catch (e) { console.warn('DashboardHub: section presenter "' + name + '" gagal dirender:', e); }
     };
@@ -605,21 +609,35 @@ const DashboardHub = {
       // modul masing-masing tetapi tidak dihitung ulang saat tab Insight dibuka.
       // CrossDashboardCard ("Total Perhatian Gabungan") DIHAPUS dari Hub: hanya menghitung anggaran+kendaraan
       // sehingga angkanya kontradiktif dengan kartu "Perlu Perhatian" lintas-domain di atas.
+      // AUDIT-UI Q3: Insight dulu satu long task ±1,8 dtk. Presenter pertama (tren) tetap sinkron
+      // supaya ada konten di frame pertama; sisanya dijalankan berurutan, masing-masing di macrotask
+      // sendiri (yield ke browser antar presenter). Token membatalkan antrean bila user pindah tab
+      // atau render ulang -- tidak ada render basi yang menimpa.
+      const token = (this._insightRenderToken = (this._insightRenderToken || 0) + 1);
+      const steps = [
+        () => safe('CrossInsightPresenter', () => { if (typeof CrossInsightPresenter !== 'undefined') CrossInsightPresenter.render(); }),
+        () => safe('UnifiedBriefingPresenter', () => { if (typeof UnifiedBriefingPresenter !== 'undefined') UnifiedBriefingPresenter.render(); }),
+        () => safe('FinancialAuditDashboardInsight', () => {
+          if (typeof FinancialAuditPresenter !== 'undefined' && typeof FinancialAuditPresenter.renderDashboardInsight === 'function') {
+            FinancialAuditPresenter.renderDashboardInsight();
+          }
+        }),
+        // Decision Center adalah satu-satunya sumber prioritas/rekomendasi yang
+        // dipertahankan di Hub. Presenter lain yang mengulang data prioritas tidak
+        // dijalankan di sini.
+        () => safe('DecisionCenterHome', () => { if (typeof DecisionCenterHome !== 'undefined') DecisionCenterHome.render(); }),
+        // Briefing bersifat sekunder: default collapsed, tetapi preferensi user
+        // yang tersimpan tetap dihormati.
+        () => { if (typeof applyOneCardCollapsePref === 'function') applyOneCardCollapsePref('crossBriefWrap'); },
+      ];
       safe('DashboardHubTrend', () => { if (typeof DashboardHubOverview !== 'undefined') DashboardHubOverview.renderTrend(); });
-      safe('CrossInsightPresenter', () => { if (typeof CrossInsightPresenter !== 'undefined') CrossInsightPresenter.render(); });
-      safe('UnifiedBriefingPresenter', () => { if (typeof UnifiedBriefingPresenter !== 'undefined') UnifiedBriefingPresenter.render(); });
-      safe('FinancialAuditDashboardInsight', () => {
-        if (typeof FinancialAuditPresenter !== 'undefined' && typeof FinancialAuditPresenter.renderDashboardInsight === 'function') {
-          FinancialAuditPresenter.renderDashboardInsight();
-        }
-      });
-      // Decision Center adalah satu-satunya sumber prioritas/rekomendasi yang
-      // dipertahankan di Hub. Presenter lain yang mengulang data prioritas tidak
-      // dijalankan di sini.
-      safe('DecisionCenterHome', () => { if (typeof DecisionCenterHome !== 'undefined') DecisionCenterHome.render(); });
-      // Briefing bersifat sekunder: default collapsed, tetapi preferensi user
-      // yang tersimpan tetap dihormati.
-      if (typeof applyOneCardCollapsePref === 'function') applyOneCardCollapsePref('crossBriefWrap');
+      const runNext = (i) => {
+        if (token !== this._insightRenderToken) return;
+        if (i >= steps.length) return;
+        steps[i]();
+        if (typeof setTimeout === 'function') setTimeout(() => runNext(i + 1), 0); else runNext(i + 1);
+      };
+      runNext(0);
       return;
     }
   },

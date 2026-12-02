@@ -139,6 +139,31 @@ if(typeof AIStatusCard!=='undefined')AIStatusCard.render();
 // dipanggil dari test yang me-load modules-render.js sendirian tanpa modul
 // dashboard-hub-settings.js (perilaku lama, urutan tetap DASH_RENDER_ORDER).
 const dashCardRenderOrder=(typeof DashboardSettings!=='undefined'&&typeof DashboardSettings.applyDashCardOrder==='function')?DashboardSettings.applyDashCardOrder():DASH_RENDER_ORDER;
+// AUDIT-UI Q3: tiap panggilan membatalkan antrean chunk sebelumnya (hindari render basi menimpa).
+const _cardToken=(renderDashboard._cardToken=(renderDashboard._cardToken||0)+1);
+const _renderOneCard=function(key){
+const cardDef=DASH_CARD_BY_KEY[key];
+if(!isDashCardOn(key)){hideDashCardEl(cardDef.elId);return;}
+showDashCardEl(cardDef.elId);
+try{
+cardDef.render(dashCtx);
+}catch(e){
+console.warn('renderDashboard: card "'+key+'" ('+cardDef.elId+') gagal dirender, dilewati:',e);
+}
+};
+// Jalur tab Widget Dashboard Hub (hubLive:false) -> 2 kartu pertama sinkron, sisanya satu kartu per macrotask
+// supaya tidak jadi satu long task. Semua jalur lain (hubLive default, test, self-test) tetap 100% sinkron.
+if(options.hubLive===false&&typeof setTimeout==='function'&&dashCardRenderOrder.length>3){
+const _keys=dashCardRenderOrder.slice();
+const _step=function(i){
+if(_cardToken!==renderDashboard._cardToken)return;
+if(i>=_keys.length)return;
+_renderOneCard(_keys[i]);
+setTimeout(function(){_step(i+1);},0);
+};
+_renderOneCard(_keys[0]);_renderOneCard(_keys[1]);
+setTimeout(function(){_step(2);},0);
+}else{
 for(const key of dashCardRenderOrder){
 const cardDef=DASH_CARD_BY_KEY[key];
 if(!isDashCardOn(key)){hideDashCardEl(cardDef.elId);continue;}
@@ -147,6 +172,7 @@ try{
 cardDef.render(dashCtx);
 }catch(e){
 console.warn('renderDashboard: card "'+key+'" ('+cardDef.elId+') gagal dirender, dilewati:',e);
+}
 }
 }
 }

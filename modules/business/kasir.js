@@ -219,7 +219,10 @@ if(!D.products.length){
 el.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada produk — tambah dulu di tab 📦 Etalase</div></div>';
 return;
 }
-const list=Kasir.filteredProducts();
+// M24 (audit UI 2026-12-02): produk bisa dijual tampil duluan, lalu preorder aktif, terakhir stok habis —
+// sort stabil (urutan asli dipertahankan dalam tiap grup) pada salinan, D.products tidak dimutasi.
+const _kasirRank=p=>(p.stock||0)>0?0:((p.preorder&&p.preorder.aktif)?1:2);
+const list=Kasir.filteredProducts().map((p,i)=>({p,i})).sort((a,b)=>_kasirRank(a.p)-_kasirRank(b.p)||a.i-b.i).map(x=>x.p);
 const isList=Kasir.viewMode==='list';
 el.innerHTML=list.length?list.map(p=>{
 const inCart=Kasir.cart.find(i=>i.productId===p.id);

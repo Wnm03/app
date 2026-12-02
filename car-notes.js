@@ -421,7 +421,7 @@ bars+=`<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" style="fill:
 +`<text x="${x+barW/2}" y="${chartH+32}" text-anchor="middle" style="font-size:12px;fill:var(--text3);font-family:'Plus Jakarta Sans',sans-serif">${byMonth[m].label}</text>`;
 });
 // min-width = lebar gambar (skala 1:1) supaya teks SVG tidak mengecil di bawah 12px; wadah bisa digeser bila sempit.
-return `<div style="overflow-x:auto"><svg class="u-w100" viewBox="0 0 ${w} ${chartH+40}" style="height:auto;display:block;min-width:${w}px">${bars}</svg></div>`;
+return `<div class="chart-scroll" style="overflow-x:auto"><svg class="u-w100" viewBox="0 0 ${w} ${chartH+40}" style="height:auto;display:block;min-width:${w}px">${bars}</svg></div>`;
 },
 svgEffLine(points){
 if(points.length<2)return '<div class="u-fs12 u-t2 u-tac" style="padding:14px 0">Butuh minimal 3 isi BBM "penuh" (full tank) berurutan buat menghitung tren efisiensi.</div>';
@@ -439,7 +439,7 @@ dots+=`<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" style="fill:v
 +`<text x="${c.x.toFixed(1)}" y="${(c.y-8).toFixed(1)}" text-anchor="middle" style="font-size:12px;fill:var(--text2);font-family:'Plus Jakarta Sans',sans-serif">${c.kml.toFixed(1)}</text>`
 +`<text x="${c.x.toFixed(1)}" y="${h+10}" text-anchor="middle" style="font-size:12px;fill:var(--text3);font-family:'Plus Jakarta Sans',sans-serif">${c.label}</text>`;
 });
-return `<div style="overflow-x:auto"><svg class="u-w100" viewBox="0 0 ${w} ${h+20}" style="height:auto;display:block;min-width:${w}px"><polyline points="${poly}" style="fill:none;stroke:var(--accent3);stroke-width:2"/>${dots}</svg></div>`;
+return `<div class="chart-scroll" style="overflow-x:auto"><svg class="u-w100" viewBox="0 0 ${w} ${h+20}" style="height:auto;display:block;min-width:${w}px"><polyline points="${poly}" style="fill:none;stroke:var(--accent3);stroke-width:2"/>${dots}</svg></div>`;
 },
 renderTrend(logs){
 const box=document.getElementById('bbmTrendCard');
@@ -469,6 +469,15 @@ box.innerHTML=`<div class="card-title">📈 Tren BBM</div>
       <div style="height:1px;background:var(--border);margin:14px 0"></div>
       <div class="u-fs11 u-t2 u-fw700 u-mb6">⚡ Efisiensi km/liter (per isi penuh, ${lastEff.length||0} data terakhir)</div>
       ${BBM.svgEffLine(lastEff)}`;
+// M24: grafik lebih lebar dari kartu (min-width 1:1 agar teks tetap >=12px) -> buka di sisi TERBARU, bukan terpotong di
+// bulan terakhir, dan beri petunjuk geser hanya bila memang bisa digeser.
+box.querySelectorAll('.chart-scroll').forEach(c=>{
+if(c.scrollWidth>c.clientWidth+4){
+c.scrollLeft=c.scrollWidth;
+const h=document.createElement('div');h.className='chart-scroll-hint';h.textContent='\u2039 geser untuk data lebih lama';
+c.insertAdjacentElement('afterend',h);
+}
+});
 },
 renderList(){
 const {from,to}=getCnRange();

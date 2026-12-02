@@ -86,7 +86,7 @@ products.forEach(p=>{const id=p&&p.kategoriId;const key=id==null||id===''?'__non
 if(this.filterState.category!=='*'&&!cats.some(c=>c.id===this.filterState.category))this.filterState.category='*';
 const chip=(label,action,value,active)=>`<button type="button" class="chip-btn${active?' active':''}" data-filter-action="${action}" data-args="${escapeHtml(JSON.stringify([value]))}">${escapeHtml(label)}</button>`;
 const sortOpt=(v,l)=>`<option value="${v}" ${this.filterState.sort===v?'selected':''}>${l}</option>`;
-host.innerHTML=`<div class="filter-scroll u-mb6">${chip('Semua kategori','Etalase.setCategory','*',this.filterState.category==='*')}${cats.map(c=>chip(c.name,'Etalase.setCategory',c.id,this.filterState.category===c.id)).join('')}</div><div class="filter-scroll u-mb6">${[['*','Semua'],['out','Habis'],['low','Menipis'],['mid','Terbatas'],['ok','Aman']].map(x=>chip(x[1],'Etalase.setStock',x[0],this.filterState.stock===x[0])).join('')}</div><div class="filter-scroll u-mb6">${chip('Semua berat','Etalase.setWeight','*',this.filterState.weight==='*')}${chip('Berat belum diisi','Etalase.setWeight','missing',this.filterState.weight==='missing')}</div><div class="u-flex u-gap8 u-mb8"><select class="fs u-flex1" aria-label="Urutkan produk" data-onchange="Etalase.setSort" data-onchange-args='["$value"]'>${sortOpt('saved','Urutan simpan')}${sortOpt('az','Nama A-Z')}${sortOpt('za','Nama Z-A')}${sortOpt('stockAsc','Stok terendah')}${sortOpt('stockDesc','Stok tertinggi')}${sortOpt('priceAsc','Harga jual terendah')}${sortOpt('priceDesc','Harga jual tertinggi')}</select><button type="button" class="btn btn-ghost btn-sm" data-action="Etalase.resetFilters">Reset filter</button></div><div class="u-fs12 u-t2 u-mb8" aria-live="polite">${shown} dari ${total} produk</div>`;
+host.innerHTML=`<div class="etalase-chip-rail"><div class="filter-scroll u-mb6">${chip('Semua kategori','Etalase.setCategory','*',this.filterState.category==='*')}${cats.map(c=>chip(c.name,'Etalase.setCategory',c.id,this.filterState.category===c.id)).join('')}</div><div class="filter-scroll u-mb6">${[['*','Semua'],['out','Habis'],['low','Menipis'],['mid','Terbatas'],['ok','Aman']].map(x=>chip(x[1],'Etalase.setStock',x[0],this.filterState.stock===x[0])).join('')}</div><div class="filter-scroll u-mb6">${chip('Semua berat','Etalase.setWeight','*',this.filterState.weight==='*')}${chip('Berat belum diisi','Etalase.setWeight','missing',this.filterState.weight==='missing')}</div></div><div class="u-flex u-gap8 u-mb8"><select class="fs u-flex1" aria-label="Urutkan produk" data-onchange="Etalase.setSort" data-onchange-args='["$value"]'>${sortOpt('saved','Urutan simpan')}${sortOpt('az','Nama A-Z')}${sortOpt('za','Nama Z-A')}${sortOpt('stockAsc','Stok terendah')}${sortOpt('stockDesc','Stok tertinggi')}${sortOpt('priceAsc','Harga jual terendah')}${sortOpt('priceDesc','Harga jual tertinggi')}</select><button type="button" class="btn btn-ghost btn-sm" data-action="Etalase.resetFilters">Reset filter</button></div><div class="u-fs12 u-t2 u-mb8" aria-live="polite">${shown} dari ${total} produk</div>`;
 if(host.querySelectorAll)host.querySelectorAll('[data-filter-action]').forEach(b=>b.setAttribute('data-action',b.getAttribute('data-filter-action')));
 },
 // stockKoreksiState — flag toggle "🔍 Ini Koreksi Stok (Stok Opname)" (checkbox
@@ -835,24 +835,24 @@ const priceBlock=hasDiskon
 ?`<div class="shop-price-strike">${fmt(hargaJualDisp)}</div><div class="shop-price-final discounted">${fmt(finalHarga)}<span class="shop-diskon-badge">-${p.diskonPersen}%</span></div>`
 :`<div class="shop-price-final">${fmt(hargaJualDisp)}</div>`;
 const groupCount=p.priceGroupId?this.groupSiblings(p).length+1:0;
-const groupTag=groupCount?`<span class="shop-tag" style="color:var(--accent);font-weight:700">🔗 Gabungan (${groupCount} produk)</span>`:'';
-const ownershipTag=!isProductOwnershipSelf(p)?'<span class="shop-tag" title="Produk bukan milik sendiri">👥 Non-SELF</span>':'';
+const groupTag=groupCount?`<span class="shop-tag" style="color:var(--accent);font-weight:700">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🔗',{size:14}):'🔗'} Gabungan (${groupCount} produk)</span>`:'';
+const ownershipTag=!isProductOwnershipSelf(p)?`<span class="shop-tag" title="Produk bukan milik sendiri">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('👥',{size:14}):'👥'} Non-SELF</span>`:'';
 const beratPU=(typeof ProductStore!=='undefined')?ProductStore.getWeight(p):p.beratPerUnit;
 const usedInLogistics=!beratPU&&(
 (D.inventoryTransfers||[]).some(t=>(t.items||[]).some(it=>it.productId===p.id))
 ||(D.deliveryPlans||[]).some(dp=>(dp.items||[]).some(it=>it.productId===p.id))
 );
-const weightMissingTag=usedInLogistics?'<span class="shop-tag" style="color:var(--warning,#c77700);font-weight:700">⚠️ Berat belum diisi</span>':'';
-const tags=`${kat?`<span class="shop-tag cat">🏷️ ${escapeHtml(kat)}</span>`:''}${prod?`<span class="shop-tag">🏭 ${escapeHtml(prod)}</span>`:''}${groupTag}${weightMissingTag}${ownershipTag}`;
+const weightMissingTag=usedInLogistics?`<span class="shop-tag" style="color:var(--warning,#c77700);font-weight:700">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('⚠️',{size:14}):'⚠️'} Berat belum diisi</span>`:'';
+const tags=`${kat?`<span class="shop-tag cat">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🏷️',{size:14}):'🏷️'} ${escapeHtml(kat)}</span>`:''}${prod?`<span class="shop-tag">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🏭',{size:14}):'🏭'} ${escapeHtml(prod)}</span>`:''}${groupTag}${weightMissingTag}${ownershipTag}`;
 return`<tr class="tx-tbl-row u-pointer shop-ptbl-row stock-${stockCls}" data-action="openProductModal" data-args="${idx}">
 <td class="tx-tbl-desc"><div class="tx-name">${escapeHtml(p.name)}</div><div class="tx-meta shop-product-tags">${tags}</div></td>
 <td class="num"><span class="shop-stock-pill ${stockCls}">${stockOut?'Habis':`${p.stock} pcs · ${stockLbl}`}</span></td>
 <td class="num">${priceBlock}<div class="shop-price-sub">Modal ${fmt(hargaBeliDisp)}${p.hargaReseller?' · Reseller '+fmt(hargaResellerDisp):''}</div></td>
 <td class="num"><span class="shop-margin-badge" title="Markup terhadap harga beli">+${fmt(margin)} · ${marginPct}%</span></td>
 <td class="tx-tbl-del"><div class="shop-product-actions shop-ptbl-actions">
-${p.priceGroupId?`<button data-stop="1" data-action="Etalase.unlinkFromGroup" data-args="${idx}" aria-label="Lepas dari grup harga" title="Lepas dari grup harga gabungan">🔓</button>`:''}
+${p.priceGroupId?`<button data-stop="1" data-action="Etalase.unlinkFromGroup" data-args="${idx}" aria-label="Lepas dari grup harga" title="Lepas dari grup harga gabungan">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🔓',{size:16}):'🔓'}</button>`:''}
 <button data-stop="1" data-action="openProductModal" data-args="${idx}" aria-label="Edit/Buka">✏️</button>
-${(typeof ProductRepository!=='undefined')?`<button data-stop="1" data-action="Etalase.duplicateProduct" data-args="${idx}" aria-label="Duplikat produk" title="Duplikat produk (stok 0)">📋</button>`:''}
+${(typeof ProductRepository!=='undefined')?`<button data-stop="1" data-action="Etalase.duplicateProduct" data-args="${idx}" aria-label="Duplikat produk" title="Duplikat produk (stok 0)">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('📋',{size:16}):'📋'}</button>`:''}
 <button data-stop="1" data-action="delProduct" data-args="${idx}" aria-label="Hapus">🗑</button>
 </div></td></tr>`;
 }catch(err){
@@ -923,8 +923,8 @@ const priceBlock=hasDiskon
 ?`<div class="shop-price-strike">${fmt(hargaJualDisp)}</div><div class="shop-price-final discounted">${fmt(finalHarga)}<span class="shop-diskon-badge">-${p.diskonPersen}%</span></div>`
 :`<div class="shop-price-final">${fmt(hargaJualDisp)}</div>`;
 const groupCount=p.priceGroupId?this.groupSiblings(p).length+1:0;
-const groupTag=groupCount?`<span class="shop-tag" style="color:var(--accent);font-weight:700">🔗 Gabungan (${groupCount} produk)</span>`:'';
-const ownershipTag=!isProductOwnershipSelf(p)?'<span class="shop-tag" title="Produk bukan milik sendiri">👥 Non-SELF</span>':'';
+const groupTag=groupCount?`<span class="shop-tag" style="color:var(--accent);font-weight:700">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🔗',{size:14}):'🔗'} Gabungan (${groupCount} produk)</span>`:'';
+const ownershipTag=!isProductOwnershipSelf(p)?`<span class="shop-tag" title="Produk bukan milik sendiri">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('👥',{size:14}):'👥'} Non-SELF</span>`:'';
 // weightMissingTag — reuse persis kondisi rule AI 'product-weight-missing'
 // (cobek-pricing.js): produk dipakai di Transfer/Rencana Pengiriman tapi
 // beratPerUnit kosong. Badge di kartu supaya kelihatan tanpa nunggu AI
@@ -934,14 +934,14 @@ const usedInLogistics=!beratPU&&(
 (D.inventoryTransfers||[]).some(t=>(t.items||[]).some(it=>it.productId===p.id))
 ||(D.deliveryPlans||[]).some(dp=>(dp.items||[]).some(it=>it.productId===p.id))
 );
-const weightMissingTag=usedInLogistics?'<span class="shop-tag" style="color:var(--warning,#c77700);font-weight:700">⚠️ Berat belum diisi</span>':'';
+const weightMissingTag=usedInLogistics?`<span class="shop-tag" style="color:var(--warning,#c77700);font-weight:700">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('⚠️',{size:14}):'⚠️'} Berat belum diisi</span>`:'';
 return`<div class="shop-product-card stock-${stockCls}">
         <div class="shop-product-head">
           <div>
             <div class="shop-product-name">${escapeHtml(p.name)}</div>
             <div class="shop-product-tags">
-              ${kat?`<span class="shop-tag cat">🏷️ ${escapeHtml(kat)}</span>`:''}
-              ${prod?`<span class="shop-tag">🏭 ${escapeHtml(prod)}</span>`:''}
+              ${kat?`<span class="shop-tag cat">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🏷️',{size:14}):'🏷️'} ${escapeHtml(kat)}</span>`:''}
+              ${prod?`<span class="shop-tag">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🏭',{size:14}):'🏭'} ${escapeHtml(prod)}</span>`:''}
               ${groupTag}
               ${weightMissingTag}${ownershipTag}${stockAvailabilityTag}
             </div>
@@ -957,17 +957,17 @@ return`<div class="shop-product-card stock-${stockCls}">
           <div class="shop-product-right">
             <div class="shop-margin-badge" title="Markup terhadap harga beli">+${fmt(margin)} · markup ${marginPct}%</div>
             <div class="shop-product-actions">
-              ${p.priceGroupId?`<button data-action="Etalase.unlinkFromGroup" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Lepas dari grup harga" title="Lepas dari grup harga gabungan">🔓</button>`:''}
-              <button data-action="openProductModal" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Edit/Buka">✏️</button>
-              ${(typeof ProductRepository!=='undefined')?`<button data-action="Etalase.duplicateProduct" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Duplikat produk" title="Duplikat produk (stok 0)">📋</button>`:''}
-              <button data-action="delProduct" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Hapus">🗑</button>
+              ${p.priceGroupId?`<button data-action="Etalase.unlinkFromGroup" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Lepas dari grup harga" title="Lepas dari grup harga gabungan">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🔓',{size:16}):'🔓'}</button>`:''}
+              <button data-action="openProductModal" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Edit/Buka">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('✏️',{size:16}):'✏️'}</button>
+              ${(typeof ProductRepository!=='undefined')?`<button data-action="Etalase.duplicateProduct" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Duplikat produk" title="Duplikat produk (stok 0)">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('📋',{size:16}):'📋'}</button>`:''}
+              <button data-action="delProduct" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Hapus">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🗑',{size:16}):'🗑'}</button>
             </div>
           </div>
         </div>
       </div>`;
 }catch(err){
 if(typeof console!=='undefined'&&console.error)console.error('[Etalase.renderList] gagal render produk',p&&p.id,err);
-return `<div class="shop-product-card"><div class="shop-product-head"><div><div class="shop-product-name">${escapeHtml(p&&p.name||'(tanpa nama)')} <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="Gagal menampilkan produk ini — tap Edit untuk cek datanya">⚠️</span></div></div></div><div class="shop-product-actions"><button data-action="openProductModal" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Edit/Buka">✏️</button></div></div>`;
+return `<div class="shop-product-card"><div class="shop-product-head"><div><div class="shop-product-name">${escapeHtml(p&&p.name||'(tanpa nama)')} <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="Gagal menampilkan produk ini — tap Edit untuk cek datanya">⚠️</span></div></div></div><div class="shop-product-actions"><button data-action="openProductModal" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Edit/Buka">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('✏️',{size:16}):'✏️'}</button></div></div>`;
 }
 }).join('');
 }

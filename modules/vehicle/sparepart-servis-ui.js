@@ -565,6 +565,12 @@ el.innerHTML=q
 : '<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada stok sparepart untuk kendaraan ini</div></div>';
 return;
 }
+// M23: tampil bertahap (20 baris, +20 per ketukan) -- 342 stok sebelumnya membuat tab setinggi ±62.000px. Reset saat pencarian/filter/kendaraan berubah.
+const _stkKey=[q,masterFilter||'',componentFilter||'',vid||''].join('|');
+if(Sparepart._stockLimitKey!==_stkKey){Sparepart._stockLimitKey=_stkKey;Sparepart._stockLimit=20;}
+const _stkTotal=list.length;
+list=list.slice(0,Sparepart._stockLimit||20);
+const _stkMore=_stkTotal>list.length?'<div class="u-mt8"><button type="button" class="btn btn-ghost u-w100" data-action="Sparepart.showMoreStock">Tampilkan '+Math.min(20,_stkTotal-list.length)+' lagi <span class="u-fs12">('+list.length+' dari '+_stkTotal+')</span></button></div>':'';
 const _usageIdx=Sparepart._buildPartUsageIndex();
 el.innerHTML=list.map((p)=>{
 const i=_partsStockRead().indexOf(p);
@@ -583,8 +589,9 @@ const priceHistoryHtml=Sparepart.getPartPriceHistoryHtml(p);
 const stockVeh=p.vehicleId?D.vehicles.find(v=>v.id===p.vehicleId):null;
 const stockVehBadge=p.vehicleId?`<span class="u-fs12 u-fw700 u-r6 u-ml4" style="padding:1px 6px;background:var(--accent-soft);color:var(--accent)" title="Stok khusus kendaraan ini">${stockVeh?(stockVeh.emoji||'🏍️')+' '+escapeHtml(stockVeh.name):'🏍️'}</span>`:'';
 return `<div class="tx-item"><div class="tx-icon" style="background:${low?'rgba(255,80,80,.15)':'var(--accent-soft)'}">${low?'⚠️':'📦'}</div><div class="tx-info"><div class="tx-name">${escapeHtml(p.name)} <span class="u-fs12 u-fw700 u-cacc u-bgaccsoft u-r6 u-ml4" style="padding:1px 6px">${escapeHtml(p.code||'-')}</span>${p.catalogId?'<span class="u-fs12 u-fw700 u-r6 u-ml4" style="padding:1px 6px;background:rgba(80,160,255,.15);color:#4a90e2" title="Tautan otomatis dari Katalog Suku Cadang (scan)">🔗 Katalog</span>':''}${stockVehBadge}</div><div class="tx-meta" style="${low?'color:#ff5050;font-weight:700':''}">${escapeHtml(meta)}${low?' • Stok menipis!':''}${p.note?' • '+escapeHtml(p.note):''}</div>${priceHistoryHtml}${historyHtml}</div><button class="tx-del u-bgaccsoft u-cacc" style="margin-right:6px" data-action="openStockModal" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Edit/Buka">✏️</button><button class="tx-del" data-action="delStock" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Hapus">🗑</button></div>`;
-}).join('');
+}).join('')+_stkMore;
 },
+showMoreStock(){Sparepart._stockLimit=(Sparepart._stockLimit||20)+20;Sparepart.renderStockList();},
 // S2041.7: one pass over D.servisLogs -> Map(partId -> logs in original order). renderStockList() used to call getPartUsageHistory() per row,
 // each doing a full D.servisLogs.filter (O(rows x logs): ~0.25 ms/row @4x CPU => 750 ms for 3000 rows). Same predicate/order as the filter below.
 _buildPartUsageIndex(){

@@ -87,7 +87,7 @@ const RentalManagementPresenter = {
       return { icon: '🏘️', label: 'Pendapatan Sewa Bersih', value: '—', cls: '', sub: i && i.reason, onClick };
     }
     if (i.unitCount === 0) {
-      return { icon: '🏘️', label: 'Pendapatan Sewa Bersih', value: 'Belum ada unit sewa', cls: '', sub: 'Tautkan properti ke Akun Transaksi lewat menu 📦 Aset.', onClick };
+      return { icon: '🏘️', label: 'Pendapatan Sewa Bersih', value: 'Belum ada unit sewa', cls: 'findash-empty', sub: 'Tautkan properti ke Akun Transaksi lewat menu 📦 Aset.', onClick };
     }
     return {
       icon: '🏘️',

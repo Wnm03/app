@@ -3,7 +3,7 @@ const {readServisSource}=require('./helpers/carNotesSource');
 const js=readServisSource();
 const css=fs.readFileSync('styles.css','utf8');
 function assert(c,m){if(!c)throw new Error(m)}
-assert(js.includes('const fotoOrIcon=fotoThumb||`<div class="tx-icon u-bgaccsoft">🔧</div>`;'),'photo/icon fallback missing');
+assert(js.includes("const fotoOrIcon=fotoThumb||`<div class=\"tx-icon u-bgaccsoft\">${(typeof FeatureIcons!=='undefined')?FeatureIcons.render('🔧',{size:20}):'🔧'}</div>`;")||js.includes('const fotoOrIcon=fotoThumb||`<div class="tx-icon u-bgaccsoft">🔧</div>`;'),'photo/icon fallback missing');
 assert(js.includes('${fotoOrIcon}<div class="tx-info servis-history-info">'),'row must render exactly one leading visual cell');
 assert(js.includes('data-stop="1" data-action="delServis"'),'delete action must stop row click');
 assert(js.includes('Servis.setActionTypeFilter'),'action filter dispatcher intact');

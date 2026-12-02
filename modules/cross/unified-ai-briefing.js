@@ -67,7 +67,12 @@ generate() {
 
   const fleet = (s.vehicle && s.vehicle.ok && s.vehicle.intelligence) ? s.vehicle.intelligence.fleet : null;
   if (fleet && fleet.totalVehicles) {
-    parts.push(`Skor kesehatan armada ${fleet.avgHealth}/100 dari ${fleet.totalVehicles} kendaraan.`);
+    // AUDIT-UI B1: avgHealth bisa null bila data kendaraan belum memadai -> jangan bocor 'null/100'.
+    if (Number.isFinite(fleet.avgHealth)) {
+      parts.push(`Skor kesehatan armada ${fleet.avgHealth}/100 dari ${fleet.totalVehicles} kendaraan.`);
+    } else {
+      parts.push('Skor kesehatan armada belum tersedia (data perawatan/BBM belum memadai).');
+    }
   }
 
   const budgetOver = (s.finance && s.finance.ok && s.finance.budget && s.finance.budget.ok) ? (s.finance.budget.overCount || 0) : 0;

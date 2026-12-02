@@ -88,6 +88,11 @@ const FeatureIcons = {
     '🧾': '<path d="M6 2h12v20l-2.5-1.5L13 22l-1.5-1.5L10 22l-2.5-1.5L6 22z"/><path d="M9 7h6"/><path d="M9 11h6"/><path d="M9 15h4"/>',
     '🪪': '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.3"/><path d="M14 10h5"/><path d="M14 14h5"/><path d="M5 17c.5-1.7 1.8-2.5 3-2.5s2.5.8 3 2.5"/>',
     '🥇': '<circle cx="12" cy="15" r="6"/><path d="M12 12l2 3-2 1.5-2-1.5z" fill="currentColor" stroke="none"/><path d="M7 4l3 7M17 4l-3 7"/>',
+    '✏️': '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    '🗑': '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>',
+    '🔗': '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+    '🔓': '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 017.5-2"/>',
+    '⚠️': '<path d="M12 3L2 20h20z"/><path d="M12 10v5"/><path d="M12 18v.5"/>',
     '🐞': '<circle cx="12" cy="14" r="7"/><path d="M12 7v3"/><path d="M9 6l1.5 2M15 6l-1.5 2"/><path d="M5 14h3M16 14h3"/><path d="M6 18l2.5-1.5M18 18l-2.5-1.5"/><path d="M12 10v11"/>',
   },
 

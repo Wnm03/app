@@ -106,13 +106,13 @@ test('_ownerListHtml() — tema "modern", banyak owner: 1 <tr> per owner, urutan
   assert.match(html, /id="titipanOwnerCard_0">[\s\S]*Budi[\s\S]*id="titipanOwnerCard_1">[\s\S]*Wati/);
 });
 
-test('[integrasi] _renderNow() via render(): tema "modern" — daftar owner terpanggil lewat _ownerListHtml(), tetap ada tombol Catat/Update Pokok & Catat Pengeluaran di atasnya', () => {
+test('[integrasi] _renderNow() via render(): tema "modern" — daftar owner terpanggil lewat _ownerListHtml(), tetap ada tombol Catat/Perbarui Pokok & Catat Pengeluaran di atasnya', () => {
   const D = baseD('modern');
   const ctx = makeCtx(D);
   const el = { innerHTML: '', querySelectorAll: () => [] };
   const origGetElementById = global.document && global.document.getElementById;
   ctx.DanaTitipanPortfolioPresenter._renderNow(el);
-  assert.match(el.innerHTML, /Catat\/Update Pokok Dana Titipan/);
+  assert.match(el.innerHTML, /Catat\/Perbarui Pokok Dana Titipan/);
   assert.match(el.innerHTML, /Catat Pengeluaran Dana Titipan/);
   assert.match(el.innerHTML, /class="tx-tbl-wrap"><table class="tx-tbl">/);
   void origGetElementById;

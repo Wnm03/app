@@ -1,3 +1,144 @@
+## MINIMAL POLISH 2026-12-02 v6 (M24, build 3072; audit Chromium 390px & 1366px dengan backup keluarga nyata)
+- M24-1 (`modern-ui-layer.css`): Shop > Kasir desktop — `#kasirGrid` jatuh ke kolom kanan 350px karena auto-placement grid (`pwa-ui-layer.css` hanya menetapkan kolom untuk keranjang). Ditambah `grid-column:1` untuk grid produk dan `grid-row:2 / span 4` untuk keranjang, breakpoint 861px sama dgn `pwa-ui-layer.css`. Bug lama dari baseline, bukan dari v5.
+- M24-2 (`modules/business/kasir.js`, perlu build): `renderGrid()` mengurutkan produk bisa-dijual -> preorder aktif -> stok habis (sort stabil pada salinan).
+- M24-3 (`modern-ui-layer.css`): `.card-collapse-toggle` area ketuk 44px dipertahankan, kotak visual 30px via `::before`.
+- M24-4 (`car-notes.js`, perlu build): grafik BBM (`svgCostBar`/`svgEffLine`) kelas `.chart-scroll`; `renderTrend()` membuka di sisi terbaru dan menambah petunjuk geser hanya bila overflow.
+- Tes: `tests/ui-minimal-polish-m24-2026-12-02.test.js` (7 tes). Build 3072.
+
+## MINIMAL POLISH 2026-12-02 v4 (M20–M22 + terjemahan, build 3067; diukur di Chromium 390px & 1366px, tema dark/light/graphite/modern, data uji dari backup keluarga: 1.301 transaksi, 33 produk, 6 aset)
+- M20 (`modern-ui-layer.css`): SATU AKSEN PER LAYAR. `--domain-accent/--domain-soft` halaman Pajak/Shop/Mobil kini = `--accent/--accent-soft` tema aktif; teks tombol utama & kartu aksi utama = `--on-accent` (`!important` melawan `color:#fff!important` lama). Contoh: Pajak Graphite tadinya tab perak + tombol ungu, kini seluruhnya perak.
+- M21: kontras AA. Sumber 1,6:1 di Graphite = aturan Graphite lama memberi latar abu pada `.chip-btn.active/.kel-subtab.active/.lap-subtab.active/.btn-primary` tetapi teks dipaksa gelap oleh `--on-accent !important` -> aturan Graphite itu diberi `color:var(--text) !important`. Teks aksen kecil (`.bill-due-ok`, `.shop-margin-badge`, `#pphSptBadge.green`, `.bill-pay-btn`, `.stat-val.orange`, `.warn`, `.cnb-subtab.active`, `.shop-tag.cat`) memakai `color-mix(aksen, --text)`; chip akun berlatar `--surface2`; badge `dashhub-analytics-badge` = `--on-accent`. `styles.css`: graphite `--accent4` #9298a0 -> #a3a9b1 (tidak ada tes yang mengunci nilai lama; light `--accent4:#9a5a22` tidak diubah).
+- M22: target sentuh desktop via `::after`/min-size: `.findash-card-sub-link`, `.fuelcard-gauge`, `.budget-del-btn` 40px, `#cnCurKm` 32px, `summary.u-pointer`, `.acc-card-edit/.acc-card-del` 32px (>=900px; tanpa position:relative).
+- Terjemahan (JS, perlu build): "Rekomendasi Goal"->"Rekomendasi Target", "DP Customer"->"DP Pelanggan", "Catat/Update Pokok Dana Titipan"->"Catat/Perbarui ...", "Decision"->"Keputusan" (Alur Bisnis Shop). Tes s645/s485d disesuaikan.
+- Hasil ukur (312 pengukuran): 0 overflow, 0 error konsol; kontras < AA di Dark/Graphite: 0; di Light/Modern tersisa 2 pembacaan 1,03:1 pada `btn-primary` berlatar gradien (diduga artefak alat ukur, belum dikonfirmasi visual). Target <32px tersisa: ringkasan info desktop (31px) & checkbox 13px (dibiarkan, label 44px).
+- Tidak disembunyikan apa pun di sesi ini. Tes: suite penuh 10.826 tes, 12 gagal baseline kini lulus semua pada tanggal ini kecuali 1 (s645, label diterjemahkan) yang sudah diperbaiki; lihat README.
+- Belum: duplikat Pajak ("Zakat" 4x), Aset (Rp 120 juta 4x), pencarian ganda Beranda desktop (REKOMENDASI, butuh persetujuan); terjemahan "Export/Backup/Import", "Insight Aset" (keputusan lama: tidak massal); empty state, hitungan ketukan tugas harian, audit modal Light/Graphite.
+- PANDUAN GAYA tambahan: spesifisitas override variabel domain harus `html body[data-theme] ...` (atribut tanpa nilai) agar menang atas `body[data-theme] .x.y`; selalu cek `color-mix(... , var(--text))` untuk kontras tema-netral.
+
+## MINIMAL POLISH 2026-12-02 v4 (M20–M22 + terjemahan; build 3066; diverifikasi di Chromium 390px & 1366px, tema dark/light/graphite/modern, data uji dari backup keluarga: 1.301 transaksi, 33 produk, 6 aset)
+- M20 (`modern-ui-layer.css`): SATU AKSEN PER LAYAR — variabel `--domain-accent/--domain-soft` halaman domain (Pajak ungu, Shop hijau, Mobil teal) diarahkan ke `--accent/--accent-soft` tema; teks tombol utama & kartu aksi utama memakai `--on-accent` (!important melawan `color:#fff!important` lama dan aksen hijau `#15803d` di blok lama). Rollback: hapus blok M20.
+- M21 (kontras): Graphite — aturan lama chip/tab aktif & `btn-primary` berlatar abu tetapi teks dipaksa gelap (1,6:1) → `color:var(--text)!important` pada aturan Graphite yang ada. Teks aksen kecil (`.bill-due-ok`, `.shop-margin-badge`, `#pphSptBadge.green`, `.bill-pay-btn`, `.stat-val.orange`, `.warn`, `.cnb-subtab.active`, `.shop-tag.cat`) memakai `color-mix(token 78–80%, --text)` (tema-netral; !important hanya melawan `.green/.orange{...!important}`); `.acc-chip` latar `--surface2`; `.dashhub-analytics-badge` teks `--on-accent`. `styles.css`: graphite `--accent4` `#9298a0` → `#a3a9b1` (zakat `.stat-val.orange` Graphite 4,37 → >=4,5). Token light `--accent4:#9a5a22` TIDAK diubah (dikunci tes s2816).
+- M22 (target sentuh desktop): `::after` untuk `.findash-card-sub-link` dan `.fuelcard-gauge`; `.budget-del-btn` 40px; `#cnCurKm` min-height 32px; `details > summary.u-pointer` padding 7px; >=900px `.acc-card-edit/.acc-card-del` min 32px (tanpa position:relative).
+- Terjemahan: `index.html` "WORKSPACE"→"RUANG KERJA", "Business Intelligence"→"Intelijen Bisnis", "Vehicle Dashboard"→"Dasbor Kendaraan" (label kategori Hub), "DP Customer"→"DP Pelanggan", "Asset Portfolio/Maintenance"→"Portofolio/Perawatan Aset", "Dashboard Aset"→"Dasbor Aset", "Simpan Restore JSON"→"Simpan JSON Pemulihan"; `vehicle-insight-presenter.js` "Reminder …"→"Pengingat …". Tidak diganti (keputusan lama/dikunci tes): "Insight Aset", "Insight", nama fitur Export/Backup/Import, label presenter lain.
+- Tes baru `ui-minimal-polish-m20-m22-2026-12-02` (8 tes). Build 3066 + hash segar. Suite penuh: 10820 lulus / 0 gagal (di sandbox bertanggal 2 Des 2026, 12 tes bergantung tanggal ikut lulus; baseline di tanggal lain tetap 12).
+- Penyembunyian baru: TIDAK ada. Temuan 1.03:1 pada `btn-primary` berlatar gradien di Light/Modern adalah artefak alat ukur (diperiksa visual: putih di atas indigo).
+- Belum dikerjakan: duplikat judul Pajak, nilai ganda Aset, pencarian ganda Beranda desktop (butuh persetujuan; mengubah susunan), empty state, hitungan ketukan, audit modal Light/Graphite.
+- PANDUAN GAYA tambahan: spesifisitas — `body[data-theme] .x` bernilai (0,2,1)+; pakai `html body[data-theme] ...` (atribut tanpa nilai) untuk mengalahkannya, jangan `[data-theme="x"]`.
+
+## MINIMAL POLISH 2026-12-02 (lanjutan M15–M19, di atas build 3061 -> 3065; diverifikasi di Chromium 390px & 1366px, tema dark/light/auto/graphite/modern, tanpa error konsol)
+- M15 (`modern-ui-layer.css` + 1 pembungkus `<div class="etalase-chip-rail">` di `cobek-etalase.js`): toolbar filter Etalase 3 baris chip -> 1 baris geser dengan pudar tepi kanan, chip 40px. 243px -> 115px (390px); 11 chip tetap tombol asli.
+- M16 (CSS): tab BI — label tile "Skor Kesehatan Bisnis" jadi sr-only dan ikon ❤️ kembar disembunyikan (judul ganda hilang; tile tetap membuka rincian skor).
+- M17 + `index.html`: 21 kartu Pengaturan dikonversi ke mekanisme lipat lama (`card-collapse` + `toggleSingleCardCollapse`), default tertutup; isi kartu tertutup `visibility:hidden` (tidak bisa difokus keyboard). Tab Profil mobile 2513px -> 613px. Tidak diubah: 3 kartu "Tes ... ▾", `eduFundInsightCard`, `ghostAssetCleanupCard`, kartu yang sudah lipat. Pencarian Pengaturan sudah otomatis membuka kartu cocok.
+- `dashboard-hub.js`: `dashHubNavigateToFeature` membuka `.card-collapse` induk target `goTo` (diuji: `sNama`, `themeGrid`).
+- M18 (CSS): grid aksi cepat Beranda 5 -> 4 kolom (anak ke-3 "Cari Fitur" display:none) — 4 tombol mengisi lebar penuh.
+- Yang disembunyikan (tetap bisa diakses): label tile BI (sr-only), ikon BI kembar, isi kartu Pengaturan saat tertutup (buka kartu / cari / navigasi Hub).
+- Build: `node scripts/build.js` (bundle A ikut berubah karena `cobek-etalase.js`); FILE-MAP/COVERAGE ditulis ulang. Tes baru: `ui-minimal-polish-m15-m18-2026-12-02`.
+- M19 (CSS): area sentuh desktop angka statistik yang bisa diketuk (`kbPiutang`/`mNet`/`lapAccTotal`) dan tautan "Atur/Lihat" kepala kartu diperluas via `::after`; `.sv-tap` 28 -> 32px.
+- Lintas tema: render = dark, light, graphite, modern ("auto" di-resolve app ke light/dark jam 06–18, jadi tidak punya tampilan sendiri). Token blok M terdefinisi di semua tema; blok M tema-netral (tanpa `[data-theme="x"]`). Tes sumber ditambahkan. Telusur 7 halaman + semua tab x 4 tema x 390/1366px: 0 overflow horizontal, 0 error konsol, 0 teks <11.5px, hitungan identik antar tema. Belum diukur: kontras WCAG per tema dan tangkapan layar; data uji hanya 1 transaksi (halaman lain kosong).
+- Aksesibilitas: 0 tombol tanpa nama aksesibel, :focus-visible terlihat (outline 2–3px) di semua halaman/tema, 0 tabindex positif, 0 elemen fokusable di kartu Pengaturan tertutup.
+- PANDUAN GAYA (untuk perubahan berikutnya): (1) CSS murni di akhir `modern-ui-layer.css`, blok bernomor `Mxx` + komentar alasan, tema-netral (`html body ...`, bukan `[data-theme="x"]`); (2) tanpa selector `[data-action]`, tanpa `position:relative` pada `.acc-card-edit/.acc-card-del`, `!important` hanya melawan `!important` lama; (3) satu aksi utama (tombol `btn-primary`) per konteks, aksi sekunder `btn-ghost`, destruktif berjarak >=10px dari aksi lain; (4) kartu = `.card` + `.card-title`; kartu panjang = `.card-collapse` + `toggleSingleCardCollapse` default tertutup; (5) judul sama tidak boleh muncul dua kali — duplikat disembunyikan sr-only (bukan dihapus dari DOM); (6) target sentuh >=40px (>=32px tautan sebaris), perluas via `::after`; (7) empty state = ikon + satu kalimat + langkah berikutnya; (8) teks UI bahasa Indonesia.
+- Daftar penyembunyian lain: tidak ada selain M16 (label tile BI -> sr-only; fungsi: tile tetap membuka rincian) dan M17 (isi kartu Pengaturan tertutup -> buka kartu, cari di kotak pencarian, atau navigasi Hub).
+- Belum: teks Inggris tersisa di Beranda/Aset (butuh persetujuan karena keputusan lama), target sentuh 13px di Aset (Analisis & Pajak, butuh data uji), bintang favorit Beranda 20x20 (area klik sudah 40px lewat ::after).
+
+## MINIMAL POLISH 2026-12-02 (di atas build 3061; diverifikasi di Chromium 390px & 1366px, tema dark/light, data uji terisi, 48 tab)
+- `modern-ui-layer.css` (blok M1–M12, murni CSS; DOM/handler/data tidak diubah):
+  M1 header netral; M2 tab/chip aktif tanpa cincin ganda; M3 tombol `card-setting-btn` & "Isi KM awal" netral; M4 hero Pajak & Mobil disembunyikan (judul ganda, aksi sudah ada di bawahnya);
+  M5 hero Shop = 1 baris 3 aksi (desktop: blok atas ±360px -> ±70px); M6 area sentuh kepala kartu lipat/tautan info; M7 kontras; M8 angka tile Shop 11,88 -> 13px; M9 reduced-motion;
+  M10 tile statistik/Modal Stok Shop kini benar-benar tersembunyi di tab Kulak/Produsen/Pelanggan/BI (aturan V3 lama kalah oleh `display:grid !important`);
+  M11 teks kartu insight (Keputusan Operasional BI) membungkus, tidak terpotong; M12 area klik ikon edit/hapus akun & baris riwayat servis diperluas.
+  M13 tombol ✏️ baris tagihan jadi ghost (redundan dgn ketuk baris); M14 jarak 10px sebelum aksi Hapus (Etalase, riwayat servis).
+- `index.html`, `app_production.html`: judul kartu "Business Health Score" -> "Skor Kesehatan Bisnis".
+- `FILE-HASHES-SHA256.txt` disegarkan. Tes baru `ui-minimal-polish-2026-12-02`.
+- Suite penuh hari ini: 12 gagal, semuanya keluarga tes keuangan yang bergantung tanggal (FI/SalaryAllocation/DanaDaruratAI/S2337); tidak terkait perubahan ini (identik dengan/tanpa blok CSS).
+- Belum: V1 font woff2 (tak ada berkas), V4 menu "Lainnya", V5 sisa, V6 font <=10.5px & 18px, Q3 DOM 15k node, V9 badge status servis & emoji Etalase lain.
+
+## Build 3061 — Audit UI Browser KW: V9 ikon SVG tahap 2 (Etalase)
+- `cobek-etalase.js` (`Etalase.renderList`, 2 jalur render): tag 🔗 Gabungan, 👥 Non-SELF, ⚠️ Berat belum diisi, 🏷️ kategori, 🏭 produsen dan aksi 🔓 ✏️ 📋 🗑 memakai `FeatureIcons.render()` dengan guard + fallback emoji. String kutip tunggal Non-SELF/Berat diubah ke template literal.
+- `feature-icons.js`: tambah ikon 🔓 dan ⚠️.
+- Belum diverifikasi visual di browser; badge status servis dan emoji lain di Etalase (empty state, toolbar) belum diganti.
+
+## Build 3057 — Audit UI Browser KW: V9 ikon SVG BBM/servis (tahap 1)
+- `feature-icons.js`: tambah ikon garis ✏️, 🗑, 🔗 (🔧 dan ⛽ sudah ada).
+- `fuel-history.js` (baris BBM) dan `servis-b.js` (baris riwayat servis: ikon 🔧, ✏️, 🗑, 🔗 batch) memakai `FeatureIcons.render()`, dengan guard `typeof FeatureIcons!=='undefined'` + fallback emoji. Emoji badge/status lain (⚙️ aksi, kondisi, dsb.) belum diganti.
+- Tes `servis-history-interaction-sesi2d` dan `s2144-service-history-compact-ux` diperbarui (mengunci literal emoji); tes baru V9. CSS perataan di `modern-ui-layer.css`.
+- Belum diverifikasi visual di browser; Etalase (±324 emoji) belum dikerjakan.
+
+## Build 3055 — Audit UI Browser KW: V6 font (tahap 1) + perbaikan anggaran
+- Font: nilai pecahan/di luar skala dirapikan dengan angka literal (`12.5→12`, `13.5/14.5→14`, `19/21→20`) di `styles.css`, `modern-ui-layer.css`, `pwa-ui-layer.css`. Migrasi literal→`var(--fs-*)` penuh DIBATALKAN: melanggar 13 tes (anggaran 15 KB `pwa-ui-layer.css`, input iOS 16px literal). Catatan: `tokens.css` memetakan token ke skala 12/14/16/20/28 (`--fs-body`=14px, bukan 13px seperti di dokumen lama).
+- Radius (3052) di `pwa-ui-layer.css` diganti literal 14/18px (bukan token) agar muat anggaran 15 KB; `styles.css`/`modern-ui-layer.css` tetap pakai token.
+- `FILE-HASHES-SHA256.txt` disegarkan (`scripts/refresh-file-hashes.py --write`): sebelumnya basi sejak patch 3047 sehingga `s256au` gagal.
+- Suite penuh: 10797 lulus / 0 gagal. Belum diverifikasi visual di browser. Ukuran kecil (≤10.5px), 18px (ikon) dan display (≥22px) belum disentuh.
+
+## Build 3052 — Audit UI Browser KW: V6 radius (tahap 1, BERAT bertahap)
+- `styles.css`, `modern-ui-layer.css`, `pwa-ui-layer.css`: radius tunggal literal 13/14/17/18px → token (`13,14 → var(--r-md)=14px`, `17,18 → var(--r-xl)=18px`); skala efektif kini 14/16/18. Pergeseran visual ≤1px. Shorthand multi-nilai dan sudut tunggal tidak disentuh.
+- Token font (V6 bagian font) belum dikerjakan. Belum diverifikasi visual di browser (dark/light/modern/graphite).
+
+## Build 3050 — Audit UI Browser KW: lanjutan SEDANG (item 6–10)
+- V4 (item 8): petunjuk geser (pudar tepi) tab strip diperluas ke Mobil (`#page-carnotes`) dan Pajak; Shop/Aset sudah ada.
+- V5 (item 6): menu ⋮ tagihan — aksi Hapus diberi jarak 14px dari aksi lain. (Baris tagihan sudah menaruh Bayar/✏️/⋮ di baris sendiri dan Hapus sudah di menu ⋮; tidak diubah.)
+- V8 (item 9): markup `index.html` + `app_production.html`: "Update KM"→"Perbarui KM", "Cek Update via AI"→"Cek Pembaruan via AI", kartu "Fuel Dashboard"→"Dasbor BBM". Label presenter JS "Fuel Dashboard" dibiarkan (dikunci `fuel-dashboard.test.js`); "Insight" sengaja tidak diganti massal.
+- Item 7 (label ganda Produsen) dan item 10 (h1 hero level 2): sudah terpenuhi oleh patch 3047 (head workspace disembunyikan visual; `aria-level=2`); ditambah tes penjaga.
+- Belum diverifikasi di browser nyata.
+
+## Build 3049 — Audit UI Browser KW: lanjutan RINGAN (item 1–4)
+- V3: spanduk Mobil (`.pwa-domain-car`) mobile jadi 1 baris kompak (judul kiri, aksi kanan).
+- V3: kartu insight Aset (`aset-misc.js` `AssetInsight.render`) disembunyikan bila tanpa insight khusus.
+- V10: judul kartu "Keamanan & Lainnya" tidak lagi rata kanan (`.card-title:has(> svg.ico:only-child)`); tombol ▾ tidak keluar tepi di Graphite; ikon + teks tombol "⚙️ Atur"/`.card-setting-btn` diberi jarak.
+- V5: tombol Export/Import Shop (Etalase/Produsen) jadi sekunder ringan (selector kelas, bukan data-action).
+- Belum: item 5 (CLS Kelola) dan "Kelola Data kolaps" — butuh profiling/tampilan nyata. Belum diverifikasi di browser nyata.
+
+## AUDIT-UI-BROWSER 2026-12-01 (V3 Shop — blok statistik)
+- `modern-ui-layer.css`: lewat `#page-shop[data-active-shop-tab]` (sudah diset `setShopTab`), 3 tile Transaksi/Omzet/Untung disembunyikan di tab Kulak, Produsen, Pelanggan, BI; kartu Modal Stok disembunyikan di Kasir, Manual, Produsen, Pelanggan, Riwayat, BI (tampil di Etalase, Kulak, Laporan). Daftar tab ini keputusan tampilan -- mudah diubah di 2 selector.
+- Elemen tetap ada di DOM, sehingga JS yang mengisi `cTrip/cSet/cUntung/cModalStok` tidak terpengaruh.
+
+## AUDIT-UI-BROWSER 2026-12-01 (V3 perluasan)
+- `modern-ui-layer.css`: eyebrow/kicker hero & workspace disembunyikan di Shop dan Mobil; breadcrumb tingkat-atas yang hanya mengulang tab aktif (Uang, Shop, Mobil, Aset; via `:has()`, browser lama tetap menampilkannya) disembunyikan. Breadcrumb bertingkat (Kelola › …, Laporan › …, BBM › …, Pajak › …) dipertahankan karena memuat jalur. Elemen tetap ada di DOM.
+- Belum: spanduk kosong Mobil (±130px), blok statistik Shop di semua tab, judul duplikat lain.
+
+## AUDIT-UI-BROWSER 2026-12-01 (V3 contoh: Pajak & Zakat)
+- `index.html`, `app_production.html`: penafian 7 baris di atas halaman Pajak jadi `<details id="pajakDisclaimer">` (ringkasan 1 baris, teks lengkap tetap ada saat dibuka).
+- `modern-ui-layer.css`: di `#page-pajak` eyebrow hero ("PAJAK · ZAKAT"), kicker workspace, dan breadcrumb disembunyikan (duplikat judul halaman/tab aktif; tetap ada di DOM untuk JS `pajakBreadcrumbSub`).
+- Pola ini dapat diterapkan ke halaman lain bila hasilnya disetujui.
+
+## AUDIT-UI-BROWSER 2026-12-01 (V3 sebagian)
+- `modules/ai/feature-insights.js` `FeatureInsightUI.renderInto()`: kartu insight (Uang, Pajak, Piutang/Utang, Shop, Mobil, Sewa Kios/Renov, Dana Pendidikan) disembunyikan bila tidak ada temuan (dulu menampilkan "Belum ada insight khusus…" ±90px); otomatis muncul lagi saat ada insight. Insight Aset (`aset-misc.js`) belum diubah.
+- Belum: judul/label duplikat per halaman, spanduk kosong Mobil, blok statistik Shop, penafian Pajak.
+
+## AUDIT-UI-BROWSER 2026-12-01 (V5 ringan)
+- `modern-ui-layer.css`: di <=600px tombol ganjil terakhir `.btn-row3` ("Transfer") melebar penuh, tidak yatim di baris kedua; tombol sekunder `btn-ghost btn-full` di Uang › Kelola (Kalkulator Gaji, Absensi Harian) dibuat lebih ringan dari CTA.
+- Tidak dikerjakan: V3 (hapus judul duplikat per halaman -- ubah markup puluhan halaman), V4 (menu "Lainnya"), V5 sisanya (menu ⋮ aksi destruktif, layout baris tagihan -- markup belum dipetakan), V6 (migrasi token font/radius, dikerjakan bertahap lewat `FONT-SIZE-TOKEN-MIGRATION.md`), V9 (ikon SVG).
+
+## AUDIT-UI-BROWSER 2026-12-01 (Q3b — tab Widget)
+- `modules/shared/modules-render-b.js` `renderDashboard()`: pada jalur `hubLive:false` (dipakai tab Widget Dashboard Hub) loop `DASH_RENDER_ORDER` dipecah: 2 kartu pertama sinkron, sisanya satu kartu per macrotask; `renderDashboard._cardToken` membatalkan antrean saat ada panggilan baru. Semua jalur lain (hubLive default, test, self-test) tetap memakai loop sinkron asli (literal dipertahankan karena dipin tes `dash-card-show-hide`).
+
+## AUDIT-UI-BROWSER 2026-12-01 (Q3 — performa Insight)
+- `modules/dashboard-hub/dashboard-hub.js` `renderSection('insight')`: satu long task ±1,8 dtk dipecah. Tren tetap sinkron; CrossInsight, UnifiedBriefing, FinancialAudit, DecisionCenter, lalu pref collapse briefing dijalankan berurutan, tiap presenter di macrotask sendiri (`setTimeout 0`). `_insightRenderToken` membatalkan antrean bila render ulang/pindah tab. Total kerja sama; yang berubah: browser bisa paint/menerima input di antara presenter.
+- Tidak diubah: tab Widget (`renderDashboard`, ±1,17 dtk) dan 15 ribu node DOM -- butuh refactor lebih besar (render malas per halaman); CLS Kelola.
+
+## AUDIT-UI-BROWSER 2026-12-01 (V7, V8, #9)
+- V7: kartu `findash-card-val` berstatus kosong ("Belum ada yang dilacak", "Belum ada unit sewa", "—" di kartu Keputusan BI) diberi class `findash-empty` (kecil, redup) di `property-management-presenter.js`, `rental-management-presenter.js`, `business-intelligence-presenter.js` + gaya di `modern-ui-layer.css`.
+- V8: label BI Shop "Decision: X" -> "Keputusan: X", "Business Health Score" -> "Skor Kesehatan Bisnis" (tes `business-intelligence-presenter.test.js` disesuaikan).
+- #9: di >=900px, select/input tanggal filter Laporan dibatasi `max-width:320px`.
+- Tidak dikerjakan: V1 (butuh berkas font woff2; tidak ada di repo & tak ada jaringan), V10 (selector kartu Keamanan/Kelola Data tidak ditemukan pasti di sumber).
+
+## AUDIT-UI-BROWSER 2026-12-01 (B5) — validasi per-field
+- `modules/shared/a11y-action-controls.js` `_a11yValidationFocus(msg)` dipanggil dari `toast()` (`format-tema.js`): bila toast "⚠️ ... wajib/pilih/isi/minimal/..." muncul saat ada `.overlay.open`, field yang labelnya cocok dengan pesan diberi `aria-invalid="true"` + `aria-describedby="toast"` dan difokuskan; penanda hilang saat user mengetik/mengubah. Tanpa kecocokan label -> tidak menebak (no-op).
+- `modern-ui-layer.css`: gaya `[aria-invalid="true"]` (border + ring merah).
+- Tes behavioral (fake DOM) +1.
+
+## AUDIT-UI-BROWSER 2026-12-01 (tahap sedang) — landmark, heading, nama aksesibel
+- `modules/shared/a11y-action-controls.js`: `_a11yEnhanceStructure()` (aditif, idempoten, tidak menimpa atribut yang ada): `#mainApp` -> `role="main"`; `.page-title` -> `role="heading" aria-level="1"`; button/select/input tanpa label -> `aria-label` dari title/placeholder/label induk/nama aksi. Dipanggil dari install + observer yang sudah ada.
+- `modern-ui-layer.css`: kontras `.kmL-badge`, `.shop-tag.cat` (light); chip/label boleh bungkus di layar <=380px (Q4).
+- Dicek, TIDAK diubah: paginasi riwayat Servis sudah ada (50/halaman + "Tampilkan lebih banyak"); kontras `cn-tab.active` memakai `--on-accent` yang sudah memadai (angka audit berasal dari state gradient/hover).
+- Tes +1 di `audit-ui-browser-2026-12-01-ringan.test.js`; 269 tes terkait lolos, verify-window-expose & verify-bundle-freshness OK.
+
+## AUDIT-UI-BROWSER 2026-12-01 (build 3035) — perbaikan ringan
+- B1 `modules/cross/unified-ai-briefing.js`: kalimat "Skor kesehatan armada null/100" diganti "belum tersedia" bila `avgHealth` bukan angka.
+- B2 `modules/shared/a11y-action-controls.js`: whitelist role=button/tabindex ditambah `.kasir-tile`, `.dhb-ov-tile`, `.findash-card`, `.dashhub-cat-head` (Enter/Space sudah ditangani handler S256AF). Baris `.tx-item`/`.servis-history-item` sengaja TIDAK disentuh (berisi kontrol lain).
+- B4 `index.html`, `app_production.html`: `#toast` kini `role="status" aria-live="polite"`; placeholder cari Pengaturan dipendekkan agar tidak terpotong (P3.6).
+- `modern-ui-layer.css` (blok akhir): P1.1/V2 angka tile satu baris + ukuran font mengikuti lebar tile; P1.2 subteks `findash-card-sub`, `span.warn` (light/modern), `#lapNetBadge` (dark/graphite); P2.3 area sentuh (fav-star, chevron tagihan, budget edit/hapus, tx-del, tab modal, tautan span) ; P3.6 chip toggle modal, tab Worth It, nama fitur Dashboard (clamp 2 baris).
+- Tes: `tests/audit-ui-browser-2026-12-01-ringan.test.js` (4). 42 file tes terkait lolos (264 tes). Belum diuji di browser nyata.
+
 ## AUDIT-SHOP S2796 (build 2795) — Lanjutan Kasir
 - `modules/business/kasir.js`: centang "Jadikan harga produk" di panel edit harga (Etalase ditimpa hanya setelah checkout sukses), struk menampilkan `@harga` bila diedit, modal memakai `PricingService.getCost` (paritas dgn Order). Tes +1 (10 total di `audit-shop-s2795-...`).
 

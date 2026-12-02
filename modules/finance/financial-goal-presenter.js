@@ -137,13 +137,13 @@ const FinancialGoalPresenter = {
   _recommendationCard(r) {
     const onClick = { action: 'dashHubNavigateToFeature', args: [FINGOAL_NAV_TARGETS.self] };
     if (!Array.isArray(r) || !r.length) {
-      return { icon: '💡', label: 'Rekomendasi Goal', value: 'Belum ada rekomendasi', cls: '', sub: '', onClick };
+      return { icon: '💡', label: 'Rekomendasi Target', value: 'Belum ada rekomendasi', cls: '', sub: '', onClick };
     }
     const main = r[0];
     const clsMap = { warning: 'red', positive: 'green', info: '' };
     return {
       icon: '💡',
-      label: 'Rekomendasi Goal',
+      label: 'Rekomendasi Target',
       value: main.message,
       cls: clsMap[main.type] || '',
       sub: r.length > 1 ? `+${r.length - 1} rekomendasi lain` : '',

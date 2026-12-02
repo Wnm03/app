@@ -75,7 +75,7 @@ const DanaKelolaanPresenter = {
       { icon: '🏷️', label: 'Titipan dlm Aset Sendiri', value: this._money(s.titipanAset), badge: '', detail: '', onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
       { icon: '📈', label: 'Titipan dlm Investasi Sendiri', value: this._money(s.titipanInvestasi), badge: '', detail: '', onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
       { icon: '🔨', label: 'Dana Klien Proyek (tertahan)', value: this._money(s.danaProyekKlien || 0), badge: '', detail: '', onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
-      { icon: '🧾', label: 'DP Customer', value: this._money(s.dpCustomer), badge: ownBadge('CUSTOMER'), detail: ownDetail('CUSTOMER'), onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
+      { icon: '🧾', label: 'DP Pelanggan', value: this._money(s.dpCustomer), badge: ownBadge('CUSTOMER'), detail: ownDetail('CUSTOMER'), onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
       { icon: '👨‍👩‍👧', label: 'Dana Keluarga', value: this._money(s.keluarga), badge: ownBadge('FAMILY'), detail: ownDetail('FAMILY'), onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
       { icon: '💰', label: 'Total Dana Kelolaan', value: this._money(s.total), cls: 'u-fw700', badge: '', detail: '', onClick: { action: 'dashHubNavigateToFeature', args: [DANAKELOLAAN_NAV_TARGETS.self] } },
     ];
@@ -114,7 +114,7 @@ const DanaKelolaanPresenter = {
         <div class="u-flex u-jcb u-fs12 u-mb4"><span>🏷️ Titipan dlm Aset Sendiri</span><span class="u-fw700">${this._money(s.titipanAset)}</span></div>
         <div class="u-flex u-jcb u-fs12 u-mb4"><span>📈 Titipan dlm Investasi Sendiri</span><span class="u-fw700">${this._money(s.titipanInvestasi)}</span></div>
         <div class="u-flex u-jcb u-fs12 u-mb4"><span>🔨 Dana Klien Proyek (tertahan)</span><span class="u-fw700">${this._money(s.danaProyekKlien || 0)}</span></div>
-        <div class="u-flex u-jcb u-fs12 u-mb4"><span>🧾 DP Customer</span><span class="u-fw700">${this._money(s.dpCustomer)}</span></div>
+        <div class="u-flex u-jcb u-fs12 u-mb4"><span>🧾 DP Pelanggan</span><span class="u-fw700">${this._money(s.dpCustomer)}</span></div>
         <div class="u-flex u-jcb u-fs12"><span>👨‍👩‍👧 Dana Keluarga</span><span class="u-fw700">${this._money(s.keluarga)}</span></div>
       `;
     }

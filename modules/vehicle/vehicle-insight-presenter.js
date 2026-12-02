@@ -85,7 +85,7 @@ const VehicleInsightPresenter = {
     const total = (reminder && reminder.total) || 0;
     return {
       icon: '🔔',
-      label: 'Reminder Aktif',
+      label: 'Pengingat Aktif',
       value: String(total),
       cls: total > 0 ? 'orange' : 'green',
       onClick: { action: 'dashHubNavigateToFeature', args: [VEHICLE_INSIGHT_NAV_TARGETS.reminder] },
@@ -99,7 +99,7 @@ const VehicleInsightPresenter = {
     const count = (reminder && reminder.overdueCount) || 0;
     return {
       icon: '⛔',
-      label: 'Reminder Lewat Jatuh Tempo',
+      label: 'Pengingat Lewat Jatuh Tempo',
       value: String(count),
       cls: count > 0 ? 'red' : 'green',
       onClick: { action: 'dashHubNavigateToFeature', args: [VEHICLE_INSIGHT_NAV_TARGETS.overdue] },
@@ -113,7 +113,7 @@ const VehicleInsightPresenter = {
     const count = (reminder && reminder.dueSoonCount) || 0;
     return {
       icon: '⏳',
-      label: 'Reminder Segera Jatuh Tempo',
+      label: 'Pengingat Segera Jatuh Tempo',
       value: String(count),
       cls: count > 0 ? 'orange' : 'green',
       onClick: { action: 'dashHubNavigateToFeature', args: [VEHICLE_INSIGHT_NAV_TARGETS.dueSoon] },

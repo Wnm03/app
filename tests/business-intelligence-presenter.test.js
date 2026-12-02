@@ -304,7 +304,7 @@ test('_drillContent("health") — ok:false balikin pesan "belum ada data", tidak
     ['BusinessIntelligencePresenter'],
   );
   const { title, html } = ctx.BusinessIntelligencePresenter._drillContent('health');
-  assert.match(title, /Business Health Score/);
+  assert.match(title, /Skor Kesehatan Bisnis/);
   assert.match(html, /Belum ada data/);
 });
 

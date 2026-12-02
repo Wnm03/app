@@ -48,7 +48,7 @@ test('S2144 render: zero cost parts are hidden, non-zero ones kept', () => {
 });
 
 test('S2144 render: actions are icon-only but keep accessible names', () => {
-  assert.match(src, /aria-label="Edit Checklist Sesi Servis"[^>]*>✏️<\/button>/);
+  assert.match(src, /aria-label="Edit Checklist Sesi Servis"[^>]*>(✏️|\$\{\(typeof FeatureIcons.*?)<\/button>/);
   assert.match(src, /aria-label="Edit Sesi"[^>]*>✏️<\/button>/);
   assert.match(src, /aria-label="Tambah Komponen"[^>]*>➕<\/button>/);
   assert.doesNotMatch(src, />✏️ Edit Checklist<\/button>/);

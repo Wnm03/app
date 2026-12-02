@@ -349,7 +349,7 @@ const BusinessFlowPresenter = {
       { icon: '📊', prefix: 'KPI', card: this._kpiCard(this.businessKPI()) },
       { icon: '💰', prefix: 'Cost/Pricing', card: this._costPricingCard(this.costPricingKPI()) },
       { icon: '🚛', prefix: 'Load/Transport', card: this._loadCostCard(this.loadCostKPI()) },
-      { icon: '🧭', prefix: 'Decision', card: this._decisionCard(this.aiDecisionSummary()) },
+      { icon: '🧭', prefix: 'Keputusan', card: this._decisionCard(this.aiDecisionSummary()) },
       { icon: '🩺', prefix: 'Finance', card: this._financeCard(this.decisionDashboard().financeSummary) },
       { icon: '🚚', prefix: 'Inventory Transfer', card: this._transferCard(this.locationSummary()) },
     ];
@@ -1551,11 +1551,11 @@ const BusinessFlowPresenter = {
   _decisionCard(ds) {
     const onClick = { action: 'dashHubNavigateToFeature', args: [CARD_NAV_TARGETS[7]] };
     if (!ds || !ds.ok) {
-      return { icon: '🧭', label: 'Decision', value: 'Belum ada trip', cls: '', sub: '', onClick };
+      return { icon: '🧭', label: 'Keputusan', value: 'Belum ada trip', cls: '', sub: '', onClick };
     }
     return {
       icon: '🧭',
-      label: 'Decision',
+      label: 'Keputusan',
       value: `Margin terendah ${Math.round(ds.lowestMargin.marginPct)}%`,
       cls: this._isThinMargin(ds.lowestMargin.marginPct) ? 'red' : '',
       sub: `Cost terbesar ${this._money(ds.biggestCost.cost)} · Untung terbesar ${this._money(ds.highestProfit.profit)}`,

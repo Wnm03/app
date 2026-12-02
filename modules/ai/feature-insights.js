@@ -31,6 +31,8 @@ const card=document.getElementById(cardId);
 const box=document.getElementById(bodyId);
 if(!card||!box)return;
 if(!hasData){card.classList.add('u-dnone');return;}
+// AUDIT-UI V3: kartu insight tanpa temuan tidak memakan ±90px layar pertama -- disembunyikan; muncul lagi otomatis saat ada insight.
+if(!items.length){card.classList.add('u-dnone');box.__fiLastHtml=null;return;}
 card.classList.remove('u-dnone');
 const safeInsightText=(value)=>{const escaped=escapeHtml(value);return escaped.replace(/&lt;b&gt;/g,'<strong>').replace(/&lt;\/b&gt;/g,'</strong>');};
 const html=items.length?items.map(x=>`<div class=\"u-fs12 u-lh15 u-mb8\">${escapeHtml(x.icon)} ${safeInsightText(x.text)}</div>`).join(''):`<div class=\"u-fs12 u-t2 u-lh15\">${safeInsightText(emptyMsg)}</div>`;

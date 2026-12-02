@@ -154,6 +154,7 @@ let _toastSuppressed=false;
 function setToastSuppressed(v){ _toastSuppressed=!!v; }
 function toast(msg,dur=2200){
   if(_toastSuppressed)return;
+  if(typeof _a11yValidationFocus==='function'){ try{ _a11yValidationFocus(msg); }catch(e){ void e; } } // AUDIT-UI B5
   _toastQueue.push({msg,dur});
   while(_toastQueue.length>_TOAST_QUEUE_MAX)_toastQueue.shift();
   if(!_toastShowing&&!_toastGapTimer)_toastShowNext();

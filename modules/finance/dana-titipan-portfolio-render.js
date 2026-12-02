@@ -1407,7 +1407,7 @@ const DanaTitipanPortfolioPresenter = {
     // di atas (bukan cuma saat owners.length>0) supaya owner yang baru
     // saja dapat porsi holding (jadi listExistingOwners()) tapi belum
     // pernah dicatat pokoknya tetap bisa langsung dicatat dari sini.
-    const addBtn = '<button type="button" class="btn btn-ghost btn-full btn-sm u-mb8" data-action="DanaTitipanCommitmentUI.open">💰 Catat/Update Pokok Dana Titipan</button>';
+    const addBtn = '<button type="button" class="btn btn-ghost btn-full btn-sm u-mb8" data-action="DanaTitipanCommitmentUI.open">💰 Catat/Perbarui Pokok Dana Titipan</button>';
     // expenseBtn — SESI 521-B2 (DESIGN-S520-DANA-TITIPAN-UI-MULTIOWNER.md):
     // pemicu modal `titipanExpenseModal` (S521-B1) -> `TitipanExpenseUI.open()`
     // (S521-B2, murni konsumsi TitipanExpenseFlow S521-A). Selalu ditampilkan

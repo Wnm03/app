@@ -308,14 +308,14 @@ const BusinessIntelligencePresenter = {
   _drillHealth() {
     const hs = this.healthScore();
     if (!hs.ok) {
-      return { title: '❤️ Detail Business Health Score', html: '<div class="u-fs12 u-t2 u-lh15">Belum ada data transaksi Shop bulan ini.</div>' };
+      return { title: '❤️ Detail Skor Kesehatan Bisnis', html: '<div class="u-fs12 u-t2 u-lh15">Belum ada data transaksi Shop bulan ini.</div>' };
     }
     const rows = hs.parts.map((p) => {
       const pct = Math.round((p.score / p.weight) * 100);
       return `<div class="u-fs12 u-lh15 u-mb8">${escapeHtml(this._partLabel(p.key))}: <b>${pct}%</b> (bobot ${p.weight})</div>`;
     }).join('');
     const header = `<div class="u-fs12 u-lh15 u-mb8">Skor total: <b>${hs.score}/100</b> — ${escapeHtml(hs.label)}</div>`;
-    return { title: '❤️ Detail Business Health Score', html: header + rows };
+    return { title: '❤️ Detail Skor Kesehatan Bisnis', html: header + rows };
   },
 
   // _drillDecision(sub) — 100% reuse decisionPanel() (sudah 100% reuse
@@ -327,26 +327,26 @@ const BusinessIntelligencePresenter = {
       const p = d.pricing;
       const html = !p.ok ? 'Belum ada data trip.'
         : `Jumlah trip: <b>${p.tripCount}</b><br>Margin rata-rata: <b>${Math.round(p.avgMarginPct)}%</b><br>Cost rata-rata/trip: <b>${escapeHtml(this._money(p.avgCostPerTrip))}</b><br>Trip bermargin tipis (&lt;${Math.round(typeof getAIDeliveryThinMarginThreshold === 'function' ? getAIDeliveryThinMarginThreshold() : 10)}%): <b>${p.thinMarginCount}</b>`;
-      return { title: '💰 Detail Decision: Pricing', html: `<div class="u-fs12 u-lh15">${html}</div>` };
+      return { title: '💰 Detail Keputusan: Pricing', html: `<div class="u-fs12 u-lh15">${html}</div>` };
     }
     if (sub === 'inventory') {
       const inv = d.inventory;
       const html = !inv.ok ? 'Data belum tersedia.'
         : `Total modal stok: <b>${escapeHtml(this._money(inv.totalModal))}</b><br>Total nilai jual stok: <b>${escapeHtml(this._money(inv.totalNilaiJual))}</b><br>Potensi margin: <b>${Math.round(inv.potensiMarginPct)}%</b>`;
-      return { title: '📦 Detail Decision: Inventory', html: `<div class="u-fs12 u-lh15">${html}</div>` };
+      return { title: '📦 Detail Keputusan: Inventory', html: `<div class="u-fs12 u-lh15">${html}</div>` };
     }
     if (sub === 'supplier') {
       const s = d.supplier;
       const html = (!s.ok || s.itemCount === 0) ? 'Tidak ada restock aktif saat ini.'
         : `Produk perlu restock: <b>${s.itemCount}</b><br>Sudah ada harga supplier: <b>${s.withPriceCount}</b><br>Belum ada harga supplier: <b>${s.missingPriceCount}</b>${s.cheapestSupplier ? `<br>Produsen termurah: <b>${escapeHtml(s.cheapestSupplier.name)}</b> (unggul di ${s.cheapestSupplier.count}/${s.withPriceCount} produk)` : ''}`;
-      return { title: '🏭 Detail Decision: Supplier', html: `<div class="u-fs12 u-lh15">${html}</div>` };
+      return { title: '🏭 Detail Keputusan: Supplier', html: `<div class="u-fs12 u-lh15">${html}</div>` };
     }
     // default: restock
     const r = d.restock;
     const html = !r.ok ? 'Data belum tersedia.'
       : (!r.needed ? 'Semua stok produk aman, tidak perlu restock saat ini.'
         : `Perlu restock <b>${r.itemCount}</b> produk (total <b>${r.totalQty}</b> pcs).<br>Estimasi modal: <b>${escapeHtml(this._money(r.totalCost))}</b>.`);
-    return { title: '🧾 Detail Decision: Restock', html: `<div class="u-fs12 u-lh15">${html}</div>` };
+    return { title: '🧾 Detail Keputusan: Restock', html: `<div class="u-fs12 u-lh15">${html}</div>` };
   },
 
   // _drillTrend(days) — 100% reuse trend(days) (bucket harian sudah
@@ -421,7 +421,7 @@ const BusinessIntelligencePresenter = {
     if (!el) return;
     const hs = this.healthScore();
     if (!hs.ok) {
-      el.innerHTML = `<div class="findash-card u-pointer" data-action="BusinessIntelligencePresenter.openDrillDown" data-args="${escapeHtml(JSON.stringify(['health']))}"><div class="findash-card-icon">❤️</div><div class="findash-card-body"><div class="findash-card-label">Business Health Score</div><div class="findash-card-val">—</div><div class="findash-card-sub">Belum ada data transaksi Shop bulan ini</div></div></div>`;
+      el.innerHTML = `<div class="findash-card u-pointer" data-action="BusinessIntelligencePresenter.openDrillDown" data-args="${escapeHtml(JSON.stringify(['health']))}"><div class="findash-card-icon">❤️</div><div class="findash-card-body"><div class="findash-card-label">Skor Kesehatan Bisnis</div><div class="findash-card-val">—</div><div class="findash-card-sub">Belum ada data transaksi Shop bulan ini</div></div></div>`;
       return;
     }
     const cls = hs.score >= 80 ? 'green' : hs.score >= 60 ? '' : hs.score >= 40 ? 'orange' : 'red';
@@ -434,7 +434,7 @@ const BusinessIntelligencePresenter = {
       <div class="findash-card u-pointer" data-action="BusinessIntelligencePresenter.openDrillDown" data-args="${escapeHtml(JSON.stringify(['health']))}">
         <div class="findash-card-icon">❤️</div>
         <div class="findash-card-body">
-          <div class="findash-card-label">Business Health Score</div>
+          <div class="findash-card-label">Skor Kesehatan Bisnis</div>
           <div class="findash-card-val${cls ? ' ' + cls : ''}">${hs.score}/100 · ${escapeHtml(hs.label)}</div>
           <div class="findash-card-sub">${escapeHtml(breakdown)}</div>
         </div>
@@ -470,26 +470,26 @@ const BusinessIntelligencePresenter = {
   },
 
   _restockCard(r) {
-    if (!r.ok) return { icon: '🧾', label: 'Decision: Restock', value: '—', cls: '', sub: '', drillSub: 'restock' };
-    if (!r.needed) return { icon: '🧾', label: 'Decision: Restock', value: 'Tidak perlu restock', cls: '', sub: 'Stok semua produk aman', drillSub: 'restock' };
-    return { icon: '🧾', label: 'Decision: Restock', value: `Restock ${r.itemCount} produk sekarang`, cls: 'red', sub: `Estimasi modal ${this._money(r.totalCost)} (${r.totalQty} pcs)`, drillSub: 'restock' };
+    if (!r.ok) return { icon: '🧾', label: 'Keputusan: Restock', value: '—', cls: 'findash-empty', sub: '', drillSub: 'restock' };
+    if (!r.needed) return { icon: '🧾', label: 'Keputusan: Restock', value: 'Tidak perlu restock', cls: '', sub: 'Stok semua produk aman', drillSub: 'restock' };
+    return { icon: '🧾', label: 'Keputusan: Restock', value: `Restock ${r.itemCount} produk sekarang`, cls: 'red', sub: `Estimasi modal ${this._money(r.totalCost)} (${r.totalQty} pcs)`, drillSub: 'restock' };
   },
 
   _pricingCard(p) {
-    if (!p.ok) return { icon: '💰', label: 'Decision: Pricing', value: 'Belum ada trip', cls: '', sub: '', drillSub: 'pricing' };
-    if (!p.review) return { icon: '💰', label: 'Decision: Pricing', value: 'Harga jual sehat', cls: '', sub: `Margin rata-rata ${Math.round(p.avgMarginPct)}%`, drillSub: 'pricing' };
-    return { icon: '💰', label: 'Decision: Pricing', value: `Review harga — ${p.thinMarginCount} trip margin tipis`, cls: 'red', sub: `Cost/trip rata-rata ${this._money(p.avgCostPerTrip)}`, drillSub: 'pricing' };
+    if (!p.ok) return { icon: '💰', label: 'Keputusan: Pricing', value: 'Belum ada trip', cls: '', sub: '', drillSub: 'pricing' };
+    if (!p.review) return { icon: '💰', label: 'Keputusan: Pricing', value: 'Harga jual sehat', cls: '', sub: `Margin rata-rata ${Math.round(p.avgMarginPct)}%`, drillSub: 'pricing' };
+    return { icon: '💰', label: 'Keputusan: Pricing', value: `Review harga — ${p.thinMarginCount} trip margin tipis`, cls: 'red', sub: `Cost/trip rata-rata ${this._money(p.avgCostPerTrip)}`, drillSub: 'pricing' };
   },
 
   _inventoryCard(inv) {
-    if (!inv.ok) return { icon: '📦', label: 'Decision: Inventory', value: '—', cls: '', sub: '', drillSub: 'inventory' };
-    return { icon: '📦', label: 'Decision: Inventory', value: `Potensi margin stok ${Math.round(inv.potensiMarginPct)}%`, cls: '', sub: `Modal ${this._money(inv.totalModal)} · Nilai jual ${this._money(inv.totalNilaiJual)}`, drillSub: 'inventory' };
+    if (!inv.ok) return { icon: '📦', label: 'Keputusan: Inventory', value: '—', cls: 'findash-empty', sub: '', drillSub: 'inventory' };
+    return { icon: '📦', label: 'Keputusan: Inventory', value: `Potensi margin stok ${Math.round(inv.potensiMarginPct)}%`, cls: '', sub: `Modal ${this._money(inv.totalModal)} · Nilai jual ${this._money(inv.totalNilaiJual)}`, drillSub: 'inventory' };
   },
 
   _supplierCard(s) {
-    if (!s.ok || s.itemCount === 0) return { icon: '🏭', label: 'Decision: Supplier', value: 'Tidak ada restock aktif', cls: '', sub: '', drillSub: 'supplier' };
-    if (!s.cheapestSupplier) return { icon: '🏭', label: 'Decision: Supplier', value: `${s.missingPriceCount} produk belum ada harga supplier`, cls: 'orange', sub: 'Lengkapi harga produsen per produk', drillSub: 'supplier' };
-    return { icon: '🏭', label: 'Decision: Supplier', value: `Termurah: ${s.cheapestSupplier.name}`, cls: '', sub: `Unggul di ${s.cheapestSupplier.count}/${s.withPriceCount} produk berharga${s.missingPriceCount ? ` · ${s.missingPriceCount} produk belum ada harga` : ''}`, drillSub: 'supplier' };
+    if (!s.ok || s.itemCount === 0) return { icon: '🏭', label: 'Keputusan: Supplier', value: 'Tidak ada restock aktif', cls: '', sub: '', drillSub: 'supplier' };
+    if (!s.cheapestSupplier) return { icon: '🏭', label: 'Keputusan: Supplier', value: `${s.missingPriceCount} produk belum ada harga supplier`, cls: 'orange', sub: 'Lengkapi harga produsen per produk', drillSub: 'supplier' };
+    return { icon: '🏭', label: 'Keputusan: Supplier', value: `Termurah: ${s.cheapestSupplier.name}`, cls: '', sub: `Unggul di ${s.cheapestSupplier.count}/${s.withPriceCount} produk berharga${s.missingPriceCount ? ` · ${s.missingPriceCount} produk belum ada harga` : ''}`, drillSub: 'supplier' };
   },
 
   _renderTrend() {
