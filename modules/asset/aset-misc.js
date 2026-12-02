@@ -340,7 +340,8 @@ if(!best||pct>best.pct)best={name:a.name,pct};
 if(!worst||pct<worst.pct)worst={name:a.name,pct};
 });
 if(best&&(!worst||best.name!==worst.name||tracked.length===1)){
-insights.push(`📈 Performa terbaik: <b>${escapeHtml(best.name)}</b> (${best.pct>=0?'+':''}${best.pct.toFixed(1)}%).`);
+const _perfLabel=tracked.length===1?'Performa':(best.pct<0?'Penurunan terkecil':'Performa terbaik');
+insights.push(`📈 ${_perfLabel}: <b>${escapeHtml(best.name)}</b> (${best.pct>=0?'+':''}${best.pct.toFixed(1)}%).`);
 }
 if(worst&&tracked.length>1&&worst.pct<0){
 insights.push(`📉 Perlu dipantau: <b>${escapeHtml(worst.name)}</b> (${worst.pct.toFixed(1)}%) — cek lagi apakah masih sesuai rencana.`);

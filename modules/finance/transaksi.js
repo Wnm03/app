@@ -24,6 +24,17 @@ base.setDate(Math.min(day,lastDayOfTargetMonth));
 return base;
 }
 
+// M25-4: copy field "Pemilik Sumber Potongan" mengikuti jenis transaksi. Untuk Pemasukan, kata "potongan/dipotong" salah
+// (saldo bertambah). Murni teks: id, validasi, dan nilai yang disimpan TIDAK berubah.
+function updateTxDeductionOwnerCopy(){
+const lbl=document.getElementById('txDeductionOwnerLabel');
+const hint=document.getElementById('txDeductionOwnerHint');
+const inc=(typeof curTxType!=='undefined'&&curTxType==='income');
+if(lbl)lbl.textContent=inc?'Pemilik Penerima Dana':'Pemilik Sumber Potongan';
+if(hint)hint.textContent=inc
+?'Akun ini punya lebih dari 1 pemilik -- pilih siapa yang menerima PENUH transaksi ini (bukan split porsi, saldo akun di atas bertambah 100%).'
+:'Akun ini punya lebih dari 1 pemilik -- pilih siapa yang menanggung PENUH transaksi ini (bukan split porsi, saldo tetap dipotong 100% dari akun di atas).';
+}
 function setTxType(t){
 curTxType=t;
 document.getElementById('btnI').className='type-btn'+(t==='income'?' ai':'');
@@ -33,6 +44,7 @@ hideSuggestBox('txSubCatSuggestBox');
 if(typeof AutoKat!=='undefined'){AutoKat.hideSuggest();AutoKat._lastNoteQueried='';}
 updateTxVehiclePanels();
 updateTxAssetWrapVisibility();
+updateTxDeductionOwnerCopy();
 }
 // resolveTxAssetSplit() DIHAPUS (audit AUDIT-S540/B1-B12-DOUBLECOUNT,
 // spesifikasi "relasi murni") — kaitan #txAssetId ke aset multi-owner
@@ -477,6 +489,7 @@ if(status){status.style.display='none';status.innerHTML='';}
 return;
 }
 wrap.style.display='block';
+updateTxDeductionOwnerCopy();
 sel.innerHTML='<option value="">— Pilih Pemilik —</option>'+owners.map(o=>'<option value="'+escapeHtml(String(o.ownerId))+'">'+escapeHtml(o.ownerName||String(o.ownerId))+'</option>').join('');
 // FIX SESI (laporan user 2026-08-15, lanjutan fix resolveTxOwnerAssignment()
 // di filter-laporan.js): SEBELUMNYA akun 1-owner auto-preselect

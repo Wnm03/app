@@ -881,7 +881,7 @@ return'<div class="card u-mb10" style="padding:8px 10px">'
 +'<div class="u-fs11 u-t2 u-mb4">👥 Filter Pemilik (bisa pilih lebih dari satu)</div>'
 +quickActionsHtml
 +ownerChecks
-+'<select class="fs u-mt6" style="width:100%"'+statusDisabled+' data-onchange="Aset.onFilterSettlementChange" data-onchange-args=\'["$value"]\'>'+statusOpts+'</select>'
++'<select class="fs u-mt6" aria-label="Filter status" style="width:100%"'+statusDisabled+' data-onchange="Aset.onFilterSettlementChange" data-onchange-args=\'["$value"]\'>'+statusOpts+'</select>'
 +'</div>';
 },
 // _assetMatchesFilter(a) — S667 (fondasi single-owner), diubah jadi OR multi-owner

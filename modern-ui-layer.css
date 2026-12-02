@@ -1965,3 +1965,70 @@ html body[data-theme] .card-collapse-toggle:active::before { background: var(--a
 /* (4) Grafik BBM: dibuka di sisi terbaru (JS), petunjuk geser hanya muncul bila memang bisa digeser. */
 .chart-scroll { scrollbar-width: thin; padding-bottom: 2px; }
 .chart-scroll-hint { font-size: 12px; color: var(--text2); text-align: right; margin-top: 2px; }
+
+/* M25 (audit UI lanjutan 2026-12-02, tablet/desktop/form): perbaikan dari audit Chromium + backup nyata. Hapus blok ini + kembalikan transaksi.js & modals.js dari v6 untuk rollback. */
+/* (1) Mobil > BBM > Ringkasan, >=768px: grid 2 kolom (tokens.css) meninggalkan kolom kanan kosong karena kartu BBM terpisah oleh baris penuh. Urutan visual: filter periode, ringkasan angka, lalu Fuel Intelligence + Tren BBM berdampingan; kartu lain selebar baris. */
+@media (min-width: 768px) {
+  html body #cnbTab-ringkasan:not(.u-dnone) > #cnPeriodeWrap { order: -2; }
+  html body #cnbTab-ringkasan:not(.u-dnone) > .bbm-stat-grid { order: -1; }
+  html body #cnbTab-ringkasan:not(.u-dnone) > :is(.card, .dashhub-wrap):not(#fuelIntelWrap):not(#bbmTrendCard) { grid-column: 1 / -1; }
+}
+/* (2) Mobil: tombol "Perbarui KM" / "Katalog" hanya selebar 82px di >=700px (aturan 110px kalah urutan dari styles.css) sehingga kata dipecah di tengah ("Perbar/ui KM"). Lebar 96px, ikon di atas teks, kata tidak dipecah. */
+@media (min-width: 700px) {
+  html body #page-carnotes .cn-summary-metrics { grid-template-columns: minmax(0, 1fr) repeat(2, 96px); }
+  html body #page-carnotes .cn-summary-action { flex-direction: column; gap: 3px; }
+  html body #page-carnotes .cn-summary-action span { overflow-wrap: normal; white-space: nowrap; }
+}
+/* (3) Gauge efisiensi BBM (role=button, buka koreksi speedometer) setinggi 10px: tampilan tetap, area ketuk diperluas ke ~34px lewat ::after transparan. */
+.fuelcard-gauge { position: relative; }
+.fuelcard-gauge::after { content: ""; position: absolute; inset: -12px 0; }
+
+/* M26 (audit UI lanjutan 2026-12-02, detail kecil): hapus blok ini + kembalikan aset-misc.js & ai-chat.js dari M25 untuk rollback. */
+/* (1) Titik dekoratif .pwa-workspace-dot (aria-hidden) di header ruang kerja tampil seperti indikator status tanpa arti -> disembunyikan. */
+html body .pwa-workspace-dot { display: none; }
+/* (2) Dasbor Aset: grid auto-fit jadi 2 kolom di kartu sempit (<474px) sehingga tile ke-3 menggantung sendirian -> tile ke-3 selebar baris. Container query: berlaku juga saat kartu sempit di layar lebar. */
+#assetDashboard { container-type: inline-size; }
+@container (max-width: 473px) {
+  #assetDashboard .budget-summary-grid > .budget-sum-box:nth-child(3):last-child { grid-column: 1 / -1; }
+}
+
+/* M27 (audit UI lanjutan 2 2026-12-02, layar 320/360px + tautan teks): hapus blok ini + kembalikan financial-audit-presenter.js, aset.js, investasi-list-view.js & dana-titipan-portfolio-render.js ke M26 untuk rollback. */
+/* (1) Nav bawah: label "Beranda" terpotong 5px di 320px dan 2px di 360px (item hanya 41/46px, teks 46/48px). Font dikecilkan 1px (<=380px) dan 1,5px (<=340px); lebar item tidak berubah. */
+@media (max-width: 380px) {
+  html body nav.nav .nav-item { font-size: 11px; padding-left: 0; padding-right: 0; }
+}
+@media (max-width: 340px) {
+  html body nav.nav .nav-item { font-size: 10.5px; letter-spacing: -.3px; }
+}
+/* (2) Tautan teks (span/div role klik) setinggi 14-18px tanpa area ketuk memadai ("Bayar Sekarang →", "Lihat semua →", chip "Tagihan asal", tautan Laporan): tampilan tetap, area ketuk jadi ~32px lewat ::after transparan. */
+.u-pointer.u-cacc, .u-pointer.u-r6, .findash-card-sub-link, #lapAccTotal { position: relative; }
+.u-pointer.u-cacc::after, .u-pointer.u-r6::after, .findash-card-sub-link::after, #lapAccTotal::after { content: ""; position: absolute; inset: -9px -4px; }
+/* (3) Beranda > Insight > "Audit Keuangan Cepat": tombol "Buka" melar setinggi kartu (77px) dan lebarnya menyusut (41px < teks 46px) di 320px. */
+html body .fa-quick-open { align-self: flex-start; flex-shrink: 0; min-height: 36px; white-space: nowrap; }
+/* (4) Beranda > Widget > Penasihat: tab "Insight Cepat (12)" terpotong 6px di 320px (padding 11px). */
+@media (max-width: 340px) {
+  html body[data-theme] .chip-btn.u-flex1 { padding-left: 6px; padding-right: 6px; }
+}
+
+/* M29 (audit UI lanjutan 3 2026-12-02, kartu Pengaturan): hapus blok ini (dan file tests/ui-minimal-polish-m29-2026-12-02.test.js) untuk rollback M29. */
+/* (1) Pengaturan > Notif&Backup > Google Sheets: tautan "Buka Spreadsheet" setinggi 14px. Tampilan tetap, area ketuk jadi ~32px lewat ::after transparan (pola M27). */
+#gsLink a { position: relative; }
+#gsLink a::after { content: ""; position: absolute; inset: -9px -4px; }
+/* (2) Pengaturan > Keuangan > Tagihan/Cicilan: chevron ▾ kartu tagihan, area ketuk efektif 29px lebar (sisi kanan terpotong tepi kartu, ::after bawaan hanya menambah 1px di kanan). Perluas ke kiri saja: efektif >=33px. */
+.bill-card-chevron::after { inset: -10px 0 -10px -14px; }
+/* (3) Tema Dark/Graphite: teks kecil di bawah AA 4,5:1 (diukur): tag "Berat belum diisi" (jingga #c77700 inline, 4,10 Dark / 3,67 Graphite) dan catatan CAGR Aset (--text3 di kotak bertint, 4,36 Dark). Jingga dicampur 30% warna teks tema (jadi lebih terang di tema gelap, lebih gelap di tema terang); catatan CAGR memakai --text2. */
+.shop-tag[style*="--warning"] { color: color-mix(in srgb, var(--warning, #c77700) 70%, var(--text)) !important; }
+#wealthCAGRNote { color: var(--text2); }
+
+/* M31 (audit UI lanjutan 4 2026-12-02, kontras tema Light/Modern): hapus blok ini (dan file tests/ui-minimal-polish-m31-2026-12-02.test.js) untuk rollback M31. */
+/* (1) Tag jingga "Berat belum diisi" (Etalase Shop) masih 4,18 Light / 4,34 Modern setelah M29: porsi teks tema dinaikkan jadi 50%. */
+.shop-tag[style*="--warning"] { color: color-mix(in srgb, var(--warning, #c77700) 50%, var(--text)) !important; }
+/* (2) Chip aksen di atas latar --accent-soft (kode/kendaraan di daftar Servis & Sparepart) 4,45 di Modern: pola 80% aksen + teks tema, sama dengan M-sebelumnya untuk .shop-tag.cat. */
+html body .u-cacc.u-bgaccsoft { color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+.u-r6[style*="background:var(--accent-soft);color:var(--accent)"] { color: color-mix(in srgb, var(--accent) 80%, var(--text)) !important; }
+/* (3) Chip hijau "Tampil di Pengingat" (Servis) 4,45 di Light. */
+.sv-tap[style*="--accent3"] { color: color-mix(in srgb, var(--accent3, #3fa66f) 75%, var(--text)) !important; }
+/* (4) Uang > Laporan > "Rincian titipan dlm aset/investasi sendiri": baris ber-aksi buka aset setinggi 14px (area ketuk). Tinggi minimal 32px. */
+#danaKelolaanTitipanDetailList .u-pointer { min-height: 32px; align-items: center; }
+/* (5) Shop > Kasir AI: nama produk satu kata sangat panjang (tanpa spasi/tanda hubung) terpotong keras di tepi kartu tanpa elipsis; boleh patah di mana saja agar line-clamp 2 baris + elipsis bekerja. */
+.kasir-tile-name { overflow-wrap: anywhere; }

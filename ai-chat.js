@@ -184,7 +184,9 @@ let html='<div class="chat-bubble ai">Halo W! 👋 Saya AI asisten pribadi Anda.
 try{
 const reminders=getProactiveReminders();
 if(reminders.length){
-const list=reminders.map(r=>`• ${escapeHtml(r)}`).join('<br>');
+const _CHAT_REMINDER_MAX=3;
+let list=reminders.slice(0,_CHAT_REMINDER_MAX).map(r=>`• ${escapeHtml(r)}`).join('<br>');
+if(reminders.length>_CHAT_REMINDER_MAX)list+=`<br>• <i>+${reminders.length-_CHAT_REMINDER_MAX} pengingat lain — lihat Beranda › Perlu Perhatian</i>`;
 html+=`<div class="chat-bubble ai">📋 <b>Sebelum lanjut, ada yang perlu diperhatikan nih:</b><br>${list}</div>`;
 }
 }catch(e){console.error('Gagal cek reminder proaktif:',e);}

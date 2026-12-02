@@ -344,7 +344,7 @@ const InvestmentListUI = {
       + '<div class="u-fs11 u-t2 u-mb4">👥 Filter Pemilik (bisa pilih lebih dari satu)</div>'
       + quickActionsHtml
       + ownerChecks
-      + '<select class="fs u-mt6" style="width:100%"' + statusDisabled + ' data-onchange="InvestmentListUI.onFilterSettlementChange" data-onchange-args=\'["$value"]\'>' + statusOpts + '</select>'
+      + '<select class="fs u-mt6" aria-label="Filter status" style="width:100%"' + statusDisabled + ' data-onchange="InvestmentListUI.onFilterSettlementChange" data-onchange-args=\'["$value"]\'>' + statusOpts + '</select>'
       + '</div>';
   },
 

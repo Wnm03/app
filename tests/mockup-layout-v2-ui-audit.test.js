@@ -30,7 +30,9 @@ test('both runtime HTML entry points load the same modern UI layer', () => {
 
 test('mockup layout targets mobile only', () => {
   const blockStart = css.indexOf('MOCKUP LAYOUT V2');
-  const block = css.slice(blockStart);
+  // M26 (container query Dasbor Aset, bukan aturan khusus desktop) ada di akhir berkas -> dikecualikan dari cakupan tes ini.
+  const m26 = css.indexOf('/* M26 ');
+  const block = css.slice(blockStart, m26 > blockStart ? m26 : undefined);
   assert.match(block, /@media \(max-width: 899px\)/);
   assert.doesNotMatch(block, /@media \(min-width: 900px\)[\s\S]*#assetDashboard/);
 });

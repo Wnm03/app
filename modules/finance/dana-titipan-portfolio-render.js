@@ -1212,7 +1212,7 @@ const DanaTitipanPortfolioPresenter = {
       + '<div class="u-fs11 u-t2 u-mb4">👥 Filter Pemilik (bisa pilih lebih dari satu)</div>'
       + quickActionsHtml
       + ownerChecks
-      + '<select class="fs u-mt6" style="width:100%"' + statusDisabled + ' data-onchange="DanaTitipanPortfolioPresenter.onFilterSettlementChange" data-onchange-args=\'["$value"]\'>' + statusOpts + '</select>'
+      + '<select class="fs u-mt6" aria-label="Filter status" style="width:100%"' + statusDisabled + ' data-onchange="DanaTitipanPortfolioPresenter.onFilterSettlementChange" data-onchange-args=\'["$value"]\'>' + statusOpts + '</select>'
       + '</div>';
   },
 
@@ -1322,7 +1322,8 @@ const DanaTitipanPortfolioPresenter = {
     if (!el) return; // container belum ada di halaman ini, aman diam2ny (pola sama presenter lain).
     if (typeof DanaTitipanPortfolioAPI === 'undefined') return;
 
-    if (typeof requestAnimationFrame === 'function') {
+    // M30 (rollback: hapus kondisi `!el.firstElementChild` ini): skeleton hanya untuk render PERTAMA (kontainer kosong). Render ulang saat konten sudah ada menciutkan kontainer ke ~0px selama 1 frame lalu mengembang lagi (CLS 0,62 di 390px, 0,18 di 1366px; render langsung = 0).
+    if (typeof requestAnimationFrame === 'function' && !el.firstElementChild) {
       el.innerHTML = '<div class="u-fs11 u-t2 u-mt6 titipan-skeleton-row"></div><div class="u-fs11 u-t2 u-mt6 titipan-skeleton-row"></div><div class="u-fs11 u-t2 u-mt6 titipan-skeleton-row"></div>';
       requestAnimationFrame(() => this._renderNow(el));
       return;

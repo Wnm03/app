@@ -73,7 +73,7 @@ const FinancialAuditPresenter = {
       : '';
 
     body.innerHTML = `<div class="card u-mb8" style="border-left:3px solid var(--accent)">
-      <div class="u-flex u-flex-between u-gap8"><div><div class="u-fw700">🔎 Audit Keuangan Cepat · 30 hari terakhir</div><div class="u-hint10">${period} · ${summary.txCount} transaksi · ${auditDuration}</div></div><button class="btn btn-ghost btn-sm" data-action="openFinancialAudit30Menit">Buka</button></div>
+      <div class="u-flex u-flex-between u-gap8"><div><div class="u-fw700">🔎 Audit Keuangan Cepat · 30 hari terakhir</div><div class="u-hint10">${period} · ${summary.txCount} transaksi · ${auditDuration}</div></div><button class="btn btn-ghost btn-sm fa-quick-open" data-action="openFinancialAudit30Menit">Buka</button></div>
       <div class="u-hint10 u-mt8">${insight}</div>
       <div class="u-hint10 u-mt4">Pengeluaran ${money(summary.expense)} · Pemasukan ${money(summary.income)}${deltaText ? ` · ${_financialAuditEscape(deltaText)}` : ''}</div>
     </div>`;
