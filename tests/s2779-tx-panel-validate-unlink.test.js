@@ -12,7 +12,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 function env({ bbmChecked = true, renovChecked = false, km = '', liter = '', bbmLogs = [], renovProjects = [], panelDisplay = 'block' } = {}) {
   const els = {};
   const el = (id, p = {}) => (els[id] = Object.assign({ id, value: '', checked: false, style: { display: panelDisplay } }, p));
-  el('txSyncBbm', { checked: bbmChecked }); el('txBbmPanel'); el('txBbmKm', { value: km }); el('txBbmLiter', { value: liter });
+  el('txSyncBbm', { checked: bbmChecked }); el('txBbmPanel'); el('txBbmKm', { value: km }); el('txBbmLiter', { value: liter }); el('txBbmJenis', { value: 'pertalite' }); el('txBbmSpbu', { value: 'Bojong' });
   el('txAddRenov', { checked: renovChecked }); el('txRenovPanel');
   const document = { getElementById: (id) => els[id] || null };
   const D = { bbmLogs, renovProjects, vehicles: [], transactions: [] };

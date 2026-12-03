@@ -139,6 +139,7 @@ const GROUP_B = [
   'modules/vehicle/vehicle-active-sot-s2061.js',
   'modules/vehicle/vehicle-canonical-writer.js',
   'modules/vehicle/vehicle-core.js',
+  'modules/vehicle/km-lowering-correction.js',
   'modules/vehicle/fuel-price-ref.js',
   'modules/vehicle/vehicle-catalog.js',
   'modules/vehicle/vehicle-catalog-write-sot.js',
@@ -392,6 +393,7 @@ const GROUP_B = [
   'modules/logistics/logistics-service.js',
   'modules/shop/purchase-engine.js',
   'modules/shop/purchase-compare-engine.js',
+  'modules/shop/purchase-reassign-engine.js', // S2925: ralat produk pada catatan pembelian (setelah engine pembanding: memakai realPurchases)
   'modules/shop/trip-engine.js',
   'modules/shop/inventory-engine.js',
   'modules/shop/shop-restock-reminder.js',
@@ -410,6 +412,7 @@ const GROUP_B = [
   'modules/shop/business-flow-presenter-inventory.js',
   'modules/shop/business-flow-presenter.js',
   'modules/shop/purchase-compare-ui.js',
+  'modules/shop/purchase-reassign-ui.js', // S2925: UI dry-run/terapkan ralat pembelian
   'modules/finance/dana-kelolaan.js',
   'modules/finance/dana-kelolaan-presenter.js',
   'modules/finance/titipan-reconcile.js',

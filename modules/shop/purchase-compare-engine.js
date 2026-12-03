@@ -156,11 +156,129 @@ const PurchaseCompareEngine = {
     groups.forEach(group=>{
       group.sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
       if(group.length<=minHistory)return;
-      const current=group[group.length-1], prior=group.slice(0,-1).map(q=>Number(q.unitPrice)/Number(q.conversionFactor)).filter(Number.isFinite).sort((a,b)=>a-b);
+      const current=group[group.length-1], prior=group.slice(0,-1).map(q=>Number(q.unitPrice)/(Number(q.conversionFactor)+Number(q.bonusBaseQtyPerPackage||0))).filter(Number.isFinite).sort((a,b)=>a-b); // S2924: penyebut sama dgn nilai terkini (faktor+bonus); dulu bonus>0 membuat deviasi palsu
       if(prior.length<minHistory)return;
       const mid=Math.floor(prior.length/2),median=prior.length%2?prior[mid]:(prior[mid-1]+prior[mid])/2;
       const value=Number(current.unitPrice)/(Number(current.conversionFactor)+Number(current.bonusBaseQtyPerPackage||0)),deviation=median>0?(value-median)/median*100:0;
       if(Math.abs(deviation)>=thresholdPct)out.push({quoteId:current.id,productId:current.productId,supplierId:current.supplierId,normalizedPrice:this.roundRupiah(value),historicalMedian:this.roundRupiah(median),deviationPct:Math.round(deviation*100)/100,thresholdPct});
+    });
+    return out;
+  },
+  // ===== S2924: harga REAL dari pembelian stok per supplier =====
+  // Dulu compare() hanya membaca D.purchaseQuotes (penawaran manual). Pembelian yang benar-benar terjadi
+  // (transaksi "Tambah ke Stok Shop" -> tx.stockItems[{productId,qty,hargaBeli,produsenId}] dan penerimaan PO
+  // -> po.receipts[]) tidak ikut, jadi pembanding kosong walau riwayat belanja ada; product.hargaByProdusen
+  // hanya menyimpan harga TERAKHIR tanpa tanggal/riwayat. Fungsi di bawah murni (tidak membaca D, tidak menulis
+  // data) dan tidak menebak: catatan tanpa supplier/harga/tanggal valid dikeluarkan dengan alasan eksplisit.
+  _day(value) { return String(value || '').slice(0, 10); },
+  _daysBetween(from, to) {
+    const a = Date.parse(this._day(from) + 'T00:00:00'), b = Date.parse(this._day(to) + 'T00:00:00');
+    return Number.isFinite(a) && Number.isFinite(b) ? Math.floor((b - a) / 86400000) : null;
+  },
+  realPurchases(transactions, purchaseOrders, product) {
+    const observations = [], excluded = [];
+    if (!product || product.id === undefined || product.id === null) return { observations, excluded };
+    const pid = String(product.id);
+    const dateOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d + 'T00:00:00'));
+    const merged = new Map();
+    (Array.isArray(transactions) ? transactions : []).forEach((tx, txIndex) => {
+      // tx penerimaan PO (shopPurchaseId) tidak dihitung dari sini: harganya diambil dari po.receipts agar tidak dobel.
+      if (!tx || tx.type !== 'expense' || tx.shopPurchaseId) return;
+      const all = Array.isArray(tx.stockItems) ? tx.stockItems.filter(Boolean) : [];
+      const mine = all.filter(si => si.productId !== undefined && si.productId !== null && String(si.productId) === pid);
+      const date = this._day(tx.date);
+      if (!mine.length) {
+        if (!all.length && tx.stockProductId !== undefined && String(tx.stockProductId) === pid && Number(tx.stockQty) > 0) {
+          excluded.push({ source: 'stok', refId: tx.id, date, supplierId: tx.produsenId ? String(tx.produsenId) : '', reason: 'Transaksi format lama: tidak ada rincian harga per barang (harga tidak ditebak dari total)' });
+        }
+        return;
+      }
+      const detailTotal = all.reduce((sum, si) => sum + (Number(si.qty) || 0) * (Number(si.hargaBeli) || 0), 0);
+      const gap = Number.isFinite(Number(tx.amount)) ? Math.round(Number(tx.amount) - detailTotal) : 0;
+      mine.forEach(si => {
+        const qty = Number(si.qty), price = Number(si.hargaBeli), supplierId = si.produsenId ? String(si.produsenId) : '';
+        const ref = { source: 'stok', refId: tx.id, date, supplierId };
+        if (!dateOk(date)) { excluded.push({ ...ref, reason: 'Tanggal pembelian tidak valid' }); return; }
+        if (!(qty > 0) || !(price > 0)) { excluded.push({ ...ref, reason: 'Jumlah atau harga beli tidak valid' }); return; }
+        if (!supplierId) { excluded.push({ ...ref, reason: 'Supplier tidak tercatat pada pembelian ini' }); return; }
+        // Baris ganda produk+supplier dalam satu transaksi digabung (rata-rata tertimbang) supaya jadi 1 pembelian.
+        const key = String(tx.id !== undefined ? tx.id : 'i' + txIndex) + '|' + supplierId;
+        const cur = merged.get(key) || { ...ref, qty: 0, cost: 0, order: txIndex, gap };
+        cur.qty += qty; cur.cost += qty * price; merged.set(key, cur);
+      });
+    });
+    merged.forEach(m => {
+      const warnings = [];
+      if (m.gap !== 0) warnings.push(`Total transaksi berbeda Rp${Math.abs(m.gap).toLocaleString('id-ID')} ${m.gap > 0 ? 'lebih besar' : 'lebih kecil'} dari jumlah rincian barang`);
+      observations.push({ source: 'stok', refId: m.refId, date: m.date, supplierId: m.supplierId, qty: m.qty, unitCost: this.roundRupiah(m.cost / m.qty), warnings, order: m.order });
+    });
+    (Array.isArray(purchaseOrders) ? purchaseOrders : []).forEach((po, poIndex) => {
+      if (!po || po.productId === undefined || po.productId === null || String(po.productId) !== pid) return;
+      (Array.isArray(po.receipts) ? po.receipts : []).filter(r => r && Number(r.qty) > 0).forEach(r => {
+        const supplierId = po.supplierId ? String(po.supplierId) : '';
+        const date = this._day(r.date || po.receivedDate || po.createdDate);
+        const amount = Number(r.amount), unit = amount > 0 ? amount / Number(r.qty) : Number(r.unitCost);
+        const ref = { source: 'po', refId: po.id, date, supplierId };
+        if (!dateOk(date)) { excluded.push({ ...ref, reason: 'Tanggal penerimaan PO tidak valid' }); return; }
+        if (!supplierId) { excluded.push({ ...ref, reason: 'Supplier tidak tercatat pada PO ini' }); return; }
+        if (!(unit > 0) || !Number.isFinite(unit)) { excluded.push({ ...ref, reason: 'Biaya penerimaan PO tidak valid' }); return; }
+        observations.push({ ...ref, qty: Number(r.qty), unitCost: this.roundRupiah(unit), warnings: [], order: 1000000 + poIndex });
+      });
+    });
+    observations.sort((a, b) => String(a.date).localeCompare(String(b.date)) || a.order - b.order);
+    return { observations, excluded };
+  },
+  compareReal(observations, product, options = {}) {
+    const need = this._num(options.requiredQty, 1);
+    const today = this._day(options.today) || new Date().toISOString().slice(0, 10);
+    const staleDays = this._num(options.staleDays, 90);
+    const masterPrices = options.masterPrices || (product && product.hargaByProdusen) || {};
+    const bySupplier = new Map();
+    (Array.isArray(observations) ? observations : []).forEach(o => {
+      if (!o || !o.supplierId || !(Number(o.unitCost) > 0) || !(Number(o.qty) > 0)) return;
+      const k = String(o.supplierId); if (!bySupplier.has(k)) bySupplier.set(k, []); bySupplier.get(k).push(o);
+    });
+    const ranked = [], excluded = [];
+    bySupplier.forEach((list, supplierId) => {
+      if (Array.isArray(options.supplierIds) && !options.supplierIds.some(id => this._sameId(id, supplierId))) { excluded.push({ supplierId, reason: 'Supplier tidak ditemukan di master' }); return; }
+      const last = list[list.length - 1], prev = list.length > 1 ? list[list.length - 2] : null;
+      const totalQty = list.reduce((s, o) => s + Number(o.qty), 0);
+      const weightedAvg = this.roundRupiah(list.reduce((s, o) => s + Number(o.qty) * Number(o.unitCost), 0) / totalQty);
+      const ageDays = this._daysBetween(last.date, today);
+      const stale = ageDays !== null && ageDays >= staleDays;
+      const warnings = [];
+      if (stale) warnings.push(`Pembelian terakhir ${ageDays} hari lalu; harga mungkin sudah berubah`);
+      (last.warnings || []).forEach(w => warnings.push(w));
+      const master = masterPrices[supplierId];
+      if (master !== undefined && master !== null && master !== '' && Number.isFinite(Number(master)) && Number(master) !== Number(last.unitCost)) warnings.push(`Harga master supplier Rp${Number(master).toLocaleString('id-ID')} berbeda dari pembelian terakhir`);
+      ranked.push({
+        supplierId, purchaseCount: list.length, totalQty, weightedAvg,
+        minUnitCost: Math.min(...list.map(o => Number(o.unitCost))), maxUnitCost: Math.max(...list.map(o => Number(o.unitCost))),
+        lastDate: last.date, lastUnitCost: Number(last.unitCost), lastQty: Number(last.qty), lastSource: last.source, lastRefId: last.refId,
+        previousUnitCost: prev ? Number(prev.unitCost) : null,
+        changePct: prev && Number(prev.unitCost) > 0 ? Math.round((Number(last.unitCost) - Number(prev.unitCost)) / Number(prev.unitCost) * 10000) / 100 : null,
+        ageDays, stale, totalCost: this.roundRupiah(Number(last.unitCost) * (need > 0 ? need : 1)), warnings,
+      });
+    });
+    // Urut: harga pembelian terakhir termurah (harga yang paling mungkin berlaku sekarang), lalu rata-rata, lalu yang terbaru.
+    ranked.sort((a, b) => a.lastUnitCost - b.lastUnitCost || a.weightedAvg - b.weightedAvg || String(b.lastDate).localeCompare(String(a.lastDate)));
+    const cheapest = ranked.length ? ranked[0].totalCost : null;
+    ranked.forEach(r => { r.differenceFromCheapest = r.totalCost - cheapest; });
+    return { productId: product && product.id !== undefined ? product.id : null, requiredQty: need > 0 ? need : 1, ranked, excluded, winner: ranked[0] || null };
+  },
+  realPriceIncreases(transactions, purchaseOrders, products, thresholdPct = 10, options = {}) {
+    const out = [];
+    (Array.isArray(products) ? products : []).forEach(product => {
+      const bySupplier = new Map();
+      this.realPurchases(transactions, purchaseOrders, product).observations.forEach(o => { if (!bySupplier.has(o.supplierId)) bySupplier.set(o.supplierId, []); bySupplier.get(o.supplierId).push(o); });
+      bySupplier.forEach((list, supplierId) => {
+        if (Array.isArray(options.supplierIds) && !options.supplierIds.some(id => this._sameId(id, supplierId))) return;
+        if (list.length < 2) return;
+        const prev = list[list.length - 2], last = list[list.length - 1];
+        if (!(prev.unitCost > 0) || !(last.unitCost > prev.unitCost)) return;
+        const pct = (last.unitCost - prev.unitCost) / prev.unitCost * 100;
+        if (pct >= thresholdPct) out.push({ productId: product.id, supplierId, previousPrice: prev.unitCost, currentPrice: last.unitCost, previousDate: prev.date, currentDate: last.date, increasePct: Math.round(pct * 100) / 100, source: 'real' });
+      });
     });
     return out;
   },

@@ -54,6 +54,7 @@ kmEl.value=getVehicleKm(sel.value)||'';
 }
 if(typeof FuelPriceRef!=='undefined'){
 FuelPriceRef.populateSelect('txBbmJenis',sel.value);
+applyDefaultFuelJenisToSelect('txBbmJenis',sel.value);
 FuelPriceRef.onSelectChange('txBbmJenis','txBbmHargaL',sel.value);
 }
 }
@@ -137,6 +138,394 @@ if(o.date&&/^\d{4}-\d{2}-\d{2}$/.test(String(o.date))&&o.vehicleId){
 }
 return{ok:true,km,liter};
 }
+// ===== S2919: kualitas data BBM — (1) peringatan segmen ganjil, (2) jenis BBM wajib + default dari catatan
+// sebelumnya, (3) SPBU bersih/seragam (daftar favorit, bukan nama jenis BBM). Semua fungsi di blok ini
+// murni terhadap D (tanpa DOM) kecuali confirmFuelSegmentAnomaly (dialog). Data historis TIDAK diubah
+// kecuali lewat applyBbmFieldCleanup() yang selalu minta konfirmasi pengguna.
+const FUEL_SEG_DEVIATION=0.30,FUEL_SEG_MIN_SAMPLES=5; // FUEL_SEG_DEVIATION = DEFAULT (30%); nilai aktif lewat getFuelSegDeviation()
+// S2923: ambang segmen ganjil (default 30%) BISA DIATUR di Pengaturan > 🤖 AI Asisten. Disimpan di
+// D.profile.fuelSegDeviationPct (angka persen, pola sama dgn aiVehicleFuelDropThresholdPct) -> otomatis ikut
+// backup/restore. Rentang 5-90 (di bawah 5% hampir semua segmen jadi 'ganjil'; di atas 90% nyaris tak pernah).
+// Nilai kosong/di luar rentang = default 30. FUEL_SEG_MIN_SAMPLES (5) TETAP hardcode (syarat data cukup, bukan sensitivitas).
+function getFuelSegDeviationPct(){
+const v=typeof D!=='undefined'&&D&&D.profile?D.profile.fuelSegDeviationPct:undefined;
+return(typeof v==='number'&&Number.isFinite(v)&&v>=5&&v<=90)?v:FUEL_SEG_DEVIATION*100;
+}
+function setFuelSegDeviationPct(pct){
+if(typeof D==='undefined'||!D||!D.profile)return FUEL_SEG_DEVIATION*100;
+const n=parseFloat(pct);
+D.profile.fuelSegDeviationPct=(Number.isFinite(n)&&n>=5&&n<=90)?n:FUEL_SEG_DEVIATION*100;
+return D.profile.fuelSegDeviationPct;
+}
+function getFuelSegDeviation(){return getFuelSegDeviationPct()/100;}
+function _fuelJenisKeys(){return typeof FuelPriceRef!=='undefined'&&FuelPriceRef&&Array.isArray(FuelPriceRef.ITEMS)?FuelPriceRef.ITEMS.map(i=>i.key):['pertalite','pertamax','pertamaxTurbo','pertaminaDex','dexlite','solar'];}
+function _fuelTextClean(text){return String(text==null?'':text).toLowerCase().replace(/[^a-z\s]/g,' ').replace(/\s+/g,' ').trim();}
+// Teks bebas ("BBM Pertalite", "Import: BBM Pertamax Turbo") -> key jenis FuelPriceRef, atau null.
+function fuelJenisFromText(text){
+const t=_fuelTextClean(text);
+if(!t)return null;
+if(/pertamax/.test(t))return /\bturbo\b/.test(t)?'pertamaxTurbo':'pertamax';
+if(/pertalite/.test(t))return 'pertalite';
+if(/dexlite/.test(t))return 'dexlite';
+if(/pertamina dex|\bdex\b/.test(t))return 'pertaminaDex';
+if(/solar/.test(t))return 'solar';
+return null;
+}
+// true bila teks SPBU sebenarnya hanya nama jenis BBM ("BBM Pertalite", "Pertamax", "Solar").
+function isFuelTypeSpbuName(raw){
+const t=_fuelTextClean(raw);
+if(!t)return false;
+return t.replace(/\b(bbm|bensin|bahan bakar|jenis|pertalite|pertamax|turbo|pertamina dex|dexlite|dex|solar|bio|biosolar|premium|ron)\b/g,'').replace(/\s+/g,' ').trim()==='';
+}
+function _spbuTitleCase(s){return s===s.toLowerCase()?s.replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()):s;}
+// lower-case -> {name (ejaan kanonis), count, last}. Ejaan terbanyak menang; huruf kapital awal mengalahkan seri.
+function _spbuCanonMap(){
+const m=new Map();
+(typeof D!=='undefined'&&Array.isArray(D.bbmLogs)?D.bbmLogs:[]).forEach(b=>{
+if(!b)return;
+const raw=String(b.spbu==null?'':b.spbu).replace(/\s+/g,' ').trim();
+if(!raw||isFuelTypeSpbuName(raw))return;
+const k=raw.toLowerCase();
+let e=m.get(k);
+if(!e){e={variants:new Map(),count:0,last:'',name:raw};m.set(k,e);}
+e.count++;
+e.variants.set(raw,(e.variants.get(raw)||0)+1);
+const d=String(b.date||'');
+if(d>e.last)e.last=d;
+});
+m.forEach(e=>{let best=e.name,score=-1;e.variants.forEach((c,v)=>{const sc=c*2+(/^[A-Z]/.test(v)?1:0);if(sc>score){score=sc;best=v;}});e.name=_spbuTitleCase(best);});
+return m;
+}
+// Daftar SPBU favorit: paling sering dipakai dulu (lalu terbaru), ejaan seragam, tanpa nama jenis BBM.
+function getSpbuFavorites(limit){
+return [..._spbuCanonMap().values()].sort((a,b)=>b.count-a.count||b.last.localeCompare(a.last)||a.name.localeCompare(b.name)).slice(0,limit||50).map(e=>e.name);
+}
+function normalizeSpbuName(raw){
+const s=String(raw==null?'':raw).replace(/\s+/g,' ').trim();
+if(!s)return{name:'',wasFuelType:false,jenis:null};
+if(isFuelTypeSpbuName(s))return{name:'',wasFuelType:true,jenis:fuelJenisFromText(s)};
+const e=_spbuCanonMap().get(s.toLowerCase());
+return{name:e?e.name:_spbuTitleCase(s),wasFuelType:false,jenis:null};
+}
+// Default jenis BBM: catatan terakhir kendaraan itu yang punya jenis (opsional: pada/sebelum beforeDate,
+// kecuali excludeId) -> pilihan terakhir per kendaraan -> pilihan terakhir global -> null.
+function getDefaultFuelJenis(vehicleId,opts){
+const o=opts||{},keys=_fuelJenisKeys();
+const logs=(typeof D!=='undefined'&&Array.isArray(D.bbmLogs)?D.bbmLogs:[]).filter(b=>b&&String(b.vehicleId)===String(vehicleId)&&keys.indexOf(b.jenis)>=0&&(!o.excludeId||String(b.id)!==String(o.excludeId))&&(!o.beforeDate||String(b.date||'')<=String(o.beforeDate)))
+.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.km)||0)-(Number(a.km)||0));
+if(logs.length)return logs[0].jenis;
+if(o.beforeDate)return null;
+const fp=(typeof D!=='undefined'&&D.fuelPriceRef)||{};
+const byVeh=fp.lastTypeByVehicle&&fp.lastTypeByVehicle[vehicleId];
+if(keys.indexOf(byVeh)>=0)return byVeh;
+return keys.indexOf(fp.lastType)>=0?fp.lastType:null;
+}
+// Pasang default jenis ke <select> (setelah FuelPriceRef.populateSelect). Tidak menulis data.
+function applyDefaultFuelJenisToSelect(selectId,vehicleId,opts){
+const el=document.getElementById(selectId);
+if(!el)return null;
+const j=getDefaultFuelJenis(vehicleId,opts);
+if(j&&el.querySelector('option[value="'+j+'"]'))el.value=j;
+return j;
+}
+// Rapikan input form sebelum simpan: SPBU diseragamkan (nama jenis BBM dikosongkan, jenis diturunkan dari
+// situ bila perlu) dan jenis BBM WAJIB terisi.
+function prepareFuelLogFields(o){
+const keys=_fuelJenisKeys();
+const sp=normalizeSpbuName(o&&o.spbu);
+let jenis=String((o&&o.jenis)||'').trim();
+if(keys.indexOf(jenis)<0)jenis='';
+const notices=[];
+if(sp.wasFuelType){notices.push('"'+String(o.spbu).trim()+'" adalah jenis BBM, bukan nama SPBU — kolom SPBU dikosongkan');if(!jenis&&sp.jenis)jenis=sp.jenis;}
+if(!jenis)return{ok:false,reason:'Jenis BBM wajib dipilih (Pertalite, Pertamax, dst).'};
+return{ok:true,spbu:sp.name,jenis,notices};
+}
+// Segmen full-to-full yang berakhir di pengisian yang sedang disimpan vs median segmen kendaraan itu.
+// Murni baca; butuh >= FUEL_SEG_MIN_SAMPLES segmen historis, hanya utk pengisian full tank.
+function analyzeFuelSegmentAnomaly(o){
+if(!o||!o.fullTank)return{checked:false,anomaly:false,reason:'bukan-full-tank'};
+const km=Number(o.km),liter=Number(o.liter);
+if(!(km>0&&liter>0)||typeof D==='undefined'||!Array.isArray(D.bbmLogs))return{checked:false,anomaly:false,reason:'input-tidak-valid'};
+const base=D.bbmLogs.filter(b=>b&&String(b.vehicleId)===String(o.vehicleId)&&(!o.existingBbmId||String(b.id)!==String(o.existingBbmId))&&Number(b.km)>0&&Number(b.liter)>0).map(b=>({km:Number(b.km),liter:Number(b.liter),full:!!b.fullTank}));
+const segsOf=list=>{
+const s=list.slice().sort((a,b)=>a.km-b.km),full=s.filter(x=>x.full),out=[];
+for(let i=1;i<full.length;i++){
+const a=full[i-1],b=full[i],dk=b.km-a.km;
+if(dk<=0)continue;
+const l=s.filter(x=>x.km>a.km&&x.km<=b.km).reduce((t,x)=>t+x.liter,0);
+if(l>0)out.push({endKm:b.km,dk,l,kmpl:dk/l});
+}
+return out;
+};
+const hist=segsOf(base).map(s=>s.kmpl).sort((a,b)=>a-b);
+if(hist.length<FUEL_SEG_MIN_SAMPLES)return{checked:false,anomaly:false,reason:'sampel-kurang',samples:hist.length};
+const mid=Math.floor(hist.length/2),median=hist.length%2?hist[mid]:(hist[mid-1]+hist[mid])/2;
+const seg=segsOf(base.concat([{km,liter,full:true}])).filter(s=>s.endKm===km).pop();
+if(!seg||!(median>0))return{checked:true,anomaly:false,reason:'tanpa-segmen'};
+const deviation=(seg.kmpl-median)/median;
+return{checked:true,anomaly:Math.abs(deviation)>getFuelSegDeviation(),kmpl:seg.kmpl,median,deviation,distance:seg.dk,liters:seg.l,direction:deviation>0?'tinggi':'rendah',samples:hist.length};
+}
+// Dialog 4 pilihan. proceed=false -> batal (pengguna mau periksa lagi). segmentFlag: 'missed-fill' | null (hapus) |
+// undefined (tidak dicek, jangan ubah). Mengembalikan objek biasa (SINKRON) bila tidak perlu dialog dan Promise
+// hanya bila segmen ganjil -- supaya jalur simpan normal tidak berubah jadi lebih async.
+function confirmFuelSegmentAnomaly(o){
+const a=analyzeFuelSegmentAnomaly(o);
+if(!a.checked)return{proceed:true,fullTank:!!(o&&o.fullTank),segmentFlag:undefined,analysis:a};
+if(!a.anomaly)return{proceed:true,fullTank:!!o.fullTank,segmentFlag:null,analysis:a};
+return _askFuelSegmentAnomaly(o,a);
+}
+async function _askFuelSegmentAnomaly(o,a){
+const f1=n=>(Math.round(n*10)/10).toLocaleString('id-ID');
+const msg='Segmen ini '+f1(a.kmpl)+' km/L ('+f1(a.distance)+' km, '+f1(a.liters)+' L), '+Math.round(Math.abs(a.deviation)*100)+'% '+(a.direction==='tinggi'?'di atas':'di bawah')+' median kendaraan ('+f1(a.median)+' km/L). '
++(a.direction==='tinggi'?'Biasanya karena pengisian sebelumnya sebenarnya sebagian, atau ada pengisian yang tidak tercatat.':'Biasanya karena pengisian sebelumnya belum benar-benar penuh, atau liter/KM salah ketik.');
+let idx;
+if(typeof showChoiceModal==='function'){
+idx=await showChoiceModal({title:'⚠️ Segmen konsumsi tidak wajar',message:msg,choices:[{label:'✏️ Periksa lagi'},{label:'Simpan apa adanya'},{label:'Tandai ini isi sebagian (bukan full tank)'},{label:'Ada pengisian terlewat sebelum ini'}]});
+}else if(typeof askConfirm==='function'){
+idx=(await askConfirm(msg+' Simpan tetap?',{okText:'Simpan apa adanya',cancelText:'Periksa lagi',danger:false}))?1:0;
+}else idx=1;
+if(idx===1)return{proceed:true,fullTank:true,segmentFlag:'confirmed-ok',analysis:a};
+if(idx===2)return{proceed:true,fullTank:false,segmentFlag:null,analysis:a};
+if(idx===3)return{proceed:true,fullTank:true,segmentFlag:'missed-fill',analysis:a};
+return{proceed:false,fullTank:!!o.fullTank,segmentFlag:undefined,analysis:a};
+}
+// S2920: segmen ganjil pada data LAMA. Segmen full-to-full per kendaraan dibandingkan dengan median segmen
+// (segmen berpenanda 'missed-fill' tidak ikut median). Segmen yang log akhirnya sudah 'confirmed-ok' atau
+// 'missed-fill' tidak dianggap perlu ditinjau lagi.
+function _fuelNormLogs(vehicleId){
+if(typeof D==='undefined'||!Array.isArray(D.bbmLogs))return[];
+return D.bbmLogs.filter(b=>b&&String(b.vehicleId)===String(vehicleId)&&Number(b.km)>0&&Number(b.liter)>0).map(b=>({id:b.id,date:b.date,km:Number(b.km),liter:Number(b.liter),full:!!b.fullTank,flag:b.segmentFlag})).sort((a,b)=>a.km-b.km);
+}
+// Murni: daftar log ternormalisasi ({id,date,km,liter,full,flag}) -> segmen ganjil tanpa penanda. Dipakai tinjauan (S2920)
+// dan analisis dampak edit/hapus (S2922) supaya satu aturan hitung yang sama.
+function _fuelSuspectsFromNorm(logs){
+const full=logs.filter(x=>x.full),segs=[];
+for(let i=1;i<full.length;i++){
+const a=full[i-1],b=full[i],dk=b.km-a.km;
+if(dk<=0)continue;
+const l=logs.filter(x=>x.km>a.km&&x.km<=b.km).reduce((t,x)=>t+x.liter,0);
+if(l>0)segs.push({endId:b.id,date:b.date,endKm:b.km,distance:dk,liters:l,kmpl:dk/l,flag:b.flag});
+}
+const base=segs.filter(s=>s.flag!=='missed-fill').map(s=>s.kmpl).sort((x,y)=>x-y);
+if(base.length<FUEL_SEG_MIN_SAMPLES)return[];
+const mid=Math.floor(base.length/2),median=base.length%2?base[mid]:(base[mid-1]+base[mid])/2;
+if(!(median>0))return[];
+return segs.filter(s=>!s.flag&&Math.abs(s.kmpl-median)/median>getFuelSegDeviation()).map(s=>({...s,median,deviation:(s.kmpl-median)/median}));
+}
+function listFuelSuspectSegments(vehicleId){return _fuelSuspectsFromNorm(_fuelNormLogs(vehicleId));}
+// S2922: dampak EDIT / HAPUS satu catatan terhadap segmen konsumsi. Mengubah atau menghapus satu log mengubah DUA segmen
+// sekaligus (sebelum & sesudah log itu). Hitung segmen ganjil sebelum dan sesudah perubahan; yang dilaporkan hanya segmen
+// yang BARU jadi ganjil (endId belum ganjil sebelumnya). Murni baca -- D tidak diubah.
+// o: {op:'delete'|'edit', logId, vehicleId?, patch?:{km,liter,fullTank,segmentFlag}, ignoreEndId?}
+// patch.segmentFlag: undefined = tetap, null = dihapus, string = diisi. ignoreEndId: segmen yang sudah dicek dialog lain (mis. segmen log yang diedit).
+function analyzeFuelLogChangeImpact(o){
+const none={checked:false,newSuspects:[]};
+if(!o||typeof D==='undefined'||!Array.isArray(D.bbmLogs))return none;
+const target=D.bbmLogs.find(b=>b&&String(b.id)===String(o.logId));
+if(!target)return none;
+if(o.vehicleId!==undefined&&o.vehicleId!==null&&o.vehicleId!==''&&String(o.vehicleId)!==String(target.vehicleId))return none;
+const before=_fuelNormLogs(target.vehicleId);
+let after;
+if(o.op==='delete')after=before.filter(x=>String(x.id)!==String(target.id));
+else if(o.op==='edit'){
+const pt=o.patch||{};
+const cur=before.find(x=>String(x.id)===String(target.id))||{id:target.id,date:target.date,km:Number(target.km),liter:Number(target.liter),full:!!target.fullTank,flag:target.segmentFlag};
+const nx={id:cur.id,date:cur.date,
+km:pt.km!==undefined?Number(pt.km):cur.km,
+liter:pt.liter!==undefined?Number(pt.liter):cur.liter,
+full:pt.fullTank!==undefined?!!pt.fullTank:cur.full,
+flag:pt.segmentFlag===undefined?cur.flag:(pt.segmentFlag||undefined)};
+const rest=before.filter(x=>String(x.id)!==String(target.id));
+after=(nx.km>0&&nx.liter>0?rest.concat([nx]):rest).sort((a,b)=>a.km-b.km);
+}else return none;
+const sb=_fuelSuspectsFromNorm(before),sa=_fuelSuspectsFromNorm(after);
+const prev=new Set(sb.map(x=>String(x.endId)));
+const ign=o.ignoreEndId!==undefined&&o.ignoreEndId!==null?String(o.ignoreEndId):null;
+const newSuspects=sa.filter(x=>!prev.has(String(x.endId))&&String(x.endId)!==ign);
+return{checked:true,newSuspects,beforeCount:sb.length,afterCount:sa.length,vehicleId:target.vehicleId};
+}
+// Kalimat ringkas untuk dialog (maks 3 segmen disebut). '' bila tidak ada segmen baru yang ganjil.
+function describeFuelImpact(imp,maxItems){
+if(!imp||!imp.newSuspects||!imp.newSuspects.length)return'';
+const f1=n=>(Math.round(n*10)/10).toLocaleString('id-ID');
+const lim=maxItems||3,n=imp.newSuspects.length;
+const items=imp.newSuspects.slice(0,lim).map(x=>x.date+' KM '+f1(x.endKm)+' = '+f1(x.kmpl)+' km/L ('+Math.round(Math.abs(x.deviation)*100)+'% '+(x.deviation>0?'di atas':'di bawah')+' median '+f1(x.median)+')');
+return n+' segmen konsumsi akan jadi tidak wajar: '+items.join('; ')+(n>items.length?'; +'+(n-items.length)+' lainnya':'')+'. Bisa ditinjau lewat tombol "Tinjau segmen ganjil" di tab BBM.';
+}
+// Untuk EDIT. Objek biasa (SINKRON) bila tidak ada segmen baru yang ganjil; Promise hanya saat dialog (pola sama dgn
+// confirmFuelSegmentAnomaly -- jalur simpan normal tidak jadi lebih async).
+function confirmFuelChangeImpact(imp){
+if(!imp||!imp.newSuspects||!imp.newSuspects.length)return{proceed:true,impact:imp};
+return _askFuelChangeImpact(imp);
+}
+async function _askFuelChangeImpact(imp){
+if(typeof askConfirm!=='function')return{proceed:true,impact:imp};
+const ok=await askConfirm('Perubahan ini juga mengubah segmen di sekitarnya. '+describeFuelImpact(imp),{title:'⚠️ Segmen lain jadi ganjil',icon:'⛽',okText:'Simpan tetap',cancelText:'Periksa lagi',danger:false});
+return{proceed:!!ok,impact:imp};
+}
+// Tinjau satu per satu lewat dialog. Hasil: {reviewed, excluded, confirmed, editId}. Edit => berhenti & kembalikan id.
+async function reviewFuelSuspectSegments(vehicleId,maxItems){
+const out={reviewed:0,excluded:0,confirmed:0,editId:null};
+if(typeof showChoiceModal!=='function')return out;
+const f1=n=>(Math.round(n*10)/10).toLocaleString('id-ID');
+const list=listFuelSuspectSegments(vehicleId).slice(0,maxItems||10);
+for(const s of list){
+const msg=s.date+' · KM '+f1(s.endKm)+': '+f1(s.distance)+' km dengan '+f1(s.liters)+' L = '+f1(s.kmpl)+' km/L ('+Math.round(Math.abs(s.deviation)*100)+'% '+(s.deviation>0?'di atas':'di bawah')+' median '+f1(s.median)+' km/L).';
+const idx=await showChoiceModal({title:'🔎 Tinjau segmen ganjil',message:msg,choices:[{label:'Lewati dulu'},{label:'Data sudah benar (jangan tanya lagi)'},{label:'Ada pengisian terlewat — kecualikan dari hitungan'},{label:'Edit catatan ini'}]});
+if(idx===null||idx===undefined)break;
+const b=D.bbmLogs.find(x=>x&&x.id===s.endId);
+if(!b)continue;
+if(idx===1){b.segmentFlag='confirmed-ok';out.confirmed++;out.reviewed++;}
+else if(idx===2){b.segmentFlag='missed-fill';out.excluded++;out.reviewed++;}
+else if(idx===3){out.editId=b.id;break;}
+}
+if((out.confirmed||out.excluded)&&typeof save==='function')save();
+return out;
+}
+// S2921 (5): liter vs biaya ÷ harga per liter. Selisih > FUEL_LITER_COST_TOLERANCE = kemungkinan salah ketik
+// (mis. 47 vs 4,7 — pergeseran desimal). Murni; tidak mengubah apa pun.
+const FUEL_LITER_COST_TOLERANCE=0.10; // DEFAULT (10%); nilai aktif lewat getFuelLiterCostTolerance()
+// S2923: toleransi liter-vs-biaya (default 10%) BISA DIATUR di Pengaturan > 🤖 AI Asisten. Disimpan di
+// D.profile.fuelLiterCostTolerancePct (angka persen). Rentang 1-50; kosong/di luar rentang = default 10.
+function getFuelLiterCostTolerancePct(){
+const v=typeof D!=='undefined'&&D&&D.profile?D.profile.fuelLiterCostTolerancePct:undefined;
+return(typeof v==='number'&&Number.isFinite(v)&&v>=1&&v<=50)?v:FUEL_LITER_COST_TOLERANCE*100;
+}
+function setFuelLiterCostTolerancePct(pct){
+if(typeof D==='undefined'||!D||!D.profile)return FUEL_LITER_COST_TOLERANCE*100;
+const n=parseFloat(pct);
+D.profile.fuelLiterCostTolerancePct=(Number.isFinite(n)&&n>=1&&n<=50)?n:FUEL_LITER_COST_TOLERANCE*100;
+return D.profile.fuelLiterCostTolerancePct;
+}
+function getFuelLiterCostTolerance(){return getFuelLiterCostTolerancePct()/100;}
+function checkFuelLiterCostMismatch(o){
+const liter=Number(o&&o.liter),cost=Number(o&&o.cost),harga=Number(o&&o.harga);
+if(!(liter>0&&cost>0&&harga>0))return{checked:false,mismatch:false};
+const expected=cost/harga,diff=Math.abs(liter-expected)/expected;
+if(!(diff>getFuelLiterCostTolerance()))return{checked:true,mismatch:false,expected,diff};
+const shifted=[liter/10,liter*10].find(v=>Math.abs(v-expected)/expected<=0.05);
+return{checked:true,mismatch:true,expected,diff,liter,suggestion:shifted!==undefined?Math.round(shifted*100)/100:null};
+}
+// Objek biasa (SINKRON) bila cocok; Promise hanya bila tidak cocok. proceed=false -> pengguna mau memeriksa lagi.
+function confirmFuelLiterCostMismatch(o){
+const r=checkFuelLiterCostMismatch(o);
+if(!r.mismatch)return{proceed:true,analysis:r};
+return _askFuelLiterCostMismatch(r);
+}
+async function _askFuelLiterCostMismatch(r){
+const f2=n=>(Math.round(n*100)/100).toLocaleString('id-ID');
+const msg='Liter '+f2(r.liter)+' L tidak cocok dengan biaya ÷ harga per liter ('+f2(r.expected)+' L).'+(r.suggestion!==null?' Mungkin maksud Anda '+f2(r.suggestion)+' L (salah titik desimal)?':' Periksa liter, biaya, atau harga.');
+if(typeof askConfirm!=='function')return{proceed:true,analysis:r};
+const ok=await askConfirm(msg,{title:'⚠️ Liter tidak cocok dengan biaya',icon:'⛽',okText:'Simpan tetap',cancelText:'Periksa lagi',danger:false});
+return{proceed:!!ok,analysis:r};
+}
+// S2921 (3): isi massal jenis BBM yang kosong dari catatan tetangga (kendaraan sama, urut tanggal+KM). Aman: diisi hanya bila
+// jenis sebelumnya dan sesudahnya SAMA, atau hanya satu sisi yang punya jenis (ujung riwayat). Bila keduanya beda -> dilewati.
+function planFuelJenisBackfill(){
+const keys=_fuelJenisKeys(),byVeh=new Map();
+(typeof D!=='undefined'&&Array.isArray(D.bbmLogs)?D.bbmLogs:[]).forEach(b=>{if(b&&b.vehicleId!==undefined){const k=String(b.vehicleId);if(!byVeh.has(k))byVeh.set(k,[]);byVeh.get(k).push(b);}});
+const changes=[];let skipped=0;
+byVeh.forEach(list=>{
+const s=list.slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(Number(a.km)||0)-(Number(b.km)||0));
+const known=i=>keys.indexOf(s[i].jenis)>=0?s[i].jenis:null;
+s.forEach((b,i)=>{
+if(known(i))return;
+let prev=null,next=null;
+for(let j=i-1;j>=0&&!prev;j--)prev=known(j);
+for(let j=i+1;j<s.length&&!next;j++)next=known(j);
+const pick=prev&&next?(prev===next?prev:null):(prev||next);
+if(pick)changes.push({id:b.id,jenis:pick});else skipped++;
+});
+});
+return{changes,skipped};
+}
+function applyFuelJenisBackfill(){
+const plan=planFuelJenisBackfill();
+plan.changes.forEach(ch=>{const b=D.bbmLogs.find(x=>x&&x.id===ch.id);if(b)b.jenis=ch.jenis;});
+if(plan.changes.length&&typeof save==='function')save();
+return plan;
+}
+// Rencana pembersihan catatan lama: SPBU diseragamkan/dikosongkan bila isinya nama jenis BBM; jenis kosong diisi
+// HANYA bila terbaca jelas dari SPBU/catatan catatan itu sendiri (tidak menebak dari catatan lain).
+function planBbmFieldCleanup(){
+const keys=_fuelJenisKeys(),changes=[];
+let spbuFixed=0,jenisFilled=0,noJenis=0;
+(typeof D!=='undefined'&&Array.isArray(D.bbmLogs)?D.bbmLogs:[]).forEach(b=>{
+if(!b)return;
+const ch={id:b.id},sp=normalizeSpbuName(b.spbu);
+if(sp.name!==String(b.spbu==null?'':b.spbu)){ch.spbu=sp.name;spbuFixed++;}
+if(keys.indexOf(b.jenis)<0){
+const j=sp.jenis||fuelJenisFromText(b.spbu)||fuelJenisFromText(b.note);
+if(j){ch.jenis=j;jenisFilled++;}else noJenis++;
+}
+if('spbu' in ch||'jenis' in ch)changes.push(ch);
+});
+return{changes,spbuFixed,jenisFilled,noJenis};
+}
+function applyBbmFieldCleanup(){
+const plan=planBbmFieldCleanup();
+plan.changes.forEach(ch=>{
+const b=D.bbmLogs.find(x=>x&&x.id===ch.id);
+if(!b)return;
+if('spbu' in ch)b.spbu=ch.spbu;
+if('jenis' in ch)b.jenis=ch.jenis;
+});
+if(plan.changes.length&&typeof save==='function')save();
+return plan;
+}
+// S2922: akses khusus di tab BBM Car Notes (data-action, tanpa inline handler). Tombol: Tinjau segmen ganjil,
+// Rapikan data BBM, Isi jenis kosong -- semuanya memakai fungsi S2919-S2921 yang sama dan SELALU lewat konfirmasi.
+function getBbmDataToolStatus(vehicleId){
+const vid=vehicleId!==undefined?vehicleId:(typeof curVehicleId!=='undefined'?curVehicleId:'');
+const cl=planBbmFieldCleanup(),bf=planFuelJenisBackfill();
+return{suspect:listFuelSuspectSegments(vid).length,cleanup:cl.changes.length,cleanupJenis:cl.jenisFilled,noJenis:cl.noJenis,jenisFill:bf.changes.length,jenisSkipped:bf.skipped};
+}
+function renderBbmDataTools(){
+if(typeof document==='undefined'||!document.getElementById)return null;
+const card=document.getElementById('bbmDataToolsCard');
+if(!card)return null;
+const st=getBbmDataToolStatus();
+const put=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=n>0?'('+n+')':'';};
+put('bbmToolReviewCount',st.suspect);put('bbmToolCleanupCount',st.cleanup);put('bbmToolJenisCount',st.jenisFill);
+return st;
+}
+function _bbmToolRefresh(){
+if(typeof renderCnTab==='function')renderCnTab();
+if(typeof renderDashboard==='function')renderDashboard();
+}
+async function bbmToolReviewSegments(){
+const vid=typeof curVehicleId!=='undefined'?curVehicleId:'';
+if(!vid){toast('⚠️ Pilih kendaraan dulu');return null;}
+const total=listFuelSuspectSegments(vid).length;
+if(!total){toast('✅ Tidak ada segmen ganjil (butuh minimal '+FUEL_SEG_MIN_SAMPLES+' segmen full tank untuk dinilai)');return{reviewed:0,excluded:0,confirmed:0,editId:null};}
+const r=await reviewFuelSuspectSegments(vid);
+if(r.editId!==null&&r.editId!==undefined){if(typeof BBM!=='undefined'&&BBM&&BBM.openModal)BBM.openModal(r.editId);return r;}
+if(r.confirmed||r.excluded){_bbmToolRefresh();toast('✅ '+r.reviewed+' segmen ditinjau'+(total>r.reviewed?' · sisa '+(total-r.reviewed)+' bisa ditinjau lagi':''));}
+else renderBbmDataTools();
+return r;
+}
+async function bbmToolCleanup(){
+const plan=planBbmFieldCleanup();
+if(!plan.changes.length){toast('✅ Data BBM sudah rapi');return plan;}
+const ok=await askConfirm('Ada '+plan.changes.length+' catatan BBM yang bisa dirapikan: '+plan.spbuFixed+' kolom SPBU (nama jenis BBM dikosongkan, ejaan diseragamkan) dan '+plan.jenisFilled+' jenis BBM yang terbaca jelas dari catatannya. Nominal, KM, dan liter tidak diubah.',{title:'Rapikan data BBM?',icon:'🧹',okText:'Rapikan',cancelText:'Batal',danger:false});
+if(!ok)return null;
+const r=applyBbmFieldCleanup();
+_bbmToolRefresh();
+toast('✅ '+r.changes.length+' catatan BBM dirapikan');
+return r;
+}
+async function bbmToolBackfillJenis(){
+const cl=planBbmFieldCleanup();
+if(cl.jenisFilled>0){toast('ℹ️ '+cl.jenisFilled+' jenis bisa terbaca langsung dari catatannya. Jalankan "Rapikan data BBM" dulu, lalu isi jenis kosong.',5000);return null;}
+const plan=planFuelJenisBackfill();
+if(!plan.changes.length){toast(plan.skipped?'ℹ️ '+plan.skipped+' catatan tanpa jenis tidak bisa diisi otomatis (tetangganya beda jenis). Isi manual lewat Edit.':'✅ Tidak ada jenis BBM yang kosong',5000);return plan;}
+const ok=await askConfirm('Ada '+plan.changes.length+' catatan BBM tanpa jenis yang bisa diisi dari catatan di sekitarnya (jenis sebelum dan sesudahnya sama).'+(plan.skipped?' '+plan.skipped+' lain dilewati karena tetangganya berbeda jenis atau belum ada acuan.':'')+' Nominal, KM, dan liter tidak diubah.',{title:'Isi jenis BBM yang kosong?',icon:'⛽',okText:'Isi',cancelText:'Batal',danger:false});
+if(!ok)return null;
+const r=applyFuelJenisBackfill();
+_bbmToolRefresh();
+toast('✅ '+r.changes.length+' jenis BBM diisi');
+return r;
+}
 // Fungsi murni (tidak baca/tulis DOM) -- dipakai baik dari applyTxBbmFromTx di
 // bawah (sinkron dari form Transaksi umum) maupun dari BBM._saveInner (modal
 // "Catat Isi BBM" khusus Car Notes, di file lain).
@@ -162,6 +551,8 @@ const previousVehicleId=b.vehicleId;
 // kalibrasi yang dibangun dari sampel lama. Data historis tidak diubah.
 if(typeof FuelAdaptiveCalibration!=='undefined'&&FuelAdaptiveCalibration&&typeof FuelAdaptiveCalibration.invalidate==='function')FuelAdaptiveCalibration.invalidate(previousVehicleId,'bbm-log-edited');
 Object.assign(b,{date:opts.date,km:opts.km,liter:opts.liter,harga,cost:opts.cost,spbu:opts.spbu,fullTank:opts.fullTank,note:opts.note,accountId:opts.accountId,vehicleId:opts.vehicleId||b.vehicleId});
+// S2919: penanda segmen ('missed-fill'); null = hapus penanda lama, undefined = jangan ubah.
+if(opts.segmentFlag===null)delete b.segmentFlag;else if(opts.segmentFlag)b.segmentFlag=opts.segmentFlag;
 if(previousVehicleId&&opts.vehicleId&&String(previousVehicleId)!==String(opts.vehicleId)&&typeof FuelAdaptiveCalibration!=='undefined'&&FuelAdaptiveCalibration&&typeof FuelAdaptiveCalibration.invalidate==='function')FuelAdaptiveCalibration.invalidate(opts.vehicleId,'bbm-log-moved-in');
 // TASK-jenis-BBM: simpan jenis kalau caller kirim -- JANGAN timpa dgn
 // null/undefined kalau caller tidak kirim (mis. panggilan lama/lain yg
@@ -181,7 +572,7 @@ return{ok:true,bbmId:b.id,isNew:false,harga};
 }
 }
 const bbmId=uid();
-D.bbmLogs.push({id:bbmId,vehicleId:opts.vehicleId,date:opts.date,km:opts.km,liter:opts.liter,harga,cost:opts.cost,spbu:opts.spbu,fullTank:opts.fullTank,note:opts.note,accountId:opts.accountId,jenis:opts.jenis||undefined,txLinkId:opts.txId});
+D.bbmLogs.push({id:bbmId,vehicleId:opts.vehicleId,date:opts.date,km:opts.km,liter:opts.liter,harga,cost:opts.cost,spbu:opts.spbu,fullTank:opts.fullTank,note:opts.note,accountId:opts.accountId,jenis:opts.jenis||undefined,segmentFlag:opts.segmentFlag||undefined,txLinkId:opts.txId});
 if(opts.fullTank){
  const savedLog=D.bbmLogs[D.bbmLogs.length-1];
  syncFuelStateFromFullTankBbm(opts.vehicleId,savedLog);
@@ -355,6 +746,8 @@ if(!panel||panel.style.display==='none')return null;
 const km=parseFloat((document.getElementById('txBbmKm')||{}).value);
 const liter=parseFloat((document.getElementById('txBbmLiter')||{}).value);
 if(!(km>0)||!(liter>0))return 'Isi KM & Liter BBM dulu, atau hilangkan centang sinkron BBM';
+const fields=prepareFuelLogFields({spbu:(document.getElementById('txBbmSpbu')||{}).value,jenis:(document.getElementById('txBbmJenis')||{}).value});
+if(!fields.ok)return fields.reason;
 return null;
 }
 // S2779 (Pola B): centang "Sinkron ke Catatan Mobil" dimatikan pada transaksi yang SUDAH tertaut log BBM
@@ -386,17 +779,31 @@ const km=parseFloat(document.getElementById('txBbmKm').value);
 const liter=parseFloat(document.getElementById('txBbmLiter').value);
 const harga=parseFloat(document.getElementById('txBbmHargaL').value);
 if(!km||!liter){toast('⚠️ Isi KM & Liter BBM dulu, atau hilangkan centang sinkron BBM');return;}
-const spbu=document.getElementById('txBbmSpbu').value.trim();
-const fullTank=document.getElementById('txBbmFull').checked;
+const spbuRaw=document.getElementById('txBbmSpbu').value.trim();
+let fullTank=document.getElementById('txBbmFull').checked;
 const vehSel=document.getElementById('txBbmVehicle');
 const vehicleId=vehSel&&vehSel.value?vehSel.value:((typeof VehicleScopedSOT!=='undefined'&&VehicleScopedSOT.ensureActive)?((VehicleScopedSOT.ensureActive()||{}).id||''):(typeof curVehicleId!=='undefined'&&curVehicleId)||'');
 const jenisEl=document.getElementById('txBbmJenis');
-const jenis=jenisEl?jenisEl.value:undefined;
+const fields=prepareFuelLogFields({spbu:spbuRaw,jenis:jenisEl?jenisEl.value:undefined});
+if(!fields.ok)throw new Error('TX_BBM_ODOMETER_INVALID:'+fields.reason);
+const spbu=fields.spbu,jenis=fields.jenis;
+if(fields.notices.length)toast('ℹ️ '+fields.notices[0]);
+const lc=await confirmFuelLiterCostMismatch({liter,cost:amt,harga});
+if(!lc.proceed)return false;
 const validation=validateFuelLogInput({vehicleId,date,km,liter,existingBbmId:(existingTx&&existingTx.bbmLinkId)?existingTx.bbmLinkId:null});
 if(!validation.ok)throw new Error('TX_BBM_ODOMETER_INVALID:'+validation.reason);
 if(typeof confirmVehicleOdometerAdvance==='function'){const odo=await confirmVehicleOdometerAdvance({vehicleId,km,date,excludeId:(existingTx&&existingTx.bbmLinkId)?existingTx.bbmLinkId:null,source:'transaksi BBM'});if(!odo.ok){if(odo.cancelled)return false;throw new Error('TX_BBM_ODOMETER_INVALID:'+(odo.reason||'KM tidak valid'));}}
+const seg=await confirmFuelSegmentAnomaly({vehicleId,date,km,liter,fullTank,existingBbmId:(existingTx&&existingTx.bbmLinkId)?existingTx.bbmLinkId:null});
+if(!seg.proceed)return false;
+fullTank=seg.fullTank;
+// S2922: EDIT log tertaut mengubah dua segmen sekaligus -- peringatkan segmen lain yang jadi ganjil (sinkron bila aman).
+if(existingTx&&existingTx.bbmLinkId){
+let _ci=confirmFuelChangeImpact(analyzeFuelLogChangeImpact({op:'edit',logId:existingTx.bbmLinkId,vehicleId,patch:{km,liter,fullTank,segmentFlag:seg.segmentFlag},ignoreEndId:existingTx.bbmLinkId}));
+if(_ci&&typeof _ci.then==='function')_ci=await _ci;
+if(!_ci.proceed)return false;
+}
 const result=recordBbmLog({
-vehicleId,date,km,liter,harga,cost:amt,spbu,fullTank,note,accountId:accId,jenis,
+vehicleId,date,km,liter,harga,cost:amt,spbu,fullTank,note,accountId:accId,jenis,segmentFlag:seg.segmentFlag,
 txId,existingBbmId:(existingTx&&existingTx.bbmLinkId)?existingTx.bbmLinkId:null
 });
 if(!result||result.ok===false)throw new Error('TX_BBM_ODOMETER_INVALID:'+((result&&result.reason)||'Catatan BBM tidak valid'));

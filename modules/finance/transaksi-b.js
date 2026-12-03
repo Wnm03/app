@@ -190,7 +190,10 @@ const _txRenovUnlink=_txGenericLinkPath&&typeof txRenovUnlinkRequested==='functi
 const _undo=[];
 if(typeof txServisUnlinkRequested==='function'&&txServisUnlinkRequested(existingTx))_undo.push('Catatan Servis tertaut akan dihapus dari Riwayat Servis');
 if(typeof txStockUnlinkRequested==='function'&&txStockUnlinkRequested(existingTx))_undo.push('Penambahan stok part akan dibatalkan (stok dikurangi kembali)');
-if(_txBbmUnlink)_undo.push('Catatan BBM tertaut akan dihapus dari Catatan Mobil');
+if(_txBbmUnlink){_undo.push('Catatan BBM tertaut akan dihapus dari Catatan Mobil');
+// S2922: segmen konsumsi yang jadi ganjil akibat log dihapus.
+if(existingTx&&existingTx.bbmLinkId&&typeof analyzeFuelLogChangeImpact==='function'&&typeof describeFuelImpact==='function'){const _ui=analyzeFuelLogChangeImpact({op:'delete',logId:existingTx.bbmLinkId});if(_ui&&_ui.newSuspects.length)_undo.push('⚠️ '+describeFuelImpact(_ui));}
+}
 if(_txRenovUnlink)_undo.push('Item Renovasi tertaut tidak lagi lunas (kembali ke daftar belanja proyek)');
 if(_txShopStockUnlink)_undo.push('Penambahan stok produk Shop akan dibatalkan (stok dikurangi kembali)');
 if(_txShopSaleUnlink)_undo.push('Penjualan Shop tertaut akan dihapus (stok dikembalikan, piutang sisa ikut dihapus)');

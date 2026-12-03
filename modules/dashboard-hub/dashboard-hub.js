@@ -239,6 +239,15 @@ function dashHubNavigateToFeature(target) {
         // Kartu Pengaturan lipat (.card-collapse): buka dulu agar target goTo terlihat & bisa difokus.
         const kartuLipat = typeof el.closest === 'function' ? el.closest('.card-collapse') : null;
         if (kartuLipat && !kartuLipat.classList.contains('open') && typeof toggleSingleCardCollapse === 'function') toggleSingleCardCollapse(kartuLipat.id);
+        // M36: kartu yang tertutup bawaan (CARD_COLLAPSE_DEFAULT_CLOSED, mis. Dana Kelolaan) dibuka sementara agar target goTo terlihat.
+        // Hanya class yang dilepas; pilihan user di cardCollapsePrefs tidak ditulis.
+        let cbody = el.id ? document.getElementById(el.id + '-cbody') : null;
+        if (!cbody && typeof el.closest === 'function') cbody = el.closest('.card-collapse-body.collapsed');
+        if (cbody && cbody.classList.contains('collapsed')) {
+          cbody.classList.remove('collapsed');
+          const chevEl = document.getElementById(cbody.id.replace(/-cbody$/, '-chev'));
+          if (chevEl) chevEl.classList.remove('collapsed');
+        }
         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         el.classList.remove('flash-highlight');
         void el.offsetWidth;

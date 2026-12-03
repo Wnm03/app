@@ -14,7 +14,9 @@ test('S2391 GROUP_B pin is refreshed to the measured source payload', () => {
   // S2601: the read-only FinanceAllocationAPI is an intentional additional GROUP_B source.
   // S2612: dashboard-hub-overview.js (Pusat Pantau Beranda, read-only presenter) is an intentional additional GROUP_B source.
   // S3007: purchase-compare-engine.js and purchase-compare-ui.js add the isolated quote comparator and Shop presentation layer.
-  assert.equal(files.length, 364);
+  // S2918: +1 km-lowering-correction.js (BUG-038)
+  // S2925: +2 purchase-reassign-engine.js, purchase-reassign-ui.js
+  assert.equal(files.length, 367);
   assert.equal(new Set(files).size, files.length);
   assert.ok(files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0) > 0);
 });

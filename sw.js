@@ -1,6 +1,6 @@
 // Service Worker - Keluarga W
 // S1818: cache only static app assets; keep navigations fresh when online.
-const CACHE_NAME = 'kw-cache-v3073';
+const CACHE_NAME = 'kw-cache-v3082';
 const CACHE_PREFIX = 'kw-cache-';
 const PRECACHE_URLS = [
   './index.html',
@@ -15,6 +15,7 @@ const PRECACHE_URLS = [
   './nav-scroll.js',
   './modules/shared/boot-early.js',
   './modules/shared/segmented-control.js',
+  './modules/shared/list-clamp.js',
   './modules/shared/bundle-load-guard.js',
   './modules/shared/modal-write.js',
   './modules/shared/smoke-test.js',

@@ -85,7 +85,7 @@ test('transaction BBM route: declined KM confirmation aborts before creating a B
     txSyncBbm: { checked: true }, txBbmPanel: { style: { display: 'block' } },
     txBbmKm: { value: '1801' }, txBbmLiter: { value: '2' }, txBbmHargaL: { value: '10000' },
     txBbmSpbu: { value: 'SPBU' }, txBbmFull: { checked: false },
-    txBbmVehicle: { value: 'v1' }, txBbmJenis: { value: 'Pertalite' },
+    txBbmVehicle: { value: 'v1' }, txBbmJenis: { value: 'pertalite' },
   };
   const { loadSource } = require('./helpers/loadSource');
   const D = { bbmLogs: [{ id: 'b1', vehicleId: 'v1', date: '2026-11-04', km: 1200 }], vehicles: [{ id: 'v1' }] };

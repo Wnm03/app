@@ -350,11 +350,13 @@ const _scanEpoch=_scanEpochNow();
 const result=await ocrRecognize(file);
 if(_scanEpochStale(_scanEpoch))return;
 const text=result&&result.data?result.data.text:'';
-const km=extractOdometerKm(text);
+const rawKm=extractOdometerKm(text);
+const km0=rawKm!=null?fixOdometerDecimalLoss(rawKm,getVehicleKm(((document.getElementById('kmVehicle')||{}).value)||curVehicleId)):null;
+const km=km0?km0.km:null;
 if(km!=null){
 const el=document.getElementById('kmVal');
 if(el){el.value=km;if(el.oninput)el.oninput();}
-toast('✅ Terbaca '+km.toLocaleString('id-ID')+' km — cek dulu sebelum simpan, angka spidometer digital kadang ke-OCR salah');
+toast(km0.adjusted?'⚠️ Titik desimal LCD tampaknya tak terbaca (angka 10x lipat), dikoreksi ke '+km.toLocaleString('id-ID')+' km — cek sebelum simpan':'✅ Terbaca '+km.toLocaleString('id-ID')+' km — cek dulu sebelum simpan, angka spidometer digital kadang ke-OCR salah',km0.adjusted?6000:undefined);
 } else {
 toast('⚠️ Angka odometer tidak terbaca jelas, isi manual ya');
 }
@@ -366,6 +368,14 @@ _scanBtnIdle(_btn);
 };
 inp.click();
 }
+// S2918: titik desimal LCD (mis. 2072.4 -> "20724" atau 207247) bisa tak terbaca -> angka 10x lipat.
+// Bila selisih ke KM kendaraan > 5000 dan sepersepuluhnya masuk akal ([cur*0.8, cur+2000]) pakai sepersepuluhnya. Selalu FLOOR.
+function fixOdometerDecimalLoss(km,curKm){
+const k=Math.floor(Number(km));
+const cur=Number(curKm);
+if(cur>0&&k-cur>5000){const tenth=Math.floor(k/10);if(tenth>=cur*0.8&&tenth<=cur+2000)return{km:tenth,adjusted:true};}
+return{km:k,adjusted:false};
+}
 function extractOdometerKm(text){
 const lines=String(text).split('\n');
 for(let i=0;i<lines.length;i++){
@@ -375,14 +385,14 @@ for(const cl of [lines[i],lines[i-1]||'',lines[i+1]||'']){
 const m=cl.match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d{2,6}(?:[.,]\d{1,2})?/);
 if(m){
 const raw=/^\d{1,3}(?:[.,]\d{3})+$/.test(m[0])?m[0].replace(/[.,]/g,''):m[0].replace(',','.');
-const n=Math.round(parseFloat(raw));
+const n=Math.floor(parseFloat(raw));
 if(n>=1&&n<999999)return n;
 }
 }
 }
 // S18-OCR-07: fallback memakai aturan pemisah ribuan yang sama.
 const allNums=(String(text).match(/\d{1,3}(?:[.,]\d{3})+(?!\d)|\d{3,6}(?:[.,]\d{1,2})?/g)||[]).map(s=>parseFloat(/^\d{1,3}(?:[.,]\d{3})+$/.test(s)?s.replace(/[.,]/g,''):s.replace(',','.')));
-if(allNums.length)return Math.round(Math.max(...allNums));
+if(allNums.length)return Math.floor(Math.max(...allNums));
 return null;
 }
 function extractLabeledAmount(text,labelRegex){

@@ -2005,6 +2005,20 @@ Status: **BY DESIGN**
 - Regression test: `tests/s2780-tx-shop-unlink.test.js`.
 - Status: **FIXED (Sesi 2780)**
 
+## BUG-038
+
+- Severity: P1 High
+- Domain: Kendaraan → KM / Servis / BBM
+- Requirement ID: S2918-B1
+- File: `modules/vehicle/vehicle-core.js`, `modules/vehicle/km-lowering-correction.js` (baru), `modules/shared/scan-ocr.js`
+- Function/component: `saveKm()`, `commitCurKmEdit()`, `getVehicleKm()`, `extractOdometerKm()`
+- Trigger: Mengisi KM lebih rendah dari catatan tertinggi (mis. 23086 → 23061) lewat modal KM atau edit cepat KM Car Notes.
+- Actual: Hanya menambah baris `kmLogs` lebih rendah lalu toast "✅ KM diperbarui", padahal `getVehicleKm()` (Math.max dari bbmLogs, servisLogs, kmLogs) tetap 23086. Form BBM/Servis terisi KM lama, `nextDueKm` servis tersimpan salah, status jatuh tempo, fuel bar, dan prediksi ikut meleset. Selain itu OCR odometer memakai `Math.round` (20724.7 → 20725) dan titik desimal LCD yang tak terbaca menghasilkan angka 10x lipat; tidak ada konfirmasi lonjakan >500 km di modal KM.
+- Fix: **DIPERBAIKI Sesi 2918.** Input KM selalu FLOOR (`normalizeOdometerReadingInput`). Penurunan KM pada pembacaan terkini memanggil `resolveKmLowering()`: konfirmasi lalu koreksi penahan (kmLogs dan servisLogs; `nextDueKm`, `serviceEvidence.odometer`, `nextDueSnapshot` ikut bergeser, `editHistory` reason `koreksi-km-turun`, `ServiceEventLifecycle.update` / outbox). Ditolak bila >15 penahan, ada penahan catatan BBM (tidak diubah otomatis), atau penahan lebih tua dari 60 hari. Backdate tetap alur lama. Toast jujur bila KM kendaraan tidak berubah. Konfirmasi lonjakan >500 km di `saveKm`. OCR: `Math.floor` dan `fixOdometerDecimalLoss()`.
+- Regression test: `tests/s2918-km-turun-koreksi-floor-ocr.test.js`.
+- Status: **FIXED (Sesi 2918)**
+
+
 ## OPEN (setelah S2780)
 
 - Batas S2779/S2780: validasi/lepas tautan BBM, Renovasi, Stok Shop, Penjualan Shop hanya di jalur simpan generik (`curPayMethod==='tunai'` dan transaksi tidak tertaut tagihan). Cicilan/langganan/tagihan tidak memproses panel-panel ini sejak sebelum S2779.

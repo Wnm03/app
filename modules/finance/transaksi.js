@@ -733,7 +733,8 @@ function acStockNames(){return recentUniqueStrings(D.partsStock,p=>p.name);}
 function acStockCodes(){return recentUniqueStrings(D.partsStock,p=>p.code);}
 function acSparepartCatNames(){return recentUniqueStrings(D.sparepartCats,c=>c.name);}
 function acSparepartCatCodes(){return recentUniqueStrings(D.sparepartCats,c=>c.code);}
-function acSpbuNames(){return recentUniqueStrings(D.bbmLogs,b=>b.spbu);}
+// S2919: daftar SPBU favorit (paling sering dipakai, ejaan seragam, tanpa nama jenis BBM); fallback ke riwayat mentah.
+function acSpbuNames(){return typeof getSpbuFavorites==='function'?getSpbuFavorites():recentUniqueStrings(D.bbmLogs,b=>b.spbu);}
 function acTxNotes(){return recentUniqueStrings(D.transactions,t=>t.note);}
 function isKendaraanCatName(catName){
 if(/kendaraan|transport|motor|vario|beat|grandmax/i.test(catName||''))return true;

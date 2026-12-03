@@ -743,7 +743,11 @@ _focusTrapActivate(el);
 // perilaku). Reuse penuh mekanisme toggleCardCollapse/localStorage yang
 // sudah ada — TIDAK ada storage/mekanisme collapse baru, cuma nilai default
 // saat prefs[key] belum pernah diset.
-const CARD_COLLAPSE_DEFAULT_CLOSED=['vehAnalyticsCard','fuelDashCard','fuelCompareCard','fuelTrendCard','priceRekoWidgetCard','stockRekoWidgetCard','etalaseKategoriCard'];
+const CARD_COLLAPSE_DEFAULT_CLOSED=['vehAnalyticsCard','fuelDashCard','fuelCompareCard','fuelTrendCard','priceRekoWidgetCard','stockRekoWidgetCard','etalaseKategoriCard',
+// M36 (audit UI halaman panjang 2026-12-03): lipatan bawaan supaya halaman tidak memanjang. Pilihan manual user (prefs) tetap menang.
+// - Laporan > Ringkasan: Dana Kelolaan (±1.500px) sudah punya sub-tab sendiri (Dana Titipan).
+// - Beranda > Fitur: tiap kategori Semua Fitur tertutup kecuali 'dashboard' (3.649px -> ±700px bila kartu dibuka).
+'danaKelolaanLapCard','dashHubCat-keuangan','dashHubCat-bisnis','dashHubCat-kendaraan','dashHubCat-pajak-zakat','dashHubCat-aset','dashHubCat-personal','dashHubCat-ai','dashHubCat-backup','dashHubCat-settings'];
 function _cardCollapseShouldBeCollapsed(key,prefs){
 if(Object.prototype.hasOwnProperty.call(prefs,key))return !!prefs[key];
 return CARD_COLLAPSE_DEFAULT_CLOSED.indexOf(key)!==-1;

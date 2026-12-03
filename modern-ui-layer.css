@@ -2032,3 +2032,54 @@ html body .u-cacc.u-bgaccsoft { color: color-mix(in srgb, var(--accent) 80%, var
 #danaKelolaanTitipanDetailList .u-pointer { min-height: 32px; align-items: center; }
 /* (5) Shop > Kasir AI: nama produk satu kata sangat panjang (tanpa spasi/tanda hubung) terpotong keras di tepi kartu tanpa elipsis; boleh patah di mana saja agar line-clamp 2 baris + elipsis bekerja. */
 .kasir-tile-name { overflow-wrap: anywhere; }
+
+/* M32 (audit UI lanjutan 5 2026-12-02, area ketuk ukuran 600-1279px): hapus blok ini (dan file tests/ui-minimal-polish-m32-2026-12-02.test.js) untuk rollback M32. */
+/* (1) Shop > Laporan > kartu "Alur Bisnis": 10 baris ber-aksi (Purchase/Trip/Stock/Sale/KPI/Cost/Load/Keputusan/Finance/Inventory Transfer) 18px pada lebar >=600px (36px di 390px karena teks membungkus). Tinggi minimal 32px. */
+#businessFlowBody .u-pointer { min-height: 32px; display: flex; align-items: center; }
+/* (2) <summary class="u-pointer"> pembuka detail (Rincian angka, Detail lengkap, + Tautkan Aset Baru, Riwayat transaksi, Rincian Audit & Rekon, Semua angka di halaman ini) setinggi 31px di semua lebar. */
+.page summary.u-pointer { min-height: 32px; box-sizing: border-box; }
+/* (3) Teks 200% di 320px: tombol header kartu (Tagihan: Filter/Kalender/Tambah/▾; Piutang & Utang: Tambah/▾; Pensiun dan kartu lain ber-.u-flex.u-gap6.u-aic) terdorong ke x>320 dan tak terjangkau karena aturan S2638 memaksa nowrap. Boleh membungkus; pada 100% (390 dan 320) posisi/ukuran tombol tidak berubah. */
+.card-title > .u-flex.u-gap6.u-aic, #keuanganTab-utangpiutang .card-title > .u-flexc8, html body[data-theme] #keuanganTab-tagihan .card-title > .u-flex { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width:320px){ html body[data-theme] #keuanganTab-tagihan .card-title > .u-flex { margin-left: 0; margin-right: -2px; } }
+
+/* M33 (audit UI lanjutan 5 2026-12-02, area F kontras onboarding): hapus blok ini (dan file tests/ui-minimal-polish-m33-2026-12-02.test.js) untuk rollback M33. */
+/* Kotak pratinjau onboarding (#obPreviewBox, dibuat onboarding.js) memberi angka warna hard-coded #ef4444/#22c55e: kontras 12px tebal 3,02-3,77 (merah) dan 1,83-1,86 (hijau) pada tema terang/modern, di bawah 4,5. Pakai token uang tema (--money-neg >=4,52 di 4 tema; --money-pos naik dari 1,83 ke 4,21 pada tema terang). */
+#obPreviewBox b[style*="#ef4444"] { color: var(--money-neg) !important; }
+#obPreviewBox b[style*="#22c55e"] { color: var(--money-pos) !important; }
+
+/* M34 (audit UI kartu 2026-12-03): hapus blok ini (dan file tests/ui-minimal-polish-m34-2026-12-03.test.js) untuk rollback M34. */
+/* (1) Radius kartu seragam: terukur 10px / 14px / 18px / 20px bercampur pada .card dan .dashhub-wrap (token --r-md = 14px adalah yang dominan). Semua kartu memakai token tersebut. Elemen di dalam kartu (chip, tombol, stat-box) tidak disentuh. */
+html body[data-theme] .card, html body[data-theme] .dashhub-wrap, html body[data-theme] .pwa-domain-page .card, html body[data-theme] #dashboardHubPinnedWrap .card { border-radius: var(--r-md); }
+/* (2) Anggaran > ringkasan 3 angka jatuh jadi 2+1 di layar sempit (auto-fit minmax 112px): "SISA" menggantung di kiri. Angka ganjil terakhir dibuat selebar baris; di lebar yang muat 3 kolom aturan ini tidak berlaku. */
+@media (max-width: 520px) { .budget-summary-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* M35 (audit UI kartu 2026-12-03, halaman panjang): hapus blok ini dan <script> modules/shared/list-clamp.js untuk rollback M35. */
+/* Item di luar N pertama pada daftar panjang (lihat list-clamp.js) disembunyikan sampai tombol "Tampilkan semua" ditekan. */
+[data-lc-hidden] { display: none !important; }
+.lc-more { margin: 8px 0 12px; min-height: 40px; }
+
+/* M38 (audit UI kartu 2026-12-03, ruang kosong kartu tertutup): hapus blok ini dan tests/ui-minimal-polish-m38-2026-12-03.test.js untuk rollback M38. */
+/* Judul kartu punya margin-bawah 9-12px untuk jarak ke isi. Saat isi tertutup (.card-collapse-body.collapsed, tinggi 0) margin itu jadi ruang kosong di bawah judul (kartu tertutup 63px, seharusnya 54px). Dilepas hanya bila saudara berikutnya tertutup. */
+html body[data-theme] :is(.card, .dashhub-wrap, .dashhub-cat) > :has(+ .card-collapse-body.collapsed) { margin-bottom: 0 !important; }
+
+/* M39 (audit UI kartu 2026-12-03, radius desktop 1280px): hapus blok ini dan tests/ui-minimal-polish-m39-2026-12-03.test.js untuk rollback M39. */
+/* Di >=900px radius kartu bercampur 14/15/18px: tokens.css menambah --card-radius-up (4px) ke --card-radius (tema terang/gelap 14 -> 18px) dan selector-nya sama kuat dengan M34 tetapi dimuat belakangan; #page-carnotes .card (15px, ID) dan .pwa-domain-page .card (18px) juga menang. Di sini semua kartu memakai token --r-md (14px), sama seperti M34 di layar sempit. Hanya >=900px: radius <900px (termasuk 10px tema graphite/modern di HP) tidak disentuh. Selector diperkuat (atribut diulang) agar tidak bergantung urutan muat CSS. */
+@media (min-width: 900px) {
+  html body[data-theme][data-theme] .card,
+  html body[data-theme][data-theme] .dashhub-wrap,
+  html body[data-theme][data-theme] .pwa-domain-page .card,
+  html body[data-theme][data-theme] #dashboardHubPinnedWrap .card,
+  html body[data-theme][data-theme] #page-carnotes .card,
+  html body[data-theme][data-theme] #page-carnotes .dashhub-wrap { border-radius: var(--r-md); }
+}
+
+/* M40 (audit UI kartu 2026-12-03, radius HP <900px tema graphite/modern): hapus blok ini dan tests/ui-minimal-polish-m40-2026-12-03.test.js untuk rollback M40. */
+/* tokens.css memberi --card-radius 10px pada tema graphite/modern (kepadatan), sehingga di <900px kartu 10px sementara tema terang/gelap 14px (M34 tidak menang karena selector sama kuat dan dimuat lebih awal). Putusan pemilik: semua tema 14px (--r-md) di HP, sama seperti desktop (M39). */
+@media (max-width: 899px) {
+  html body[data-theme][data-theme] .card,
+  html body[data-theme][data-theme] .dashhub-wrap,
+  html body[data-theme][data-theme] .pwa-domain-page .card,
+  html body[data-theme][data-theme] #dashboardHubPinnedWrap .card,
+  html body[data-theme][data-theme] #page-carnotes .card,
+  html body[data-theme][data-theme] #page-carnotes .dashhub-wrap { border-radius: var(--r-md); }
+}

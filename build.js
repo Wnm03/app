@@ -373,6 +373,8 @@ const GROUP_B = [
   'modules/business/insight-target-mingguan.js',
   'modules/vehicle/car-notes-performance.js',
   'modules/vehicle/vehicle-core.js',
+  // S2918 (BUG-038): koreksi KM turun — deklarasi fungsi saja; dipakai saveKm/commitCurKmEdit saat runtime.
+  'modules/vehicle/km-lowering-correction.js',
   // fuel-price-ref.js (Sesi 749, BARU): FuelPriceRef — referensi harga BBM nasional
   // (D.fuelPriceRef, 6 jenis) + "Cek Update via AI", pola sama persis RefAI
   // (modules/finance/pajak-pbb-zakat.js, GROUP_A, sudah dimuat lebih dulu — reuse

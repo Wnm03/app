@@ -600,24 +600,34 @@ renderKmHistory();
 const vk=document.getElementById('kmVal');if(vk&&_kmEditId===null)vk.value=getVehicleKm(vehicleId)||'';
 renderCnTab();toast('🗑 KM manual dihapus');
 }
+// S2918 (BUG-038): koreksi KM turun, floor, konfirmasi lonjakan — moved to km-lowering-correction.js
 async function saveKm(){
 const vehSel=document.getElementById('kmVehicle');
 const vehicleId=(vehSel&&vehSel.value&&D.vehicles.find(v=>v.id===vehSel.value))?vehSel.value:curVehicleId;
-const km=parseFloat(document.getElementById('kmVal').value);
-if(!km){toast('⚠️ Isi nilai KM');return;}
+const km=normalizeOdometerReadingInput(document.getElementById('kmVal').value);
+if(!km||km<0){toast('⚠️ Isi nilai KM');return;}
 const curKm=getVehicleKm(vehicleId);
 const _editing=_kmEditId!==null?D.kmLogs.find(x=>String(x.id)===String(_kmEditId)):null;
-if(!_editing&&km<curKm){if(!await askConfirm('KM yang diisi lebih kecil dari catatan terakhir ('+curKm.toLocaleString('id-ID')+' km). Tetap simpan?',{danger:false,okText:'Ya, Simpan'}))return;}
-if(_editing){_editing.km=km;_editing.date=document.getElementById('kmDate').value;_editing.note=document.getElementById('kmNote').value;_kmEditId=null;}
-else D.kmLogs.push({id:uid(),vehicleId,date:document.getElementById('kmDate').value,km,note:document.getElementById('kmNote').value});
+const _kmDate=document.getElementById('kmDate').value;
+const _kmIsCurrent=isCurrentOdometerReading(vehicleId,_kmDate,_editing);
+const _baseKm=_editing?getVehicleKmExcluding(vehicleId,_editing):curKm;
+if(_baseKm>0&&km-_baseKm>500){if(!await askConfirm('Lonjakan KM lebih dari 500 km dari catatan terakhir ('+_baseKm.toLocaleString('id-ID')+' km). Pastikan angka odometer benar. Tetap simpan?',{danger:false,okText:'Ya, Simpan'}))return;}
+let _kmFix={ok:true,corrected:[]};
+if(km<_baseKm){
+if(_kmIsCurrent){_kmFix=await resolveKmLowering({vehicleId,km,excludeRow:_editing,date:_kmDate});if(!_kmFix.ok)return;}
+else if(!_editing){if(!await askConfirm('KM yang diisi lebih kecil dari catatan terakhir ('+curKm.toLocaleString('id-ID')+' km). Tetap simpan?',{danger:false,okText:'Ya, Simpan'}))return;}
+}
+if(_editing){_editing.km=km;_editing.date=_kmDate;_editing.note=document.getElementById('kmNote').value;_kmEditId=null;}
+else D.kmLogs.push({id:uid(),vehicleId,date:_kmDate,km,note:document.getElementById('kmNote').value});
 if(vehicleId!==curVehicleId){curVehicleId=vehicleId;renderVehicleSelect();}
 save();
+commitKmCorrectionSideEffects(_kmFix.corrected);
 // S2471: KM update is post-commit; retain event if a consumer throws.
 const _vehicleKmEvent={kind:"km",vehicleId};
 try{if(typeof AIBus!=="undefined"&&AIBus&&typeof AIBus.emit==='function')AIBus.emit("vehicle.updated",_vehicleKmEvent);}
 catch(_vehicleKmEventErr){if(typeof ServiceEventOutbox!=="undefined")ServiceEventOutbox.enqueue({type:'vehicle.updated',payload:_vehicleKmEvent});}
 {const b=document.getElementById('kmSaveBtn');if(b)b.textContent='Simpan';}
-closeModal('kmModal');renderCnTab();toast('✅ KM diperbarui: '+km.toLocaleString('id-ID')+' km');
+closeModal('kmModal');renderCnTab();toast(kmSavedToastText(vehicleId,km,_kmFix.corrected,_kmIsCurrent),_kmFix.corrected.length?5000:undefined);
 }
 async function delVehicle(i){
 if(D.vehicles.length<=1){toast('⚠️ Minimal 1 kendaraan');return;}
@@ -1280,6 +1290,8 @@ for(let i=1;i<full.length;i++){
 const start=full[i-1],end=full[i];
 const km=end.km-start.km;
 if(km<=0)continue;
+// S2920: segmen yang berakhir di log bertanda 'missed-fill' (ada pengisian tak tercatat) liternya kurang -> km/L palsu; dikecualikan.
+if(end.segmentFlag==='missed-fill')continue;
 const fills=all.filter(b=>b.km>start.km&&b.km<=end.km);
 const liters=fills.reduce((sum,b)=>sum+b.liter,0);
 if(liters<=0)continue;
@@ -1501,15 +1513,16 @@ const raw=inp.value;
 inp.removeAttribute('id');
 renderCnTab();
 if(cancelled)return;
-const km=parseFloat(raw);
+const km=normalizeOdometerReadingInput(raw);
 const curKm=getVehicleKm(curVehicleId);
 if(!km||km<=0){ if(raw.trim()!=='')toast('⚠️ Nilai KM tidak valid'); return; }
 if(km===curKm)return;
-if(km<curKm){ if(!await askConfirm('KM yang diisi lebih kecil dari catatan terakhir ('+curKm.toLocaleString('id-ID')+' km). Tetap simpan?',{danger:false,okText:'Ya, Simpan'}))return; }
+let _kmFix={ok:true,corrected:[]};
+if(km<curKm){_kmFix=await resolveKmLowering({vehicleId:curVehicleId,km,date:todayStr()});if(!_kmFix.ok)return;}
 if(km-curKm>500){ if(!await askConfirm('Lonjakan KM lebih dari 500 km dari catatan terakhir ('+curKm.toLocaleString('id-ID')+' km). Pastikan angka odometer benar. Tetap simpan?',{danger:false,okText:'Ya, Simpan'}))return; }
 D.kmLogs.push({id:uid(),vehicleId:curVehicleId,date:todayStr(),km,note:''});
-save();renderCnTab();
-toast('✅ KM diperbarui: '+km.toLocaleString('id-ID')+' km');
+save();commitKmCorrectionSideEffects(_kmFix.corrected);renderCnTab();
+toast(kmSavedToastText(curVehicleId,km,_kmFix.corrected,true),_kmFix.corrected.length?5000:undefined);
 }
 function openBbmModal(editId){return BBM.openModal(editId);}
 function syncBbmCost(){return BBM.syncCost();}

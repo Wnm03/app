@@ -87,6 +87,7 @@ function baseFields(overrides = {}) {
     bbmCost: '50000',
     bbmHarga: '10000',
     bbmSpbu: 'Pertamina',
+    bbmJenis: 'pertalite',
     bbmFull: true,
     bbmDate: '2026-07-22',
     bbmNote: '',

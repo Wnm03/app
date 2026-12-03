@@ -1164,6 +1164,8 @@ const aiThEl=document.getElementById('sAIFinanceThreshold'); if(aiThEl) aiThEl.v
 const aiDelThEl=document.getElementById('sAIDeliveryThreshold'); if(aiDelThEl) aiDelThEl.value=typeof getAIDeliveryThinMarginThreshold==='function'?getAIDeliveryThinMarginThreshold():10;
 const aiFinLowBalEl=document.getElementById('sAIFinanceLowBalance'); if(aiFinLowBalEl) aiFinLowBalEl.value=typeof getAIFinanceLowBalanceMultiplier==='function'?getAIFinanceLowBalanceMultiplier():0.5;
 const aiVehFuelDropEl=document.getElementById('sAIVehicleFuelDrop'); if(aiVehFuelDropEl) aiVehFuelDropEl.value=typeof getAIVehicleFuelDropThreshold==='function'?getAIVehicleFuelDropThreshold():20;
+const fuelSegDevEl=document.getElementById('sFuelSegDeviation'); if(fuelSegDevEl) fuelSegDevEl.value=typeof getFuelSegDeviationPct==='function'?getFuelSegDeviationPct():30;
+const fuelLcTolEl=document.getElementById('sFuelLiterCostTol'); if(fuelLcTolEl) fuelLcTolEl.value=typeof getFuelLiterCostTolerancePct==='function'?getFuelLiterCostTolerancePct():10;
 const aiDelLowStockEl=document.getElementById('sAIDeliveryLowStock'); if(aiDelLowStockEl) aiDelLowStockEl.value=typeof getAIDeliveryLowStockThreshold==='function'?getAIDeliveryLowStockThreshold():2;
 const aiAssetZakatMinEl=document.getElementById('sAIAssetZakatMin'); if(aiAssetZakatMinEl) aiAssetZakatMinEl.value=typeof getAIAssetZakatMinThreshold==='function'?getAIAssetZakatMinThreshold():0;
 const ocrMinConfEl=document.getElementById('sOcrMinConfidence'); if(ocrMinConfEl) ocrMinConfEl.value=typeof getOcrMinConfidence==='function'?getOcrMinConfidence():50;

@@ -281,7 +281,10 @@ if(b.jenis){
 const jenisEl=document.getElementById('bbmJenis');
 if(jenisEl)jenisEl.value=b.jenis;
 } else if(typeof FuelPriceRef!=='undefined'){
-FuelPriceRef.selectUnknown('bbmJenis');
+// S2919: jenis BBM wajib -- catatan lama tanpa jenis diberi default dari catatan sebelumnya
+// (pengguna masih bisa mengganti); tanpa catatan sebelumnya tetap "Belum Diketahui" dan simpan diblok.
+const _prevJenis=(typeof applyDefaultFuelJenisToSelect==='function')?applyDefaultFuelJenisToSelect('bbmJenis',curVehicleId,{beforeDate:b.date,excludeId:b.id}):null;
+if(!_prevJenis)FuelPriceRef.selectUnknown('bbmJenis');
 }
 } else {
 document.getElementById('bbmDate').value=typeof todayStr==='function'?todayStr():'';
@@ -289,7 +292,8 @@ document.getElementById('bbmDate').value=typeof todayStr==='function'?todayStr()
 document.getElementById('bbmKm').value=getVehicleKm(curVehicleId)||'';
 document.getElementById('bbmFull').checked=true;
 // Entry baru: isi harga referensi sesuai jenis default yang terpilih
-// (per-kendaraan, Sesi 755 -- lihat SESSION-NOTE S755).
+// (per-kendaraan, Sesi 755 -- lihat SESSION-NOTE S755). S2919: default = jenis catatan BBM terakhir kendaraan ini.
+if(typeof applyDefaultFuelJenisToSelect==='function')applyDefaultFuelJenisToSelect('bbmJenis',curVehicleId);
 if(typeof FuelPriceRef!=='undefined')FuelPriceRef.onSelectChange('bbmJenis','bbmHarga',curVehicleId);
 }
 openModal('bbmModal');
@@ -323,8 +327,8 @@ const liter=parseFloat(document.getElementById('bbmLiter').value);
 let cost=parseFloat(document.getElementById('bbmCost').value);
 let harga=parseFloat(document.getElementById('bbmHarga').value);
 if(!Number.isFinite(km)||km<=0||!Number.isFinite(liter)||liter<=0||!Number.isFinite(cost)||cost<=0){toast('⚠️ KM, liter, dan biaya harus lebih dari 0');return;}
-const spbu=document.getElementById('bbmSpbu').value.trim();
-const fullTank=document.getElementById('bbmFull').checked;
+const spbuRaw=document.getElementById('bbmSpbu').value.trim();
+let fullTank=document.getElementById('bbmFull').checked;
 const date=document.getElementById('bbmDate').value;
 const todayLocal=new Date();
 const todayKey=todayLocal.getFullYear()+'-'+String(todayLocal.getMonth()+1).padStart(2,'0')+'-'+String(todayLocal.getDate()).padStart(2,'0');
@@ -343,9 +347,28 @@ const accId=document.getElementById('bbmAcc')?document.getElementById('bbmAcc').
 const veh=D.vehicles.find(v=>v.id===curVehicleId);
 const validation=typeof validateFuelLogInput==='function'?validateFuelLogInput({vehicleId:curVehicleId,date,km,liter,existingBbmId:BBM.editId}):{ok:true};
 if(!validation.ok){toast('⚠️ '+validation.reason);return;}
+// S2919: jenis BBM wajib & SPBU diseragamkan (nama jenis BBM di kolom SPBU dikosongkan).
+const fuelFields=typeof prepareFuelLogFields==='function'?prepareFuelLogFields({spbu:spbuRaw,jenis:(document.getElementById('bbmJenis')||{}).value}):{ok:true,spbu:spbuRaw,jenis:(document.getElementById('bbmJenis')||{}).value,notices:[]};
+if(!fuelFields.ok){toast('⚠️ '+fuelFields.reason);return;}
+const spbu=fuelFields.spbu;
+// S2921: liter vs biaya ÷ harga (salah titik desimal, dll). Sinkron bila cocok; dialog hanya saat tidak cocok.
+let _lc=typeof confirmFuelLiterCostMismatch==='function'?confirmFuelLiterCostMismatch({liter,cost,harga}):{proceed:true};
+if(_lc&&typeof _lc.then==='function')_lc=await _lc;
+if(!_lc.proceed)return;
 if(typeof confirmVehicleOdometerAdvance==='function'){
  const odo=await confirmVehicleOdometerAdvance({vehicleId:curVehicleId,km,date,excludeId:BBM.editId,source:'catatan BBM'});
  if(!odo.ok){if(!odo.cancelled)toast('⚠️ '+(odo.reason||'KM tidak valid'));return;}
+}
+// S2919: peringatan segmen konsumsi ganjil (km/L jauh dari median kendaraan) sebelum disimpan.
+let seg=typeof confirmFuelSegmentAnomaly==='function'?confirmFuelSegmentAnomaly({vehicleId:curVehicleId,date,km,liter,fullTank,existingBbmId:BBM.editId}):{proceed:true,fullTank,segmentFlag:undefined};
+if(seg&&typeof seg.then==='function')seg=await seg;
+if(!seg.proceed)return;
+fullTank=seg.fullTank;
+// S2922: EDIT mengubah dua segmen sekaligus (sebelum & sesudah log ini) -- peringatkan segmen LAIN yang jadi ganjil.
+if(BBM.editId!==null&&typeof analyzeFuelLogChangeImpact==='function'&&typeof confirmFuelChangeImpact==='function'){
+let _ci=confirmFuelChangeImpact(analyzeFuelLogChangeImpact({op:'edit',logId:BBM.editId,vehicleId:curVehicleId,patch:{km,liter,fullTank,segmentFlag:seg.segmentFlag},ignoreEndId:BBM.editId}));
+if(_ci&&typeof _ci.then==='function')_ci=await _ci;
+if(!_ci.proceed)return;
 }
 const noteFull='BBM'+(veh?' '+veh.name:'')+(spbu?' - '+spbu:'')+(note?' - '+note:'');
 const isEdit=BBM.editId!==null;
@@ -358,10 +381,9 @@ if(isEdit&&!existing){toast('⚠️ Data tidak ditemukan');return;}
 // ulang transaksinya (sama seperti alur catatan baru), bukan dibiarkan.
 const wasOrphan=isEdit&&!existing.txLinkId;
 const txId=isEdit?(existing.txLinkId||uid()):uid();
-const jenisEl=document.getElementById('bbmJenis');
-const jenis=jenisEl?jenisEl.value:undefined;
+const jenis=fuelFields.jenis;
 const result=recordBbmLog({
-vehicleId:curVehicleId,date,km,liter,harga,cost,spbu,fullTank,note,accountId:accId,jenis,
+vehicleId:curVehicleId,date,km,liter,harga,cost,spbu,fullTank,note,accountId:accId,jenis,segmentFlag:seg.segmentFlag,
 txId,existingBbmId:isEdit?BBM.editId:null
 });
 if(!result||result.ok===false){toast('⚠️ '+((result&&result.reason)||'Catatan BBM tidak valid'));return;}
@@ -381,6 +403,28 @@ FinanceTxSOT.create({id:txId,type:'expense',amount:cost,category:resolveVehicleT
 toast('✅ Catatan BBM tersimpan & tersinkron ke Keuangan');
 }
 save();closeModal('bbmModal');renderCnTab();renderDashboard();renderKeuangan();
+if(fuelFields.notices&&fuelFields.notices.length)toast('ℹ️ '+fuelFields.notices[0]);
+// S2919: tawarkan (sekali per sesi) merapikan catatan BBM lama -- SPBU berisi nama jenis BBM & ejaan ganda.
+if(!BBM._cleanupAsked&&typeof planBbmFieldCleanup==='function'&&typeof askConfirm==='function'){
+const _plan=planBbmFieldCleanup();
+if(_plan.changes.length){
+BBM._cleanupAsked=true;
+BBM._cleanupPromise=askConfirm('Ada '+_plan.changes.length+' catatan BBM lama yang bisa dirapikan: '+_plan.spbuFixed+' kolom SPBU (nama jenis BBM dikosongkan, ejaan diseragamkan) dan '+_plan.jenisFilled+' jenis BBM yang terbaca jelas dari catatannya. Nominal, KM, dan liter tidak diubah.',{title:'Rapikan data BBM lama?',icon:'🧹',okText:'Rapikan',cancelText:'Nanti',danger:false}).then(ok=>{if(ok){const r=applyBbmFieldCleanup();renderCnTab();toast('✅ '+r.changes.length+' catatan BBM dirapikan');}}).catch(()=>{});
+}
+}
+// S2921: isi massal jenis BBM kosong dari catatan tetangga, dihitung SETELAH tawaran rapikan (S2919) selesai; pratinjau + konfirmasi.
+if(!BBM._backfillAsked&&typeof planFuelJenisBackfill==='function'&&typeof askConfirm==='function'&&planFuelJenisBackfill().changes.length){
+BBM._backfillAsked=true;
+Promise.resolve(BBM._cleanupPromise).catch(()=>null).then(()=>{const _bp=planFuelJenisBackfill();if(!_bp.changes.length)return null;return askConfirm('Ada '+_bp.changes.length+' catatan BBM tanpa jenis yang bisa diisi dari catatan di sekitarnya (jenis sebelum dan sesudahnya sama).'+(_bp.skipped?' '+_bp.skipped+' lain dilewati karena tetangganya berbeda jenis atau belum ada acuan.':'')+' Nominal, KM, dan liter tidak diubah.',{title:'Isi jenis BBM yang kosong?',icon:'⛽',okText:'Isi',cancelText:'Nanti',danger:false}).then(ok=>{if(ok){const r=applyFuelJenisBackfill();renderCnTab();toast('✅ '+r.changes.length+' jenis BBM diisi');}});}).catch(()=>{});
+}
+// S2920: tawarkan (sekali per sesi) meninjau segmen konsumsi ganjil di data lama; tidak ada perubahan tanpa pilihan pengguna.
+if(!BBM._reviewAsked&&typeof listFuelSuspectSegments==='function'&&typeof reviewFuelSuspectSegments==='function'&&typeof askConfirm==='function'){
+const _sus=listFuelSuspectSegments(curVehicleId);
+if(_sus.length){
+BBM._reviewAsked=true;
+askConfirm('Ada '+_sus.length+' segmen konsumsi BBM yang km/L-nya jauh dari median kendaraan ini (biasanya isi sebagian atau pengisian yang tidak tercatat). Tinjau sekarang? Tidak ada data yang berubah tanpa pilihan Anda.',{title:'Tinjau segmen ganjil?',icon:'🔎',okText:'Tinjau',cancelText:'Nanti',danger:false}).then(ok=>ok?reviewFuelSuspectSegments(curVehicleId):null).then(r=>{if(!r)return;if(r.editId!==null&&r.editId!==undefined)BBM.openModal(r.editId);else if(r.confirmed||r.excluded){renderCnTab();renderDashboard();toast('✅ '+r.reviewed+' segmen ditinjau');}}).catch(()=>{});
+}
+}
 // TASK-152 (Fuel Finance Integration): samakan dgn pola _saveTxInner()
 // di transaksi.js (transaksi umum dgn sinkron BBM lewat tx-bbm.js) yang
 // SUDAH emit AIBus "finance.updated" tiap transaksi tersimpan -- sebelum
@@ -398,7 +442,11 @@ if(typeof AIBus!=="undefined")AIBus.emit("finance.updated",{txId,category:resolv
 },
 deleteFromModal(){if(BBM.editId===null)return;const id=BBM.editId;closeModal('bbmModal');BBM.del(id);},
 async del(id){
-if(!await askConfirm('Hapus catatan ini? Catatan keuangan terkait juga akan dihapus.'))return;
+// S2922: hapus satu catatan mengubah dua segmen sekaligus -- beri peringatan bila ada segmen yang jadi ganjil; hapus tetap boleh.
+const _imp=typeof analyzeFuelLogChangeImpact==='function'?analyzeFuelLogChangeImpact({op:'delete',logId:id}):null;
+const _warn=_imp&&_imp.newSuspects.length&&typeof describeFuelImpact==='function'?describeFuelImpact(_imp):'';
+const _delMsg='Hapus catatan ini? Catatan keuangan terkait juga akan dihapus.';
+if(!await (_warn?askConfirm(_delMsg+' ⚠️ '+_warn,{title:'Hapus catatan BBM?',okText:'Tetap hapus',cancelText:'Batal'}):askConfirm(_delMsg)))return;
 const b=D.bbmLogs.find(x=>x.id===id);
 if(b&&b.txLinkId){if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');FinanceTxSOT.removeById(b.txLinkId);}
 D.bbmLogs=D.bbmLogs.filter(b=>b.id!==id);
@@ -492,6 +540,7 @@ const avgKmL=fuelSummary?fuelSummary.kmPerLiter:0;
 document.getElementById('bbmAvgKmL').textContent=avgKmL?avgKmL.toFixed(1):'-';
 document.getElementById('bbmTotalL').textContent=totalL.toFixed(1)+' L';
 document.getElementById('bbmTotalCost').textContent=fmt(totalCost);
+if(typeof renderBbmDataTools==='function')renderBbmDataTools();// S2922: badge jumlah di tombol perawatan data BBM
 BBM.renderTrend(logs);
 const sorted=[...logs].sort((a,b)=>b.km-a.km);
 const el=document.getElementById('bbmList');

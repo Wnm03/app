@@ -120,6 +120,9 @@ const DanaKelolaanPresenter = {
     }
     const totalEl = document.getElementById('danaKelolaanLapTotal');
     if (totalEl) totalEl.textContent = this._money(s.total);
+    // M37: total tampil di judul supaya tetap terlihat saat kartu tertutup bawaan (M36).
+    const titleTotalEl = document.getElementById('danaKelolaanLapTitleTotal');
+    if (titleTotalEl) titleTotalEl.textContent = this._money(s.total);
     this.renderTitipanDetail();
   },
 

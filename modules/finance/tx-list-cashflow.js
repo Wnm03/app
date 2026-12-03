@@ -411,6 +411,11 @@ if(!await askConfirm('Hapus transaksi ini?'))return;
 const t=D.transactions.find(x=>x.id===id);
 // S2851: modul Renovasi lazy -> muat dulu bila transaksi bertaut proyek; gagal = batal (cegah payment/piutang yatim diam-diam)
 if(t&&typeof renovEnsureForTx==='function'&&!(await renovEnsureForTx(t))){toast('⚠️ Modul Renovasi belum termuat; hapus dibatalkan. Coba lagi.');return;}
+// S2922: transaksi tertaut BBM -> log BBM ikut terhapus (cascade) dan itu mengubah dua segmen konsumsi. Peringatkan; hapus tetap boleh.
+if(t&&t.bbmLinkId&&typeof analyzeFuelLogChangeImpact==='function'&&typeof describeFuelImpact==='function'){
+const _bi=analyzeFuelLogChangeImpact({op:'delete',logId:t.bbmLinkId});
+if(_bi&&_bi.newSuspects.length&&!await askConfirm('Transaksi ini tertaut catatan BBM yang ikut terhapus. ⚠️ '+describeFuelImpact(_bi)+' Tetap hapus?',{title:'Catatan BBM ikut terhapus',okText:'Tetap hapus',cancelText:'Batal'}))return;
+}
 // SESI 432 (audit fitur Transfer Antar Akun): transfer_out/transfer_in
 // SEKARANG dibuat berpasangan lewat `transferPairId` (baru, lihat
 // tx-transfer.js saveTransfer()) -- sebelum sesi ini, delTx() cuma
