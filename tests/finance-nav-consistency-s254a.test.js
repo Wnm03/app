@@ -74,15 +74,15 @@ test('FinancialRiskDashboardPresenter._levelCard()/_topFactorCard()/_breakdownCa
   });
 });
 
-test('FinancialRiskDashboardPresenter.render() — 3 kartu semua clickable (u-pointer + data-action)', () => {
+test('FinancialRiskDashboardPresenter.render() — 5 kartu (3 risiko + stabilitas + proteksi, S3113) semua clickable (u-pointer + data-action)', () => {
   const FinancialRiskDashboardAPI = {
     summary: () => ({ ok: true, riskLevel: { level: 'low', label: 'Rendah', count: 0 }, riskFactors: [] }),
   };
   const html = renderToHtml('modules/finance/financial-risk-dashboard-presenter.js', 'FinancialRiskDashboardPresenter', 'financialRiskDashboardGrid', { FinancialRiskDashboardAPI });
   const pointerMatches = html.match(/class="findash-card u-pointer"/g) || [];
-  assert.equal(pointerMatches.length, 3);
+  assert.equal(pointerMatches.length, 5);
   const actionMatches = html.match(/data-action="dashHubNavigateToFeature"/g) || [];
-  assert.equal(actionMatches.length, 3);
+  assert.equal(actionMatches.length, 5);
 });
 
 // --- FinancialGoalPresenter ---------------------------------------------

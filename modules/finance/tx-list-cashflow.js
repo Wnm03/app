@@ -740,6 +740,19 @@ return{from:start,to:end};
 // sekaligus, TIDAK perlu sentuh 2 file presenter (keduanya 0 akses D
 // langsung by design). Pola & alasan sama persis 5 titik hitungKas di
 // modules-calc.js (lihat SESI-NORMALISASI-HITUNGKAS-DAN-AUDIT-FINAL-P1.md).
+// T2 (temuan 2): pembagi rata-rata bulanan yang jujur. Jendela rata-rata = (months-1)
+// bulan penuh + bulan berjalan yang baru berjalan sebagian (tgl 1 s.d. hari ini). Dulu
+// total dibagi `months` utuh, jadi rata-rata selalu terlalu kecil (mis. tgl 4 = 3 bulan
+// dibagi 3 padahal bulan ke-3 baru 4 hari). Sekarang pembagi = months-1 + porsi bulan
+// berjalan yang sudah lewat, dengan lantai 1 (months=1 tetap /1, supaya awal bulan tidak
+// meledak oleh pembagi mendekati 0). Pure, tanpa D/DOM.
+function cfMonthDivisor(months,now){
+const m=(Number.isFinite(months)&&months>=1)?months:1;
+const n=now?new Date(now):new Date();
+const dim=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+const frac=Math.min(1,Math.max(0,n.getDate()/dim));
+return Math.max(1,(m-1)+frac);
+}
 function computeCashflowForecast(opts){
 if(opts===undefined&&_cashflowForecastCache!==undefined)return _cashflowForecastCache;
 const settings=(typeof CashflowProjSettings!=='undefined')?CashflowProjSettings.get():null;
@@ -753,18 +766,23 @@ const now=new Date();
 // memindai array berulang. Urutan penjumlahan per jenis dan semua guard tetap sama.
 const accountId=cfg.accountId;
 const accFiltered=accountId&&accountId!=='semua';
-let incTotal=0,expTotal=0;
+let incTotal=0,expTotal=0,billPaidTotal=0;
 for(const t of (D.transactions||[])){
 const d=new Date(_txPerfDateMs(t));
 if(!(d>=from&&d<=now&&t.hitungKas!==false)||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))continue;
 if(accFiltered&&t.accountId!==accountId)continue;
 if(t.type==='income')incTotal+=t.amount;
-else if(t.type==='expense')expTotal+=t.amount;
+else if(t.type==='expense'){expTotal+=t.amount;if(t.billLinkId)billPaidTotal+=t.amount;}
 }
 // T-A: pencairan laba klien bukan transaksi akun -> hanya masuk forecast total (tanpa filter akun).
 if(!accFiltered&&typeof pencairanKlienRentangSafe==='function'&&typeof _ymdLocal==='function')incTotal+=pencairanKlienRentangSafe(_ymdLocal(from),_ymdLocal(now));
-const incAvg=incTotal/months;
-const expAvg=expTotal/months;
+const divisor=cfMonthDivisor(months,now);
+const incAvg=incTotal/divisor;
+const expAvg=expTotal/divisor;
+// T3 (temuan 3): pembayaran tagihan (billLinkId) ikut di expAvg, lalu tagihan jatuh tempo
+// dikurangkan lagi lewat billsDue = terhitung dobel. expAvgOperasional = pengeluaran di luar
+// pembayaran tagihan; dipakai untuk `projected`. expAvg tetap total (dipakai tampilan lain).
+const expAvgOperasional=(expTotal-billPaidTotal)/divisor;
 // Langkah 2 (U-user-6): forecast total memakai saldo PRIBADI (fisik - dana klien tertahan), sama dgn incAvg yg sudah basis pribadi.
 // Filter per akun tetap FISIK (mutasi akun, I-01). saldoFisik/danaKlienTertahan = info pembanding (aditif).
 const saldoFisik=(accFiltered&&typeof recalcAccBalance==='function')?recalcAccBalance(accountId):totalSaldoAkun();
@@ -790,8 +808,8 @@ billRangeTo=in30;
 let upcoming=(D.bills||[]).filter(b=>{const d=new Date(b.nextDue);return d>=now&&d<=billRangeTo;});
 if(accFiltered)upcoming=upcoming.filter(b=>!b.accountId||b.accountId===accountId);
 const billsDue=upcoming.reduce((s,b)=>s+b.amount,0);
-const projected=saldoNow+incAvg-expAvg-billsDue;
-const result={incAvg,expAvg,saldoNow,saldoFisik,danaKlienTertahan,billsDue,upcoming,projected,months,avail};
+const projected=saldoNow+incAvg-expAvgOperasional-billsDue;
+const result={incAvg,expAvg,expAvgOperasional,divisor,saldoNow,saldoFisik,danaKlienTertahan,billsDue,upcoming,projected,months,avail};
 if(opts===undefined)_cashflowForecastCache=result;
 return result;
 }

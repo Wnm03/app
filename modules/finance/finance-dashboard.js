@@ -84,22 +84,23 @@ const FinanceDashboard = {
     }
 
     const cards = [
+      this._nextStepsCard(),
       this._netWorthCard(),
       this._cashFlowCard(hook.cashflow),
       this._budgetCard(hook.budget),
-      this._healthCard(hook.healthScore),
       this._allocationCard(hook.cashflow),
       this._auditCard(),
       ...this._sparepartCards(),
     ];
 
     const html = cards.map((c) => `
-      <div class="findash-card${c.onClick ? ' u-pointer' : ''}"${c.onClick ? ` data-action="${escapeHtml(c.onClick.action)}" data-args="${escapeHtml(JSON.stringify(c.onClick.args))}"` : ''}>
+      <div class="findash-card${c.onClick ? ' u-pointer' : ''}"${c.wide ? ' style="grid-column:1/-1"' : ''}${c.onClick ? ` data-action="${escapeHtml(c.onClick.action)}" data-args="${escapeHtml(JSON.stringify(c.onClick.args))}"` : ''}>
         <div class="findash-card-icon">${c.icon}</div>
         <div class="findash-card-body">
           <div class="findash-card-label">${escapeHtml(c.label)}</div>
           <div class="findash-card-val${c.cls ? ' ' + c.cls : ''}">${escapeHtml(c.value)}</div>
           ${c.sub ? `<div class="findash-card-sub">${escapeHtml(c.sub)}</div>` : ''}
+          ${Array.isArray(c.items) ? c.items.map((t) => `<div class="findash-card-sub">${escapeHtml(t)}</div>`).join('') : ''}
         </div>
       </div>
     `).join('');
@@ -111,6 +112,63 @@ const FinanceDashboard = {
     el.__lastGridHtml = html;
 
     el.innerHTML = html;
+  },
+
+  // nextSteps(limit) — S3110: "Langkah Berikutnya" = prioritas teratas (default 3) yang DIRANGKUM dari sumber
+  // yang sudah ada (cek akhir bulan getCashProjection30Hari, tagihan jatuh tempo <=3 hari, FinancialRiskDashboardAPI).
+  // 0 rumus keuangan baru: hanya memilih & mengurutkan. Pure/read-only, tiap sumber di-guard (tidak pernah throw).
+  // Urutan (rank kecil = lebih mendesak): 1 akhir bulan kurang, 2 saldo diproyeksi minus / defisit / arus kas minus,
+  // 3 tagihan <=3 hari, 4 anggaran lewat batas, 5 DSR tinggi, 6 dana darurat, 7 sisanya.
+  nextSteps(limit) {
+    const max = Number.isFinite(limit) && limit > 0 ? limit : 3;
+    const money = (n) => (typeof fmt === 'function') ? fmt(n) : ('Rp ' + Math.round(n || 0));
+    const out = [];
+    let akhirBulanKurang = false;
+    try {
+      if (typeof getCashProjection30Hari === 'function') {
+        const p = getCashProjection30Hari();
+        if (p && typeof p.sisaSetelahCadangan === 'number' && p.sisaSetelahCadangan < 0) {
+          akhirBulanKurang = true;
+          out.push({ rank: 1, icon: '🚨', text: `Saldo akhir bulan kurang ${money(-p.sisaSetelahCadangan)} untuk tagihan tgl 1 & 5 — sisihkan atau tunda pengeluaran.` });
+        } else if (p && typeof p.lowest === 'number' && p.lowest < 0) {
+          out.push({ rank: 2, icon: '⚠️', text: `Saldo diproyeksi minus (terendah ${money(p.lowest)}) dalam 30 hari — cek Proyeksi Kas.` });
+        }
+      }
+    } catch (e) { /* sumber gagal -> lewati */ }
+    try {
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const lim = new Date(now); lim.setDate(lim.getDate() + 3); lim.setHours(23, 59, 59, 999);
+      const due = (D.bills || []).filter((b) => {
+        const d = new Date(b.nextDue);
+        if (!(d >= now && d <= lim)) return false;
+        return !(typeof getBillPaidThisPeriodInfo === 'function' && getBillPaidThisPeriodInfo(b) != null);
+      });
+      if (due.length) out.push({ rank: 3, icon: '🧾', text: `${due.length} tagihan jatuh tempo ≤3 hari (${money(due.reduce((a, b) => a + (b.amount || 0), 0))}).` });
+    } catch (e) { /* lewati */ }
+    try {
+      if (typeof FinancialRiskDashboardAPI !== 'undefined') {
+        const RANK = { cashflow_negative: 2, deficit: 2, budget_over: 4, debt_dsr_high: 5, risk_emergency_fund_low: 6 };
+        const ICON = { 2: '⚠️', 4: '📊', 5: '💳', 6: '🛟', 7: '📌' };
+        FinancialRiskDashboardAPI.riskFactors().forEach((f) => {
+          const rank = RANK[f.code] || 7;
+          if (akhirBulanKurang && rank === 2) return; // sudah tercakup "akhir bulan kurang"
+          if (!f.message) return;
+          out.push({ rank, icon: ICON[rank] || '📌', text: f.message });
+        });
+      }
+    } catch (e) { /* lewati */ }
+    return out.sort((a, b) => a.rank - b.rank).slice(0, max);
+  },
+
+  _nextStepsCard() {
+    const steps = this.nextSteps(3);
+    if (!steps.length) {
+      return { icon: '🧭', label: 'Langkah Berikutnya', value: 'Tidak ada yang mendesak', cls: 'green', wide: true };
+    }
+    return {
+      icon: '🧭', label: 'Langkah Berikutnya', value: `${steps.length} prioritas`, cls: steps[0].rank <= 2 ? 'red' : 'orange', wide: true,
+      items: steps.map((x, i) => `${i + 1}. ${x.icon} ${x.text}`),
+    };
   },
 
   // _allocationCard() — satu presenter untuk Salary Protection & Surplus Allocation.
@@ -173,33 +231,12 @@ const FinanceDashboard = {
       return `${last.label}: ${pct >= 0 ? '▲' : '▼'}${Math.abs(pct)}% vs ${prev.label}`;
     };
     const goSparepart = (targetId) => ({ action: 'goToList', args: [targetId, 'carnotes', 4, null, 'servis'] });
+    // S3109: 6 kartu sparepart diringkas jadi 1 (detail lengkap tetap di Dashboard Sparepart, tab Servis).
+    const tren = stats.trenPembelianBulanan || [];
     return [
       {
-        icon: '🛒', label: 'Total Pembelian Sparepart', value: money(stats.totalPembelian),
-        onClick: goSparepart('stockList'),
-      },
-      {
-        icon: '📦', label: 'Total Nilai Stok', value: money(stats.totalNilaiStok),
-        onClick: goSparepart('stockList'),
-      },
-      {
-        icon: '🔧', label: 'Total Nilai Sparepart Terpakai', value: money(stats.totalNilaiTerpakai),
-        onClick: goSparepart('servisList'),
-      },
-      {
-        icon: '🧾', label: 'Biaya Servis Sparepart', value: money(stats.biayaServisSparepart),
-        onClick: goSparepart('servisList'),
-      },
-      {
-        icon: '📈', label: 'Tren Pembelian Bulanan',
-        value: stats.trenPembelianBulanan.length ? money(stats.trenPembelianBulanan[stats.trenPembelianBulanan.length - 1].total) : '—',
-        sub: trendSub(stats.trenPembelianBulanan),
-        onClick: goSparepart('sparepartDashboard'),
-      },
-      {
-        icon: '📉', label: 'Tren Pemakaian Bulanan',
-        value: stats.trenPemakaianBulanan.length ? money(stats.trenPemakaianBulanan[stats.trenPemakaianBulanan.length - 1].total) : '—',
-        sub: trendSub(stats.trenPemakaianBulanan),
+        icon: '🔧', label: 'Sparepart', value: money(stats.totalNilaiStok),
+        sub: `Stok · beli ${money(stats.totalPembelian)} · terpakai ${money(stats.totalNilaiTerpakai)}${tren.length ? ' · ' + trendSub(tren) : ''}`,
         onClick: goSparepart('sparepartDashboard'),
       },
     ];
@@ -253,7 +290,12 @@ const FinanceDashboard = {
       label: 'Arus Kas Bulan Ini',
       value: (net < 0 ? '-' : '') + money(Math.abs(net)),
       cls: net < 0 ? 'red' : 'green',
-      sub: projected != null ? `Proyeksi 30 hari: ${(projected < 0 ? '-' : '') + money(Math.abs(projected))}` : undefined,
+      sub: (() => {
+        // Proyeksi saldo 30 hari: acuan tunggal getCashProjection30Hari() (gaji mingguan, jatah istri, tagihan tgl 1 & 5); fallback rumus lama.
+        let ps = projected;
+        if (typeof getCashProjection30Hari === 'function') { try { const p30 = getCashProjection30Hari(); if (p30 && p30.saldoProyeksi != null) ps = p30.saldoProyeksi; } catch (e) { /* pakai fallback */ } }
+        return ps != null ? `Proyeksi saldo 30 hari: ${(ps < 0 ? '-' : '') + money(Math.abs(ps))}` : undefined;
+      })(),
       onClick,
     };
   },
@@ -274,24 +316,6 @@ const FinanceDashboard = {
       value: pct + '%',
       cls: bs.overCount > 0 ? 'red' : (pct >= 80 ? 'orange' : 'green'),
       sub: `${money(bs.totalUsed)} dari ${money(bs.totalLimit)}${bs.overCount > 0 ? ` · ${bs.overCount} lewat batas` : ''}`,
-      onClick,
-    };
-  },
-
-  // _healthCard(hs) — hs = FinanceIntelligence.summary().healthScore, dipakai
-  // APA ADANYA (score/label sudah final dari healthScore() — 0 recompute).
-  _healthCard(hs) {
-    const onClick = { action: 'dashHubNavigateToFeature', args: [FINANCE_DASHBOARD_CARD_NAV_TARGETS.health] };
-    if (!hs) {
-      return { icon: '❤️', label: 'Skor Kesehatan Finansial', value: '—', cls: '', onClick };
-    }
-    const cls = hs.score >= 80 ? 'green' : hs.score >= 60 ? '' : hs.score >= 40 ? 'orange' : 'red';
-    return {
-      icon: '❤️',
-      label: 'Skor Kesehatan Finansial',
-      value: `${hs.score}/100`,
-      cls,
-      sub: hs.label,
       onClick,
     };
   },

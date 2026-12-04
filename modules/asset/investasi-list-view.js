@@ -73,6 +73,9 @@ const InvestmentListUI = {
     // supaya kedua tab call-site yang sudah ada (modules-render.js & aset.js setAsetTab)
     // otomatis ikut me-refresh watchlist tanpa perlu disentuh.
     if (typeof InvestmentWatchUI !== 'undefined') InvestmentWatchUI.render();
+    // Harga otomatis (investasi-price-view.js): bar "Perbarui Harga" + auto-refresh bila basi.
+    // Guard typeof & try/catch di dalamnya: fitur opsional tidak boleh menjatuhkan render tab.
+    if (typeof InvestmentPriceUI !== 'undefined') InvestmentPriceUI.onListRender();
   },
 
   // _renderSummary() — kartu ringkasan portofolio, 100% reuse Investment.portfolioSummary()
@@ -535,6 +538,8 @@ const InvestmentListUI = {
     if (curEl) curEl.value = (h && h.currentPrice != null) ? h.currentPrice : '';
     const notesEl = document.getElementById('investNotes');
     if (notesEl) notesEl.value = h ? (h.notes || '') : '';
+    // Harga otomatis (opt-in): kotak dinamis di bawah "Harga Saat Ini".
+    if (typeof InvestmentPriceUI !== 'undefined') InvestmentPriceUI.mountInModal(h);
     // investPurchaseDate (s476a2) — opsional, dipakai Investment.holdingYieldPct() utk
     // hitung CAGR holding ini (lihat docs/s476-PLAN-migrate-investasi-to-holdings.md, bagian
     // AUDIT ROI/CAGR). Kosong = CAGR holding ini tidak bisa dihitung (sama pola a.tanggal
@@ -800,6 +805,9 @@ const InvestmentListUI = {
         return;
       }
     }
+    // Harga otomatis: validasi konfigurasi SEBELUM menyimpan apa pun (config undefined = kotak tak ada).
+    const autoForm = (typeof InvestmentPriceUI !== 'undefined') ? InvestmentPriceUI.readForm() : { ok: true, config: undefined };
+    if (!autoForm.ok) { toast('⚠️ ' + autoForm.error); return; }
     // Audit #58: mode edit menulis unit/avgPrice manual -> wajib angka finite > 0 (batas atas 999 miliar).
     if (InvestmentListUI.editId) {
       if (!Number.isFinite(unit) || unit <= 0 || unit > 999000000000) { toast('⚠️ Jumlah unit harus lebih dari 0'); return; }
@@ -841,6 +849,10 @@ const InvestmentListUI = {
     if (typeof hitungZakatMaal === 'function') hitungZakatMaal();
     if (typeof AIBus !== 'undefined') AIBus.emit('investment.updated', { holdingId: h && h.id });
     toast('✅ Holding tersimpan');
+    // Harga otomatis: tulis konfigurasi lalu ambil harga langsung (async, tidak memblokir; gagal = harga manual tetap).
+    if (h && typeof InvestmentPriceUI !== 'undefined') {
+      InvestmentPriceUI.applyAfterSave(h.id, autoForm.config).catch(() => {});
+    }
   },
 
   // deleteFromModal() — hapus holding yang SEDANG dibuka di investmentModal (baca

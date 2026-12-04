@@ -455,7 +455,6 @@ Pensiun.render();
 if(typeof Renov!=='undefined')Renov.render();
 if(typeof SewaKios!=='undefined')SewaKios.render();
 if(typeof FinanceDashboard!=='undefined')FinanceDashboard.render();
-if(typeof FinancialForecastPresenter!=='undefined')FinancialForecastPresenter.render();
 if(typeof BudgetRecommendationPresenter!=='undefined')BudgetRecommendationPresenter.render();
 if(typeof CashFlowProjectionPresenter!=='undefined')CashFlowProjectionPresenter.render();
 if(typeof FinancialGoalPresenter!=='undefined')FinancialGoalPresenter.render();

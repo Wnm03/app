@@ -11,7 +11,7 @@ test('S2252 GROUP_B residency manifest is complete and measurable', () => {
   assert.ok(m, 'GROUP_B manifest missing');
   const files = [...m[1].matchAll(/'([^']+\.js)'/g)].map(x => x[1]);
   assert.equal(new Set(files).size, files.length, 'GROUP_B duplicate entries');
-  assert.equal(files.length, 367, 'GROUP_B count changed; refresh Bundle-B residency audit before changing residency');
+  assert.equal(files.length, 370, 'GROUP_B count changed; refresh Bundle-B residency audit before changing residency');
   const missing = files.filter(f => !fs.existsSync(path.join(root, f)));
   assert.deepEqual(missing, [], 'GROUP_B source missing');
   const bytes = files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
@@ -34,5 +34,7 @@ test('S2252 GROUP_B residency manifest is complete and measurable', () => {
   // S3007: purchase-compare-engine.js and purchase-compare-ui.js are additive Shop quote-comparison sources.
   // S2918: km-lowering-correction.js (koreksi KM turun, BUG-038) is an additive Vehicle source; measured GROUP_B count 364 -> 365.
   // S2925: purchase-reassign-engine.js + purchase-reassign-ui.js (ralat produk pada catatan pembelian) are additive Shop sources; GROUP_B count 365 -> 367.
+  // S3114: polis-proteksi.js (data polis resmi + modal Polis & Proteksi, additive Finance source); GROUP_B count 367 -> 368.
+  // S3116: investasi-price-feed.js + investasi-price-view.js (harga investasi otomatis, additive Asset sources); GROUP_B count 368 -> 370.
   assert.ok(Number(bytes)>0, 'GROUP_B source payload harus terukur');
 });

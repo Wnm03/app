@@ -164,8 +164,8 @@ function baseD() {
 test('computeCashflowForecast() tanpa argumen -> identik perilaku lama (30 hari, semua akun) walau CashflowProjSettings ke-load', () => {
   const { computeCashflowForecast } = makeCtx({ D: baseD() });
   const r = computeCashflowForecast();
-  assert.equal(r.incAvg, (3000000 + 1000000) / 3);
-  assert.equal(r.expAvg, (900000 + 300000) / 3);
+  assert.equal(r.incAvg, (3000000 + 1000000) / r.divisor);
+  assert.equal(r.expAvg, (900000 + 300000) / r.divisor);
   assert.equal(r.saldoNow, 5000000); // totalSaldoAkun() stub, bukan per-akun
 });
 
@@ -183,8 +183,8 @@ test('computeCashflowForecast(opts) -> accountId filter -> incAvg/expAvg/saldoNo
   const { computeCashflowForecast } = makeCtx({ D: baseD() });
   const rDefault = computeCashflowForecast();
   const rFiltered = computeCashflowForecast({ accountId: 'a1' });
-  assert.equal(rFiltered.incAvg, 3000000 / 3);
-  assert.equal(rFiltered.expAvg, 900000 / 3);
+  assert.equal(rFiltered.incAvg, 3000000 / rFiltered.divisor);
+  assert.equal(rFiltered.expAvg, 900000 / rFiltered.divisor);
   assert.equal(rFiltered.saldoNow, 2000000); // recalcAccBalance('a1') stub
   // Panggilan tanpa argumen setelahnya TIDAK ikut ke-overwrite oleh hasil ber-opts:
   const rDefaultAgain = computeCashflowForecast();
@@ -256,8 +256,8 @@ test('computeCashflowForecast() -> transaksi hitungKas:false TIDAK ikut incAvg/e
   };
   const { computeCashflowForecast } = makeCtx({ D });
   const r = computeCashflowForecast();
-  assert.equal(r.incAvg, 3000000 / 3, 'income hitungKas:false (1jt) harus dikecualikan');
-  assert.equal(r.expAvg, 900000 / 3, 'expense hitungKas:false (400rb) harus dikecualikan');
+  assert.equal(r.incAvg, 3000000 / r.divisor, 'income hitungKas:false (1jt) harus dikecualikan');
+  assert.equal(r.expAvg, 900000 / r.divisor, 'expense hitungKas:false (400rb) harus dikecualikan');
 });
 
 test('computeCashflowForecast() -> transaksi TANPA field hitungKas sama sekali tetap kehitung penuh (backward-compat, 0 migrasi data)', () => {
@@ -272,8 +272,8 @@ test('computeCashflowForecast() -> transaksi TANPA field hitungKas sama sekali t
   };
   const { computeCashflowForecast } = makeCtx({ D });
   const r = computeCashflowForecast();
-  assert.equal(r.incAvg, 2000000 / 3);
-  assert.equal(r.expAvg, 700000 / 3);
+  assert.equal(r.incAvg, 2000000 / r.divisor);
+  assert.equal(r.expAvg, 700000 / r.divisor);
 });
 
 test('computeCashflowForecast(opts) -> guard hitungKas tetap berlaku walau accountId difilter (jalur non-cache)', () => {
@@ -288,5 +288,5 @@ test('computeCashflowForecast(opts) -> guard hitungKas tetap berlaku walau accou
   };
   const { computeCashflowForecast } = makeCtx({ D });
   const r = computeCashflowForecast({ accountId: 'a1' });
-  assert.equal(r.incAvg, 3000000 / 3, 'filter akun tidak boleh membuat guard hitungKas ke-skip');
+  assert.equal(r.incAvg, 3000000 / r.divisor, 'filter akun tidak boleh membuat guard hitungKas ke-skip');
 });

@@ -80,20 +80,14 @@ test('_budgetCard() -> onClick target budget, termasuk saat bs tidak ok', () => 
   }
 });
 
-test('_healthCard() -> onClick target health, termasuk saat hs falsy', () => {
+test('S3109: _healthCard dihapus dari findash (skor kesehatan ada di kartu Financial Health Score)', () => {
   const { FinanceDashboard: fd } = makeCtx();
-  for (const hs of [null, { score: 77, label: 'Baik' }]) {
-    const card = fd._healthCard(hs);
-    assert.equal(card.onClick.action, 'dashHubNavigateToFeature');
-    const target = card.onClick.args[0];
-    assert.equal(target.page, 'dashboard-hub');
-    assert.equal(target.goTo, 'financialHealthScoreWrap');
-  }
+  assert.equal(typeof fd._healthCard, 'undefined');
 });
 
-test('4 kartu inti findashGrid semua carry onClick (0 kartu yang lolos dari S690) -- tidak termasuk _sparepartCards, sudah dicover s652', () => {
+test('3 kartu inti findashGrid semua carry onClick (0 kartu yang lolos dari S690) -- tidak termasuk _sparepartCards, sudah dicover s652', () => {
   const { FinanceDashboard: fd } = makeCtx();
-  const cards = [fd._netWorthCard(), fd._cashFlowCard({ ok: false }), fd._budgetCard({ ok: false }), fd._healthCard(null)];
+  const cards = [fd._netWorthCard(), fd._cashFlowCard({ ok: false }), fd._budgetCard({ ok: false })];
   for (const c of cards) {
     assert.equal(typeof c.onClick, 'object');
     assert.equal(c.onClick.action, 'dashHubNavigateToFeature');

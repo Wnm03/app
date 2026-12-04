@@ -94,7 +94,7 @@ test('_cashFlowCard() -> net negatif -> cls merah + proyeksi ikut ditampilkan ap
   const card = fd._cashFlowCard({ ok: true, currentMonth: { net: -1500 }, projected: -3000 });
   assert.equal(card.value, '-Rp 1500');
   assert.equal(card.cls, 'red');
-  assert.match(card.sub, /Proyeksi 30 hari: -Rp 3000/);
+  assert.match(card.sub, /Proyeksi saldo 30 hari: -Rp 3000/);
 });
 
 test('_cashFlowCard() -> projected null -> sub undefined (tidak dipaksa tampil)', () => {
@@ -129,22 +129,6 @@ test('_budgetCard() -> overCount 0, pct >= 80 -> cls orange; pct < 80 -> cls hij
   assert.equal(low.cls, 'green');
 });
 
-// --- _healthCard(hs) ---
-
-test('_healthCard() -> dash kalau hs falsy', () => {
-  const { FinanceDashboard: fd } = makeCtx();
-  const card = fd._healthCard(null);
-  assert.equal(card.value, '—');
-});
-
-test('_healthCard() -> 4 tingkat cls sesuai ambang score (80/60/40)', () => {
-  const { FinanceDashboard: fd } = makeCtx();
-  assert.equal(fd._healthCard({ score: 90, label: 'A' }).cls, 'green');
-  assert.equal(fd._healthCard({ score: 65, label: 'B' }).cls, '');
-  assert.equal(fd._healthCard({ score: 45, label: 'C' }).cls, 'orange');
-  assert.equal(fd._healthCard({ score: 10, label: 'D' }).cls, 'red');
-});
-
 // --- _sparepartCards() ---
 
 test('_sparepartCards() -> [] kalau Sparepart/calcFinanceStats belum dimuat', () => {
@@ -154,7 +138,7 @@ test('_sparepartCards() -> [] kalau Sparepart/calcFinanceStats belum dimuat', ()
   assert.equal(cards.length, 0);
 });
 
-test('_sparepartCards() -> 6 kartu, reuse Sparepart.calcFinanceStats(D.partsStock, D.servisLogs) apa adanya, onClick goToList carnotes/servis tab', () => {
+test('_sparepartCards() -> 1 kartu ringkas (S3109), reuse Sparepart.calcFinanceStats(D.partsStock, D.servisLogs) apa adanya, onClick goToList carnotes/servis tab', () => {
   const stats = {
     totalPembelian: 1000, totalNilaiStok: 2000, totalNilaiTerpakai: 500, biayaServisSparepart: 300,
     trenPembelianBulanan: [{ label: 'Jul', total: 100 }, { label: 'Agu', total: 150 }],
@@ -165,14 +149,14 @@ test('_sparepartCards() -> 6 kartu, reuse Sparepart.calcFinanceStats(D.partsStoc
     Sparepart: { calcFinanceStats: (parts, logs) => { calledWith = [parts, logs]; return stats; } },
   });
   const cards = fd._sparepartCards();
-  assert.equal(cards.length, 6);
+  assert.equal(cards.length, 1);
   assert.deepEqual(calledWith, [[], []]);
-  cards.forEach((c) => {
-    assert.equal(c.onClick.action, 'goToList');
-    assert.equal(c.onClick.args[1], 'carnotes');
-    assert.equal(c.onClick.args[4], 'servis');
-  });
+  const c = cards[0];
+  assert.equal(c.label, 'Sparepart');
+  assert.equal(c.onClick.action, 'goToList');
+  assert.equal(c.onClick.args[0], 'sparepartDashboard');
+  assert.equal(c.onClick.args[1], 'carnotes');
+  assert.equal(c.onClick.args[4], 'servis');
   // tren naik 50% (100 -> 150) -> sub pakai simbol ▲
-  const trenCard = cards.find((c) => c.label === 'Tren Pembelian Bulanan');
-  assert.match(trenCard.sub, /▲50%/);
+  assert.match(c.sub, /▲50%/);
 });

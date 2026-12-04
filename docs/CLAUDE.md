@@ -12475,3 +12475,10 @@ urutan rencana di SESSION-NOTE-SA18a.
 dropdown "Pilih Aset" per kartu owner di Chrome/Edge/Firefox versi lama vs
 baru, untuk konfirmasi independen migrasi ini benar di bawah CSP
 `script-src-attr 'none'`.
+
+
+## Sesi S3116 — Harga investasi otomatis (build 3116)
+Kripto (CoinGecko) & Emas (spot XAU × kurs IDR) opt-in per holding via `h.autoPrice`; modul `investasi-price-feed.js` + `investasi-price-view.js`; CSP +2 host; GROUP_B 368→370; 12 tes baru + E2E `e2e/s3116-harga-investasi.js`; full suite 11171/11173 (2 skip). Saham/reksa dana belum didukung. Detail: `AKUMULASI-S3116-HARGA-INVESTASI-OTOMATIS.md`.
+
+## Sesi S3117 — Pratinjau sebelum/sesudah harga otomatis (build 3117)
+`InvestmentPriceFeed.evaluateChange()/preview()` + tombol "🔍 Cek nilai sebelum simpan" di modal holding + gerbang konfirmasi di `InvestmentPriceUI.applyAfterSave` (aktivasi pertama/konfigurasi berubah; nilai berubah di luar 0,5×–2× → konfirmasi, batal = tidak diterapkan). 14 tes baru (`tests/s3117-investasi-pratinjau.test.js`), E2E `e2e/s3117-pratinjau-harga.js` 9/9, `e2e/s3116-harga-investasi.js` 25/25 (ekspektasi jumlah request disesuaikan). Full suite 11185/11187 (2 skip). Endpoint asli tetap belum diverifikasi (proxy sandbox 403); lint & release gate penuh tidak dijalankan. Detail: `AKUMULASI-S3117-PRATINJAU-HARGA-INVESTASI.md`.

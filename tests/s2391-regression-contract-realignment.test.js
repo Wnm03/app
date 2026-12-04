@@ -16,7 +16,9 @@ test('S2391 GROUP_B pin is refreshed to the measured source payload', () => {
   // S3007: purchase-compare-engine.js and purchase-compare-ui.js add the isolated quote comparator and Shop presentation layer.
   // S2918: +1 km-lowering-correction.js (BUG-038)
   // S2925: +2 purchase-reassign-engine.js, purchase-reassign-ui.js
-  assert.equal(files.length, 367);
+  // S3114: +1 polis-proteksi.js (data polis resmi + modal Polis & Proteksi)
+  // S3116: +2 investasi-price-feed.js, investasi-price-view.js (harga investasi otomatis)
+  assert.equal(files.length, 370);
   assert.equal(new Set(files).size, files.length);
   assert.ok(files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0) > 0);
 });

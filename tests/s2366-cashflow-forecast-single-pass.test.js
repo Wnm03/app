@@ -35,9 +35,10 @@ test('S2366 forecast single-pass preserves account, hitungKas, and transaction-t
     { type: 'transfer', amount: 700, date, accountId: 'a' },
   ]);
   const result = ctx.computeCashflowForecast({ months: 3, accountId: 'a' });
-  assert.equal(result.incAvg, 100);
-  assert.equal(result.expAvg, 30);
-  assert.equal(result.projected, 1070);
+  const div = ctx.cfMonthDivisor(3, new Date());
+  assert.equal(result.incAvg, 300 / div);
+  assert.equal(result.expAvg, 90 / div);
+  assert.equal(result.projected, 1000 + 300 / div - 90 / div);
 });
 
 test('S2366 forecast with accountId="semua" keeps all eligible accounts', () => {
@@ -48,8 +49,9 @@ test('S2366 forecast with accountId="semua" keeps all eligible accounts', () => 
     { type: 'expense', amount: 90, date, accountId: 'b' },
   ]);
   const result = ctx.computeCashflowForecast({ months: 3, accountId: 'semua' });
-  assert.equal(result.incAvg, 300);
-  assert.equal(result.expAvg, 30);
+  const div = ctx.cfMonthDivisor(3, new Date());
+  assert.equal(result.incAvg, 900 / div);
+  assert.equal(result.expAvg, 90 / div);
 });
 
 test('S2366 aggregation block has one transaction loop and no repeated array filters', () => {

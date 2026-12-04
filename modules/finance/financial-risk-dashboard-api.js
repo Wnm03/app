@@ -160,12 +160,26 @@ _emergencyFundRisk() {
 // riskFactors() — Risk Factors. Gabungan APA ADANYA dari ke-4 helper di
 // atas (0 recompute, 0 logic tambahan selain filter+gabung).
 riskFactors() {
-  return [
-    ...this._debtRisk(),
-    ...this._healthRisk(),
-    ...this._cashflowBudgetRisk(),
-    ...this._emergencyFundRisk(),
-  ];
+  const debt = this._debtRisk();
+  const health = this._healthRisk();
+  const cashBudget = this._cashflowBudgetRisk();
+  const emergency = this._emergencyFundRisk();
+  // T4b (temuan 4, risiko ganda): komponen skor kesehatan (budget/debt/cashflow) hanya
+  // RINGKASAN dari sumber yang sama dgn debt/cashflow_budget -- dulu satu masalah dihitung
+  // 2x (mis. DSR tinggi + "Rasio Utang rendah", anggaran lewat batas + "Kepatuhan Anggaran
+  // rendah"). Komponen dibuang kalau topiknya sudah ada warning dari sumber aslinya.
+  const covered = new Set();
+  if (debt.length) covered.add('debt');
+  cashBudget.forEach((i) => {
+    if (i.code === 'budget_over') covered.add('budget');
+    if (i.code === 'cashflow_negative' || i.code === 'deficit') covered.add('cashflow');
+  });
+  let healthKept = health.filter((i) => !(i.code === 'health_component_low' && covered.has(i.component)));
+  const others = debt.length + cashBudget.length + emergency.length + healthKept.filter((i) => i.code !== 'health_score_overall').length;
+  // Skor keseluruhan = rangkuman semua komponen; kalau sudah ada faktor lain yg menjelaskan,
+  // jangan dihitung sebagai faktor tambahan. Kalau tidak ada penjelas lain, tetap ditampilkan.
+  if (others > 0) healthKept = healthKept.filter((i) => i.code !== 'health_score_overall');
+  return [...debt, ...healthKept, ...cashBudget, ...emergency];
 },
 
 // riskLevel() — Risk Level. Derivatif murni dari riskFactors() milik

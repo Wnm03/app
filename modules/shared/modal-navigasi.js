@@ -293,6 +293,20 @@ function _mainAppNavPush(name){
     history.pushState(Object.assign({},history.state||{},_mainAppNavState(target)),'',location.href);
   }catch(e){void e;}
 }
+// S3118: showPage() terprogram (tanpa el: tombol "Setelan lanjutan", goToDashboardHub, dll.) tidak
+// mendorong riwayat, sehingga history.state.__mainAppNav tertinggal di halaman lama. Modal yang dibuka
+// kemudian menyalin state itu; saat modal ditutup (history.back()) popstate membaca halaman lama dan
+// melempar user ke sana (mis. simpan modal Holding -> Beranda). Selaraskan state TANPA push (Back tetap).
+function _mainAppNavSync(name){
+  try{
+    if(typeof history==='undefined'||typeof history.replaceState!=='function')return;
+    const target=String(name||'');
+    if(!_MAIN_APP_NAV_PAGES.has(target))return;
+    const st=history.state||{};
+    if(st.__mainAppNav===target)return;
+    history.replaceState(Object.assign({},st,_mainAppNavState(target)),'',location.href);
+  }catch(e){void e;}
+}
 if(typeof document!=='undefined'&&document.readyState!=='loading')_mainAppNavEnsureInitial();
 else if(typeof document!=='undefined'&&typeof document.addEventListener==='function')document.addEventListener('DOMContentLoaded',_mainAppNavEnsureInitial,{once:true});
 if(typeof window!=='undefined'&&typeof window.addEventListener==='function'&&!window.__mainAppNavBackBound){
@@ -349,6 +363,8 @@ if(!pageEl){
 const _sameActiveNav=!!(pageEl.classList&&typeof pageEl.classList.contains==='function'&&pageEl.classList.contains('active')&&el&&el.classList&&typeof el.classList.contains==='function'&&el.classList.contains('nav-item')&&el.classList.contains('active'));
 if(!_mainAppNavPopInProgress&&!(opts&&opts.fromHistory)&&el){
   _mainAppNavPush(name);
+} else if(!_mainAppNavPopInProgress&&!(opts&&opts.fromHistory)){
+  _mainAppNavSync(name);
 }
 _cancelAllCustomDialogQueues();
 _modalHistoryClearForPage();

@@ -1,6 +1,6 @@
 
 // Dipindah ke modules/shared/modules-calc.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-const MODULE_CALC_VERSION='s3106-kepadatan-3107';
+const MODULE_CALC_VERSION='s3118-modal-nav-sync-3118';
 // S1845 PERF: reuse the shared transaction-date cache when available. Keep a local
 // fallback so this file remains independently loadable in focused tests/legacy builds.
 function _calcTxDateMs(t){
@@ -1053,9 +1053,30 @@ if(last.netWorth<=0)return {cagr:null,first,last,years,pendek,reason:'latest-neg
 const cagr=Math.pow(last.netWorth/first.netWorth,1/years)-1;
 return {cagr,first,last,years,pendek,reason:null,basisCampur};
 },
+// S3113: baris tren kekayaan bersih (dibuat lewat JS di atas daftar snapshot; tanpa mengubah HTML). Sumber: getNetWorthTrend() (cash-projection.js), baca-saja.
+renderTrendLine(listEl){
+try{
+if(!listEl||!listEl.parentNode)return;
+let el=document.getElementById('wealthTrendLine');
+const t=(typeof getNetWorthTrend==='function')?getNetWorthTrend():null;
+if(!t||!t.ok){if(el)el.style.display='none';return;}
+if(!el){el=document.createElement('div');el.id='wealthTrendLine';el.className='u-fs12 u-mb8';listEl.parentNode.insertBefore(el,listEl);}
+const tone=(v)=>(typeof moneyTone==='function'?moneyTone(v):(v<0?'red':(v>0?'green':'')));
+const pct=t.deltaTerakhirPct==null?'':' ('+(t.deltaTerakhirPct>=0?'+':'')+t.deltaTerakhirPct.toFixed(1)+'%)';
+const extra=[];
+if(t.lonjakanDiabaikan)extra.push('Snapshot sebelum '+t.lonjakanDiabaikan+' tidak ikut dihitung (lonjakan antar snapshot lebih dari 50%, kemungkinan data baru dimasukkan).');
+if(t.basisCampur)extra.push('Snapshot pertama dan terakhir memakai basis hitung berbeda, jadi selisihnya tidak sepenuhnya sebanding.');
+const html='<div><b>Tren kekayaan bersih</b> ('+t.dariBulan+' bulan terakhir): rata-rata <span class="'+tone(t.rataPerBulan)+'">'+fmtFullSigned(Math.round(t.rataPerBulan))+'</span>/bulan, naik di '+t.naikBulan+' dari '+t.dariBulan+' bulan.</div>'
++'<div class="u-t2">Snapshot terakhir vs sebelumnya: <span class="'+tone(t.deltaTerakhir)+'">'+fmtFullSigned(t.deltaTerakhir)+pct+'</span></div>'
++extra.map(x=>'<div class="u-fs11 u-t2">'+escapeHtml(x)+'</div>').join('');
+if(el.__html!==html){el.__html=html;el.innerHTML=html;}
+el.style.display='';
+}catch(e){console.warn('Kekayaan.renderTrendLine gagal',e);}
+},
 renderSnapshots(){
 const listEl=document.getElementById('wealthSnapshotList');
 if(!listEl)return;
+Kekayaan.renderTrendLine(listEl);
 const list=(D.wealthSnapshots||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
 if(!list.length){
 listEl.__snapHtml=null;

@@ -742,3 +742,391 @@ proyeksiKasBaseline,proyeksiKasPolaAbsen,monthlyVerdict,
 hasEnoughData:pattern.hasEnoughData,
 };
 }
+
+// getCashProjection30Hari(opts) — Proyeksi saldo ROLLING 30 hari ke depan (hari ini s.d. hari ke-30).
+// Acuan tunggal proyeksi saldo di kartu "Proyeksi Kas" (menggantikan rumus rata-rata riwayat
+// computeCashflowForecast() utk tampilan kartu; fungsi lama TIDAK diubah).
+// Komponen (semua dari data yang SUDAH ADA, 0 field baru):
+//  1) Gaji MINGGUAN: tiap hari SABTU dlm jendela = 1 gajian (sama dgn definisi minggu di
+//     _cpWeekSaturday/_cpWeeksInMonth). Minggu yg absensinya belum di-reset = nominal pending
+//     (D.workDays, mengikuti tipeGaji). Minggu tanpa data = estimasi: mingguanTetap -> gajiPokokMingguan;
+//     lainnya -> rata-rata D.gajiMingguanHistory (4 minggu terakhir), cadangan: rata-rata gaji tercatat 8 minggu.
+//     bulananTetap -> gajiBulananTetap pada gajiBulananTanggal (kalau belum tercatat bulan itu).
+//     Minggu yg gajinya SUDAH tercatat sebagai transaksi tidak dihitung lagi (sudah ada di saldo).
+//  2) Jatah mingguan istri = D.profile.kiriman (setting "Kiriman Mingguan") tiap Sabtu; minggu berjalan
+//     dilewati kalau transaksi kiriman minggu ini sudah tercatat.
+//  3) Tagihan: SEMUA kemunculan D.bills dlm jendela (termasuk tagihan rutin tgl 1 & 5) lewat
+//     getBillOccurrencesInRange(). Subtotal tgl 1 & 5 dikembalikan terpisah.
+//  4) Akhir bulan: saldo di akhir bulan berjalan dikurangi CADANGAN tagihan rutin tgl 1 & 5 bulan depan
+//     (gaji Sabtu awal bulan depan sengaja TIDAK dihitung = konservatif).
+// Fungsi murni baca-saja, tidak menulis ke D.
+function getCashProjection30Hari(opts){
+const cfg=opts||{};
+const days=(cfg.days>0)?Math.round(cfg.days):30;
+const includeKiriman=cfg.includeKiriman!==false;
+const includePendingGaji=cfg.includePendingGaji!==false;
+const now=cfg.now?new Date(cfg.now):new Date();
+const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const end=new Date(start);end.setDate(end.getDate()+days-1);end.setHours(23,59,59,999);
+const eom=new Date(start.getFullYear(),start.getMonth()+1,0);eom.setHours(23,59,59,999);
+const iso=(d)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const startIso=iso(start);
+const prof=D.profile||{};
+const tipe=prof.tipeGaji;
+const txs=D.transactions||[];
+const gajiTx=txs.filter(t=>isGajiTransaction(t));
+const sumGajiBetween=(a,b)=>{const ai=iso(a),bi=iso(b);return gajiTx.reduce((s,t)=>{const di=String(t.date||'').slice(0,10);return (di>=ai&&di<=bi)?s+(t.amount||0):s;},0);};
+const _satOf=(dateStr)=>{const d=_cpLocalDate(dateStr);const sat=new Date(d);sat.setDate(d.getDate()+(6-d.getDay()));sat.setHours(0,0,0,0);return sat;};
+const weekStartOf=(sat)=>{const w=new Date(sat);w.setDate(w.getDate()-6);w.setHours(0,0,0,0);return w;};
+
+// pending absensi per minggu (kunci = Sabtu), sama aturan dgn getMonthlyCashProjection()
+const pendingByWeek={};
+if(tipe!=='bulananTetap'){
+const isMT=tipe==='mingguanTetap';
+const agg={};
+(D.workDays||[]).forEach(w=>{const sat=_satOf(w.date);if(isNaN(sat.getTime()))return;const k=sat.toDateString();if(!agg[k])agg[k]={sat,total:0,extra:0};agg[k].total+=(w.total||0);agg[k].extra+=(w.lembur||0)+(w.tambahan||0)-(w.potongan||0);});
+Object.values(agg).forEach(wk=>{pendingByWeek[wk.sat.toDateString()]={sat:wk.sat,amount:isMT?Math.max(0,(prof.gajiPokokMingguan||0)+wk.extra):wk.total};});
+}
+// estimasi minggu tanpa data
+let weeklyEstimate=0,estimateSource='tidak ada data';
+if(tipe==='mingguanTetap'&&(prof.gajiPokokMingguan||0)>0){weeklyEstimate=prof.gajiPokokMingguan;estimateSource='gaji pokok mingguan';}
+else if(tipe!=='bulananTetap'){
+const hist=(Array.isArray(D.gajiMingguanHistory)?D.gajiMingguanHistory:[]).slice(-4).filter(h=>h&&h.total>0);
+if(hist.length){weeklyEstimate=hist.reduce((s,h)=>s+h.total,0)/hist.length;estimateSource='rata-rata '+hist.length+' gajian terakhir';}
+else{const from8=new Date(start);from8.setDate(from8.getDate()-56);const tot=sumGajiBetween(from8,new Date(start.getTime()-1));if(tot>0){weeklyEstimate=tot/8;estimateSource='rata-rata gaji tercatat 8 minggu';}}
+}
+
+const events=[];
+const saturdays=[];
+for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){if(d.getDay()===6)saturdays.push(new Date(d));}
+// minggu lalu yg absensinya belum di-reset = gaji tertunda, cair hari ini
+Object.values(pendingByWeek).forEach(p=>{if(p.sat<start&&p.amount>0&&includePendingGaji)events.push({date:new Date(start),type:'gaji',label:'Gaji minggu lalu (belum di-reset)',amount:p.amount,source:'pending',lalu:true});});
+saturdays.forEach(sat=>{
+const pend=pendingByWeek[sat.toDateString()];
+const recorded=sumGajiBetween(weekStartOf(sat),sat);
+if(pend&&pend.amount>0){if(includePendingGaji&&recorded<=0)events.push({date:new Date(sat),type:'gaji',label:'Gaji mingguan (absensi berjalan)',amount:pend.amount,source:'pending'});}
+else if(recorded<=0&&weeklyEstimate>0)events.push({date:new Date(sat),type:'gaji',label:'Gaji mingguan (estimasi)',amount:weeklyEstimate,source:'estimasi'});
+});
+if(tipe==='bulananTetap'&&(prof.gajiBulananTetap||0)>0){
+const tgl=Math.max(1,Math.min(31,parseInt(prof.gajiBulananTanggal,10)||1));
+for(let k=0;k<=Math.ceil(days/28)+1;k++){
+const y=start.getFullYear(),m=start.getMonth()+k;
+const last=new Date(y,m+1,0).getDate();
+const gd=new Date(y,m,Math.min(tgl,last));
+if(gd<start||gd>end)continue;
+const ms=new Date(gd.getFullYear(),gd.getMonth(),1),me=new Date(gd.getFullYear(),gd.getMonth()+1,0);
+if(sumGajiBetween(ms,me)>0)continue;
+events.push({date:gd,type:'gaji',label:'Gaji bulanan tetap',amount:prof.gajiBulananTetap,source:'estimasi'});
+}
+}
+// Skenario "bagaimana kalau" (S3111), opsional & hanya memengaruhi gaji MASA DEPAN (gaji minggu lalu yg sudah dikerjakan tidak diubah):
+//  cfg.gajiFactor (0..1+, default 1) = pengali nominal gaji; cfg.skipGajiWeeks = N gajian mingguan terdekat dianggap tidak ada (abaikan utk bulananTetap).
+const gajiFactor=(typeof cfg.gajiFactor==='number'&&cfg.gajiFactor>=0)?cfg.gajiFactor:1;
+if(gajiFactor!==1)events.forEach(e=>{if(e.type==='gaji'&&!e.lalu)e.amount=e.amount*gajiFactor;});
+const skipN=(tipe!=='bulananTetap')?Math.max(0,Math.round(Number(cfg.skipGajiWeeks)||0)):0;
+if(skipN>0){events.filter(e=>e.type==='gaji'&&!e.lalu).sort((a,b)=>a.date-b.date).slice(0,skipN).forEach(e=>{const ix=events.indexOf(e);if(ix>=0)events.splice(ix,1);});}
+// jatah mingguan istri
+const kirimanPerMinggu=prof.kiriman||0;
+let kirimanSudahMingguIni=false;
+{const sat0=new Date(start);sat0.setDate(sat0.getDate()+(6-start.getDay()));const ws=iso(weekStartOf(sat0)),we=iso(sat0);
+kirimanSudahMingguIni=txs.some(t=>t&&t.type==='expense'&&t.hitungKas!==false&&/kiriman/i.test((t.category||'')+' '+(t.subcategory||'')+' '+(t.note||''))&&String(t.date||'').slice(0,10)>=ws&&String(t.date||'').slice(0,10)<=we);}
+if(includeKiriman&&kirimanPerMinggu>0){
+saturdays.forEach((sat,i)=>{if(i===0&&kirimanSudahMingguIni&&sat.getTime()-start.getTime()<7*86400000)return;events.push({date:new Date(sat),type:'kiriman',label:'Jatah mingguan istri',amount:-kirimanPerMinggu});});
+}
+// tagihan
+const tagihanItems=[];
+for(const b of (D.bills||[])){
+const occ=(typeof getBillOccurrencesInRange==='function')?getBillOccurrencesInRange(b,start,end):[];
+occ.forEach(o=>{const amt=b.amount||0;if(amt>0){const it={date:new Date(o),type:'tagihan',label:b.name||'(tagihan tanpa nama)',amount:-amt,awalBulan:(o.getDate()===1||o.getDate()===5)};events.push(it);tagihanItems.push(it);}});
+}
+const titipan=(D.debts||[]).filter(d=>d&&!d.lunas&&d.autoTitipanOwnerId&&!d.billId&&(d.cicilanBulanan||0)<=0);
+titipan.forEach(d=>{if((d.nilai||0)>0){const it={date:new Date(start),type:'tagihan',label:d.name||'Pinjam Dana Titipan',amount:-d.nilai,awalBulan:false};events.push(it);tagihanItems.push(it);}});
+
+// Skenario pengeluaran tak terduga (S3114): cfg.pengeluaranTakTerduga = nominal Rp sekali keluar di hari pertama jendela (konservatif).
+// Nilai bukan angka / <=0 diabaikan. Hanya ada di hasil simulasi; tidak menulis ke D.
+const takTerduga=(typeof cfg.pengeluaranTakTerduga==='number'&&isFinite(cfg.pengeluaranTakTerduga)&&cfg.pengeluaranTakTerduga>0)?Math.round(cfg.pengeluaranTakTerduga):0;
+if(takTerduga>0)events.push({date:new Date(start),type:'darurat',label:'Pengeluaran tak terduga',amount:-takTerduga});
+const saldoFisik=(typeof totalSaldoAkun==='function')?totalSaldoAkun():null;
+const saldoNow=(typeof saldoPribadiSafe==='function')?saldoPribadiSafe():saldoFisik;
+// tagihan yg sudah dibayar tapi bertanggal masa depan (belum memotong saldo aktual) -- pola sama dgn getMonthlyCashProjection()
+const linked=(typeof linkedAssetAccountIds==='function')?linkedAssetAccountIds():new Set();
+const counted=new Set((D.accounts||[]).filter(a=>a&&a.includeInBalance!==false&&!linked.has(String(a.id))&&(typeof isAccOwnershipSelf!=='function'||isAccOwnershipSelf(a))).map(a=>String(a.id)));
+const paidFuture=(upTo)=>{const ui=iso(upTo);return txs.filter(t=>t&&t.type==='expense'&&t.billLinkId!=null&&t.hitungKas!==false&&counted.has(String(t.accountId))&&/^\d{4}-\d{2}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)>startIso&&String(t.date).slice(0,10)<=ui).reduce((s,t)=>s+(t.amount||0),0);};
+events.sort((a,b)=>a.date-b.date);
+const sum=(type,upTo)=>events.filter(e=>e.type===type&&(!upTo||e.date<=upTo)).reduce((s,e)=>s+e.amount,0);
+const totalGaji=sum('gaji'),totalKiriman=-sum('kiriman'),totalTagihan=-sum('tagihan'),totalDarurat=(-sum('darurat'))||0;
+const tagihanAwalBulan=tagihanItems.filter(i=>i.awalBulan).reduce((s,i)=>s-i.amount,0);
+const paidFutureWindow=paidFuture(end);
+const net=totalGaji-totalKiriman-totalTagihan-totalDarurat;
+const saldoProyeksi=(saldoNow!=null)?(saldoNow+net-paidFutureWindow):null;
+// saldo terendah sepanjang jendela
+let run=(saldoNow!=null)?saldoNow-paidFutureWindow:null,lowest=run,lowestDate=null;
+if(run!=null){events.forEach(e=>{run+=e.amount;if(run<lowest){lowest=run;lowestDate=e.date;}});}
+// akhir bulan + cadangan tagihan rutin tgl 1 & 5 bulan depan
+const nmStart=new Date(start.getFullYear(),start.getMonth()+1,1);
+const nmEnd=new Date(start.getFullYear(),start.getMonth()+2,0);nmEnd.setHours(23,59,59,999);
+const cadanganItems=[];
+for(const b of (D.bills||[])){
+const occ=(typeof getBillOccurrencesInRange==='function')?getBillOccurrencesInRange(b,nmStart,nmEnd):[];
+occ.forEach(o=>{if((o.getDate()===1||o.getDate()===5)&&(b.amount||0)>0)cadanganItems.push({name:b.name||'(tagihan tanpa nama)',date:new Date(o),amount:b.amount||0});});
+}
+const cadangan=cadanganItems.reduce((s,i)=>s+i.amount,0);
+const eomEff=eom<end?eom:end;
+const saldoAkhirBulan=(saldoNow!=null)?(saldoNow+sum('gaji',eomEff)+sum('kiriman',eomEff)+sum('tagihan',eomEff)+sum('darurat',eomEff)-paidFuture(eomEff)):null;
+const sisaSetelahCadangan=(saldoAkhirBulan!=null)?(saldoAkhirBulan-cadangan):null;
+return{
+days,start,end,saldoNow,saldoFisik,
+weeklyEstimate,estimateSource,saturdayCount:saturdays.length,
+totalGaji,totalKiriman,kirimanPerMinggu,kirimanSudahMingguIni,totalTagihan,totalDarurat,tagihanAwalBulan,
+paidFutureWindow,net,saldoProyeksi,lowest,lowestDate,
+saldoAkhirBulan,cadangan,cadanganItems,sisaSetelahCadangan,
+events,topTagihan:tagihanItems.slice().sort((a,b)=>a.amount-b.amount).slice(0,3).map(i=>({name:i.label,amount:-i.amount})),
+};
+}
+
+// ---------------------------------------------------------------------------
+// S3113 — getDanaMusiman(opts): berapa yang perlu disisihkan PER BULAN untuk tagihan TAHUNAN / SEKALI BAYAR
+// yang jatuh tempo dalam `months` bulan ke depan (default 12). Fungsi murni baca-saja (tidak menulis ke D).
+//  - Nominal dibagi jumlah bulan sampai jatuh tempo (minimal 1 bulan).
+//  - Tagihan yang jatuh tempo dalam 30 hari pertama TIDAK dihitung (sudah masuk getCashProjection30Hari()).
+//  - Tagihan bulanan/mingguan/cicilan tidak termasuk (sudah ada di proyeksi & cadangan tgl 1/5).
+//  - Pajak kendaraan (vehicles[].pajakTahunanTgl / pajakLimaTahunTgl) hanya punya TANGGAL, tanpa nominal ->
+//    masuk `tanpaNominal` (nominal tidak ditebak), kecuali sudah ada tagihan tahunan bernama pajak/stnk.
+// ---------------------------------------------------------------------------
+function getDanaMusiman(opts){
+const cfg=opts||{};
+const now=cfg.now?new Date(cfg.now):new Date();
+const start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const horizon=(cfg.months>0)?Math.round(cfg.months):12;
+const end=new Date(start.getFullYear(),start.getMonth()+horizon,start.getDate());end.setHours(23,59,59,999);
+const from=new Date(start);from.setDate(from.getDate()+31);
+const monthsUntil=(d)=>Math.max(1,Math.ceil((d.getTime()-start.getTime())/86400000/30.4375));
+const items=[];
+let adaPajakBill=false;
+for(const b of (D.bills||[])){
+if(!b||(b.freq!=='tahunan'&&b.freq!=='sekali'))continue;
+if(/pajak|stnk/i.test(b.name||''))adaPajakBill=true;
+const amt=Number(b.amount)||0;
+if(!(amt>0))continue;
+const occ=(typeof getBillOccurrencesInRange==='function')?getBillOccurrencesInRange(b,from,end):[];
+if(!occ.length)continue;
+const due=occ[0];const m=monthsUntil(due);
+items.push({name:b.name||'(tagihan tanpa nama)',due,amount:amt,months:m,perBulan:amt/m,freq:b.freq});
+}
+items.sort((a,b)=>a.due-b.due);
+const tanpaNominal=[];
+// Pajak/uji kendaraan: tanggal di vehicles[].pajakTahunanTgl / pajakLimaTahunTgl / ujiKelayakanTgl, nominal di
+// biayaTahunan / biayaLimaTahun / biayaUji (modal "Pajak & Uji Kelayakan"). Nominal >0 -> ikut dihitung (S3114);
+// nominal kosong -> "belum ada nominal" (tidak ditebak). Dilewati bila sudah diikat ke Tagihan (taxLink) atau
+// ada tagihan tahunan bernama pajak/stnk (supaya tidak dobel).
+const linkKeys=new Set((D.bills||[]).filter(b=>b&&b.taxLink&&b.taxLink.key).map(b=>String(b.taxLink.key)));
+// Tagihan bernama pajak/stnk menutup pajak kendaraan yang disebut namanya (kata pertama nama kendaraan); bila namanya
+// tidak menyebut kendaraan mana pun, dianggap menutup semua (perilaku S3113). Tagihan untuk kendaraan lain tidak menutup.
+const pajakBills=(D.bills||[]).filter(b=>b&&(b.freq==='tahunan'||b.freq==='sekali')&&/pajak|stnk/i.test(b.name||''));
+const _kata1=(v)=>String(v.name||v.nama||'').trim().toLowerCase().split(/\s+/)[0]||'';
+const _allKata=(D.vehicles||[]).map(x=>x?_kata1(x):'').filter(Boolean);
+const pajakBillUntuk=(v)=>{const k=_kata1(v);return pajakBills.some(b=>{const nm=String(b.name||'').toLowerCase();if(k&&nm.indexOf(k)>=0)return true;return !_allKata.some(a=>nm.indexOf(a)>=0);});};
+const VT=[['pajakTahunanTgl','biayaTahunan','pajak tahunan','tahunan',true],['pajakLimaTahunTgl','biayaLimaTahun','pajak 5 tahunan','limaTahun',true],['ujiKelayakanTgl','biayaUji','uji kelayakan','uji',false]];
+(D.vehicles||[]).forEach(v=>{
+if(!v)return;
+const vName=(v.name||v.nama||'Kendaraan');
+VT.forEach(([tk,bk,lbl,jenis,isPajak])=>{
+if(!v[tk])return;
+if(isPajak&&pajakBillUntuk(v))return;
+if(linkKeys.has('vehtax:'+v.id+':'+jenis))return;
+const d=_cpLocalDate(v[tk]);
+if(isNaN(d.getTime())||d<from||d>end)return;
+// pajak 5 tahunan yang tanggalnya sama dgn pajak tahunan tidak ditampilkan dobel
+if(jenis==='limaTahun'&&v.pajakTahunanTgl===v.pajakLimaTahunTgl)return;
+const biaya=Number(v[bk])||0;
+if(biaya>0){const m=monthsUntil(d);items.push({name:lbl.charAt(0).toUpperCase()+lbl.slice(1)+' '+vName,due:d,amount:biaya,months:m,perBulan:biaya/m,freq:'kendaraan'});}
+else tanpaNominal.push({name:vName,label:lbl,due:d});
+});
+});
+tanpaNominal.sort((a,b)=>a.due-b.due);
+// Polis asuransi tahunan (D.profile.polis, S3114): tanggal berakhir = jatuh tempo perpanjangan. Dilewati bila sudah ada
+// tagihan yang namanya memuat nama polis (supaya tidak dobel). Premi bulanan tidak masuk (sudah rutin tiap bulan).
+((D.profile&&Array.isArray(D.profile.polis))?D.profile.polis:[]).forEach(pl=>{
+if(!pl||pl.freq!=='tahunan'||!(Number(pl.premi)>0)||!pl.berakhir)return;
+const d=_cpLocalDate(pl.berakhir);
+if(isNaN(d.getTime())||d<from||d>end)return;
+const nm=String(pl.nama||'').trim().toLowerCase();
+if(nm&&(D.bills||[]).some(b=>b&&String(b.name||'').toLowerCase().indexOf(nm)>=0))return;
+const m=monthsUntil(d);
+items.push({name:'Premi '+(pl.nama||'polis'),due:d,amount:Number(pl.premi),months:m,perBulan:Number(pl.premi)/m,freq:'polis'});
+});
+items.sort((a,b)=>a.due-b.due);
+const perBulan=items.reduce((s,i)=>s+i.perBulan,0);
+const total=items.reduce((s,i)=>s+i.amount,0);
+return{months:horizon,start,end,items,perBulan,total,tanpaNominal,adaPajakBill};
+}
+
+// ---------------------------------------------------------------------------
+// S3113 — getIncomeStability(opts): seberapa stabil penghasilan bulanan (6 bulan KALENDER PENUH terakhir,
+// bulan berjalan tidak ikut) -> dasar menentukan berapa bulan dana darurat yang masuk akal.
+// Pemasukan = income kas (hitungKas!==false, bukan aliran klien) -- definisi sama dgn arus kas di kartu lain.
+// Ukuran = koefisien variasi (simpangan baku / rata-rata). <0,15 stabil (3 bln), <0,30 cukup stabil (6 bln),
+// selebihnya fluktuatif (9 bln). Butuh >=3 bulan penuh; bulan pertama data dianggap parsial & dilewati
+// bila transaksi pertama jatuh setelah tgl 5. Murni baca-saja.
+// ---------------------------------------------------------------------------
+function getIncomeStability(opts){
+const cfg=opts||{};
+const now=cfg.now?new Date(cfg.now):new Date();
+const want=(cfg.months>0)?Math.round(cfg.months):6;
+const ym=(d)=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const curYm=ym(now);
+const byMonth={};
+let first=null;
+for(const t of (D.transactions||[])){
+if(!t||t.type!=='income'||t.hitungKas===false)continue;
+if(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))continue;
+const ds=String(t.date||'').slice(0,10);
+if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))continue;
+const k=ds.slice(0,7);
+byMonth[k]=(byMonth[k]||0)+(Number(t.amount)||0);
+if(!first||ds<first)first=ds;
+}
+if(!first)return{ok:false,reason:'belum ada pemasukan tercatat',months:[]};
+// daftar bulan penuh sebelum bulan berjalan, mundur sebanyak `want`
+const list=[];
+for(let i=1;i<=want;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,1);list.unshift(ym(d));}
+const firstYm=first.slice(0,7);
+const firstDay=parseInt(first.slice(8,10),10)||1;
+const usable=list.filter(k=>k>firstYm||(k===firstYm&&firstDay<=5)).filter(k=>k<curYm);
+const months=usable.map(k=>({ym:k,total:byMonth[k]||0}));
+if(months.length<3)return{ok:false,reason:'butuh minimal 3 bulan penuh data pemasukan (baru '+months.length+')',months};
+const vals=months.map(m=>m.total);
+const mean=vals.reduce((s,v)=>s+v,0)/vals.length;
+if(!(mean>0))return{ok:false,reason:'rata-rata pemasukan 0',months};
+const sd=Math.sqrt(vals.reduce((s,v)=>s+(v-mean)*(v-mean),0)/vals.length);
+const cv=sd/mean;
+const levelOf=(c)=>c<0.15?'stabil':(c<0.30?'cukup':'fluktuatif');
+const bulanOf=(lv)=>lv==='stabil'?3:(lv==='cukup'?6:9);
+const level=levelOf(cv),rekomendasiBulan=bulanOf(level);
+const sorted=months.slice().sort((a,b)=>a.total-b.total);
+const low=sorted[0],high=sorted[sorted.length-1];
+// Pembanding: tanpa SATU bulan tertinggi (mis. proyek sekali jadi). Bila hasilnya beda level, UI menampilkan rentang.
+const rest=sorted.slice(0,-1).map(m=>m.total);
+const meanR=rest.reduce((s,v)=>s+v,0)/rest.length;
+const cvTanpaPuncak=meanR>0?Math.sqrt(rest.reduce((s,v)=>s+(v-meanR)*(v-meanR),0)/rest.length)/meanR:null;
+const levelTanpaPuncak=cvTanpaPuncak==null?null:levelOf(cvTanpaPuncak);
+const rekomendasiBulanMin=levelTanpaPuncak?Math.min(rekomendasiBulan,bulanOf(levelTanpaPuncak)):rekomendasiBulan;
+let rekomendasiNominal=null,monthlyExpenseAvg=null;
+if(typeof suggestEmergencyFundTarget==='function'){
+try{const s=suggestEmergencyFundTarget({months:rekomendasiBulan});if(s&&s.ok){rekomendasiNominal=s.targetAmount;monthlyExpenseAvg=s.monthlyExpenseAvg;}}catch(e){/* abaikan: nominal tidak tersedia */}
+}
+const dd=(D.targets||[]).find(t=>t&&t.isDanaDarurat)||null;
+let ddSaved=null,ddTarget=null;
+if(dd){ddTarget=dd.amount||0;ddSaved=(dd.accountId&&typeof recalcAccBalance==='function')?recalcAccBalance(dd.accountId):(dd.saved||0);}
+return{ok:true,months,mean,sd,cv,level,rekomendasiBulan,cvTanpaPuncak,levelTanpaPuncak,rekomendasiBulanMin,rekomendasiNominal,monthlyExpenseAvg,low,high,ddSaved,ddTarget};
+}
+
+// ---------------------------------------------------------------------------
+// S3113 — getProteksiStatus(): status proteksi (BPJS & asuransi) yang TERDETEKSI dari data yang sudah ada.
+// Aplikasi belum punya data polis/kepesertaan resmi, jadi ini hanya bukti tidak langsung:
+//  tagihan aktif (D.bills) atau pembayaran dalam 120 hari terakhir yang namanya memuat bpjs / asuransi.
+// "tidak terdeteksi" BUKAN bukti tidak punya proteksi -- bisa saja dibayar lewat gaji/perusahaan.
+// Murni baca-saja.
+// ---------------------------------------------------------------------------
+function getProteksiStatus(opts){
+const cfg=opts||{};
+const now=cfg.now?new Date(cfg.now):new Date();
+const cut=new Date(now.getFullYear(),now.getMonth(),now.getDate()-120);
+const cutIso=cut.getFullYear()+'-'+String(cut.getMonth()+1).padStart(2,'0')+'-'+String(cut.getDate()).padStart(2,'0');
+const rxBpjs=/bpjs/i,rxAsu=/asuransi|insurance|premi/i;
+const polis=getPolisRingkas({now});
+// S3114: data polis resmi (D.profile.polis) didahulukan; bila tidak ada, jatuh ke deteksi tidak langsung (perilaku S3113).
+const fromPolis=(jenisList)=>{const p=polis.list.find(x=>x.status!=='berakhir'&&jenisList.indexOf(x.jenis)>=0);return p?{ada:true,sumber:'polis',detail:p.nama}:null;};
+const check=(rx)=>{
+const bill=(D.bills||[]).find(b=>b&&rx.test((b.name||'')+' '+(b.category||'')+' '+(b.subcategory||'')));
+if(bill)return{ada:true,sumber:'tagihan',detail:bill.name||''};
+const tx=(D.transactions||[]).find(t=>t&&t.type==='expense'&&String(t.date||'').slice(0,10)>=cutIso&&rx.test((t.subcategory||'')+' '+(t.note||'')+' '+(t.name||'')));
+if(tx)return{ada:true,sumber:'transaksi',detail:String(tx.date||'').slice(0,10)};
+return{ada:false,sumber:null,detail:''};
+};
+const bpjs=fromPolis(['bpjs'])||check(rxBpjs);
+const asuransi=fromPolis(['kesehatan','jiwa','lainnya'])||check(rxAsu);
+const tanggungan=Number((D.profile||{}).tanggungan)||0;
+const pesanList=[];
+if(!asuransi.ada&&polis.total>0)pesanList.push(tanggungan>0?'Ada '+tanggungan+' tanggungan, tetapi belum ada polis asuransi aktif yang tercatat.':'Belum ada polis asuransi aktif yang tercatat.');
+else if(!asuransi.ada&&tanggungan>0)pesanList.push('Ada '+tanggungan+' tanggungan, tetapi belum terlihat tagihan/pembayaran asuransi di catatan.');
+else if(!asuransi.ada)pesanList.push('Belum terlihat tagihan/pembayaran asuransi di catatan.');
+else if(!bpjs.ada)pesanList.push('Belum terlihat tagihan/pembayaran BPJS di catatan.');
+if(polis.total>0&&asuransi.ada&&tanggungan>0&&!polis.list.some(x=>x.status!=='berakhir'&&x.jenis==='jiwa'))pesanList.push('Ada '+tanggungan+' tanggungan, belum ada polis asuransi jiwa yang tercatat.');
+// Uang pertanggungan jiwa vs penghasilan tahunan (rata-rata 6 bulan penuh x 12). Patokan umum 10x bila ada tanggungan = pilihan saya, bukan aturan baku.
+let upJiwa=null;
+if(polis.pertanggunganJiwa>0&&typeof getIncomeStability==='function'){
+try{const st=getIncomeStability({now});if(st&&st.ok&&st.mean>0)upJiwa={up:polis.pertanggunganJiwa,penghasilanTahunan:st.mean*12,kelipatan:polis.pertanggunganJiwa/(st.mean*12)};}catch(e){upJiwa=null;}
+}
+if(upJiwa&&tanggungan>0&&upJiwa.kelipatan<10)pesanList.push('Uang pertanggungan jiwa ≈ '+upJiwa.kelipatan.toFixed(1).replace('.',',')+'x penghasilan tahunan (patokan umum 10x bila ada tanggungan).');
+polis.berakhir.forEach(x=>pesanList.push('Polis '+x.nama+' sudah berakhir ('+x.berakhir+').'));
+polis.segera.forEach(x=>pesanList.push('Polis '+x.nama+' berakhir '+x.hari+' hari lagi ('+x.berakhir+').'));
+const lengkap=bpjs.ada&&asuransi.ada&&!polis.berakhir.length;
+return{bpjs,asuransi,tanggungan,lengkap,pesan:pesanList.join(' '),polis,upJiwa};
+}
+
+// ---------------------------------------------------------------------------
+// S3114 — getPolisRingkas(opts): ringkasan data polis resmi (D.profile.polis; diisi lewat modal "Polis & Proteksi",
+// modules/finance/polis-proteksi.js). Bentuk tiap polis: {id,jenis,nama,premi,freq,berakhir,pertanggungan}.
+//  jenis: bpjs | kesehatan | jiwa | kendaraan | lainnya. freq: bulanan | tahunan. berakhir kosong = tanpa batas.
+// status: 'berakhir' (tanggal lewat), 'segera' (<=60 hari lagi), 'aktif'. Premi tahunan dibagi 12 untuk premiPerBulan.
+// Murni baca-saja; backup lama tanpa D.profile.polis -> semuanya 0 (tidak error).
+// ---------------------------------------------------------------------------
+function getPolisRingkas(opts){
+const cfg=opts||{};
+const now=cfg.now?new Date(cfg.now):new Date();
+const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const raw=(typeof D!=='undefined'&&D&&D.profile&&Array.isArray(D.profile.polis))?D.profile.polis:[];
+const list=raw.filter(x=>x&&typeof x==='object').map(pl=>{
+const premi=Number(pl.premi)||0;
+const berakhir=/^\d{4}-\d{2}-\d{2}$/.test(String(pl.berakhir||''))?String(pl.berakhir):'';
+const hari=berakhir?Math.round((_cpLocalDate(berakhir).getTime()-today.getTime())/86400000):null;
+const status=hari==null?'aktif':(hari<0?'berakhir':(hari<=60?'segera':'aktif'));
+return{id:pl.id,jenis:pl.jenis,nama:pl.nama||'(tanpa nama)',premi,freq:pl.freq==='tahunan'?'tahunan':'bulanan',berakhir,hari,status,pertanggungan:Number(pl.pertanggungan)||0,perBulan:pl.freq==='tahunan'?premi/12:premi};
+});
+const aktifList=list.filter(x=>x.status!=='berakhir');
+return{
+total:list.length,aktif:aktifList.length,list,
+berakhir:list.filter(x=>x.status==='berakhir'),
+segera:list.filter(x=>x.status==='segera').sort((a,b)=>a.hari-b.hari),
+premiPerBulan:Math.round(aktifList.reduce((s,x)=>s+x.perBulan,0)),
+pertanggunganJiwa:aktifList.filter(x=>x.jenis==='jiwa').reduce((s,x)=>s+x.pertanggungan,0),
+};
+}
+
+// ---------------------------------------------------------------------------
+// S3113 — getNetWorthTrend(opts): tren kekayaan bersih dari D.wealthSnapshots (1 titik terakhir per bulan).
+//  - Snapshot bernilai <=0 di awal (belum ada data) dibuang supaya persentase tidak menyesatkan.
+//  - basisCampur = true bila snapshot pertama & terakhir beda basis hitung (Kekayaan.basisBeda) -> selisih tidak sebanding.
+//  - Perubahan rata-rata per bulan = (terakhir - pertama) / jumlah bulan di antaranya.
+// Murni baca-saja.
+// ---------------------------------------------------------------------------
+function getNetWorthTrend(opts){
+const cfg=opts||{};
+const want=(cfg.months>0)?Math.round(cfg.months):6;
+const all=(D.wealthSnapshots||[]).filter(s=>s&&/^\d{4}-\d{2}/.test(String(s.date||''))&&typeof s.netWorth==='number').slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+const perMonth={};
+all.forEach(s=>{perMonth[String(s.date).slice(0,7)]=s;});
+let pts=Object.keys(perMonth).sort().map(k=>perMonth[k]);
+while(pts.length&&pts[0].netWorth<=0)pts.shift();
+pts=pts.slice(-want);
+// Lonjakan >50% antar dua snapshot berurutan = hampir pasti data baru dimasukkan (bukan hasil menabung); titik sebelum lonjakan dibuang.
+let lonjakanDiabaikan=null;
+for(let i=pts.length-1;i>0;i--){
+if(Math.abs(pts[i].netWorth-pts[i-1].netWorth)/pts[i-1].netWorth>0.5){lonjakanDiabaikan=pts[i].date;pts=pts.slice(i);break;}
+}
+if(pts.length<2)return{ok:false,reason:'butuh minimal 2 snapshot bulanan yang sebanding (tanpa lonjakan data)',points:pts,lonjakanDiabaikan};
+const first=pts[0],last=pts[pts.length-1],prev=pts[pts.length-2];
+const monthIdx=(s)=>parseInt(String(s.date).slice(0,4),10)*12+parseInt(String(s.date).slice(5,7),10);
+const span=Math.max(1,monthIdx(last)-monthIdx(first));
+const delta=last.netWorth-first.netWorth;
+const deltaTerakhir=last.netWorth-prev.netWorth;
+const basisCampur=(typeof Kekayaan!=='undefined'&&typeof Kekayaan.basisBeda==='function')?Kekayaan.basisBeda(first,last):false;
+let current=null;
+try{if(typeof Kekayaan!=='undefined'&&typeof Kekayaan.currentNetWorth==='function')current=Kekayaan.currentNetWorth();}catch(e){current=null;}
+const arah=deltaTerakhir>0?'naik':(deltaTerakhir<0?'turun':'datar');
+const naikBulan=pts.slice(1).filter((s,i)=>s.netWorth>pts[i].netWorth).length;
+return{ok:true,points:pts,first,last,prev,span,delta,deltaPct:first.netWorth>0?delta/first.netWorth*100:null,
+deltaTerakhir,deltaTerakhirPct:prev.netWorth>0?deltaTerakhir/prev.netWorth*100:null,
+rataPerBulan:delta/span,arah,naikBulan,dariBulan:pts.length-1,basisCampur,lonjakanDiabaikan,current};
+}

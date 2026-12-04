@@ -110,6 +110,7 @@ financialHealthRecommendation(scoreOverview, componentBreakdown) {
       out.push({
         type: 'warning',
         code: 'health_component_low',
+        component: i.key,
         message: `${i.label} masih rendah — kontribusi ${Math.round(i.pct * 100)}% dari bobot maksimal.`,
       });
     });

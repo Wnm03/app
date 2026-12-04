@@ -67,6 +67,8 @@ const FinancialRiskDashboardPresenter = {
       this._levelCard(s.riskLevel),
       this._topFactorCard(s.riskFactors),
       this._breakdownCard(s.riskFactors),
+      this._stabilitasCard(),
+      this._proteksiCard(),
     ];
 
     // S254A (Batch Finance Navigation Consistency): SELURUH kartu
@@ -127,6 +129,48 @@ const FinancialRiskDashboardPresenter = {
       sub: rf.length > 1 ? `+${rf.length - 1} faktor lain` : '',
       onClick,
     };
+  },
+
+  // _stabilitasCard() — S3113. Informasional (TIDAK menambah hitungan faktor risiko). Sumber: getIncomeStability()
+  // (cash-projection.js, baca-saja). Gagal/belum cukup data -> kartu tetap tampil dgn alasan, tidak throw.
+  _stabilitasCard() {
+    const onClick = { action: 'dashHubNavigateToFeature', args: [FINRISK_NAV_TARGETS.self] };
+    const base = { icon: '📈', label: 'Stabilitas Penghasilan', onClick };
+    if (typeof getIncomeStability !== 'function') return Object.assign(base, { value: '—', cls: '', sub: '' });
+    let st;
+    try { st = getIncomeStability(); } catch (e) { st = null; }
+    if (!st || !st.ok) return Object.assign(base, { value: '—', cls: '', sub: st && st.reason ? st.reason : 'Data belum tersedia' });
+    const LBL = { stabil: 'Stabil', cukup: 'Cukup stabil', fluktuatif: 'Fluktuatif' };
+    const cls = st.level === 'stabil' ? 'green' : st.level === 'cukup' ? 'orange' : 'red';
+    const bln = st.rekomendasiBulanMin < st.rekomendasiBulan ? st.rekomendasiBulanMin + '–' + st.rekomendasiBulan : String(st.rekomendasiBulan);
+    const parts = ['Variasi ' + Math.round(st.cv * 100) + '% dalam ' + st.months.length + ' bulan'];
+    if (st.levelTanpaPuncak && st.levelTanpaPuncak !== st.level) {
+      parts.push('tanpa bulan tertinggi (' + st.high.ym + ', ' + fmtFull(st.high.total) + ') penghasilan ' + LBL[st.levelTanpaPuncak].toLowerCase());
+    }
+    parts.push('saran dana darurat ' + bln + ' bulan pengeluaran' + (st.rekomendasiNominal ? ' (sampai ' + fmtFull(st.rekomendasiNominal) + ')' : ''));
+    if (st.ddTarget) parts.push('terkumpul ' + fmtFull(st.ddSaved || 0) + ' dari target ' + fmtFull(st.ddTarget));
+    return Object.assign(base, { value: LBL[st.level], cls, sub: parts.join(' · ') });
+  },
+
+  // _proteksiCard() — S3113. Informasional. Sumber: getProteksiStatus() (cash-projection.js): bukti tidak langsung dari
+  // tagihan/transaksi, BUKAN data polis. "Belum terlihat" tidak berarti tidak punya proteksi.
+  _proteksiCard() {
+    // S3114: kartu membuka modal "Polis & Proteksi" (catat BPJS/polis resmi); bila modal belum dimuat, jatuh ke navigasi lama.
+    const onClick = (typeof openPolisModal === 'function')
+      ? { action: 'openPolisModal', args: [] }
+      : { action: 'dashHubNavigateToFeature', args: [FINRISK_NAV_TARGETS.self] };
+    const base = { icon: '🏥', label: 'Status Proteksi', onClick };
+    if (typeof getProteksiStatus !== 'function') return Object.assign(base, { value: '—', cls: '', sub: '' });
+    let p;
+    try { p = getProteksiStatus(); } catch (e) { p = null; }
+    if (!p) return Object.assign(base, { value: '—', cls: '', sub: '' });
+    const value = 'BPJS ' + (p.bpjs.ada ? 'terlihat' : 'belum terlihat') + ' · Asuransi ' + (p.asuransi.ada ? 'terlihat' : 'belum terlihat');
+    const cls = p.lengkap ? 'green' : 'orange';
+    const dariPolis = (p.polis && p.polis.total > 0);
+    const sub = (p.pesan ? p.pesan + ' ' : '') + (dariPolis
+      ? 'Dari polis yang Anda catat' + (p.polis.premiPerBulan > 0 ? ' (≈ ' + fmtFull(p.polis.premiPerBulan) + '/bulan)' : '') + '. Ketuk untuk kelola.'
+      : 'Dari tagihan/transaksi, bukan data polis. Ketuk untuk catat polis.');
+    return Object.assign(base, { value, cls, sub });
   },
 
   // _breakdownCard(rf) — rf = FinancialRiskDashboardAPI.summary().riskFactors

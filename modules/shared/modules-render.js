@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3106-kepadatan-3107';
+const MODULE_RENDER_VERSION='s3118-modal-nav-sync-3118';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -1364,6 +1364,59 @@ surplusHtml=`
 </div>`;
 }catch(e){console.warn('_renderCashProjectionCard: gagal hitung surplus rata-rata',e);}
 }
+// Proyeksi 30 hari ke depan (gaji mingguan + jatah mingguan istri + tagihan rutin tgl 1 & 5) -- getCashProjection30Hari(), cash-projection.js.
+let h30Html='';
+if(typeof getCashProjection30Hari==='function'){
+try{
+const p=getCashProjection30Hari({includeKiriman:cfg.includeKiriman,includePendingGaji:cfg.includePendingGaji});
+const tone=(v)=>(typeof moneyTone==='function'?moneyTone(v):(v<0?'red':(v>0?'green':'')));
+const fmtD=(d)=>d?d.toLocaleDateString('id-ID',{day:'numeric',month:'short'}):'';
+const awal=p.cadanganItems.length?`<div class="u-fs11 u-t2 u-mt4">Tagihan rutin tgl 1 &amp; 5 bulan depan: ${p.cadanganItems.map(i=>escapeHtml(i.name)+' '+fmtD(i.date)+' ('+fmtFull(i.amount)+')').join(', ')}</div>`:'<div class="u-fs11 u-t2 u-mt4">Belum ada tagihan rutin tgl 1 &amp; 5 bulan depan di Tagihan.</div>';
+const eomOk=p.sisaSetelahCadangan==null?'':(p.sisaSetelahCadangan>=0?'✅ Aman untuk tagihan awal bulan depan':'⚠️ Kurang untuk tagihan awal bulan depan');
+// Uji skenario "bagaimana kalau" (S3111): proyeksi yang sama dgn gaji turun / tidak ada gajian, hasil = sisa setelah cadangan tagihan awal bulan.
+const skRow=(label,o)=>{const q=getCashProjection30Hari(Object.assign({includeKiriman:cfg.includeKiriman,includePendingGaji:cfg.includePendingGaji},o));const v=q.sisaSetelahCadangan;if(v==null)return '';return `<div class="u-flex u-jcb u-fs11" style="padding:3px 0"><span>${escapeHtml(label)}</span><span class="${tone(v)}">${v>=0?'✅':'⚠️'} ${fmtFullSigned(v)}</span></div>`;};
+// Pengeluaran tak terduga (S3114): 25% dari rata-rata pengeluaran bulanan (suggestEmergencyFundTarget), dibulatkan ke ribuan; sekali keluar di hari pertama.
+let skShock=0;
+if(typeof suggestEmergencyFundTarget==='function'){try{const es=suggestEmergencyFundTarget({months:1});if(es&&es.ok&&es.monthlyExpenseAvg>0)skShock=Math.round(es.monthlyExpenseAvg*0.25/1000)*1000;}catch(e){skShock=0;}}
+const skRows=[skRow('Gaji turun 20%',{gajiFactor:0.8}),skRow('Gaji turun 50%',{gajiFactor:0.5}),skRow('Tanpa gaji 2 minggu',{skipGajiWeeks:2}),
+skShock>0?skRow('Pengeluaran tak terduga '+fmtFull(skShock)+' (25% pengeluaran bulanan)',{pengeluaranTakTerduga:skShock}):'',
+skShock>0?skRow('Gaji turun 20% + pengeluaran tak terduga',{gajiFactor:0.8,pengeluaranTakTerduga:skShock}):''].join('');
+const skenarioHtml=(p.saldoProyeksi==null||!skRows)?'':`<div class="u-mt8" style="border:1px dashed var(--border);border-radius:8px;padding:6px 8px;"><div class="u-fs11 u-t2 u-mb4">Uji skenario — sisa akhir bulan setelah cadangan tagihan</div>${skRows}</div>`;
+h30Html=p.saldoProyeksi==null?'':`
+<div class="u-tac u-mt10 divider-top">
+<div class="u-fs11 u-t2">Proyeksi Saldo 30 Hari ke Depan (s.d. ${fmtD(p.end)})</div>
+<div class="stat-val ${tone(p.saldoProyeksi)} u-fs20">${fmtFullSigned(p.saldoProyeksi)}</div>
+<div class="u-fs10 u-t2 u-mt4">Saldo sekarang ${fmtFullSigned(p.saldoNow)} + gaji mingguan − jatah istri − tagihan.</div>
+</div>
+<div class="grid3 u-mt8 u-mb8">
+<div class="stat-box"><div class="stat-label">Gaji Mingguan</div><div class="stat-val green u-fs12">${fmtFull(p.totalGaji)}</div></div>
+<div class="stat-box"><div class="stat-label">Jatah Istri</div><div class="stat-val red u-fs12">${fmtFull(p.totalKiriman)}</div></div>
+<div class="stat-box"><div class="stat-label">Tagihan</div><div class="stat-val red u-fs12">${fmtFull(p.totalTagihan)}</div></div>
+</div>
+<div class="u-fs11 u-t2 u-tac">${p.saturdayCount} gajian Sabtu · estimasi minggu tanpa absensi: ${p.weeklyEstimate>0?fmtFull(p.weeklyEstimate)+' ('+escapeHtml(p.estimateSource)+')':'belum ada data'}${p.kirimanSudahMingguIni?' · jatah istri minggu ini sudah tercatat':''}</div>
+${p.lowestDate&&p.lowest<p.saldoNow?`<div class="u-fs11 u-tac u-mt4 ${tone(p.lowest)}">Saldo terendah ${fmtFullSigned(p.lowest)} sekitar ${fmtD(p.lowestDate)}</div>`:''}
+<div class="u-tac u-mt8" style="border:1px dashed var(--border);border-radius:8px;padding:6px 8px;">
+<div class="u-fs11 u-t2">Akhir bulan ${fmtFullSigned(p.saldoAkhirBulan)} − cadangan tagihan tgl 1 &amp; 5 ${fmtFull(p.cadangan)}</div>
+<div class="stat-val ${tone(p.sisaSetelahCadangan)} u-fs14">${fmtFullSigned(p.sisaSetelahCadangan)}</div>
+<div class="u-fs11 u-mt4">${eomOk}</div>
+${awal}
+</div>
+${skenarioHtml}`;
+}catch(e){console.warn('_renderCashProjectionCard: gagal hitung proyeksi 30 hari',e);}
+}
+// Dana musiman (S3113): sisihan per bulan utk tagihan tahunan / sekali bayar 12 bulan ke depan -- getDanaMusiman(), cash-projection.js.
+let musimanHtml='';
+if(typeof getDanaMusiman==='function'){
+try{
+const m=getDanaMusiman();
+const fmtM=(d)=>d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const rows=m.items.map(i=>`<div class="u-flex u-jcb u-fs11" style="padding:2px 0"><span>${escapeHtml(i.name)} · ${fmtM(i.due)}</span><span>${fmtFull(Math.round(i.perBulan))}/bln</span></div>`).join('');
+const nn=m.tanpaNominal.length?`<div class="u-fs11 u-t2 u-mt4">Belum ada nominal: ${m.tanpaNominal.map(x=>escapeHtml(x.name)+' ('+x.label+' '+fmtM(x.due)+')').join(', ')}. Masukkan sebagai tagihan tahunan di Tagihan agar ikut dihitung.</div>`:'';
+if(m.items.length||m.tanpaNominal.length){
+musimanHtml=`<div class="u-mt8" style="border:1px dashed var(--border);border-radius:8px;padding:6px 8px;"><div class="u-fs11 u-t2 u-mb4">Dana musiman — tagihan tahunan/sekali bayar ${m.months} bulan ke depan</div>${m.items.length?`<div class="u-fs12 u-mb4">Sisihkan <b>${fmtFull(Math.round(m.perBulan))}</b>/bulan (total ${fmtFull(m.total)})</div>${rows}`:''}${nn}</div>`;
+}
+}catch(e){console.warn('_renderCashProjectionCard: gagal hitung dana musiman',e);}
+}
 const polaAbsenHtml=(typeof _renderPolaAbsenBlock==='function')?_renderPolaAbsenBlock(ctx,cfg):'';
 el.innerHTML=`
 <div class="grid2 u-mb10">
@@ -1379,6 +1432,8 @@ el.innerHTML=`
 ${momHtml}
 </div>
 ${insightHtml}
+${h30Html}
+${musimanHtml}
 ${saldoHtml}
 ${sparklineHtml}
 ${surplusHtml}
