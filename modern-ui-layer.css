@@ -1783,7 +1783,7 @@ html body[data-theme] #mainHeader .header-badge:focus-visible { background: var(
 /* M2 — Tab/chip aktif: isi aksen saja, tanpa cincin ganda & bayangan */
 html body[data-theme] .cn-tabs:not(.segmented-control) > .cn-tab.active,
 html body[data-theme] .filter-scroll > .chip-btn.active,
-html body[data-theme] #page-carnotes > .cn-tabs:not(.cni-subtabs):not(.cnb-subtabs) .cn-tab.active {
+html body[data-theme] #page-carnotes .cn-tabs:not(.cni-subtabs):not(.cnb-subtabs) .cn-tab.active {
   box-shadow: none; border-color: transparent;
 }
 
@@ -2358,4 +2358,158 @@ html body[data-theme] .kasir-tile-badge:not(.kasir-tile-badge-inline) { top: 6px
        Dipasang di sisi kanan sidebar, sejajar tombolnya. Mobile (dock bawah) tidak berubah. */
 @media (min-width: 900px) {
   html body .nav-fab-menu { left: 236px; right: auto; bottom: auto; top: 296px; transform: none; }
+}
+
+/* ===== S3102: Papan Harga Kulak — semua supplier x semua barang ===== */
+#shopTab-kulak #pcBoardCard .fg { margin-bottom: 8px; }
+#shopTab-kulak .pc-mini { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+#shopTab-kulak .pc-mini:last-of-type { border-bottom: 0; }
+#shopTab-kulak .pc-mini-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#shopTab-kulak .pc-mini-price { display: flex; flex-direction: column; text-align: right; flex: 0 0 auto; }
+#shopTab-kulak .pc-mini small { color: var(--text2); font-size: var(--fs-caption); }
+#shopTab-kulak .pc-mini-best .pc-mini-price b { color: var(--accent); }
+#shopTab-kulak #pcBoardResult .pc-fold > summary { min-height: 48px; padding: 6px 0; }
+#shopTab-kulak #pcBoardResult .pc-fold > summary small { display: block; }
+
+/* ===== S3104 P1 — Navigasi ringkas (Uang 4 tab, Shop 5 tab, Beranda kosong) =====
+   Murni lapisan navigasi: panel #keuanganTab-* / #shopTab-* tidak berubah.
+   Bar utama: tombol berbagi lebar rata, teks boleh membungkus, tanpa mask/scroll
+   horizontal -> tak ada tab terpotong di 360px. */
+html body[data-theme] #page-keuangan .cn-tabs.prime-tabs,
+html body[data-theme] #page-shop .cn-tabs.prime-tabs,
+html body #page-keuangan > .cn-tabs.prime-tabs,
+html body #page-shop .cn-tabs.prime-tabs {
+  display: flex; flex-wrap: nowrap; gap: 6px; overflow: visible;
+  padding: 2px 1px 6px; margin-bottom: 10px;
+  -webkit-mask-image: none; mask-image: none; scroll-snap-type: none;
+}
+html body[data-theme] #page-keuangan .cn-tabs.prime-tabs > .cn-tab,
+html body[data-theme] #page-shop .cn-tabs.prime-tabs > .cn-tab,
+html body #page-keuangan > .cn-tabs.prime-tabs > .cn-tab.cn-tab,
+html body #page-shop .cn-tabs.prime-tabs > .cn-tab.cn-tab {
+  flex: 1 1 0; min-width: 0; width: auto; min-height: 44px; padding: 6px 4px;
+  white-space: normal; line-height: 1.15; text-align: center; font-size: 12px;
+  overflow-wrap: anywhere; display: flex; align-items: center; justify-content: center;
+  gap: 4px; flex-wrap: wrap; scroll-snap-align: none;
+}
+/* Sub-tab Kelola lama diganti 2 tombol utama (Ringkasan | Transaksi) + Lainnya›Kelola Data. */
+html body[data-theme] #keuanganTab-kelola > .kel-subtabs,
+html body[data-theme] #keuanganTab-kelola > .page-breadcrumb { display: none; }
+
+/* Menu "Lainnya" (hub Uang) */
+.keu-more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.keu-more-list.u-dnone { display: none; }
+.keu-more-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; text-align: left;
+  padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border);
+  background: var(--surface3); color: var(--text); font: inherit; cursor: pointer;
+}
+.keu-more-item:active { transform: scale(0.99); }
+.keu-more-ico { font-size: 22px; flex: 0 0 28px; text-align: center; }
+.keu-more-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.keu-more-txt b { font-size: 14px; }
+.keu-more-txt small { font-size: var(--fs-caption); color: var(--text2); overflow-wrap: anywhere; }
+.keu-more-chev { color: var(--text2); font-size: 20px; flex: 0 0 auto; }
+.keu-more-back {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; margin-bottom: 8px;
+  border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface3);
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.keu-more-back.u-dnone { display: none; }
+
+/* Chip pasangan (sub-tab Shop / Tagihan-Utang) */
+.prime-chips { display: flex; }
+.prime-chips .chip-btn { flex: 1 1 0; min-height: 44px; white-space: normal; line-height: 1.15; text-align: center; }
+
+/* Beranda kosong: kartu "Belum ada data" + 3 langkah */
+.dhb-ov-start { display: flex; flex-direction: column; }
+.dhb-ov-start-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.dhb-ov-start-head b { font-size: 15px; color: var(--text); }
+.dhb-ov-start-head span { font-size: var(--fs-caption); color: var(--text2); }
+.dhb-ov-start .dhb-ov-att { min-height: 52px; }
+.dhb-ov-start-done { opacity: .72; }
+.dhb-ov-start-done .dhb-ov-att-txt b { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* ===== S3105 P2 — Tab tanpa geser horizontal (Pengaturan 7, Aset 5, Mobil 5) + label Shop utuh =====
+   Murni CSS: semua tombol & kunci tab tidak berubah. Bar membungkus jadi 2 baris rata lebar,
+   tanpa mask/scroll horizontal, sehingga tidak ada tab tersembunyi di luar layar. */
+html body[data-theme] #page-settings .cn-tabs,
+html body[data-theme] #page-aset > .cn-tabs,
+html body[data-theme] #page-carnotes .cn-tabs:not(.cnb-subtabs):not(.cni-subtabs) {
+  display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 2px 1px 6px; margin-bottom: 10px;
+  -webkit-mask-image: none; mask-image: none; scroll-snap-type: none;
+}
+html body[data-theme] #page-settings .cn-tabs > .cn-tab,
+html body[data-theme] #page-aset > .cn-tabs > .cn-tab,
+html body[data-theme] #page-carnotes .cn-tabs:not(.cnb-subtabs):not(.cni-subtabs) > .cn-tab {
+  flex: 1 1 calc(33.333% - 6px); min-width: 0; width: auto; min-height: 44px; padding: 6px 4px;
+  white-space: normal; line-height: 1.15; text-align: center; font-size: 12px;
+  overflow-wrap: break-word; display: flex; align-items: center; justify-content: center; scroll-snap-align: none;
+}
+html body[data-theme] #page-settings .cn-tabs > .cn-tab { flex-basis: calc(25% - 6px); }
+/* Pengaturan: nama bagian sudah ada di tab aktif, breadcrumb "Profil" hanya mengulang. */
+html body[data-theme] #page-settings > .page-breadcrumb { display: none; }
+/* Shop: "Beli/Kulak" jangan terpecah di tengah kata pada 360px. */
+html body[data-theme] #page-shop .cn-tabs.prime-tabs > .cn-tab { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 380px) {
+  html body[data-theme] #page-shop .cn-tabs.prime-tabs > .cn-tab { font-size: 11px; letter-spacing: -0.2px; }
+}
+
+/* S3105 P2b — Shop: sebelum tab pertama diketuk atribut data-active-shop-tab belum ada, sehingga kartu "Modal Stok"
+   tampil di Kasir saat dibuka pertama tetapi hilang setelah pindah tab lalu kembali. Samakan: default = Kasir. */
+#page-shop:not([data-active-shop-tab]) #shopModalStokCard { display: none; }
+
+/* ===== S3106 — Kepadatan ponsel (murni CSS; tidak ada kartu/data/ID/kunci tab yang dihapus) =====
+   A. Mobil: deskripsi kartu (.dashhub-cat-desc) hanya mengulang judul + "dari data yang sudah ada".
+   B. Header ruang kerja Mobil & Pajak (kicker + judul + kalimat) mengulang nama tab; disembunyikan secara visual
+      (tetap ada untuk pembaca layar, sama seperti Shop sejak S3104). Breadcrumb sub-tab Insight AI mengulang tombol aktif.
+   C. Beranda > Pantau Domain: ubin lebih rapat. */
+@media (max-width: 600px) {
+  html body #page-carnotes .dashhub-cat-desc { display: none; }
+  html body #page-carnotes .pwa-workspace-head,
+  html body #page-pajak .pwa-workspace-head {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  html body #cnTab-insight .page-breadcrumb { display: none; }
+  html body[data-theme] .dhb-ov-grid { gap: 8px; margin-bottom: 10px; }
+  html body[data-theme] .dhb-ov-tile { padding: 12px; }
+  html body[data-theme] .dhb-ov-main { font-size: 20px; margin: 4px 0 4px; }
+  html body[data-theme] .dhb-ov-row { padding: 3px 0; }
+}
+
+/* S3106 D — Beranda: 4 sub-tab (Ringkasan | Fitur | Widget | Insight) menggeser horizontal di 360px dan "Insight"
+   terpotong. Bagi lebar rata, padding lebih kecil; tombol/ID/kunci tab tidak berubah. */
+@media (max-width: 380px) {
+  html body[data-theme] #page-dashboard-hub .dhb-subtabs { gap: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; scroll-snap-type: none; }
+  html body[data-theme] #page-dashboard-hub .dhb-subtabs > button {
+    flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 12px; white-space: normal; line-height: 1.15; text-align: center;
+  }
+}
+
+/* S3106 E — Shop: strip KPI mengulang angka yang tidak relevan di dua tab (keputusan pemilik: ringkas).
+   Laporan: Transaksi/Omzet/Untung sudah ada di laporan itu sendiri -> grid KPI disembunyikan.
+   Produk (etalase): 3 ubin penjualan disembunyikan; kartu Modal Stok (relevan untuk stok) tetap tampil.
+   Kasir & Riwayat tidak berubah. Hanya tampilan; elemen/ID tetap ada dan tetap dirender. */
+html body #page-shop[data-active-shop-tab="laporan"] .shop-kpi-strip > .shop-grid { display: none !important; }
+html body #page-shop[data-active-shop-tab="etalase"] .shop-kpi-strip > .shop-grid .shop-stat { display: none !important; }
+
+/* S3106 F — Target sentuh >=44px di ponsel (hanya min-height/hit-area; tampilan tidak berubah selain tinggi baris). */
+@media (max-width: 600px) {
+  html body[data-theme] .dashhub-cat-head,
+  html body[data-theme] #page-pajak summary,
+  html body[data-theme] #page-pajak .pjk-subtab,
+  html body[data-theme] #page-keuangan .type-btn,
+  html body[data-theme] #page-keuangan .btn-ghost,
+  html body[data-theme] #page-keuangan .tx-del { min-height: 44px; }
+  html body[data-theme] #page-keuangan .tx-del { min-width: 44px; }
+  html body[data-theme] #page-keuangan button.btn.btn-ghost { min-height: 44px !important; }
+  .dashhub-fav-star::after { inset: -12px; }
+}
+
+/* S3107 — Servis > Pengingat per part: tombol "Riwayat" (tombol pertama di baris aksi) tidak boleh terpecah ("Riwaya/t") di 360-390px.
+   Hanya tampilan: Riwayat tetap satu baris; tombol lain boleh membungkus teks di dalamnya. */
+@media (max-width: 600px) {
+  html body[data-theme] .servis-reminder-list .u-flex > .btn-ghost:first-child { flex: 0 0 auto; white-space: nowrap; }
+  html body[data-theme] .servis-reminder-list .u-flex > .btn-ghost:not(:first-child) { min-width: 0; }
 }

@@ -266,6 +266,37 @@ const PurchaseCompareEngine = {
     ranked.forEach(r => { r.differenceFromCheapest = r.totalCost - cheapest; });
     return { productId: product && product.id !== undefined ? product.id : null, requiredQty: need > 0 ? need : 1, ranked, excluded, winner: ranked[0] || null };
   },
+  // ===== S3102: tabel harga kulak SEMUA supplier untuk satu barang (SSOT untuk Banding Kulak + Papan Harga) =====
+  // Murni: tidak membaca D, tidak menulis data. Sumber harga per supplier, prioritas turun:
+  //  1) pembelian nyata terakhir (stok/PO), 2) harga master supplier (product.hargaByProdusen / "Atur Harga"),
+  //  3) harga beli produk bila supplier itu adalah supplier utama produk (product.produsenId + hargaBeli).
+  // Supplier tanpa harga dari ketiganya TIDAK dibuang: dikembalikan di noPrice agar tampil sebagai "belum ada harga".
+  priceTable(product, suppliers, transactions, purchaseOrders, options = {}) {
+    const sup = (Array.isArray(suppliers) ? suppliers : []).filter(s => s && s.id !== undefined && s.id !== null);
+    const empty = { productId: product && product.id !== undefined ? product.id : null, rows: [], noPrice: sup.map(s => String(s.id)), skipped: [], best: null };
+    if (!product || product.id === undefined || product.id === null) return empty;
+    const today = this._day(options.today) || new Date().toISOString().slice(0, 10);
+    const real = this.realPurchases(transactions, purchaseOrders, product);
+    const cmp = this.compareReal(real.observations, product, { requiredQty: 1, today, supplierIds: sup.map(s => s.id) });
+    const master = (product.hargaByProdusen && typeof product.hargaByProdusen === 'object') ? product.hargaByProdusen : {};
+    const defaultSup = product.produsenId !== undefined && product.produsenId !== null && product.produsenId !== '' ? String(product.produsenId) : '';
+    const defaultPrice = Number(product.hargaBeli);
+    const rows = [], noPrice = [];
+    sup.forEach(s => {
+      const id = String(s.id);
+      const r = cmp.ranked.find(x => String(x.supplierId) === id);
+      const m = Number(master[id]);
+      const mOk = master[id] !== undefined && master[id] !== null && master[id] !== '' && Number.isFinite(m) && m > 0;
+      if (r) rows.push({ supplierId: id, price: r.lastUnitCost, source: 'real', master: mOk ? m : null, r });
+      else if (mOk) rows.push({ supplierId: id, price: m, source: 'master', master: m, r: null });
+      else if (defaultSup && defaultSup === id && Number.isFinite(defaultPrice) && defaultPrice > 0) rows.push({ supplierId: id, price: defaultPrice, source: 'produk', master: null, r: null });
+      else noPrice.push(id);
+    });
+    rows.sort((a, b) => a.price - b.price);
+    const lowest = rows.length ? rows[0].price : null;
+    rows.forEach((row, i) => { row.rank = i + 1; row.best = row.price === lowest; row.diff = row.price - lowest; });
+    return { productId: product.id, rows, noPrice, skipped: real.excluded.concat(cmp.excluded), best: rows[0] || null };
+  },
   realPriceIncreases(transactions, purchaseOrders, products, thresholdPct = 10, options = {}) {
     const out = [];
     (Array.isArray(products) ? products : []).forEach(product => {

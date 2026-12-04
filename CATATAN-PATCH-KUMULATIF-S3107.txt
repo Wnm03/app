@@ -1,0 +1,5 @@
+PATCH KUMULATIF S3107 = S3106 + lipat bawaan + perbaikan tombol Riwayat servis. Build 3107 (nama build tetap s3106-kepadatan-3107). Timpa file di ZIP ini ke baseline (app-main + S3105 + S3106 sudah termasuk), upload ULANG semua file.
+Isi: lihat entri S3107 di CHANGELOG.md. Hanya file yang berubah terhadap basis app-main + S3105 (tanpa folder backups/).
+Teruji: suite semua tes, verify-release-ready, release-firewall 10/10, reproducible build; browser Chromium 390x844 & 360x640, 5 tema x 7 halaman: 0 tab terpotong, 0 scroll horizontal, 0 error. Ketuk chevron membuka kartu; pilihan terbuka bertahan setelah reload.
+Catatan: 13 tes gagal pada suite di sandbox berasal dari berkas basis yang diunggah (app-main_1.zip: ikon di 1-app-patch/, tes Pembanding Kulak) dan sama persis pada S3106 murni; tidak terkait S3107. Jalankan suite pada app-main_2 Anda.
+Belum teruji: perangkat HP nyata (lihat CEKLIST-UJI-HP-S3107.txt). Terapkan ralat TIDAK dijalankan.

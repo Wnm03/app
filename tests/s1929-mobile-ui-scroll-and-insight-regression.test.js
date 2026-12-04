@@ -57,7 +57,7 @@ test('S1929: index and production shell keep the Shop tab rail markup synchroniz
     const end=html.indexOf('<div class="page" id="page-carnotes">',start);
     assert.ok(start>=0&&end>start);
     const shop=html.slice(start,end);
-    assert.match(shop,/<div class="cn-tabs">/);
+    assert.match(shop,/<div class="cn-tabs prime-tabs"/); // S3104 P1: 5 tab utama
     assert.doesNotMatch(shop,/overflow-x:auto;flex-wrap:nowrap/);
   }
 });

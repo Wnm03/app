@@ -10,6 +10,12 @@ function getActivePageTab(pageId,defaultTab){
     // active dipertahankan untuk backward compatibility/first boot.
     const dataTab=page&&page.dataset&&page.dataset.activeShopTab;
     if(pageId==='page-shop'&&dataTab)return dataTab;
+    // S3104: Uang kini punya 4 tombol utama (bukan 1 tombol per kunci tab), jadi
+    // kunci tab TIDAK bisa lagi ditebak dari data-args tombol aktif. setKeuanganTab
+    // menyimpan kunci canonical di dataset.activeKeuTab (pola sama dgn Shop).
+    // 'lainnya' = menu hub tanpa panel -> diabaikan (jatuh ke fallback/default).
+    const keuTab=page&&page.dataset&&page.dataset.activeKeuTab;
+    if(pageId==='page-keuangan'&&keuTab&&keuTab!=='lainnya')return keuTab;
     const buttons=page&&page.querySelectorAll?page.querySelectorAll('.cn-tab'):null;
     if(buttons){
       for(const btn of buttons){

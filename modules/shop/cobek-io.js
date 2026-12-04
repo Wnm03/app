@@ -152,8 +152,9 @@ if(!_SHOP_TAB_ORDER.includes(t))t='kasir';
 // agar renderPageContent() membaca state yang sama, bukan menebak dari DOM.
 const _shopPage=document.getElementById('page-shop');
 const _shopTabBtns=document.querySelectorAll('#page-shop .cn-tab');
-const _canonicalIdx=_SHOP_TAB_ORDER.indexOf(t);
-const _canonicalBtn=_shopTabBtns[_canonicalIdx>=0?_canonicalIdx:0]||null;
+// S3104: bar Shop kini 5 tombol utama (data-prime); tombol aktif = tab utama
+// induk dari `t` (mis. 'pelanggan' -> 'riwayat'), bukan indeks 1:1 lagi.
+const _canonicalBtn=shopPrimaryBtnFor(t);
 if(_shopPage&&_shopPage.dataset)_shopPage.dataset.activeShopTab=t;
 // BUGFIX (audit bug serupa S619 -- lihat dismissAllToasts() di
 // modules/shared/format-tema.js): toast basi (mis. dari Kasir AI habis
@@ -164,6 +165,7 @@ if(typeof dismissAllToasts==='function')dismissAllToasts();
 _shopTabBtns.forEach(b=>b.classList.remove('active'));
 const _activeBtn=_canonicalBtn;
 if(_activeBtn) _activeBtn.classList.add('active');
+shopSyncPrimaryTabs(t);
 if(typeof scrollTabBarIntoView==='function') scrollTabBarIntoView(_activeBtn);
 const shopBc=document.getElementById('shopBreadcrumbSub');
 if(shopBc)shopBc.textContent=SHOP_TAB_LABEL[t]||t;
@@ -208,6 +210,32 @@ if(typeof window.__moduleLoadFail==='function')window.__moduleLoadFail('modules/
 // muncul toast "Tombol ini belum berfungsi (setCobekTab)". Alias tipis ini membuat kombinasi
 // HTML lama + JS baru tetap berfungsi sampai service worker sempat menyegarkan HTML-nya juga.
 function setCobekTab(t,el){return setShopTab(t,el);}
+
+// ---------------------------------------------------------------------------
+// S3104 P1 — navigasi Shop ringkas: 9 tab -> 5 tab utama (Kasir | Produk |
+// Beli/Kulak | Riwayat | Laporan). MURNI lapisan navigasi: 9 panel #shopTab-*
+// & kunci setShopTab tidak berubah. Sub-tab lama dicapai lewat chip pasangan
+// di dalam panel (Kasir AI|Manual, Produk|Produsen, Penjualan|Pelanggan,
+// Laporan|Intelijen Bisnis).
+// ---------------------------------------------------------------------------
+const SHOP_PRIME_OF={kasir:'kasir',jual:'kasir',etalase:'produk',produsen:'produk',kulak:'kulak',riwayat:'riwayat',pelanggan:'riwayat',laporan:'laporan',bi:'laporan'};
+const SHOP_PRIME_LAST={kasir:'kasir',produk:'etalase',kulak:'kulak',riwayat:'riwayat',laporan:'laporan'};
+function shopPrimaryBtnFor(t){
+const p=SHOP_PRIME_OF[t]||'kasir';
+return document.querySelector('#page-shop .cn-tab[data-prime="'+p+'"]');
+}
+function shopSyncPrimaryTabs(t){
+const p=SHOP_PRIME_OF[t]||'kasir';
+SHOP_PRIME_LAST[p]=SHOP_PRIME_OF[t]?t:SHOP_PRIME_LAST[p];
+document.querySelectorAll('#page-shop .cn-tab').forEach(function(b){
+const on=b.getAttribute('data-prime')===p;
+if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+});
+}
+function shopPrimaryTab(p,el){
+void el;
+return setShopTab(SHOP_PRIME_LAST[p]||p);
+}
 
 function openProdusenActionsMenu(id){return Produsen.openProdusenActionsMenu(id);}
 function openProdusenModal(id){return Produsen.openModal(id);}

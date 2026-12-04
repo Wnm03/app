@@ -1,0 +1,5 @@
+CEKLIST UJI DI HP (S3107) — tambahan di atas CEKLIST-UJI-HP-S3106
+1. Beranda > Widget: Proyeksi Kas, Kebebasan Finansial, Skor Hidup Seimbang tertutup awalnya; ketuk ▾ membuka; tutup-buka lagi; tutup aplikasi lalu buka: pilihan terakhir bertahan. Penasihat dan Absensi tetap terbuka.
+2. Mobil > Insight AI > Rekomendasi & Tren: Spesifikasi Pabrik tertutup awalnya; ketuk ▾ membuka; pilihan bertahan setelah muat ulang.
+3. Mobil > Servis > Pengingat per part: tombol "Riwayat" satu baris (tidak "Riwaya/t"), mudah diketuk.
+4. Catat: perangkat, browser, tangkapan layar bila ada yang terpotong.

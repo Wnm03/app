@@ -54,13 +54,35 @@ test('attentionGroups: PriorityEngine tidak ada / gagal -> tidak throw', () => {
 });
 
 test('renderAttention: kosong -> pesan aman; ada item -> tombol per domain + badge total', () => {
-  const a = makeCtx({ D: {}, PriorityEngine: { getItems: () => ({ ok: true, items: [] }) } });
+  // S3104 P1: "Semua domain aman" hanya untuk pengguna yang SUDAH punya data (>=1 transaksi).
+  const a = makeCtx({ D: { transactions: [{}] }, PriorityEngine: { getItems: () => ({ ok: true, items: [] }) } });
   ov(a.ctx).renderAttention();
   assert.match(a.els.dashHubAttentionBody.innerHTML, /Semua domain aman/);
+  assert.doesNotMatch(a.els.dashHubAttentionBody.innerHTML, /Belum ada data/);
   const b = makeCtx({ D: {}, PriorityEngine: { getItems: () => ({ ok: true, items: [{ kind: 'zakat', severity: 'warning', message: 'wajib' }] }) } });
   ov(b.ctx).renderAttention();
   assert.match(b.els.dashHubAttentionBody.innerHTML, /DashboardHubOverview\.go/);
   assert.equal(b.els.dashHubAttentionBadge.textContent, '1');
+});
+
+test('renderAttention: data kosong -> kartu "Belum ada data" + 3 langkah, bukan "Semua domain aman" (S3104 P1)', () => {
+  const empty = makeCtx({ D: {}, PriorityEngine: { getItems: () => ({ ok: true, items: [] }) } });
+  ov(empty.ctx).renderAttention();
+  const html = empty.els.dashHubAttentionBody.innerHTML;
+  assert.match(html, /Belum ada data/);
+  assert.match(html, /dhb-ov-start/);
+  assert.doesNotMatch(html, /Semua domain aman/);
+  assert.match(html, /data-action="openAccModal"/);
+  assert.match(html, /data-action="openTxModal"[^>]*data-args='\["expense"\]'/);
+  assert.match(html, /DashboardHubOverview\.goTarget"[^>]*data-args='\["keuangan","budget"\]'/);
+  assert.doesNotMatch(html, /dhb-ov-start-done/, 'tanpa akun/anggaran, tak ada langkah yang ditandai selesai');
+  assert.equal(empty.els.dashHubAttentionWrap === undefined || empty.els.dashHubAttentionWrap.style.display === '', true);
+
+  const withAcc = makeCtx({ D: { accounts: [{ id: 1 }], transactions: [], budgets: [{ id: 1 }] }, PriorityEngine: { getItems: () => ({ ok: true, items: [] }) } });
+  ov(withAcc.ctx).renderAttention();
+  const h2 = withAcc.els.dashHubAttentionBody.innerHTML;
+  assert.match(h2, /Belum ada data/);
+  assert.equal((h2.match(/dhb-ov-start-done/g) || []).length, 2, 'langkah 1 (akun) & 3 (anggaran) selesai, langkah 2 belum');
 });
 
 test('tiles: arus kas dihitung dari transaksi bulan berjalan; domain tanpa data tidak muncul', () => {

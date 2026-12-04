@@ -1,0 +1,13 @@
+CEKLIST UJI DI HP (S3106) — Android Chrome / iOS Safari, ±10 menit
+Siapkan: data sungguhan atau salinan; JANGAN tekan "Terapkan ralat" saat uji.
+1. Beranda: Ringkasan > gulir semua ubin (angka tidak terpotong) > tab Fitur/Widget/Insight terbuka.
+2. Uang: ketuk 4 tab (Ringkasan, Transaksi, Tagihan & Utang, Lainnya) > menu Lainnya: Anggaran, Laporan, Akun, Aset & Proyek, Kelola Data.
+3. Shop: ketuk 5 tab (Kasir, Produk, Beli/Kulak, Riwayat, Laporan) + chip pasangan (Kasir AI|Manual, Produk|Produsen, Penjualan|Pelanggan, Laporan|Intelijen).
+4. Beli/Kulak: kartu "Ralat produk pada catatan pembelian" terlihat; pilih sumber, isi aturan, "Dry-run" tampil sebelum/sesudah. Jangan Terapkan.
+5. Aset (5 tab), Mobil (5 tab + sub-tab Ringkasan | Rekomendasi & Tren), Pajak (2 tab), Pengaturan (7 tab): semua tab terlihat tanpa geser, tiap tab bisa diketuk.
+6. Mobil > Insight AI: kartu tetap ada (judul + ikon), deskripsi abu-abu tidak tampil, tombol lipat ▾ jalan.
+7. Area aman bawah: bar navigasi bawah tidak menutupi tombol terakhir di tiap halaman (gulir sampai dasar); di iPhone cek garis home indicator.
+8. Tema: Gelap, Terang, Graphite, Modern, Otomatis — buka 5 halaman di tiap tema, cek kontras teks dan fokus.
+9. Putar layar (landscape) di Pengaturan dan Shop: tab tidak terpotong.
+10. Keyboard luar (jika ada) / TalkBack / VoiceOver: Tab/geser fokus melewati tab sesuai urutan visual; tab aktif diumumkan "saat ini/current".
+Catat: perangkat, browser, halaman, tangkapan layar bila ada yang terpotong.

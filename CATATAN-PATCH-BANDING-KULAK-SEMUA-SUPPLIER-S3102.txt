@@ -1,0 +1,4 @@
+PATCH S3102 = Banding Kulak: semua supplier + Papan Harga Kulak. Basis: app-main (2) (build 3101). Timpa file di ZIP ini ke baseline, upload ULANG semua file. ?v=3102, CACHE_NAME=kw-cache-v3102.
+- Pembanding per barang lama tetap ada. Tambahan: kartu "Papan Harga Kulak · Semua Supplier" (cari barang/supplier, Per Barang / Per Supplier).
+- Supplier tanpa harga tampil di lipatan "belum ada harga" (tidak hilang). Read-only: tidak menulis stok, kas, harga beli, transaksi, laba.
+- Tes: s3102 9/9; suite penuh 11.047 lulus, 1 gagal baseline (s2925 GROUP_B). Belum: uji browser 390/360px & Android.

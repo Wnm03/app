@@ -111,7 +111,9 @@ _sortBySeverity(items) {
 spendingAnalysis(month, year) {
   const bs = this._budget(month, year);
   if (!bs.ok) return bs;
-  const classified = bs.items.map((it) => ({ ...it, category: this._classify(it) }));
+  // S3103: nama tak boleh kosong -> UI dulu menampilkan "Contoh: undefined". Urutan cadangan: name -> cat -> kategori anggaran asli.
+  const _nm = (it) => { for (const v of [it.name, it.cat, it.category]) { if (v !== undefined && v !== null && String(v).trim()) return String(v).trim(); } return 'Anggaran tanpa nama'; };
+  const classified = bs.items.map((it) => ({ ...it, name: _nm(it), category: this._classify(it) }));
   const items = this._sortBySeverity(classified);
   const countBy = (cat) => items.filter((it) => it.category === cat).length;
   return {

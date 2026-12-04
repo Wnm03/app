@@ -802,6 +802,13 @@ const KEU_TAB_ORDER=['kelola','tagihan','budget','utangpiutang','asetproyek','la
 const KEU_TAB_LABEL={kelola:'Kelola',tagihan:'Tagihan & Cicilan',budget:'Budget',utangpiutang:'Piutang & Utang',asetproyek:'Aset & Proyek',laporan:'Laporan',akun:'Akun'};
 function setKeuanganTab(t,el){
 if(!KEU_TAB_ORDER.includes(t))t='kelola';
+// S3104 (P1 navigasi ringkas): `t` = satu-satunya sumber kebenaran. Bar atas
+// kini 4 tombol utama (data-prime); tombol aktif di-resolve dari `t`, BUKAN
+// dari `el`/indeks, jadi semua pemanggil lama (FinCoach, goToList, hub
+// Beranda) tetap benar tanpa diubah. State disimpan di dataset agar
+// getActivePageTab() (modules-render-b.js) tetap bisa membaca kunci tab.
+const _keuPage=document.getElementById('page-keuangan');
+if(_keuPage&&_keuPage.dataset)_keuPage.dataset.activeKeuTab=t;
 // BUGFIX (audit bug serupa S619 -- lihat dismissAllToasts() di
 // modules/shared/format-tema.js): toast basi bisa nyangkut menutupi tombol
 // di sub-tab baru begitu user ganti sub-tab Keuangan. Pola sama persis dgn
@@ -809,9 +816,8 @@ if(!KEU_TAB_ORDER.includes(t))t='kelola';
 if(typeof dismissAllToasts==='function')dismissAllToasts();
 const keuTabBtns=document.querySelectorAll('#page-keuangan .cn-tab');
 keuTabBtns.forEach(b=>b.classList.remove('active'));
-let _activeBtn=el;
-if(el) el.classList.add('active');
-else { const idx=KEU_TAB_ORDER.indexOf(t); const btn=keuTabBtns[idx>=0?idx:0]; if(btn){btn.classList.add('active');_activeBtn=btn;} }
+const _activeBtn=keuPrimaryBtnFor(t);
+if(_activeBtn) _activeBtn.classList.add('active');
 if(typeof scrollTabBarIntoView==='function') scrollTabBarIntoView(_activeBtn);
 const keuBc=document.getElementById('keuanganBreadcrumbSub');
 if(keuBc)keuBc.textContent=KEU_TAB_LABEL[t]||t;
@@ -838,6 +844,9 @@ document.getElementById('keuanganTab-laporan').style.display='';
 // dipanggil saat tab-nya dibuka pertama kali.
 document.getElementById('keuanganTab-akun').classList.toggle('u-dnone', t!=='akun');
 document.getElementById('keuanganTab-akun').style.display='';
+if(_keuPage&&_keuPage.dataset)_keuPage.dataset.keuHub='0';
+keuSyncPrimaryTabs(t);
+if(t==='tagihan'||t==='utangpiutang')_keuLastTagihan=t;
 if(t==='kelola'){populateKeuFilters();loadKeuFilterPrefsIntoDOM();renderKeuangan();}
 if(t==='tagihan'){renderBillList();}
 if(t==='budget'){renderBudgets();if(typeof BudgetReko!=='undefined')BudgetReko.init();}
@@ -909,6 +918,71 @@ if(lapBc)lapBc.textContent=LAPORAN_SUBTAB_LABEL[t]||t;
 // terlepas dari sub-tab mana yang lagi aktif.
 const KELOLA_SUBTAB_ORDER=['ringkasan','transaksi','pengaturan'];
 const KELOLA_SUBTAB_LABEL={ringkasan:'Ringkasan',transaksi:'Transaksi',pengaturan:'Kelola Data'};
+
+// ---------------------------------------------------------------------------
+// S3104 P1 — navigasi Uang ringkas: 7 tab -> 4 tab utama (Ringkasan |
+// Transaksi | Tagihan & Utang | Lainnya). MURNI lapisan navigasi: 7 panel
+// #keuanganTab-* & kunci setKeuanganTab/setKelolaTab TIDAK berubah kontraknya.
+// ---------------------------------------------------------------------------
+const KEU_MORE_LABEL={budget:'Anggaran',laporan:'Laporan',akun:'Akun',asetproyek:'Aset & Proyek',pengaturan:'Kelola Data'};
+let _keuLastTagihan='tagihan';
+function _keuActiveTab(){
+const pg=document.getElementById('page-keuangan');
+const v=pg&&pg.dataset&&pg.dataset.activeKeuTab;
+return v||'kelola';
+}
+function _keuActiveKelolaSub(){
+try{
+const b=document.querySelector('#keuanganTab-kelola .kel-subtab.active');
+if(b){const a=JSON.parse(b.getAttribute('data-args')||'[]');if(a&&KELOLA_SUBTAB_ORDER.includes(a[0]))return a[0];}
+}catch(e){void e;}
+return 'ringkasan';
+}
+function keuPrimaryOf(t,sub){
+if(t==='kelola'){if(sub==='transaksi')return 'transaksi';if(sub==='pengaturan')return 'lainnya';return 'ringkasan';}
+if(t==='tagihan'||t==='utangpiutang')return 'tagihan';
+return 'lainnya';
+}
+function keuPrimaryBtnFor(t){
+const p=keuPrimaryOf(t,_keuActiveKelolaSub());
+return document.querySelector('#page-keuangan .cn-tab[data-prime="'+p+'"]');
+}
+function keuSyncPrimaryTabs(t){
+if(!t)t=_keuActiveTab();
+const sub=_keuActiveKelolaSub();
+const p=t==='lainnya'?'lainnya':keuPrimaryOf(t,sub);
+document.querySelectorAll('#page-keuangan .cn-tab').forEach(b=>{
+const on=b.getAttribute('data-prime')===p;
+b.classList.toggle('active',on);
+if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+});
+const hub=document.getElementById('keuMoreHub');
+if(hub)hub.classList.toggle('u-dnone',t!=='lainnya');
+const back=document.getElementById('keuMoreBack');
+if(back)back.classList.toggle('u-dnone',!(p==='lainnya'&&t!=='lainnya'));
+const bc=document.getElementById('keuanganBreadcrumbSub');
+if(bc){
+if(t==='lainnya')bc.textContent='Lainnya';
+else if(p==='lainnya')bc.textContent='Lainnya › '+(KEU_MORE_LABEL[t==='kelola'?'pengaturan':t]||KEU_TAB_LABEL[t]||t);
+else bc.textContent=KEU_TAB_LABEL[t]||t;
+}
+}
+function keuShowMore(){
+if(typeof dismissAllToasts==='function')dismissAllToasts();
+KEU_TAB_ORDER.forEach(function(k){const e=document.getElementById('keuanganTab-'+k);if(e){e.classList.add('u-dnone');e.style.display='';}});
+const pg=document.getElementById('page-keuangan');
+if(pg&&pg.dataset){pg.dataset.keuHub='1';pg.dataset.activeKeuTab='lainnya';}
+keuSyncPrimaryTabs('lainnya');
+}
+function keuPrimaryTab(p){
+if(p==='ringkasan'||p==='transaksi'){setKeuanganTab('kelola');setKelolaTab(p);return;}
+if(p==='tagihan'){setKeuanganTab(_keuLastTagihan==='utangpiutang'?'utangpiutang':'tagihan');return;}
+keuShowMore();
+}
+function keuOpenMore(k){
+if(k==='pengaturan'){setKeuanganTab('kelola');setKelolaTab('pengaturan');return;}
+setKeuanganTab(k);
+}
 function setKelolaTab(t,el){
 // BUGFIX (audit bug serupa S619): lihat komentar dismissAllToasts() di
 // setKeuanganTab() di atas / modules/shared/format-tema.js.
@@ -927,6 +1001,7 @@ document.getElementById('kelolaTab-pengaturan').classList.toggle('u-dnone', t!==
 document.getElementById('kelolaTab-pengaturan').style.display='';
 const kelBc=document.getElementById('kelolaBreadcrumbSub');
 if(kelBc)kelBc.textContent=KELOLA_SUBTAB_LABEL[t]||t;
+keuSyncPrimaryTabs(null);
 }
 
 // ---------------------------------------------------------------------------

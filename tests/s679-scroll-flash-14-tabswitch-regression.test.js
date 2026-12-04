@@ -109,6 +109,18 @@ const TOPLEVEL_CASES = [
   },
 ];
 
+// S3104 (P1 navigasi ringkas): setKeuanganTab/setKelolaTab/setShopTab kini memanggil
+// helper tab-utama (keuPrimaryBtnFor, keuSyncPrimaryTabs, shopPrimaryBtnFor,
+// shopSyncPrimaryTabs) yang hidup di file yang sama tapi TIDAK ikut diekstrak
+// (tes ini memuat satu fungsi saja). Stub tipis: yang diuji tetap
+// scrollTabBarIntoView() dipanggil tepat 1x.
+const S3104_NAV_HELPER_STUBS = {
+  keuPrimaryBtnFor: () => null,
+  keuSyncPrimaryTabs: () => {},
+  shopPrimaryBtnFor: () => null,
+  shopSyncPrimaryTabs: () => {},
+};
+
 for (const { file, fn, args } of TOPLEVEL_CASES) {
   test(`${fn}() (${file}) — masih memanggil scrollTabBarIntoView() (regresi S677 titik scroll-fix)`, () => {
     const calls = [];
@@ -116,6 +128,7 @@ for (const { file, fn, args } of TOPLEVEL_CASES) {
     const fakeEl = makeFakeEl(fn + '-btn');
 
     const realFn = extractFunctionAutoStub(file, fn, {
+      ...S3104_NAV_HELPER_STUBS,
       scrollTabBarIntoView: spy,
       document: {
         getElementById: () => fakeEl,

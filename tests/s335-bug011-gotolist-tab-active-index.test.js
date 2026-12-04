@@ -43,7 +43,9 @@ const ROOT = path.join(__dirname, '..');
 // tombol, bukan isi konten tab) tanpa harus memuat seluruh cobek-io.js/
 // vehicle-core.js (yang mendeklarasikan ulang nama-nama itu sbg function,
 // menimpa stub noop kalau file penuh yang dimuat).
-function extractFunctionWithGlobals(file, fnName, extraGlobals) {
+// S3104 P1: bila `withShopPrime` true, potongan `const SHOP_PRIME_OF=` ... akhir
+// `function shopPrimaryTab(` (helper tab utama Shop) ikut dimuat ke sandbox yg sama.
+function extractFunctionWithGlobals(file, fnName, extraGlobals, withShopPrime) {
   const fullPath = path.join(ROOT, file);
   const src = fs.readFileSync(fullPath, 'utf8');
   const marker = `function ${fnName}(`;
@@ -57,7 +59,16 @@ function extractFunctionWithGlobals(file, fnName, extraGlobals) {
     else if (src[i] === '}') depth--;
     i++;
   }
-  const snippet = src.slice(start, i);
+  let snippet = src.slice(start, i);
+  if (withShopPrime) {
+    const p = src.indexOf('const SHOP_PRIME_OF=');
+    const q = src.indexOf('function shopPrimaryTab(');
+    if (p === -1 || q === -1) throw new Error('helper SHOP_PRIME_* tidak ditemukan di ' + file);
+    const bo = src.indexOf('{', q);
+    let d = 1, k = bo + 1;
+    while (k < src.length && d > 0) { if (src[k] === '{') d++; else if (src[k] === '}') d--; k++; }
+    snippet += '\n' + src.slice(p, k);
+  }
   const sandbox = { console, ...extraGlobals };
   const context = vm.createContext(sandbox);
   new vm.Script(`${snippet}\nthis.__fn = ${fnName};`, { filename: `${file}#${fnName}` }).runInContext(context);
@@ -76,6 +87,10 @@ function makeEl(name) {
     contains: (c) => el._classes.has(c),
   };
   el.style = {};
+  el._attrs = {};
+  el.getAttribute = (k) => (k in el._attrs ? el._attrs[k] : null);
+  el.setAttribute = (k, v) => { el._attrs[k] = String(v); };
+  el.removeAttribute = (k) => { delete el._attrs[k]; };
   return el;
 }
 
@@ -84,7 +99,8 @@ function makeFakeDom() {
   const cnTabNames = ['insight', 'bbm', 'servis', 'pajak'];
   const shopTabNames = ['kasir', 'jual', 'etalase', 'kulak', 'produsen', 'riwayat', 'pelanggan', 'laporan', 'bi'];
   const cnTabs = cnTabNames.map(makeEl);
-  const shopTabs = shopTabNames.map(makeEl);
+  // S3104 P1: bar Shop = 5 tombol utama (data-prime), bukan 9 tombol 1:1 dgn panel.
+  const shopTabs = ['kasir', 'produk', 'kulak', 'riwayat', 'laporan'].map((n) => { const b = makeEl(n); b._attrs['data-prime'] = n; return b; });
 
   const byId = {};
   [...cnTabNames, 'jalan'].forEach((x) => { byId['cnTab-' + x] = makeEl('cnTab-' + x); });
@@ -94,9 +110,13 @@ function makeFakeDom() {
   const document = {
     querySelectorAll: (sel) => {
       if (sel === '#page-carnotes .cn-tab') return cnTabs;
-      if (sel === '#page-shop .cn-tab') return shopTabs;
+      if (sel === '#page-shop .cn-tab' || sel === '#page-shop .prime-tabs .cn-tab') return shopTabs;
       if (sel === '.nav-item') return [];
       return [];
+    },
+    querySelector: (sel) => {
+      const m = /#page-shop \.cn-tab\[data-prime="([a-z]+)"\]/.exec(sel);
+      return m ? (shopTabs.find((t) => t.getAttribute('data-prime') === m[1]) || null) : null;
     },
     getElementById: (id) => byId[id] || null,
   };
@@ -121,7 +141,7 @@ function makeCtx(document) {
     renderShopRecent: noop,
     renderCustomerList: noop,
     Laporan: { renderTab: noop },
-  });
+  }, true);
 
   return loadSource(['modules/finance/filter-laporan.js'], {
     document,
@@ -158,8 +178,8 @@ test("goToList() — BUG-011: shopTabName='pelanggan' harus meng-highlight tombo
 
   assert.deepEqual(
     activeNameOf(shopTabs),
-    ['pelanggan'],
-    "BUG-011: tombol tab yang ter-highlight 'active' harus 'pelanggan', bukan tombol lain (offset -1 lama = 'produsen')",
+    ['riwayat'], // S3104: 'pelanggan' kini sub-tab dari tombol utama 'riwayat'
+    "BUG-011: tab 'pelanggan' harus meng-highlight tab utama induknya ('riwayat'), bukan tombol lain (offset -1 lama = 'produsen')",
   );
 });
 
@@ -171,7 +191,7 @@ test("goToList() — BUG-011: shopTabName='etalase' harus meng-highlight tombol 
 
   assert.deepEqual(
     activeNameOf(shopTabs),
-    ['etalase'],
-    "BUG-011: tombol tab yang ter-highlight 'active' harus 'etalase', bukan tombol lain",
+    ['produk'], // S3104: 'etalase' kini sub-tab dari tombol utama 'produk'
+    "BUG-011: tab 'etalase' harus meng-highlight tab utama induknya ('produk'), bukan 'jual'/tombol lain",
   );
 });

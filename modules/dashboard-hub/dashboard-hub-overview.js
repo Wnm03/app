@@ -116,7 +116,27 @@ const DashboardHubOverview = {
     const badge = document.getElementById('dashHubAttentionBadge');
     if (badge) { badge.textContent = total ? String(total) : ''; badge.style.display = total ? '' : 'none'; }
     if (!groups.length) {
-      el.innerHTML = '<div class="dhb-ov-ok">✅ Semua domain aman — tidak ada tagihan jatuh tempo, anggaran jebol, servis, atau kewajiban zakat yang menunggu.</div>';
+      // S3104 P1: data benar-benar kosong -> jangan bilang "aman" (menyesatkan untuk
+      // pengguna baru); tampilkan kartu "Belum ada data" + 3 langkah mulai.
+      const _d = (typeof D !== 'undefined' && D) ? D : {};
+      const _noTx = !Array.isArray(_d.transactions) || !_d.transactions.length;
+      if (_noTx) {
+        const hasAcc = Array.isArray(_d.accounts) && _d.accounts.length > 0;
+        const hasBud = Array.isArray(_d.budgets) && _d.budgets.length > 0;
+        const step = (n, ico, title, sub, done, action, args) => `
+          <button type="button" class="dhb-ov-att dhb-ov-info${done ? ' dhb-ov-start-done' : ''}" data-action="${action}"${args ? ` data-args='${_dhoEsc(JSON.stringify(args))}'` : ''}>
+            <span class="dhb-ov-att-ico">${done ? '✅' : ico}</span>
+            <span class="dhb-ov-att-txt"><b>${n}. ${_dhoEsc(title)}</b><span>${_dhoEsc(sub)}</span></span>
+          </button>`;
+        el.innerHTML = `<div class="dhb-ov-start">
+          <div class="dhb-ov-start-head"><b>Belum ada data</b><span>Mulai di sini, 3 langkah singkat</span></div>
+          ${step(1, '🏦', 'Tambah akun', 'Rekening, dompet, atau uang tunai.', hasAcc, 'openAccModal')}
+          ${step(2, '✍️', 'Catat transaksi pertama', 'Pengeluaran atau pemasukan hari ini.', false, 'openTxModal', ['expense'])}
+          ${step(3, '🎯', 'Atur anggaran', 'Batas belanja per kategori.', hasBud, 'DashboardHubOverview.goTarget', ['keuangan', 'budget'])}
+        </div>`;
+      } else {
+        el.innerHTML = '<div class="dhb-ov-ok">✅ Semua domain aman — tidak ada tagihan jatuh tempo, anggaran jebol, servis, atau kewajiban zakat yang menunggu.</div>';
+      }
     } else {
       const card = (g) => `
         <button type="button" class="dhb-ov-att dhb-ov-${g.worst}" data-action="DashboardHubOverview.go" data-args='${_dhoEsc(JSON.stringify([g.key]))}'>

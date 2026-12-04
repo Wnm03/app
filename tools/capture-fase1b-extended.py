@@ -90,6 +90,15 @@ async def click_action_arg(page, action, arg):
             await item.click(timeout=10000)
             await page.wait_for_timeout(650)
             return True
+    # S3104 P1: tab lama (7 Uang / 9 Shop) tak lagi punya tombol sendiri di bar
+    # utama; panelnya tetap ada, jadi panggil fungsi navigasinya langsung.
+    if action in ('setKeuanganTab', 'setShopTab', 'setKelolaTab'):
+        ok = await page.evaluate(
+            "([fn, a]) => { if (typeof window[fn] === 'function') { window[fn](a); return true; } return false; }",
+            [action, arg])
+        if ok:
+            await page.wait_for_timeout(650)
+        return bool(ok)
     return False
 
 async def shot(page, name, report, errors):

@@ -747,7 +747,9 @@ const CARD_COLLAPSE_DEFAULT_CLOSED=['vehAnalyticsCard','fuelDashCard','fuelCompa
 // M36 (audit UI halaman panjang 2026-12-03): lipatan bawaan supaya halaman tidak memanjang. Pilihan manual user (prefs) tetap menang.
 // - Laporan > Ringkasan: Dana Kelolaan (±1.500px) sudah punya sub-tab sendiri (Dana Titipan).
 // - Beranda > Fitur: tiap kategori Semua Fitur tertutup kecuali 'dashboard' (3.649px -> ±700px bila kartu dibuka).
-'danaKelolaanLapCard','dashHubCat-keuangan','dashHubCat-bisnis','dashHubCat-kendaraan','dashHubCat-pajak-zakat','dashHubCat-aset','dashHubCat-personal','dashHubCat-ai','dashHubCat-backup','dashHubCat-settings'];
+'danaKelolaanLapCard','dashHubCat-keuangan','dashHubCat-bisnis','dashHubCat-kendaraan','dashHubCat-pajak-zakat','dashHubCat-aset','dashHubCat-personal','dashHubCat-ai','dashHubCat-backup','dashHubCat-settings',
+// S3107 (lipat bawaan, disetujui user): Beranda > Widget (Proyeksi Kas/Kebebasan Finansial/Skor Hidup Seimbang) dan Mobil > Insight AI > Rekomendasi (vehSpecCard). Pilihan manual user (prefs) tetap menang; advisorCard & dashAbsensiCard tetap terbuka.
+'dashCashProjCard','dashFiCard','lifeBalanceCard','vehSpecCard'];
 function _cardCollapseShouldBeCollapsed(key,prefs){
 if(Object.prototype.hasOwnProperty.call(prefs,key))return !!prefs[key];
 return CARD_COLLAPSE_DEFAULT_CLOSED.indexOf(key)!==-1;

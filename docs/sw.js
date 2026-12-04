@@ -1,7 +1,9 @@
 // Service Worker - Keluarga W
 // S1818: cache only static app assets; keep navigations fresh when online.
-const CACHE_NAME = 'kw-cache-v3082';
+const CACHE_NAME = 'kw-cache-v3107';
 const CACHE_PREFIX = 'kw-cache-';
+// P1 (S3086): versi build dibaca dari CACHE_NAME; aset JS/CSS ber-?v=<versi aktif> bersifat immutable per build.
+const BUILD_VERSION = CACHE_NAME.replace(CACHE_PREFIX + 'v', '');
 const PRECACHE_URLS = [
   './index.html',
   './app_production.html',
@@ -18,10 +20,12 @@ const PRECACHE_URLS = [
   './modules/shared/list-clamp.js',
   './modules/shared/bundle-load-guard.js',
   './modules/shared/modal-write.js',
-  './modules/shared/smoke-test.js',
   './manifest.json',
   './icon-192.svg',
-  './icon-512.svg'
+  './icon-512.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png'
 ];
 
 function isSameOriginStatic(request) {
@@ -30,6 +34,14 @@ function isSameOriginStatic(request) {
   if (url.origin !== self.location.origin) return false;
   const path = url.pathname.toLowerCase();
   return /\.(?:html?|css|js|mjs|json|svg|png|jpe?g|webp|woff2?|ico)$/.test(path);
+}
+
+// P1: hanya JS/CSS dengan ?v= persis sama dengan build aktif yang boleh cache-first.
+// ?v= lain (halaman lama) atau tanpa ?v= tetap lewat jalur network-first S1930.
+function isVersionedCurrentAsset(request) {
+  const url = new URL(request.url);
+  if (url.search !== '?v=' + BUILD_VERSION) return false;
+  return /\.(?:css|m?js)$/.test(url.pathname.toLowerCase());
 }
 
 function isNavigation(request) {
@@ -105,8 +117,13 @@ self.addEventListener('fetch', (event) => {
   // Fetch the newest same-origin static asset first (with HTTP-cache
   // revalidation), then refresh the SW cache. If offline, fall back to the
   // cached copy so the PWA remains usable without a network.
-  event.respondWith(
-    fetch(request, { cache: 'no-cache' }).then((response) => {
+  // P1 (S3086): aset ber-?v= build aktif dilayani dari cache bila ada (tanpa revalidasi
+  // 4,1 MB tiap buka). Cache miss jatuh ke jalur network-first di bawah dan mengisi cache.
+  const versionedHit = isVersionedCurrentAsset(request)
+    ? caches.match(request).catch(() => undefined)
+    : Promise.resolve(undefined);
+
+  event.respondWith(versionedHit.then((hit) => hit || fetch(request, { cache: 'no-cache' }).then((response) => {
       if (response.ok) {
         const clone = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
@@ -122,6 +139,5 @@ self.addEventListener('fetch', (event) => {
         status: 503,
         statusText: 'Service Unavailable'
       });
-    })
-  );
+    })));
 });

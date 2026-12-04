@@ -9,6 +9,37 @@
    - Menghormati prefers-reduced-motion: kalau aktif, nav selalu tampil
      (perilaku hide/show dimatikan total, bukan cuma transisinya)
 */
+/* S3106 C — aria-current konsisten pada tab aktif.
+   Bar tab utama (Uang/Shop) sudah memasang aria-current="page" lewat modulnya; bar lain (Pengaturan, Aset, Mobil,
+   Pajak, sub-tab) hanya memakai class .active. Di sini class itu dicerminkan ke aria-current="true" tanpa mengubah
+   class, markup, ID, atau kunci tab. Bar .prime-tabs tidak disentuh. Berdiri sendiri; tidak bergantung pada bundle. */
+(function () {
+  'use strict';
+  var BARS = '.cn-tabs:not(.prime-tabs), [data-segmented-control]';
+  var queued = false;
+  function sync() {
+    queued = false;
+    var bars = document.querySelectorAll(BARS);
+    for (var i = 0; i < bars.length; i++) {
+      var kids = bars[i].children;
+      for (var j = 0; j < kids.length; j++) {
+        var b = kids[j];
+        if (b.tagName !== 'BUTTON') continue;
+        var on = /(^|\s)active(\s|$)/.test(b.className);
+        if (on) { if (b.getAttribute('aria-current') !== 'true') b.setAttribute('aria-current', 'true'); }
+        else if (b.getAttribute('aria-current') === 'true') b.removeAttribute('aria-current');
+      }
+    }
+  }
+  function queue() { if (!queued) { queued = true; (window.requestAnimationFrame || setTimeout)(sync); } }
+  function start() {
+    sync();
+    if (!window.MutationObserver) return;
+    new MutationObserver(queue).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 (function () {
   'use strict';
   var reduceMotion = window.matchMedia &&

@@ -614,9 +614,9 @@ pBeli.value=backup.pBeli;pJual.value=backup.pJual;pReseller.value=backup.pResell
 {name:'UI: panel tab benar-benar terlihat (computed display) setelah tab diklik -- cegah bug "u-dnone (!important) menang lawan inline style display:block"', fn:()=>{
 const groups=[
 {page:'#page-carnotes',fn:(typeof setCnTab==='function')?setCnTab:null,paneId:t=>'cnTab-'+t},
-{page:'#page-shop',fn:(typeof setShopTab==='function')?setShopTab:null,paneId:t=>'shopTab-'+t},
+{page:'#page-shop',fn:(typeof setShopTab==='function')?setShopTab:null,paneId:t=>'shopTab-'+t,extra:['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi']},
 {page:'#page-pajak',fn:(typeof setPajakTab==='function')?setPajakTab:null,paneId:t=>'pajakTab-'+t},
-{page:'#page-keuangan',fn:(typeof setKeuanganTab==='function')?setKeuanganTab:null,paneId:t=>'keuanganTab-'+t},
+{page:'#page-keuangan',fn:(typeof setKeuanganTab==='function')?setKeuanganTab:null,paneId:t=>'keuanganTab-'+t,extra:['kelola','tagihan','budget','utangpiutang','asetproyek','laporan','akun']},
 {page:'#page-keuangan',fn:(typeof BudgetTabs!=='undefined')?BudgetTabs.switchTo:null,paneId:t=>'budgetTabPane-'+t,btnClass:'.budget-tab-btn'},
 {page:'#page-aset',fn:(typeof setAsetTab==='function')?setAsetTab:null,paneId:t=>'asetTab-'+t},
 {page:'#keuanganTab-laporan',fn:(typeof setLaporanTab==='function')?setLaporanTab:null,paneId:t=>'laporanTab-'+t,btnClass:'.lap-subtab'},
@@ -636,11 +636,14 @@ const originalBtn=btns.find(b=>b.classList.contains('active'))||btns[0];
 let originalTab=null;
 try{ originalTab=JSON.parse(originalBtn.getAttribute('data-args')||'[]')[0]; }catch(e){ /* data-args tidak valid/kosong -- originalTab tetap null, aman diabaikan */ }
 try{
-btns.forEach(btn=>{
-let tabName=null;
-try{ tabName=JSON.parse(btn.getAttribute('data-args')||'[]')[0]; }catch(e){ /* data-args tidak valid/kosong -- tabName tetap null, di-skip guard di bawah */ }
+// S3104 P1: bar utama Uang/Shop kini lebih sedikit tombol dari panel (4 vs 7, 5 vs 9);
+// `extra` = semua kunci tab lama supaya panel tanpa tombol sendiri tetap diuji.
+const _stTabs=btns.map(btn=>({btn:btn,name:(()=>{try{return JSON.parse(btn.getAttribute('data-args')||'[]')[0];}catch(e){return null;}})()}));
+(g.extra||[]).forEach(k=>_stTabs.push({btn:null,name:k}));
+_stTabs.forEach(item=>{
+const btn=item.btn, tabName=item.name;
 if(!tabName)return;
-g.fn(tabName,btn);
+g.fn(tabName,btn||undefined);
 const pane=document.getElementById(g.paneId(tabName));
 if(pane){
 const disp=getComputedStyle(pane).display;

@@ -1,0 +1,10 @@
+PATCH KUMULATIF S3106 = S3105 + kepadatan ponsel + aksesibilitas tab. Basis: app-main (2) (build 3101). Timpa isi ZIP ke baseline (patch menang), upload ULANG semua file. Build = 3107 (s3106-kepadatan-3107).
+E (keputusan Anda: ringkas): Shop Laporan -118px, Produk -62px (390px); grid KPI disembunyikan di Laporan (angka sama ada di laporan), 3 ubin penjualan disembunyikan di Produk (Modal Stok tetap). Kasir/Riwayat/Kulak tidak berubah.
+F: target sentuh >=44px (kepala kartu Beranda, ringkasan/sub-tab Pajak, tombol Uang) lewat min-height/hit-area; audit 7 halaman x semua tab.
+A/B (CSS, <=600px): Mobil deskripsi kartu disembunyikan; header ruang kerja Mobil & Pajak disembunyikan visual (tetap ada untuk pembaca layar); breadcrumb Insight AI; ubin Beranda lebih rapat. Tinggi halaman 390px sebelum->sesudah: Mobil Insight Ringkasan 1406->1268, Rekomendasi 2072->1922, Pajak 1753->1683, Beranda 1575->1477. 360px: 1448->1277, 2150->1951, 1812->1742, 1590->1492. Shop tidak diubah (opsi KPI dilipat menunggu keputusan Anda).
+D (CSS): Beranda 360px, 4 sub-tab kini dibagi rata (sebelumnya "Insight" terpotong/geser).
+C: nav-scroll.js memasang aria-current="true" pada tab aktif bar non-utama; fokus keyboard terlihat; urutan fokus = urutan visual.
+Tema "minimal": sudah dipensiunkan (alias ke Modern); komentar HTML diluruskan. Tema Auto teruji (jam 05/06/10/17/18/23).
+E: dry-run Ralat 3 aturan (2.500->muntu kecil baru, 3.000->muntu sedang, 4.000->muntu besar) pada backup KOREKSI-23061: 36 pcs / 9 baris / 8 transaksi, stok tidak berubah, data tidak berubah, Terapkan TIDAK dipanggil.
+Tes: suite penuh 11.088, 0 gagal (2 dilewati). Gerbang: verify-release-ready LOLOS, release-firewall 10/10, reproducible build 5 artefak identik, source-size hanya peringatan allowlist. Browser 390x844 & 360x640 x Dark/Light/Graphite/Modern/Auto x 7 halaman: 0 tab terpotong, 0 scroll horizontal, tombol >=44px, 0 error.
+Belum teruji: perangkat nyata (lihat CEKLIST-UJI-HP-S3106.txt), screen reader, gerbang visual Shop Kasir/Riwayat (tidak diubah).

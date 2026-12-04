@@ -1,3 +1,59 @@
+## S3107 — lipat bawaan halaman panjang + tombol Riwayat servis (build 3107, kumulatif di atas S3106)
+- `modules/shared/modal-navigasi.js`: `CARD_COLLAPSE_DEFAULT_CLOSED` + `dashCashProjCard`, `dashFiCard`, `lifeBalanceCard` (Beranda > Widget) dan `vehSpecCard` (Mobil > Insight AI > Rekomendasi). `advisorCard` dan `dashAbsensiCard` tetap terbuka. Pilihan manual (localStorage `cardCollapsePrefs`) tetap menang; mekanisme ketuk (chevron `.card-collapse-toggle`) tidak berubah. Isi kartu tidak dihapus.
+- Tinggi halaman 390px (sebelum -> sesudah): Beranda Widget 4124->2205; Mobil Insight Rekomendasi 1922->1309.
+- `modern-ui-layer.css` (blok S3107, <=600px): tombol "Riwayat" di Servis > Pengingat per part tidak lagi terpecah ("Riwaya/t") di 360-390px.
+- Servis "Perawatan berbasis kondisi": dirender JS (`servis-b.js`), bukan markup statis, dan sudah berada di dalam kartu pengingat yang bisa dilipat; tidak diubah.
+- Tes baru: `tests/s3107-lipat-bawaan.test.js` (4 tes, agnostik versi). Tanpa fitur/tombol/ID yang dihapus.
+
+## S3106 — kepadatan ponsel + aksesibilitas tab (build 3107, kumulatif di atas S3105)
+- `modern-ui-layer.css` (blok S3106, murni CSS, hanya <=600px): (A) Mobil: deskripsi kartu `.dashhub-cat-desc` disembunyikan; (B) header ruang kerja Mobil & Pajak (kicker+judul+kalimat) disembunyikan secara visual (tetap ada untuk pembaca layar, pola yang sama dengan Shop) + breadcrumb sub-tab Insight AI; (C) ubin Beranda > Pantau Domain lebih rapat.
+- Tinggi halaman (390px / 360px, sebelum -> sesudah): Mobil Insight Ringkasan 1406->1268 / 1448->1277; Mobil Insight Rekomendasi 2072->1922 / 2150->1951; Pajak 1753->1683 / 1812->1742; Beranda 1575->1481 / 1590->1496. Shop tidak diubah (opsi KPI dilipat menunggu keputusan pemilik).
+- `nav-scroll.js`: bar tab non-utama (Pengaturan, Aset, Mobil, Pajak, sub-tab) kini mencerminkan class `.active` ke `aria-current="true"`; bar Uang/Shop tetap `aria-current="page"`. Class/markup/ID/kunci tab tidak berubah. Fokus keyboard terbukti terlihat (outline 3px) dan urutan Tab = urutan visual di bar 2 baris.
+- Tema "minimal": sudah dipensiunkan sejak S2517 (alias ke Modern); komentar HTML yang menyesatkan diganti. Tema Auto teruji (jam 05/06/10/17/18/23 -> gelap/terang/terang/terang/gelap/gelap).
+- Ralat produk pembelian: dry-run 3 aturan sekaligus (2.500->muntu kecil [baru], 3.000->muntu sedang, 4.000->muntu besar) pada backup KOREKSI-23061: 36 pcs / 9 baris / 8 transaksi, stok tidak berubah, `D` identik sebelum/sesudah, Terapkan tidak dipanggil.
+- (D) Beranda 360px: 4 sub-tab (Ringkasan|Fitur|Widget|Insight) menggeser horizontal dan "Insight" terpotong -> dibagi rata di <=380px (CSS). Regresi browser 7 halaman x 5 tema (termasuk Auto) x 2 viewport = 70 halaman: 0 tab terpotong, 0 scroll horizontal, tombol >=44px, 0 error.
+- (E) Shop (keputusan pemilik: ringkas): grid KPI disembunyikan di Laporan (angka sama sudah ada di laporan), 3 ubin penjualan disembunyikan di Produk (Modal Stok tetap). Kasir/Riwayat tidak berubah.
+- (F) Target sentuh: audit 7 halaman x semua tab (390px) menemukan elemen <44px: kepala kartu Beranda 38px, ringkasan Pajak 39px, sub-tab Pajak/tombol tipe & ghost Uang 40px, tombol hapus 32px, bintang favorit 40px hit-area. Dinaikkan ke >=44px lewat CSS (min-height / hit-area).
+- Tes baru: `tests/s3106-kepadatan-aksesibilitas.test.js` (6 tes, agnostik versi). Daftar uji HP: `CEKLIST-UJI-HP-S3106.txt`.
+
+## S3105 — P2 tab tanpa geser horizontal (build 3106, kumulatif di atas S3104)
+- `modern-ui-layer.css` (blok S3105, murni CSS): bar tab Pengaturan (7), Aset (5), Mobil (5) membungkus 2 baris rata lebar tanpa mask/scroll horizontal — sebelumnya 3 tab Pengaturan (Keamanan, Kepemilikan, Diagnostik) dan sebagian tab Aset/Mobil tersembunyi di luar layar. Selektor tidak bergantung pada `.sw-hint-r` (kelas itu dipasang JS hanya saat overflow).
+- Breadcrumb Pengaturan ("Profil" diulang tiga kali) disembunyikan lewat CSS; markup dan ID tidak dihapus.
+- Shop 360px: label "Beli/Kulak" tidak lagi terpecah di tengah kata (overflow-wrap normal, font 11px di <=380px).
+- Kartu Pengaturan "👤 Profil" (nama + gaji) diganti judul "👤 Nama & Gaji" supaya tidak kembar dengan tab "Profil" dan kartu "Profil Pribadi"; ID dan isi tidak berubah.
+- Shop: kartu "Modal Stok Tertanam" tampil di Kasir saat dibuka pertama tetapi hilang setelah pindah tab lalu kembali (atribut `data-active-shop-tab` belum ada). Default kini = Kasir (CSS `:not([data-active-shop-tab])`); daftar produk naik 56px (609 -> 553 di 390px). Modal Stok tetap tampil di tab Produk.
+- PEMULIHAN S2925: kartu "Ralat produk pada catatan pembelian" hilang dari `index.html`/`app_production.html` baseline (modul engine/UI-nya ada, tetapi kartunya tidak terpasang sehingga fitur tak terjangkau dan tes s2925 merah). Dipasang kembali di Shop > Beli/Kulak (setelah kartu "Bandingkan untuk kebutuhan") + `ShopPurchaseCompare.render()` memanggil `ShopPurchaseReassign.render()` (best-effort). Dry-run diuji di browser dengan backup KOREKSI-23061 (hanya-baca, tidak diterapkan). Tes s2925 kini lulus 13/13.
+- Dicoba dan dibatalkan: pemadatan tombol aksi header Shop (hemat hanya ~11px).
+- Tidak ada fitur, tombol, panel, atau kunci tab yang dihapus/diubah.
+- Tes: `tests/s3105-p2-tab-tanpa-geser.test.js` (5 tes); `s3104` dibuat agnostik versi. Suite penuh 11.078: 1 gagal = s2925 (gagal juga di baseline murni).
+- Browser (Chromium, 390x844 & 360x640, tema Dark/Light/Graphite/Modern, data sintetis): 5 halaman x 4 tema x 2 viewport, 0 tab terpotong, 0 scroll horizontal, tinggi tombol >=44px, 0 error halaman. Belum: perangkat nyata, keyboard, screen reader.
+
+## S3104 — P1 navigasi ringkas (build 3104, kumulatif di atas S3103)
+- **Uang 7 tab -> 4** (Ringkasan | Transaksi | Tagihan & Utang | Lainnya). Menu Lainnya: Anggaran, Laporan, Akun, Aset & Proyek, Kelola Data. Murni lapisan navigasi: 7 panel `#keuanganTab-*` dan kunci `setKeuanganTab`/`setKelolaTab` tidak berubah. Helper baru di `modules/finance/tx-list-cashflow.js`: `keuPrimaryTab`, `keuOpenMore`, `keuShowMore`, `keuPrimaryOf`, `keuPrimaryBtnFor`, `keuSyncPrimaryTabs`.
+- **Shop 9 tab -> 5** (Kasir | Produk | Beli/Kulak | Riwayat | Laporan). 9 panel `#shopTab-*` tidak berubah; sub-tab lama lewat chip pasangan (Kasir AI|Manual, Produk|Produsen & Supplier, Penjualan|Pelanggan, Laporan|Intelijen Bisnis). Helper di `modules/shop/cobek-io.js`: `SHOP_PRIME_OF`, `SHOP_PRIME_LAST`, `shopPrimaryBtnFor`, `shopSyncPrimaryTabs`, `shopPrimaryTab`. Badge `#shopPreorderTabBadge` pindah ke tombol Produk.
+- Tombol aktif di-resolve dari kunci tab `t`, bukan dari `el`/indeks, sehingga pemanggil lama (FinCoach, goToList, hub Beranda) tetap benar tanpa diubah.
+- `modules/shared/modules-render-b.js`: `getActivePageTab` membaca `dataset.activeKeuTab` untuk page-keuangan (abaikan `lainnya`).
+- `modules/shared/self-test-cases-b.js`: grup "panel tab terlihat" menguji semua kunci lama lewat `extra:[...]`.
+- **Beranda kosong:** kartu "Belum ada data" + 3 langkah (Tambah akun, Catat transaksi pertama, Atur anggaran) menggantikan "Semua domain aman" bila belum ada transaksi (`dashboard-hub-overview.js`).
+- `index.html` + `app_production.html`, `modern-ui-layer.css` (blok S3104), `tools/capture-fase1b-extended.py` (fallback panggil fungsi langsung).
+- Tes disesuaikan: dashboard-hub-overview-s2612, fase1b-extended-capture-coverage, s1929, shop-active-tab-sot-s1963, s335-bug011, s679-scroll-flash. Tes baru: `s3104-p1-navigasi-ringkas.test.js` (16 tes).
+- Tidak diubah (dicatat): "Profil" tiga kali di Pengaturan; P2 dan P3 menyusul.
+
+## S3103 — P3 audit UX browser (build 3103, kumulatif di atas S3102)
+- `index.html` + `app_production.html`: kartu "Papan Harga Kulak · Semua Supplier" dipindah ke ATAS kartu "Bandingkan untuk kebutuhan" (sebelumnya harus menggulir melewati hasil pembanding). Pembanding lama tidak diubah.
+- `modules/finance/budget-recommendation-api.js`: `spendingAnalysis()` menormalkan nama anggaran (name -> cat -> category -> "Anggaran tanpa nama") sehingga Laporan Uang tidak lagi menampilkan "Contoh: undefined".
+- Placeholder cari Beranda dipersingkat: "🔍 Cari fitur… (mis. kasir, sewa kios)" (sebelumnya terpotong di 390px).
+- Diperiksa, TIDAK diubah: kotak cari Beranda tertutup header — tidak terbukti (top 72px > header 62px pada scrollY 0); kemungkinan efek posisi gulir saat audit.
+- Tes: `tests/s3103-p3-rapikan-kulak-anggaran-placeholder.test.js` (3 tes).
+
+## S3102 — Banding Kulak: SEMUA supplier + Papan Harga Kulak (build 3102)
+- Audit domain Shop > Banding Kulak: (1) daftar per barang hanya memuat supplier yang punya harga, supplier tanpa harga hilang diam-diam; (2) hanya bisa lihat 1 barang per kali; (3) supplier utama produk (`produsenId` + `hargaBeli`) tidak dihitung sebagai sumber harga; (4) peringkat memakai harga pembelian terakhir tanpa membedakan yang sudah lama (hanya diberi peringatan).
+- `purchase-compare-engine.js`: fungsi murni baru `priceTable(product, suppliers, transactions, purchaseOrders, {today})` = SSOT harga kulak semua supplier per barang. Prioritas: pembelian nyata terakhir > harga master (`hargaByProdusen`) > harga beli produk (supplier utama). Supplier tanpa harga dikembalikan di `noPrice`. Harga sama = sama-sama termurah.
+- `purchase-compare-ui.js`: pembanding per barang (pilih barang + jumlah) TETAP ada, kini memakai `priceTable` dan menambah lipatan "N supplier belum ada harga". Kartu baru "Papan Harga Kulak · Semua Supplier": kolom cari (barang ATAU supplier), chip Per Barang / Per Supplier, lipatan per grup, paginasi 20 grup + "Tampilkan lagi". Read-only.
+- `index.html` + `app_production.html` (paritas), `modern-ui-layer.css` (kelas `.pc-mini*`), `a11y-pressed-native.js` (kontainer chip `pcBoardModeChips`).
+- Tes: `tests/s3102-papan-harga-kulak-semua-supplier.test.js` (9 tes). Suite penuh 11.047 lulus, 1 gagal = `s2925 ... GROUP_B` (gagal juga di baseline, bukan dari patch ini).
+- Belum: uji browser nyata 390px/360px dan perangkat Android (belum dijalankan).
+
 ## MINIMAL POLISH 2026-12-02 v6 (M24, build 3072; audit Chromium 390px & 1366px dengan backup keluarga nyata)
 - M24-1 (`modern-ui-layer.css`): Shop > Kasir desktop — `#kasirGrid` jatuh ke kolom kanan 350px karena auto-placement grid (`pwa-ui-layer.css` hanya menetapkan kolom untuk keranjang). Ditambah `grid-column:1` untuk grid produk dan `grid-row:2 / span 4` untuk keranjang, breakpoint 861px sama dgn `pwa-ui-layer.css`. Bug lama dari baseline, bukan dari v5.
 - M24-2 (`modules/business/kasir.js`, perlu build): `renderGrid()` mengurutkan produk bisa-dijual -> preorder aktif -> stok habis (sort stabil pada salinan).
