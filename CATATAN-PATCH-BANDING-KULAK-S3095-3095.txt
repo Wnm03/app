@@ -1,0 +1,8 @@
+PATCH KUMULATIF 3095 = patch kumulatif 3092 + S3093 (rapikan) + S3094 (hanya Banding Kulak) + S3095.
+Terapkan: ekstrak baseline 3082, timpa dengan isi ZIP ini. Versi ?v=3095, CACHE_NAME=kw-cache-v3095. Upload ULANG semua file.
+
+S3095 — Banding Kulak menampilkan harga kulak dari BEBERAPA supplier dalam satu daftar, diurutkan termurah:
+- Sumber harga: pembelian nyata terakhir per supplier; bila belum pernah dibeli dipakai harga master supplier (Atur Harga di tab Produsen).
+- Kotak "Termurah", selisih per satuan dan total kebutuhan dari yang termurah, peringatan bila harga master beda dari pembelian terakhir.
+- Read-only: tidak menulis stok, kas, harga beli, transaksi, atau laba.
+Tes: pembanding 34/34 (+1 tes harga master); subset gate 878 lulus 0 gagal; version-reuse PASS; ESLint PASS. Full suite/E2E belum dijalankan.

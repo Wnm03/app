@@ -1,0 +1,6 @@
+PATCH KUMULATIF 3092 = baseline 3082 + T1 + T2A + T5A + P1 + P3 + S3088 + T4-A + P5 (3089) + FIX S3090 + S3091 + S3092.
+Terapkan: ekstrak baseline 3082, timpa dengan isi ZIP ini. Versi ?v=3092, CACHE_NAME=kw-cache-v3092.
+S3090: rentang custom memakai tanggal lokal. S3091: filter Klasifikasi "Belum terklasifikasi" + pencarian nominal.
+S3092: custom tanpa "sampai" terbuka ke depan (Keuangan dan Laporan); catatan 3 diperiksa = konsisten, tidak diubah.
+Laporan: AUDIT-FILTER-TRANSAKSI-3090.md (sampai S3092), AUDIT-PERF-LANJUTAN-3089.md.
+Suite: 11032 tes, 11030 lulus, 0 gagal, 2 dilewati. Semua gate PASS.

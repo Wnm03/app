@@ -1,0 +1,11 @@
+PATCH KUMULATIF 3099 = kumulatif 3095 + S3096..S3099 (Shop: kartu nyaman). Ekstrak di atas baseline 3082, upload ULANG semua file. ?v=3099, CACHE_NAME=kw-cache-v3099.
+
+S3096-S3098: lihat catatan sebelumnya (tag/pill/badge/harga/aksi Etalase, Pre-order, Banding Kulak, nama keranjang, findash-card & setting-item BI/Trip/Alur Bisnis).
+S3099: KPI strip Shop di 320px: "Rp 1.796.502" 91px > kotak 85px -> font clamp(11.5px,3.6vw,13px); kini muat (80px).
+
+VERIFIKASI BROWSER (Chromium 157 headless, backup asli, 320 & 390px, 9 tab Shop, sebelum vs sesudah):
+ - Data asli: layout sudah hampir bersih sebelum patch (nama produk pendek); tidak ada error JS; tidak ada scroll horizontal halaman.
+ - Stress (5 produk diberi nama/kategori/produsen sangat panjang, harga Rp 1.250.000, stok 12345): Etalase SEBELUM 7 kartu bermasalah (nama & tag terpotong, harga pecah "Rp 1.250.0|00", pill stok hilang) -> SESUDAH 0 (1 sisa = rail chip kategori yang memang scroll horizontal).
+ - Kartu sesudah: nama/tag turun baris utuh, pill stok terlihat, harga satu baris, tombol 44px.
+Skrip ulang: BACKUP=/path/backup.json ROOT=. python3 e2e/shop-kartu-browser-check.py (opt-in, tak masuk npm test).
+Belum: full suite npm test, E2E lain, uji perangkat nyata/tema light.

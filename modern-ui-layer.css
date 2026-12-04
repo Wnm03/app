@@ -895,6 +895,8 @@ html body[data-theme] .setting-item>.u-flex>.btn-sm{min-width:44px}
 html body[data-theme] .dhb-subtab,
 html body[data-theme] .kel-subtab,
 html body[data-theme] .cn-tab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .lap-subtab,
 html body[data-theme] .cn-summary-link,
 html body[data-theme] .cn-km-value,
 html body[data-theme] .tx-del,
@@ -2082,4 +2084,278 @@ html body[data-theme] :is(.card, .dashhub-wrap, .dashhub-cat) > :has(+ .card-col
   html body[data-theme][data-theme] #dashboardHubPinnedWrap .card,
   html body[data-theme][data-theme] #page-carnotes .card,
   html body[data-theme][data-theme] #page-carnotes .dashhub-wrap { border-radius: var(--r-md); }
+}
+
+/* ===== PERF T1 (v3083): matikan backdrop-filter di layar sentuh =====
+   Guard lama di styles.css (@media coarse: .header,.nav {backdrop-filter:none}) kalah specificity dari
+   `#mainHeader.header, nav.nav#mainNav` (blur 14px) di atas, sehingga blur tetap aktif di HP.
+   Selector di bawah memakai specificity yang sama/lebih tinggi dan diletakkan SETELAH rule blur.
+   Latar dibuat hampir solid supaya teks tetap terbaca tanpa blur. Desktop (pointer:fine) tidak berubah. */
+@media (hover: none) and (pointer: coarse) {
+  #mainHeader.header,
+  nav.nav#mainNav,
+  body[data-theme] #mainHeader.header,
+  body[data-theme] nav.nav#mainNav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: color-mix(in srgb, var(--surface) 97%, transparent);
+  }
+  .overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(20, 20, 35, 0.62);
+  }
+  .card { will-change: auto; }
+}
+
+/* ===== S3093: Pembanding Kulak — tampilan rapi (sub-tab, kartu peringkat, lipatan) ===== */
+#shopTab-kulak .card { overflow-wrap: anywhere; }
+#shopTab-kulak .pc-fold { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface2); padding: 0 12px; margin-top: 8px; }
+#shopTab-kulak .pc-fold[open] { padding-bottom: 10px; }
+#shopTab-kulak .pc-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--fs-label); font-weight: 600; cursor: pointer; list-style: none; }
+#shopTab-kulak .pc-fold > summary::-webkit-details-marker { display: none; }
+#shopTab-kulak .pc-fold > summary > span:first-child { flex: 1; min-width: 0; }
+#shopTab-kulak .pc-fold > summary::after { content: "▾"; color: var(--text2); transition: transform var(--dur-base) ease; }
+#shopTab-kulak .pc-fold[open] > summary::after { transform: rotate(180deg); }
+#shopTab-kulak .pc-fold ul { margin: 0; padding-left: 18px; }
+#shopTab-kulak .pc-fold li { margin: 4px 0; font-size: var(--fs-label); line-height: 1.45; }
+#shopTab-kulak .pc-block { margin-top: 16px; }
+#shopTab-kulak .pc-block-title { margin-bottom: 4px; font-size: var(--fs-body); font-weight: 700; }
+#shopTab-kulak .pc-win { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--fs-label); line-height: 1.45; }
+#shopTab-kulak .pc-row { margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface2); }
+#shopTab-kulak .pc-row-best { border-color: var(--accent); }
+#shopTab-kulak .pc-row-top { display: flex; align-items: center; gap: 10px; }
+#shopTab-kulak .pc-rank { flex: 0 0 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface3); font-size: var(--fs-caption); font-weight: 700; }
+#shopTab-kulak .pc-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#shopTab-kulak .pc-row-price { display: flex; flex-direction: column; text-align: right; white-space: nowrap; }
+#shopTab-kulak .pc-row-price b { font-size: var(--fs-body); }
+#shopTab-kulak .pc-row small { color: var(--text2); font-size: var(--fs-caption); }
+#shopTab-kulak .pc-row-meta { margin-top: 6px; font-size: var(--fs-label); color: var(--text2); line-height: 1.45; }
+#shopTab-kulak .pc-diff { color: var(--accent2); font-weight: 600; }
+#shopTab-kulak .pc-warn { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--accent2); border-radius: var(--r-sm); background: var(--accent2-soft); font-size: var(--fs-caption); line-height: 1.4; }
+
+/* S3096 — Shop: kartu nyaman dilihat di semua domain shop (Etalase, Pre-order, Banding Kulak).
+   Hanya CSS; tidak menyentuh data/logika. Tag/pill/badge boleh turun baris, bukan terpotong oleh overflow:hidden kartu. */
+#page-shop .shop-product-head > div:first-child { flex: 1 1 0; min-width: 0; }
+#page-shop .shop-product-name { overflow-wrap: anywhere; word-break: normal; }
+#page-shop .shop-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; border-radius: var(--r-lg); }
+#page-shop .shop-stock-pill { max-width: 42%; white-space: normal; text-align: center; line-height: 1.25; }
+#page-shop .shop-product-prices { flex-wrap: wrap; row-gap: 8px; }
+#page-shop .shop-product-prices > div:first-child { flex: 1 1 120px; min-width: 0; }
+#page-shop .shop-product-right { flex: 0 1 auto; margin-left: auto; }
+#page-shop .shop-margin-badge { max-width: 100%; white-space: normal; text-align: right; line-height: 1.3; }
+#page-shop .shop-product-card .shop-product-actions { flex-wrap: wrap; }
+#page-shop .shop-product-card .shop-product-actions > button { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+#page-shop .tx-item:has(.preorder-act) { flex-wrap: wrap; row-gap: 6px; }
+#page-shop .preorder-act { margin-left: auto; }
+#shopTab-kulak .pc-row-top { flex-wrap: wrap; row-gap: 4px; }
+#shopTab-kulak .pc-row-name { flex: 1 1 140px; }
+
+/* S3097 — Shop: nama produk di keranjang stok/harga & daftar produk per kategori tidak lagi dipotong "…" satu baris
+   (info nama hilang di layar sempit). Maks 2 baris; teks stok 11px -> 12px. CSS-only (atribut inline JS tidak diubah). */
+.u-flex1.u-minw0 > .u-fs12.u-fw700[style*="text-overflow:ellipsis"],
+.tx-item-detail [style*="text-overflow:ellipsis"] {
+  white-space: normal !important; text-overflow: clip !important; overflow: hidden !important;
+  overflow-wrap: anywhere; line-height: 1.3;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.tx-item-detail [style*="font-size:11px"] { font-size: 12px !important; }
+
+/* S3098 — Shop: kartu BI/Trip/Alur Bisnis/Mesin Bisnis (findash-card) & baris setting-item di #page-shop.
+   Sebelumnya min-width:0 untuk .findash-card-body hanya berlaku di #page-keuangan -> teks panjang
+   (nama produk, rute "dari → ke", label status) mendorong kartu keluar layar. CSS-only. */
+#page-shop .findash-card-body { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+#page-shop .findash-card-icon { flex: 0 0 auto; }
+#page-shop .findash-card-sub { overflow-wrap: anywhere; }
+#page-shop .setting-item { gap: 10px; }
+#page-shop .setting-item > :first-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* S3099 — Shop: KPI strip (Transaksi/Omzet/Total Untung) di layar 320px: "Rp 1.796.502" lebih lebar 6px dari kotaknya
+   (terukur di Chromium). Font menyusut halus sesuai lebar layar, tetap >= 11.5px. CSS-only. */
+#page-shop .shop-kpi-strip > .shop-grid .shop-stat .shop-val,
+#page-shop .shop-stat .shop-val { font-size: clamp(11.5px, 3.6vw, 13px) !important; }
+
+/* S3100: form Transaksi tertaut (BBM/Servis/Sparepart/Shop) — tanpa field ganda, proporsional */
+.tx-veh-chip{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 12px;padding:6px 6px 6px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2,rgba(127,127,127,.08));font-size:13px;font-weight:600;color:var(--text)}
+.tx-veh-chip .tx-veh-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-veh-chip .tx-veh-src{font-weight:400;font-size:11px;color:var(--text2)}
+.tx-veh-chip button{flex:0 0 auto;min-height:36px;min-width:56px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--accent2,var(--accent));font-size:12px;font-weight:700;cursor:pointer}
+.tx-veh-collapsed{display:none !important}
+.tx-inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tx-inline-actions>.btn{flex:1 1 140px;margin-top:0 !important;min-height:44px}
+#txStockFilterFold { margin:8px 0 10px; border:1px solid var(--border2); border-radius:10px; background:var(--surface2); }
+#txStockFilterFold > summary { display:flex; align-items:center; min-height:40px; padding:0 10px; cursor:pointer; font-size:12px; font-weight:700; color:var(--text2); list-style:none; }
+#txStockFilterFold > summary::-webkit-details-marker { display:none; }
+#txStockFilterFold[open] { padding:0 9px 8px; }
+
+/* ===== DOCK: tanpa blur, latar opak (S3101) =====
+   Dock = nav bawah (mobile) / sidebar (desktop). Blur dihapus di SEMUA perangkat (sebelumnya hanya layar sentuh)
+   dan latar dibuat solid supaya konten di belakang tidak tembus. Diletakkan paling akhir + specificity tinggi
+   agar mengalahkan rule blur di styles.css:69 dan modern-ui-layer.css:1468. */
+html body[data-theme] nav.nav#mainNav,
+html body nav.nav#mainNav,
+html body #navFabFallbackMenu {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--surface) !important;
+  background-image: none !important;
+}
+
+/* ===== S3101b: header opak tanpa blur, sela bawah dock ditutup, tap target tab 44px ===== */
+html body[data-theme] #mainHeader.header {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--surface) !important;
+}
+/* Sela ~10px antara pill dock dan tepi layar: tutup supaya konten tidak mengintip di bawah dock. */
+body[data-theme]::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; pointer-events: none;
+  height: calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); z-index: calc(var(--z-chrome, 100) - 1);
+}
+body.has-open-modal::after { display: none; }
+@media (min-width: 900px) { body[data-theme]::after { display: none; } }
+/* Tap target: tab/chip yang tadinya 40px (dan 32px) dinaikkan ke 44px */
+html body[data-theme] .cn-tab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .lap-subtab,
+html body[data-theme] .dhb-subtab,
+html body[data-theme] .cn-km-value,
+html body[data-theme] .card-collapse-title,
+html body[data-theme] .card-title[class*="card-collapse"] { min-height: 44px; box-sizing: border-box; }
+/* S3101b: ada aturan lain yang menahan tinggi di 40/32px (keuangan, shop, mobil) -> paksa 44px */
+html body[data-theme] .cn-tab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .lap-subtab,
+html body[data-theme] .cn-km-value,
+html body[data-theme] .qs-btn,
+html body[data-theme] .chip-btn:not(.kasir-view-toggle .chip-btn) { min-height: 44px !important; }
+
+/* ===== S3101c FASE 1 (CSS saja): Beranda + Uang lebih datar, satu bahasa visual =====
+   Tanpa perubahan markup/JS/aset. Cakupan dibatasi #page-dashboard-hub dan #page-keuangan.
+   1) font sistem + tabular-nums + kontrol form mewarisi font (sebelumnya jatuh ke Arial)
+   2) "Perlu Perhatian": kartu bersarang -> baris bergaris 1px, tanpa bar kiri merah
+   3) tab level-1: pill/blok solid -> teks dengan garis bawah (aktif = garis aksen)
+   4) radius kartu dinormalkan 12px, aksen dipakai hemat */
+html body[data-theme] {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+html body[data-theme] button,
+html body[data-theme] input,
+html body[data-theme] select,
+html body[data-theme] textarea { font-family: inherit; }
+
+/* 2) Perlu Perhatian */
+html body[data-theme] #dashHubAttentionWrap { border-radius: 12px; }
+html body[data-theme] #dashHubAttentionWrap .dashhub-cat-icon { background: none; border: 0; width: auto; height: auto; }
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-att {
+  background: none; border: 0; border-radius: 0; border-top: 1px solid var(--border);
+  box-shadow: none; padding: 12px 2px; margin: 0; width: 100%;
+}
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-att-n {
+  background: none; border-radius: 0; min-width: 0; padding: 0 4px;
+  font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text2);
+}
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-danger .dhb-ov-att-n { color: var(--money-neg, var(--accent2)); }
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-more {
+  border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none;
+  min-height: 44px; color: var(--text2);
+}
+
+/* 3) tab level-1: underline, bukan blok solid */
+html body[data-theme] #page-dashboard-hub .dhb-subtabs,
+html body[data-theme] #page-keuangan > .cn-tabs {
+  gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; background: none;
+}
+html body[data-theme] #page-dashboard-hub .dhb-subtabs > button,
+html body[data-theme] #page-keuangan > .cn-tabs > .cn-tab {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: var(--text2) !important; border-bottom: 2px solid transparent !important; margin-bottom: -1px;
+  padding-left: 12px; padding-right: 12px;
+}
+html body[data-theme] #page-dashboard-hub .dhb-subtabs > button.active,
+html body[data-theme] #page-keuangan > .cn-tabs > .cn-tab.active {
+  color: var(--text) !important; border-bottom-color: var(--accent) !important;
+}
+
+/* 4) radius kartu Beranda/Uang */
+html body[data-theme] #page-dashboard-hub .card,
+html body[data-theme] #page-dashboard-hub .dashhub-hero,
+html body[data-theme] #page-keuangan .card { border-radius: 12px; }
+
+/* ===== S3102 FASE 1B (CSS saja): ratakan halaman selain Beranda/Uang, rapikan detail =====
+   Hapus blok ini sampai akhir file (dan tests/s3102-fase1b-css.test.js) untuk rollback S3102. */
+
+/* 1) Tab level-1 Shop, Aset, Mobil, Pajak, Pengaturan (.pwa-domain-page = Shop/Mobil/Pajak): teks + garis bawah aksen (pola sama dengan Beranda/Uang, S3101c).
+      Hanya anak langsung halaman: sub-tab di dalam kartu tidak disentuh. */
+html body[data-theme] :is(.pwa-domain-page, #page-aset, #page-settings) > .cn-tabs {
+  gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; background: none;
+}
+html body[data-theme] :is(.pwa-domain-page, #page-aset, #page-settings) > .cn-tabs > .cn-tab {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: var(--text2) !important; border-bottom: 2px solid transparent !important; margin-bottom: -1px;
+  padding-left: 12px; padding-right: 12px;
+}
+html body[data-theme] :is(.pwa-domain-page, #page-aset, #page-settings) > .cn-tabs > .cn-tab.active {
+  color: var(--text) !important; border-bottom-color: var(--accent) !important;
+}
+
+/* 2) Pengaturan: akordion tertutup menyisakan margin-bawah judul 9px + padding kartu (75px, seharusnya ~54px).
+      Margin dilepas hanya saat kartu tertutup. Chevron glyph teks diganti chevron CSS (tanpa aset). */
+html body[data-theme] .card-collapse:not(.open) > .card-collapse-head { margin-bottom: 0 !important; }
+html body[data-theme] .card-collapse-chevron {
+  font-size: 0; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+}
+html body[data-theme] .card-collapse-chevron::before {
+  content: ""; width: 7px; height: 7px; box-sizing: border-box;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* 3) Kasir Shop: border kiri 3px berwarna + radius 16px membuat lengkung janggal di tepi kiri kartu produk.
+      Border seragam 1px; status stok tetap terbaca dari warna teks stok (kuning = menipis, merah = habis). */
+html body[data-theme] .kasir-tile,
+html body[data-theme] .kasir-tile.stock-low,
+html body[data-theme] .kasir-tile.stock-out { border-left: 1px solid var(--border); }
+html body[data-theme] .kasir-tile.kasir-tile-active { border-left-color: var(--accent); }
+/* Badge peringatan harga (kiri atas, terpotong tepi kartu) pindah ke pojok kanan bawah di dalam kartu. */
+html body[data-theme] .kasir-tile-pricewarn:not(.kasir-tile-pricewarn-inline) { top: auto; left: auto; bottom: 0; right: 0; }
+
+/* 4) Warna merah hanya untuk bahaya nyata: bar kategori Aset memakai urutan aksen yang menempatkan merah di kategori ke-2
+      (Kendaraan 3,1% tampil merah). Semua bar kategori memakai aksen tema. */
+#assetDashKategori .budget-bar-fill { background: var(--accent) !important; }
+
+/* 5) Gerak: hormati preferensi sistem (sebelumnya hanya halaman Mobil). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* 6) Form/modal: tombol utama (Simpan) satu-satunya yang beraksen. Graphite sebelumnya abu-abu di atas abu-abu (--surface4 di --surface).
+      Pasangan --accent/--on-accent terukur >= 4,5:1 di Graphite, Dark, Light, Modern. */
+html body[data-theme] .modal > .btn.btn-primary.btn-full {
+  background: var(--accent); color: var(--on-accent, #fff) !important; border: 1px solid transparent; font-weight: 700;
+}
+html body[data-theme] .modal > .btn.btn-primary.btn-full:disabled { opacity: .55; }
+
+/* 7) Badge jumlah di kartu produk kasir (kanan atas) terpotong tepi kartu (top/right -7px): masuk ke dalam kartu. */
+html body[data-theme] .kasir-tile-badge:not(.kasir-tile-badge-inline) { top: 6px; right: 6px; }
+
+/* 8) Desktop: Pengaturan berupa daftar akordion/form; selebar 1120px barisnya terlalu panjang dan separuh kosong. Dibatasi 880px (tengah). Halaman lain tidak diubah. */
+@media (min-width: 1100px) {
+  html body[data-theme] #page-settings { max-width: 880px; }
+}
+
+/* 9) Tema Modern, strip ringkasan Beranda: di 400-480px lebar isi 410px > wadah 388px sehingga pill "Transaksi" terpotong ("TRANSAKS").
+      Pill boleh menyusut (flex) dan padding dirapatkan; di bawah 400px tetap grid 2x2 (S2816). */
+@media (min-width: 400px) {
+  html body[data-theme] #dashHubTickerModern.bill-stat-pills { gap: 4px; }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill .stat-label { letter-spacing: .3px; }
+}
+
+/* 10) Desktop (sidebar): popover FAB muncul di tengah layar (left:50%, bottom) jauh dari tombol "Tambah" di sidebar.
+       Dipasang di sisi kanan sidebar, sejajar tombolnya. Mobile (dock bawah) tidak berubah. */
+@media (min-width: 900px) {
+  html body .nav-fab-menu { left: 236px; right: auto; bottom: auto; top: 296px; transform: none; }
 }
