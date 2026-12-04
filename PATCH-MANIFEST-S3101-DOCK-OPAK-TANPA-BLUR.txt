@@ -1,0 +1,52 @@
+PATCH KUMULATIF S3101 = PATCH-KUMULATIF-S3100-FORM-TRANSAKSI-TERTAUT + perubahan dock
+Overlay: salin ke root app-main, timpa file yang sama.
+
+File berubah vs S3100:
+- modern-ui-layer.css : blok baru di akhir file ("DOCK: tanpa blur, latar opak").
+    nav.nav#mainNav + #navFabFallbackMenu: backdrop-filter none (semua perangkat,
+    sebelumnya hanya layar sentuh) dan background solid var(--surface), !important.
+    Diuji di tema graphite/dark/light/modern, mobile 412px dan desktop 1440px.
+    + header (#mainHeader) juga opak tanpa blur.
+    + body::after: strip setinggi sela bawah dock (10px + safe-area) berlatar var(--bg), sembunyi saat modal terbuka / desktop >=900px.
+    + tap target: .cn-tab .kel-subtab .lap-subtab .dhb-subtab .cn-km-value .qs-btn .chip-btn (kecuali kasir-view-toggle) min-height 44px.
+    + FASE 1 (CSS saja, S3101c) untuk #page-dashboard-hub dan #page-keuangan:
+        font sistem + tabular-nums; button/input/select/textarea mewarisi font (sebelumnya Arial);
+        "Perlu Perhatian" jadi baris bergaris 1px tanpa kartu/bar kiri merah (angka merah hanya untuk tingkat danger);
+        tab level-1 jadi teks + garis bawah aksen (aktif); radius kartu 12px.
+- manifest.json : theme_color dan background_color disamakan ke #14161b (sebelumnya #7c6fef / #0d0d1a, beda dari meta theme-color dan latar app).
+- FILE-HASHES-SHA256.txt : hash file yang berubah diperbarui.
+
+BELUM dilakukan (sengaja, perlu keputusan/ build di environment kamu):
+- Naikkan ?v= (index.html, app_production.html) dan CACHE_NAME di sw.js. Tanpa itu,
+  perangkat yang sudah terpasang tetap memakai CSS lama dari cache (cache-first ?v=3100).
+- Jalankan node scripts/build.js + verify-release-ready bila gate hash/versi aktif.
+
+CATATAN: precache index.html + app_production.html SENGAJA tidak diubah; start_url manifest = app_production.html.
+
+BELUM (fase 1b): emoji -> sprite SVG (ikon dibuat dari JS/template, perlu edit source + build; tidak bisa diuji tanpa esbuild),
+  perataan kartu Shop/Aset/Mobil/Pajak/AI/Pengaturan, form+kasir (footer sticky), grid desktop.
+
+
+==================== S3102 (akumulasi di atas S3101) ====================
+PATCH KUMULATIF S3102 = S3101 + Fase 1B audit UI. Build v3101 -> ?v=3101, CACHE_NAME kw-cache-v3101.
+Overlay: salin ke root app-main, timpa file yang sama. Rollback CSS: hapus blok "S3102 FASE 1B" sampai akhir modern-ui-layer.css.
+
+Perubahan (modern-ui-layer.css, blok S3102 di akhir file):
+ 1. Tab level-1 Shop, Aset, Mobil, Pajak, Pengaturan: teks + garis bawah aksen (pola Beranda/Uang). Hanya anak langsung halaman.
+ 2. Akordion Pengaturan tertutup: margin-bawah judul dilepas (75px -> ~66px); chevron glyph diganti chevron CSS.
+ 3. Kasir Shop: border kiri 3px dihapus (lengkung janggal); badge peringatan harga dan badge jumlah pindah ke dalam kartu.
+ 4. Bar kategori Aset: aksen tema (bukan merah di kategori ke-2).
+ 5. prefers-reduced-motion global.
+ 6. Tombol utama di modal (Simpan) beraksen; kontras >= 4,5:1 di Graphite/Dark/Light/Modern.
+ 8. Desktop >=1100px: #page-settings max-width 880px.
+ 9. Tema Modern: strip ringkasan Beranda ("TRANSAKS" terpotong) muat di 400-480px.
+10. Desktop: popover FAB di samping tombol Tambah sidebar (sebelumnya di tengah layar).
+File JS: modules/vehicle/fuel-card.js — segmen gauge BBM merah hanya bila level di zona cadangan (sebelumnya segmen pertama selalu merah).
+PWA: icon-192.png, icon-512.png, apple-touch-icon.png (dirender dari icon-512.svg); manifest.json + <link rel="apple-touch-icon"> di index.html/app_production.html; precache di sw.js.
+Tes: tests/s3102-fase1b-css.test.js (baru, 6 tes). Tes lama diperbaiki: ui-minimal-polish-m40 dan s-uiux-warna-geser-nama
+  (slice sampai penanda blok berikutnya, bukan sampai akhir file — blok S3101+ sah memuat min-width/pointer-events).
+Build: node scripts/build.js lolos (bundle terminify esbuild, node --check lolos). FILE-HASHES-SHA256.txt diperbarui lewat scripts/refresh-file-hashes.py --write.
+
+BELUM / DIKETAHUI:
+ - tests/s2925-ralat-produk-pembelian.test.js gagal SEJAK SEBELUM S3102 (juga pada S3101 murni): index.html tidak memuat data-action "ShopPurchaseReassign.preview/addRule". Belum diselidiki; kemungkinan panel UI ralat pembelian terlepas dari markup.
+ - Emoji -> sprite SVG, ratakan kartu bersarang di Aset/Mobil/Pajak/AI, footer form sticky (sudah berpita latar), grid desktop halaman lain, tema 11 -> 3 (keputusan), uji perangkat nyata.
