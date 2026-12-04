@@ -34,8 +34,8 @@ test('sw.js: setiap path di PRECACHE_URLS benar-benar ada di disk (cegah cache.a
   assert.deepEqual(missing, [], `Path precache tidak ditemukan di disk: ${missing.join(', ')}`);
 });
 
-test('sw.js: smoke-test.js dirujuk dengan path lengkap modules/shared/ (regresi S284)', () => {
+test('sw.js: smoke-test.js tidak diprecache (S3084, dev-only) dan tak pernah dirujuk dengan path salah (regresi S284)', () => {
   const urls = extractPrecacheUrls(swSrc);
-  assert.ok(urls.includes('./modules/shared/smoke-test.js'));
+  assert.ok(!urls.includes('./modules/shared/smoke-test.js'));
   assert.ok(!urls.includes('./smoke-test.js'));
 });

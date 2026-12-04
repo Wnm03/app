@@ -29,7 +29,9 @@ if(renovFundSource(t,_lapProjAccFor(t.renovProjectLinkId)).kind!==f.sumber)retur
 if(f.classification&&f.classification!=='semua'){
  const sot=typeof FinanceCategorySOT!=='undefined'?FinanceCategorySOT:null;
  if(!sot||typeof sot.resolveSeven!=='function')return false;
- if(sot.resolveSeven(t)!==f.classification)return false;
+ // S3091: '__none' = pengeluaran yang belum masuk salah satu dari 7 kelas (income/transfer tidak punya kelas, jadi tidak ikut).
+ if(f.classification==='__none'){if(t.type!=='expense'||sot.resolveSeven(t)!==null)return false;}
+ else if(sot.resolveSeven(t)!==f.classification)return false;
 }
 // S2369 PERF: resolve the linked service record at most once when either
 // service filter is active. Previously both filters independently scanned
@@ -149,7 +151,11 @@ function txMatchesSearch(t,q){
 if(!q)return true;
 const acc=D.accounts.find(a=>a.id===t.accountId);
 const hay=[t.category,t.subcategory,t.note,acc?acc.name:''].filter(Boolean).join(' ').toLowerCase();
-return hay.includes(q);
+if(hay.includes(q))return true;
+// S3091: cari nominal. Kata kunci angka (>=3 digit, boleh berformat '50.000'/'Rp 50,000') dicocokkan ke digit nominal transaksi.
+const qd=q.replace(/rp|[.,\s]/g,'');
+if(qd.length>=3&&/^\d+$/.test(qd)&&t.amount!=null&&String(Math.round(Math.abs(Number(t.amount))||0)).includes(qd))return true;
+return false;
 }
 let txListPage=1;
 const TX_PAGE_SIZE=50;

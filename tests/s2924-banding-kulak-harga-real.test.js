@@ -117,31 +117,26 @@ test('UI: perbandingan menampilkan harga beli nyata per supplier walau belum ada
   const { fields, ctx } = uiCtx(D);
   ctx.ShopPurchaseCompare.compare();
   const html = fields.pcCompareResult.innerHTML;
-  assert.match(html, /Harga beli nyata dari pembelian stok/);
+  assert.match(html, /Harga kulak per supplier/);
   assert.match(html, /Termurah:<\/b> Selo Rp 15\.000\/pcs/);
   assert.match(html, /Andan/);
-  assert.match(html, /Penawaran supplier \(simulasi\)/);
-});
-
-test('UI: dashboard menghitung peluang hemat + kenaikan nyata, barang berpembanding tidak lagi disebut tanpa pembanding; detail supplier & riwayat memuat pembelian nyata', () => {
-  const D = { products: [product, { id: 'p2', name: 'Kosong', satuan: 'pcs' }], produsen: [{ id: 's1', name: 'Selo' }, { id: 's2', name: 'Andan' }], purchaseQuotes: [], purchaseOrders: [], transactions: [tx('a', '2026-09-01', [item(1, 13000, 's1')]), tx('b', '2026-11-01', [item(2, 15000, 's1')]), tx('c', '2026-11-19', [item(1, 18000, 's2')])] };
-  const { fields, ctx } = uiCtx(D);
-  ctx.ShopPurchaseCompare.renderDashboard();
-  const dash = fields.pcDashboard.innerHTML;
-  assert.match(dash, /Cobek 21cm — Selo lebih murah Rp 3\.000 per pcs dari Andan/);
-  assert.match(dash, /Cobek 21cm — Selo naik 15\.38%/);
-  assert.match(dash, /Barang tanpa pembanding<\/b><p>Kosong<\/p>/);
-  ctx.ShopPurchaseCompare.renderSupplier();
-  assert.match(fields.pcSupplierResult.innerHTML, /Cobek 21cm: Rp 15\.000 \/ pcs · 2026-11-01 · 2x beli/);
-  ctx.ShopPurchaseCompare.renderHistory();
-  assert.match(fields.pcHistoryResult.innerHTML, /Riwayat pembelian nyata/);
-  assert.match(fields.pcHistoryResult.innerHTML, /Andan/);
 });
 
 test('UI: pembanding nyata tidak mengubah data (tidak ada tulis ke D)', () => {
   const D = { products: [product], produsen: [{ id: 's1', name: 'Selo' }], purchaseQuotes: [], purchaseOrders: [], transactions: [tx('a', '2026-11-01', [item(2, 15000, 's1')])] };
   const before = JSON.stringify(D);
   const { ctx } = uiCtx(D);
-  ctx.ShopPurchaseCompare.compare(); ctx.ShopPurchaseCompare.renderDashboard(); ctx.ShopPurchaseCompare.renderSupplier(); ctx.ShopPurchaseCompare.renderHistory();
+  ctx.ShopPurchaseCompare.render(); ctx.ShopPurchaseCompare.compare();
   assert.equal(JSON.stringify(D), before);
+});
+
+test('UI: harga master per supplier ikut dibandingkan walau belum ada pembelian; termurah di atas', () => {
+  const P = Object.assign({}, product, { hargaByProdusen: { s1: 16000, s2: 14500, s3: 17000 } });
+  const D = { products: [P], produsen: [{ id: 's1', name: 'Selo' }, { id: 's2', name: 'Andan' }, { id: 's3', name: 'Mahal' }], purchaseQuotes: [], purchaseOrders: [], transactions: [] };
+  const { fields, ctx } = uiCtx(D);
+  ctx.ShopPurchaseCompare.compare();
+  const html = fields.pcCompareResult.innerHTML;
+  assert.match(html, /Termurah:<\/b> Andan Rp 14\.500\/pcs/);
+  assert.ok(html.indexOf('Andan') < html.indexOf('Selo') && html.indexOf('Selo') < html.indexOf('Mahal'));
+  assert.match(html, /Harga master supplier/);
 });

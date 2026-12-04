@@ -74,6 +74,19 @@ eslint TERPASANG tapi menemukan error sungguhan) — JANGAN dipaksa lanjut
 bikin ZIP. Perbaiki dulu, atau kalau benar2 tidak sempat, laporkan ke user
 secara eksplisit bahwa ZIP ini belum lolos release gate & kenapa.
 
+### Gate tambahan: versi dipakai ulang (S3089, WAJIB sebelum ZIP)
+
+Sejak service worker melayani JS/CSS ber-`?v=` yang sama dengan build aktif secara
+cache-first (P1, S3086), rilis yang mengubah isi aset tetapi memakai ulang versi lama
+membuat klien memakai aset basi. Jalankan SETELAH build dan SEBELUM bikin ZIP:
+
+    npm run audit:version-reuse -- --baseline <folder hasil ekstrak rilis sebelumnya>
+
+- PASS: versi naik, atau isi aset runtime sama persis dengan rilis sebelumnya.
+- FAIL: versi sama tetapi isi aset berubah -> naikkan versi dan build ulang.
+- SKIP (tanpa `--baseline` atau `KW_BASELINE_DIR`) BUKAN PASS: laporkan sebagai "tidak dijalankan".
+- Skrip ini TIDAK menjadi bagian `verify-release-ready.js` (dikunci banyak tes); dijalankan terpisah.
+
 Setiap FIX-*.md sesi yang menghasilkan ZIP WAJIB mencantumkan status
 konkret dari gate ini (lolos / di-override + alasan / diblokir) — lihat
 format di `docs/SESSION_RULES.md`.

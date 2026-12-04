@@ -243,3 +243,17 @@ window.location.reload();
 }catch(e){void e;}
 })();
 
+// S3084 PERF: smoke-test.js hanya aktif di mode dev (kondisi sama dgn isDevMode() di file itu) dan langsung return di
+// produksi. Dulu dimuat + diprecache untuk semua pengguna; sekarang hanya dimuat bila mode dev, setelah DOM siap.
+(function(){
+try{
+var dev=new URLSearchParams(location.search).get('dev')==='1'||localStorage.getItem('kw_dev')==='1'||location.protocol==='file:'||location.hostname==='localhost'||location.hostname==='127.0.0.1';
+if(!dev)return;
+var cs=document.currentScript,m=cs&&/[?&]v=(\d+)/.exec(cs.src||'');
+var src='modules/shared/smoke-test.js'+(m?'?v='+m[1]:'');
+document.addEventListener('DOMContentLoaded',function(){_loadScriptOnce(src).catch(function(e){void e;});});
+// S3088: penanda performa (User Timing) khusus mode dev, dimuat di titik yang sama; tidak diprecache, 0 efek di produksi.
+var perfSrc='modules/shared/perf-marks.js'+(m?'?v='+m[1]:'');
+_loadScriptOnce(perfSrc).catch(function(e){void e;});
+}catch(e){void e;}
+})();

@@ -739,7 +739,9 @@
     const SEL='.cn-tabs,.vehicle-select,.filter-scroll,.kasir-kat-chips,.trs-chip-row,.ai-suggest,#servisMasterCategoryChipRow';
     const upd=function(el){if(!el||!el.classList)return;const max=el.scrollWidth-el.clientWidth,x=Math.abs(el.scrollLeft),more=max>2;el.classList.toggle('sw-hint-r',more&&x<max-2);el.classList.toggle('sw-hint-l',more&&x>2);};
     let raf=0;
-    const all=function(){raf=0;document.querySelectorAll(SEL).forEach(upd);};
+    // S3085 PERF: fase BACA (scrollWidth/clientWidth/scrollLeft) dikumpulkan dulu, baru fase TULIS (toggle class) — sebelumnya baca/tulis
+    // bergantian per elemen sehingga tiap elemen berikutnya memaksa layout ulang (layout thrash). Hasil akhir identik dgn upd().
+    const all=function(){raf=0;const els=Array.from(document.querySelectorAll(SEL)),st=els.map(function(el){if(!el||!el.classList)return null;const max=el.scrollWidth-el.clientWidth,x=Math.abs(el.scrollLeft),more=max>2;return [more&&x<max-2,more&&x>2];});els.forEach(function(el,i){const r=st[i];if(!r)return;el.classList.toggle('sw-hint-r',r[0]);el.classList.toggle('sw-hint-l',r[1]);});};
     const sched=function(){if(raf)return;raf=(window.requestAnimationFrame||function(f){return setTimeout(f,16);})(all);};
     const setup=function(){
       document.addEventListener('scroll',function(e){const t=e.target;if(t&&t!==document&&t.matches&&t.matches(SEL))upd(t);},true);
@@ -761,3 +763,69 @@
   PWAUX.installOrderStatusFold();
   PWAUX.installStickyTotals();
 })(typeof window!=='undefined'?window:globalThis);
+
+// S3100 — Transaksi tertaut: hilangkan field ganda & rapikan proporsi (aditif, ID field & logika simpan tidak berubah).
+// (1) kendaraan yang sudah jelas dari Kategori jadi chip (select tetap ada di DOM sbg sumber nilai); (2) filter sparepart
+// masuk lipatan, tombol Tambah/Edit Part satu baris; (3) placeholder Jenis Servis/KM menunjukkan nilai otomatisnya.
+(function(){
+  if(typeof document==='undefined')return;
+  var raf=window.requestAnimationFrame||function(f){return setTimeout(f,16);};
+  var queued=false;
+  function byId(id){return document.getElementById(id);}
+  function vehicleChip(selId,key){
+    var sel=byId(selId);if(!sel)return;var fg=sel.closest('.fg');if(!fg)return;
+    var ctx=typeof resolveTxContextVehicleId==='function'?resolveTxContextVehicleId():'';
+    var chipId='txVehChip-'+key,chip=byId(chipId);
+    var forced=fg.getAttribute('data-veh-forced')==='1';
+    var ctxKey=ctx||'';
+    if(fg.getAttribute('data-veh-ctx')!==ctxKey){fg.setAttribute('data-veh-ctx',ctxKey);fg.removeAttribute('data-veh-forced');forced=false;}
+    var show=!!ctx&&sel.value===ctx&&!forced;
+    if(!show){fg.classList.remove('tx-veh-collapsed');if(chip)chip.remove();return;}
+    var opt=sel.selectedOptions&&sel.selectedOptions[0];var name=opt?String(opt.text||'').replace(/^[^\w(]+/,'').trim():'';
+    if(!chip){
+      chip=document.createElement('div');chip.id=chipId;chip.className='tx-veh-chip';
+      var n=document.createElement('span');n.className='tx-veh-name';chip.appendChild(n);
+      var b=document.createElement('button');b.type='button';b.textContent='Ganti';b.setAttribute('aria-label','Ganti kendaraan');
+      b.addEventListener('click',function(){fg.setAttribute('data-veh-forced','1');fg.classList.remove('tx-veh-collapsed');chip.remove();});
+      chip.appendChild(b);fg.parentNode.insertBefore(chip,fg);
+    }
+    var label=chip.querySelector('.tx-veh-name');var txt=name;
+    if(label.getAttribute('data-t')!==txt){label.textContent='';label.appendChild(document.createTextNode(txt+' '));var s=document.createElement('span');s.className='tx-veh-src';s.textContent='· dari Kategori';label.appendChild(s);label.setAttribute('data-t',txt);}
+    fg.classList.add('tx-veh-collapsed');
+  }
+  function stockLayout(){
+    var panel=byId('txStockPanel');if(!panel)return;
+    var add=byId('txStockItem_addPart'),edit=byId('txStockItem_editPart');
+    if(add&&edit&&add.parentElement===edit.parentElement&&!add.parentElement.classList.contains('tx-inline-actions')){
+      var row=document.createElement('div');row.className='tx-inline-actions';add.parentNode.insertBefore(row,add);row.appendChild(add);row.appendChild(edit);
+    }
+    var fw=byId('txStockFiltersWrap'),ao=byId('txStockItem_availableOnly_wrap');
+    if(fw&&!byId('txStockFilterFold')){
+      var d=document.createElement('details');d.id='txStockFilterFold';d.className='tx-stock-existing';
+      var sm=document.createElement('summary');sm.textContent='Filter daftar sparepart';d.appendChild(sm);
+      fw.parentNode.insertBefore(d,fw);d.appendChild(fw);if(ao)d.appendChild(ao);
+    }
+    var chk=byId('txStockItem_availableOnly');if(chk&&!chk.getAttribute('aria-label'))chk.setAttribute('aria-label','Hanya tampilkan stok tersedia');
+  }
+  function servisHints(){
+    var item=byId('txServisItem');
+    if(item&&typeof _txServisDefaultItem==='function'){var d=_txServisDefaultItem();item.placeholder=d?('Otomatis: '+d):'Ganti oli, CVT, ban, dll';}
+    var km=byId('txServisKm'),veh=byId('txServisVehicle');
+    if(km&&veh&&veh.value&&typeof getVehicleKm==='function'){var v=getVehicleKm(veh.value);km.placeholder=(Number.isFinite(v)&&v>0)?('KM terakhir '+v):'12500';}
+  }
+  function tick(){
+    queued=false;var m=byId('txModal');if(!m||!m.classList.contains('open'))return;
+    try{vehicleChip('txBbmVehicle','bbm');vehicleChip('txServisVehicle','servis');stockLayout();servisHints();}catch(err){window.__txDedupeLastError=err;}
+  }
+  function schedule(){if(queued)return;queued=true;raf(tick);}
+  function init(){
+    var m=byId('txModal');if(!m||m.__txDedupeBound)return;m.__txDedupeBound=true;
+    ['input','change','click','blur'].forEach(function(ev){m.addEventListener(ev,schedule,true);});
+    if(typeof MutationObserver==='function'){
+      new MutationObserver(schedule).observe(m,{attributes:true,attributeFilter:['class']});
+      ['txBbmPanel','txServisPanel','txStockPanel'].forEach(function(id){var e=byId(id);if(e)new MutationObserver(schedule).observe(e,{attributes:true,attributeFilter:['style']});});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+  window.addEventListener('load',init);
+})();

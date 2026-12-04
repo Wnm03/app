@@ -60,6 +60,29 @@ const active=(typeof curVehicleId!=='undefined'&&curVehicleId&&D.vehicles.some(v
 // S2729: konteks kategori kendaraan eksplisit mengalahkan kendaraan aktif/stale.
 sel.value=preferredVehicleId&&D.vehicles.some(v=>v.id===preferredVehicleId)?preferredVehicleId:(cur&&D.vehicles.some(v=>v.id===cur)?cur:active);
 }
+// S3100: "Jenis Servis/Item" tidak lagi diketik ulang kalau sudah ada di form yang sama. Urutan sumber:
+// nama sparepart yang dipilih/diisi di panel Stok Sparepart > Keterangan. Tanpa sumber -> tetap ditolak (kontrak S2777). Hanya dipakai bila field kosong.
+function _txServisDefaultItem(){
+const val=function(id){const e=document.getElementById(id);return e&&e.value?String(e.value).trim():'';};
+const stockChk=document.getElementById('txAddStock');
+if(stockChk&&stockChk.checked){
+const sel=document.getElementById('txStockItem');
+if(sel&&sel.value==='__new__'){const n=val('txStockNewName');if(n)return n;}
+else if(sel&&sel.value){
+const rec=(typeof D!=='undefined'&&Array.isArray(D.partsStock))?D.partsStock.find(function(p){return p&&String(p.id)===String(sel.value);}):null;
+if(rec&&rec.name)return String(rec.name).trim();
+const o=sel.selectedOptions&&sel.selectedOptions[0];
+if(o){const t=String(o.text||'').split(' · ')[0].replace(/\s*\(stok[^)]*\)\s*$/i,'').trim();if(t)return t;}
+}
+}
+return val('txNote');
+}
+function _txServisFillDefaultItem(){
+const el=document.getElementById('txServisItem');
+if(!el||el.value.trim())return;
+const d=_txServisDefaultItem();
+if(d){el.value=d;if(typeof onTxServisItemInput==='function')onTxServisItemInput();}
+}
 function toggleTxServisFields(){
 const chk=document.getElementById('txSyncServis');
 const fields=document.getElementById('txServisFields');
@@ -418,6 +441,7 @@ const existingServisId=existingTx&&existingTx.servisLinkId?existingTx.servisLink
 const existingServis=existingServisId?(D.servisLogs||[]).find(s=>s&&s.id===existingServisId):null;
 if(existingServis&&existingServis.vehicleId&&String(existingServis.vehicleId)!==String(vehicleId))return 'Catatan Servis sudah dimiliki kendaraan lain';
 if(!auto){
+_txServisFillDefaultItem();
 const item=((document.getElementById('txServisItem')||{}).value||'').trim();
 if(!item)return 'Isi Jenis Servis/Item dulu';
 }
@@ -556,6 +580,7 @@ if(txVehicleId&&vehicleId&&String(txVehicleId)!==String(vehicleId)){
 if(typeof ServisChecklist!=='undefined'&&String(ServisChecklist._vehicleId)!==String(vehicleId))ServisChecklist.open(vehicleId);
 const masterCategoryId=document.getElementById('txServisCategory')?.value||null;
 const componentId=document.getElementById('txServisComponent')?.value||null;
+_txServisFillDefaultItem();
 const item=document.getElementById('txServisItem').value.trim();
 const kmRaw=document.getElementById('txServisKm').value.trim();
 const km=kmRaw===''?null:Number(kmRaw);

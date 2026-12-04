@@ -48,7 +48,7 @@ test('Petunjuk geser tab/chip: satu implementasi bersama + CSS mask tanpa menang
   const css = read('modern-ui-layer.css');
   assert.match(css, /\.sw-hint-r\{-webkit-mask-image:/);
   assert.match(css, /\.sw-hint-l\.sw-hint-r\{/);
-  assert.doesNotMatch(css.slice(css.indexOf('.sw-hint-r{')), /pointer-events/);
+  { const a = css.indexOf('.sw-hint-r{'); const b = css.indexOf('/* =====', a); assert.doesNotMatch(css.slice(a, b > 0 ? b : undefined), /pointer-events/); } // S3102: dibatasi sampai blok berikutnya
 });
 
 test('Form Kasir: baris toggle "Sudah diserahkan" tidak lagi punya border-bottom + radius yang memotong tepi', () => {

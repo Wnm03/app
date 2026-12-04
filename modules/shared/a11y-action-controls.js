@@ -88,10 +88,16 @@ for(let i=0;i<titles.length;i++){ if(/^H[1-6]$/.test(titles[i].tagName)) continu
 const heroH=r.querySelectorAll('.pwa-domain-hero h1:not([aria-level])');
 for(let h=0;h<heroH.length;h++){ heroH[h].setAttribute('role','heading'); heroH[h].setAttribute('aria-level','2'); n++; }
 const ctl=r.querySelectorAll('button:not([aria-label]):not([aria-labelledby]),select:not([aria-label]):not([aria-labelledby]),input:not([type="hidden"]):not([aria-label]):not([aria-labelledby])');
+// S3089 PERF: dulu document.querySelector('label[for=...]') per kontrol ber-id (memindai seluruh dokumen tiap kali: O(kontrol x DOM), ~210 ms @4x CPU saat boot).
+// Sekarang SATU querySelectorAll('label[for]') per pass (malas, hanya bila ada kontrol ber-id) lalu lookup Set. Hasil sama; label tidak berubah di dalam loop.
+let _lblFor=null;
 for(let j=0;j<ctl.length;j++){
 const el=ctl[j];
 if(el.closest&&el.closest('label')) continue;
-if(el.id&&document.querySelector('label[for="'+(window.CSS&&CSS.escape?CSS.escape(el.id):el.id)+'"]')) continue;
+if(el.id){
+if(_lblFor===null){ _lblFor=new Set(); const lbs=document.querySelectorAll('label[for]'); for(let q=0;q<lbs.length;q++) _lblFor.add(lbs[q].getAttribute('for')); }
+if(_lblFor.has(el.id)) continue;
+}
 if(el.tagName==='BUTTON'&&el.textContent&&el.textContent.trim()) continue;
 if(el.tagName==='INPUT'&&/^(checkbox|radio)$/.test(el.type)&&el.parentElement&&el.parentElement.textContent&&el.parentElement.textContent.trim()) continue;
 if(el.tagName==='INPUT'&&/^(submit|button|reset)$/.test(el.type)&&el.value) continue;

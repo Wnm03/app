@@ -623,7 +623,8 @@ if(txListPeriode==='hari'){from=new Date();from.setHours(0,0,0,0);const to2=new 
 else if(txListPeriode==='minggu'){from=new Date();from.setDate(from.getDate()-from.getDay());from.setHours(0,0,0,0);const to2=new Date(from);to2.setDate(to2.getDate()+6);to2.setHours(23,59,59,999);return{from,to:to2};}
 else if(txListPeriode==='bulan'){from=new Date(curYear,curMonth,1);const to2=new Date(curYear,curMonth+1,0);to2.setHours(23,59,59,999);return{from,to:to2};}
 else if(txListPeriode==='tahun'){from=new Date(now.getFullYear(),0,1);const to2=new Date(now.getFullYear(),11,31);to2.setHours(23,59,59,999);return{from,to:to2};}
-else{const f=document.getElementById('txListFrom').value,t2=document.getElementById('txListTo').value;return{from:f?new Date(f):new Date(0),to:t2?new Date(t2+'T23:59:59'):now};}
+// S3090 FIX: new Date('YYYY-MM-DD') dibaca UTC (bukan lokal); di zona waktu di depan UTC (Jakarta UTC+7) transaksi pada tanggal 'dari' (00:00 lokal) jatuh sebelum from dan terbuang. Pakai T00:00:00 (lokal) agar simetris dgn 'to' dan getCachedTxDateMs.
+else{const f=document.getElementById('txListFrom').value,t2=document.getElementById('txListTo').value;return{from:f?new Date(f+'T00:00:00'):new Date(0),to:t2?new Date(t2+'T23:59:59'):new Date(8640000000000000)};}
 }
 function setPeriode(p,el){
 filterPeriode=p;
@@ -679,7 +680,7 @@ const to2=new Date(base.getFullYear(),base.getMonth()+1,0);to2.setHours(23,59,59
 return{from:base,to:to2};
 }
 else if(filterPeriode==='tahun'){from=new Date(now.getFullYear(),0,1);const to2=new Date(now.getFullYear(),11,31);to2.setHours(23,59,59,999);return{from,to:to2};}
-else{const f=document.getElementById('fFrom').value,t2=document.getElementById('fTo').value;return{from:f?new Date(f):new Date(0),to:t2?new Date(t2+'T23:59:59'):now};}
+else{const f=document.getElementById('fFrom').value,t2=document.getElementById('fTo').value;return{from:f?new Date(f+'T00:00:00'):new Date(0),to:t2?new Date(t2+'T23:59:59'):new Date(8640000000000000)};}
 }
 // KW perf fix lanjutan: computeCashflowForecast() dipanggil berulang di siklus render yang
 // sama (FinanceIntelligence.cashflowSummary()/healthScore()/insights(), renderCashflowForecast(),

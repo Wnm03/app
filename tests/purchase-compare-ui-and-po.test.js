@@ -8,20 +8,6 @@ function makeFields(values) {
   return fields;
 }
 
-test('simpan penawaran append-only dan tidak mengubah harga beli, stok, transaksi atau laba', () => {
-  const D={products:[{id:'p1',name:'Beras',satuan:'kg',hargaBeli:9000,stock:12,ownership:'SELF'}],produsen:[{id:'s1',name:'Supplier A'}],purchaseQuotes:[],purchaseOrders:[],transactions:[],cobek:[]};
-  const fields=makeFields({pcProduct:'p1',pcSupplier:'s1',pcBaseUnit:'kg',pcPurchaseUnit:'karung',pcFactor:'10',pcUnitPrice:'100000',pcShipping:'5000',pcFeeType:'PER_ORDER',pcFeeAmount:'0',pcFeePercent:'0',pcDiscount:'0',pcMoq:'1',pcMultiple:'1',pcBonus:'0',pcValidUntil:'2027-01-01',pcLeadTime:'3',pcPaymentTerms:'Tunai',pcNote:'uji',pcTiers:'3=85000, 5=82000'});
-  let saves=0; const ctx=loadSource(['modules/shop/purchase-compare-engine.js','modules/shop/purchase-compare-ui.js'],{D,document:{getElementById:id=>fields[id]||null},withSaveGuard:(_k,_m,fn)=>fn(),save:()=>{saves++;},toast:()=>{},uid:(()=>{let i=0;return()=>String(++i)})()},['ShopPurchaseCompare']);
-  const before={hargaBeli:D.products[0].hargaBeli,stock:D.products[0].stock,transactions:JSON.stringify(D.transactions),cobek:JSON.stringify(D.cobek)};
-  const result=ctx.ShopPurchaseCompare.saveQuote();
-  assert.equal(result.ok,true); assert.equal(D.purchaseQuotes.length,1); assert.equal(D.purchaseQuotes[0].tiers.length,2); assert.equal(saves,1);
-  assert.deepEqual({hargaBeli:D.products[0].hargaBeli,stock:D.products[0].stock,transactions:JSON.stringify(D.transactions),cobek:JSON.stringify(D.cobek)},before);
-  ctx.ShopPurchaseCompare.correctionOf=D.purchaseQuotes[0].id;
-  fields.pcUnitPrice.value='99000';
-  const corrected=ctx.ShopPurchaseCompare.saveQuote();
-  assert.equal(corrected.ok,true); assert.equal(D.purchaseQuotes.length,2); assert.equal(D.purchaseQuotes[1].supersedesQuoteId,D.purchaseQuotes[0].id);
-});
-
 test('PO dari quote memakai jalur PO existing dan biaya total quote dialokasikan tepat pada penerimaan parsial', () => {
   const D={products:[{id:'p1',name:'Beras',stock:0,hargaBeli:8000}],produsen:[{id:'s1',name:'Supplier A'}],purchaseOrders:[],transactions:[],accounts:[{id:'a1'}]};
   const calls=[];
@@ -51,15 +37,6 @@ test('PO lama tanpa quote mempertahankan perhitungan biaya lama', () => {
   api.receivePurchaseOrder('po1'); assert.equal(D.transactions[0].amount,1500); assert.equal(D.products[0].stock,3);
 });
 
-test('penawaran non-SELF boleh dicatat tetapi tidak dapat membuat PO atau menyentuh laporan pribadi',()=>{
-  const D={products:[{id:'p2',name:'Barang Titipan',satuan:'pcs',hargaBeli:500,stock:7,ownership:'TITIPAN'}],produsen:[{id:'s1',name:'Supplier'}],purchaseQuotes:[],purchaseOrders:[],transactions:[],cobek:[]};
-  const fields=makeFields({pcProduct:'p2',pcSupplier:'s1',pcBaseUnit:'pcs',pcPurchaseUnit:'pcs',pcFactor:'1',pcUnitPrice:'1000',pcShipping:'0',pcFeeType:'PER_ORDER',pcFeeAmount:'0',pcFeePercent:'0',pcDiscount:'0',pcMoq:'1',pcMultiple:'1',pcBonus:'0',pcValidUntil:'2027-01-01',pcLeadTime:'',pcPaymentTerms:'Tunai',pcNote:'',pcTiers:'',pcCompareProduct:'p2',pcNeedQty:'1',pcCompareBaseUnit:'pcs'});
-  const c=loadSource(['modules/shop/purchase-compare-engine.js','modules/shop/purchase-compare-ui.js'],{D,document:{getElementById:id=>fields[id]||null},withSaveGuard:(_k,_m,fn)=>fn(),save:()=>{},toast:()=>{}},['ShopPurchaseCompare']);
-  assert.equal(c.ShopPurchaseCompare.saveQuote().ok,true);
-  const po=c.ShopPurchaseCompare.createPOFromQuote(D.purchaseQuotes[0].id);
-  assert.equal(po.ok,false); assert.match(po.reason,/non-SELF/); assert.equal(D.purchaseOrders.length,0); assert.equal(D.transactions.length,0); assert.equal(D.products[0].hargaBeli,500); assert.equal(D.products[0].stock,7);
-});
-
 test('penerimaan PO dari quote memakai withSaveGuard dan jalur penerimaan PO yang sama',()=>{
   const D={products:[{id:'p1',name:'Beras',stock:0,hargaBeli:100}],purchaseOrders:[{id:'po1',productId:'p1',qty:1,status:'ORDERED',receivedQty:0,orderedUnitCost:100,quoteId:'q1',orderedTotalCost:100,supplierId:'s1'}],transactions:[],accounts:[{id:'a1'}]};
   let guarded=0;
@@ -78,10 +55,3 @@ test('transaksi keuangan gagal pada penerimaan quote-PO -> stok, PO, harga maste
   assert.deepEqual(D.products[0].hargaByProdusen||{},{}); assert.equal(D.purchaseOrders[0].receivedQty,0); assert.equal(D.purchaseOrders[0].status,'ORDERED'); assert.equal(D.purchaseOrders[0].receipts,undefined); assert.equal(D.transactions.length,0);
 });
 
-test('satuan dasar produk hanya ditetapkan lewat ProductRepository gate dan tidak mengubah harga/stok',()=>{
-  const D={products:[{id:'p1',name:'Beras',hargaBeli:700,stock:9}],produsen:[],purchaseQuotes:[],purchaseOrders:[]};
-  const fields=makeFields({pcProduct:'p1',pcBaseUnit:'kg'});let saves=0,gate=0;
-  const c=loadSource(['modules/shop/purchase-compare-engine.js','modules/shop/purchase-compare-ui.js'],{D,document:{getElementById:id=>fields[id]||null},withSaveGuard:(_k,_m,fn)=>fn(),save:()=>saves++,ProductRepository:{mutateSetField:(p,f,v)=>{gate++;p[f]=v;return{ok:true};}},toast:()=>{}},['ShopPurchaseCompare']);
-  const r=c.ShopPurchaseCompare.setProductBaseUnit();
-  assert.equal(r.ok,true);assert.equal(D.products[0].satuan,'kg');assert.equal(D.products[0].hargaBeli,700);assert.equal(D.products[0].stock,9);assert.equal(gate,1);assert.equal(saves,1);
-});

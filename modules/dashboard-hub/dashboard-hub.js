@@ -638,6 +638,9 @@ const DashboardHub = {
         // Briefing bersifat sekunder: default collapsed, tetapi preferensi user
         // yang tersimpan tetap dihormati.
         () => { if (typeof applyOneCardCollapsePref === 'function') applyOneCardCollapsePref('crossBriefWrap'); },
+        // P3 (S3087): LifeOS dirender hanya di sini (sebelumnya tiap kunjungan Hub di semua tab).
+        // render() sudah early-exit bila toggle Life OS mati (default).
+        () => { if (typeof LifeOSHome !== 'undefined' && typeof LifeOSHome.render === 'function') Promise.resolve(LifeOSHome.render()).catch((e) => console.warn('DashboardHub: Life OS render gagal:', e)); },
       ];
       safe('DashboardHubTrend', () => { if (typeof DashboardHubOverview !== 'undefined') DashboardHubOverview.renderTrend(); });
       const runNext = (i) => {
@@ -665,8 +668,11 @@ const DashboardHub = {
     });
 
     const activeSection = this._currentSectionTab();
-    if (typeof LifeOSHome !== 'undefined' && typeof LifeOSHome.render === 'function') {
-      Promise.resolve(LifeOSHome.render()).catch((e) => console.warn('DashboardHub: Life OS render gagal:', e));
+    // P3 (S3087): #lifeOSWrap hanya terlihat di tab Insight (lihat daftar section per tab).
+    // Visibilitas (class u-dnone) tetap diterapkan tiap render karena murah; isi LifeOS
+    // (async, store + adapter) hanya dihitung saat tab Insight aktif -- lihat renderSection('insight').
+    if (typeof LifeOSHome !== 'undefined' && typeof LifeOSHome.applyVisibility === 'function') {
+      try { LifeOSHome.applyVisibility(); } catch (e) { console.warn('DashboardHub: Life OS visibilitas gagal:', e); }
     }
     const el = document.getElementById('dashboardHubGrid');
     if (!el) return;

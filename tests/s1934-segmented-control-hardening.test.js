@@ -19,10 +19,10 @@ test('S1934 helper is loaded before bundle A in both HTML entry points', () => {
   for (const file of ['index.html','app_production.html']) {
     const s=fs.readFileSync(path.join(ROOT,file),'utf8');
     const helper=s.match(/modules\/shared\/segmented-control\.js\?v=(\d+)/);
-    const bundle=s.match(/app-bundle-a\.min\.js\?v=(\d+)/);
+    const bundle=s.match(/<script[^>]+app-bundle-a\.min\.js\?v=(\d+)/)||s.match(/data-guard-src="app-bundle-a\.min\.js\?v=(\d+)/);
     assert.ok(helper&&bundle,file+' helper/bundle script missing');
     assert.equal(helper[1],bundle[1],file+' helper/bundle version mismatch');
-    assert.ok(s.indexOf(helper[0])<s.indexOf(bundle[0]),file+' helper must load before bundle A');
+    assert.ok(s.indexOf(helper[0])<s.indexOf('data-guard-src="app-bundle-a.min.js'),file+' helper must load before bundle A');
   }
 });
 

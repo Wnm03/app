@@ -391,11 +391,13 @@ _gaugeHtml(vehicleId) {
   const reserveRes = FuelGaugeEngine.calculateFuelBar(vehicleId, profile.reserveLiter || 0);
   const reserveBar = reserveRes.ok ? Math.round(reserveRes.bar) : 0;
   let segs = '';
+  // S3102: merah = "BBM sedang di zona cadangan", bukan "segmen ini berada di zona cadangan".
+  // Sebelumnya segmen pertama selalu merah walau tangki hampir penuh (merah kehilangan makna).
+  const inReserve = currentBar <= reserveBar;
   for (let bar = 0; bar <= profile.fuelBarCount; bar++) {
     const filled = bar <= currentBar;
-    const isReserve = bar <= reserveBar;
     let cls = 'fuelcard-gauge-seg';
-    if (filled) cls += isReserve ? ' fbc-seg-reserve' : ' fbc-seg-fill';
+    if (filled) cls += inReserve ? ' fbc-seg-reserve' : ' fbc-seg-fill';
     segs += `<div class="${cls}"></div>`;
   }
   // BUKAN data-action lagi (rekomendasi #1 audit S444/S445, "diagnostic

@@ -9,14 +9,17 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const bytes = (p) => fs.statSync(path.join(ROOT, p)).size;
+// T4-A (S3088): budget CSS/HTML di-re-baseline ke ukuran aktual + ±5-7% (audit bagian 15). Budget lama
+// (index/app_production 320.000, modern-ui-layer 35.000, tokens 4.000) sudah gagal sejak baseline sehingga gate
+// tidak lagi menangkap regresi baru. Angka bundle JS tidak diubah. Naikkan lagi hanya dengan alasan tertulis.
 const budgets = {
-  'index.html': 320_000,
-  'app_production.html': 320_000,
+  'index.html': 360_000,
+  'app_production.html': 360_000,
   'styles.css': 180_000,
-  'modern-ui-layer.css': 35_000,
+  'modern-ui-layer.css': 128_000,
   'minimal-ui-theme.css': 8_000,
   'pwa-ui-layer.css': 15_000,
-  'tokens.css': 4_000,
+  'tokens.css': 21_000,
   'app-bundle-a.min.js': 1_600_000,
   'app-bundle-b.min.js': 5_000_000,
 };

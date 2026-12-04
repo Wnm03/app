@@ -812,9 +812,13 @@ function isServisSubName(subName,catName){
 if(/servis\s*&\s*oli|servis|service|tune\s*-?\s*up|ganti\s*oli|\boli\b/i.test(subName||''))return true;
 return /^sub_servis(_|$)/i.test(_txFindSubIdByName(catName,subName));
 }
+// S3100: subkategori kendaraan yang jelas BUKAN pembelian part (parkir, pajak, tol, cuci, denda, asuransi, STNK, transportasi umum)
+// tidak lagi memunculkan panel Stok Sparepart/Servis. Subkategori lain tetap memicu (kontrak lama S2728: 'Lain' -> true).
+const _TX_NON_PART_SUB_RE=/^(parkir|pajak|tol|e-?toll?|cuci|denda|tilang|asuransi|stnk|transportasi|ojek|taksi|grab|gojek)(\b|$)/i;
 function isSparepartSubName(catName,subName){
 if(!isKendaraanCatName(catName))return false;
 if(isBensinSubName(subName,catName))return false;
+if(_TX_NON_PART_SUB_RE.test(String(subName||'').trim()))return false;
 return true;
 }
 // Catatan: isShopStockCatName (detektor kategori Stok/Penjualan Shop/Shop)
@@ -856,7 +860,8 @@ const isExpense=curTxType==='expense';
 // kini tak cocok pola -- supaya KM/liter & log servis tidak terkunci/terhapus diam-diam.
 const _editTx=(typeof txEditId!=='undefined'&&txEditId&&Array.isArray(D.transactions))?D.transactions.find(x=>x.id===txEditId):null;
 const showBbm=isExpense&&((isKendaraanCatName(catName)&&isBensinSubName(subName,catName))||!!(_editTx&&_editTx.bbmLinkId));
-const showStock=isExpense&&!showBbm&&isSparepartSubName(catName,subName);
+// S3100: edit transaksi yang SUDAH tertaut part tetap menampilkan panel Stok walau subkategori kini masuk daftar non-part.
+const showStock=isExpense&&!showBbm&&(isSparepartSubName(catName,subName)||!!(_editTx&&_editTx.partStockId));
 const showShop=isExpense&&!showBbm&&!showStock&&isShopStockCatName(catName,subName);
 const showShopSale=!isExpense&&isShopStockCatName(catName,subName);
 const showRenov=isExpense&&isRenovCatName(catName);

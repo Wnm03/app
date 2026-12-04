@@ -44,7 +44,7 @@ test('UI Pembanding Kulak terdaftar di kedua entry HTML dan semua aksi memakai d
   assert.match(build,/modules\/shop\/purchase-compare-engine\.js/); assert.match(build,/modules\/shop\/purchase-compare-ui\.js/);
   for(const file of ['index.html','app_production.html']){
     const html=fs.readFileSync(file,'utf8');
-    assert.match(html,/id="shopTab-kulak"/); assert.match(html,/data-action="ShopPurchaseCompare\.saveQuote"/);
+    assert.match(html,/id="shopTab-kulak"/); assert.match(html,/data-action="ShopPurchaseCompare\.compare"/);
     const section=html.split('id="shopTab-kulak"',2)[1].split('id="shopTab-produsen"',1)[0];
     assert.doesNotMatch(section,/\sonclick\s*=/i);
   }
