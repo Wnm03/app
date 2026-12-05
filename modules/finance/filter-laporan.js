@@ -74,7 +74,7 @@ const split=_penanggungSplit(t.accountId);
 const o=split&&Array.isArray(split.owners)?split.owners.find(x=>x&&x.ownerId===oid):null;
 const nm=(o&&o.ownerName)||'Pemilik';
 const titip=_splitOwnerSettlement(split,oid)!=='milik';
-return ' <span class="acc-chip">'+(titip?'🔒 Titipan: ':'✅ ')+escapeHtml(nm)+'</span>';
+return ' <span class="acc-chip" style="white-space:nowrap">'+(titip?'🔒 Titipan: ':'✅ ')+escapeHtml(nm)+'</span>';
 }catch(e){return '';}
 }
 // S3124 — ringkasan hasil filter Penanggung di tab Uang: jumlah & total pengeluaran yang lolos filter.
@@ -693,7 +693,7 @@ commitHtml=`<div style="margin-top:2px">Modal Dikomit ${fmt(commit.principalAmou
 commitHtml=`<div style="margin-top:2px">Modal Dikomit <span class="u-t2">Belum dicatat</span></div>`;
 }
 }
-return{name:o.ownerName,detailHtml:`<div style="margin-top:4px">${escapeHtml(o.ownerName)} (${o.porsi}%): Modal ${fmt(m)} · Pengeluaran ${fmt(e)} · Total ${t<0?'-':''}${fmt(Math.abs(t))}</div>${commitHtml}`};
+return{name:o.ownerName,detailHtml:`<div style="margin-top:4px">${escapeHtml(o.ownerName)} (${+(Number(o.porsi)||0).toFixed(1)}%): Modal ${fmt(m)} · Pengeluaran ${fmt(e)} · Total ${t<0?'-':''}${fmt(Math.abs(t))}</div>${commitHtml}`};
 });
 window._filterTxOwnerSplitRows=rows;
 const tabsHtml=rows.map((r,idx)=>`<button type="button" class="cn-tab${idx===0?' active':''}" data-owner-idx="${idx}" data-action="selectFilterTxOwnerSplit" data-args='[${idx}]' style="flex:none;padding:6px 14px;margin-right:6px">${escapeHtml(r.name)}</button>`).join('');

@@ -765,7 +765,7 @@ let extraNote='';
 if(linkedTargetsCount>0)extraNote+=` ${linkedTargetsCount} Target Tabungan`;
 if(linkedAssetsCount>0)extraNote+=`${extraNote?' &':''} ${linkedAssetsCount} Aset`;
 if(linkedHoldingsCount>0)extraNote+=`${extraNote?' &':''} ${linkedHoldingsCount} Holding Investasi`;
-const pickedIdx=await showChoiceModal({title:'Pindahkan Data ke Akun Mana?',icon:'🔀',message:`Akun "${acc.name}" punya transaksi/tagihan/catatan yang terkait${extraNote?' (termasuk'+extraNote+' yang ditautkan)':''}. Pilih akun tujuan buat pindahin datanya sebelum akun ini dihapus:`,choices});
+const pickedIdx=await showChoiceModal({title:'Pindahkan Data ke Akun Mana?',icon:'🔀',message:`Akun "${acc.name}" punya transaksi/tagihan/catatan yang terkait${extraNote?' (termasuk'+extraNote+' yang ditautkan)':''}. Pilih akun tujuan untuk memindahkan datanya sebelum akun ini dihapus:`,choices});
 if(pickedIdx===null||pickedIdx===undefined)return; // dibatalkan, akun TIDAK jadi dihapus
 target=others[pickedIdx];
 }

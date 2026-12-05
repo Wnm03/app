@@ -677,7 +677,7 @@ const _renovProjectExists=id=>(D.renovProjects||[]).some(project=>project&&_reno
 const _renovItemExists=(projectId,itemId)=>(D.renovProjects||[]).some(project=>project&&_renovSame(project.id,projectId)&&(project.items||[]).some(item=>item&&_renovSame(item.id,itemId)));
 (D.renovProjects||[]).forEach(p=>{
 (p.items||[]).forEach(it=>{
-if(it.accountId && !(D.accounts||[]).some(a=>_renovSame(a.id,it.accountId))){
+if(it.accountId && !(D.accounts||[]).some(a=>_renovSame(a.id,it.accountId)) && !(typeof Renov!=='undefined'&&Renov&&typeof Renov.reconcileItemAccounts==='function'&&it.txId&&(()=>{const _tx=_renovFindTx(it.txId);return !!(_tx&&_tx.accountId&&(D.accounts||[]).some(a=>_renovSame(a.id,_tx.accountId)));})())){/* S3137 #13: item yang bisa diperbaiki otomatis dilaporkan sekali oleh cek 'memakai akun yang tidak valid' */
 issues.push({level:'warn',title:'Item Renovasi dengan akun tidak valid',detail:`"${escapeHtml(it.name||'?')}" (proyek "${escapeHtml(p.name||'?')}") menunjuk ke akun yang sudah dihapus.`});
 }
 if(it.txId && !_renovFindTx(it.txId)){

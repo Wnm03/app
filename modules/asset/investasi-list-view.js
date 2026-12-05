@@ -43,6 +43,15 @@ const InvestmentListUI = {
   // holding lolos kalau punya SALAH SATU owner dari filterOwnerIds (bukan harus
   // semua) -- keputusan user "checkbox list, tap tiap nama, ada centang" (S669).
   filterOwnerIds: [],
+  // S3125: kunci khusus di filterOwnerIds utk opsi "Milik Sendiri" (Emas/Kripto/dll tanpa pemilik lain).
+  SELF_KEY: '__SELF__',
+  // S3126: filter jenis (Emas/Kripto/Reksa Dana/...). SENGAJA hanya state sesi (tidak
+  // dipersist ke localStorage) supaya filter lama tidak bisa diam-diam menyembunyikan daftar.
+  filterType: '',
+  // S3129: urutan daftar (state sesi): '' = urutan simpan, 'nilai' | 'roi' | 'nama'.
+  sortKey: '',
+  // S3130: kata kunci pencarian nama/jenis (state sesi, tidak dipersist).
+  searchQuery: '',
   filterSettlement: '',
 
   // _filterPrefsLoaded/_filterStorageKey — S672, penyimpanan filter Pemilik+Status ke
@@ -135,7 +144,9 @@ const InvestmentListUI = {
     // belum ditambahkan ke markup, baris ini aman di-skip (guard sama pola box lain di atas).
     const yieldBox = document.getElementById('investSummaryYield');
     if (yieldBox) {
-      yieldBox.innerHTML = (s.yieldPct == null)
+      yieldBox.innerHTML = (s.yieldPct != null && Math.abs(s.yieldPct) < 0.005)
+        ? '<span class="u-t2">CAGR belum bermakna — harga kini sama dengan modal (belum ada perubahan harga)</span>'
+        : (s.yieldPct == null)
         ? '<span class="u-t2">Yield/CAGR belum bisa dihitung (isi Tanggal Perolehan di holding masing-masing; CAGR baru tampil setelah umur holding minimal 1 tahun)</span>'
         : 'Setara ~<b class="' + (s.yieldPct >= 0 ? 'green' : 'red') + '">' + (s.yieldPct >= 0 ? '+' : '') + s.yieldPct.toFixed(2) + '%/tahun</b> (CAGR)';
     }
@@ -151,6 +162,7 @@ const InvestmentListUI = {
     // dipakai ulang di render berikutnya, TIDAK perlu ubah markup index.html sama
     // sekali, supaya sesi ini tetap 1 file source yang disentuh (pola "1 sesi 1
     // file" di docs/ZIP_RULES.md § Mode PATCH ZIP).
+    InvestmentListUI._renderInsight(metaBox);
     if (metaBox) {
       let filterNoteBox = document.getElementById('investSummaryFilterNote');
       if (!filterNoteBox) {
@@ -163,7 +175,7 @@ const InvestmentListUI = {
         // S3119: buang ID pemilik usang SEBELUM dipakai menghitung baris info ini.
         try { InvestmentListUI._pruneStaleFilter(Investment.getHoldings() || []); } catch (err) { /* abaikan, filter tetap seperti semula */ }
       }
-      if (InvestmentListUI.filterOwnerIds.length) {
+      if (InvestmentListUI.filterOwnerIds.length || InvestmentListUI.filterType || String(InvestmentListUI.searchQuery || '').trim()) {
         // Reuse Investment.getHoldings()/_holdingMatchesFilter() (S662) + Investment.
         // holdingValue() (SUDAH ADA, dipakai _renderList() juga) -- 0 rumus baru.
         // Dibungkus try/catch PER HOLDING (pola sama _renderList()): 1 holding korup
@@ -179,6 +191,211 @@ const InvestmentListUI = {
       } else {
         filterNoteBox.textContent = '';
       }
+    }
+  },
+
+  // _sparkline(hist) — S3131: grafik mini riwayat harga (>=3 titik), SVG inline tanpa library.
+  _sparkline(hist) {
+    if (!Array.isArray(hist) || hist.length < 3) return '';
+    const ps = hist.map((x) => Number(x && x.p)).filter((v) => Number.isFinite(v));
+    if (ps.length < 3) return '';
+    const min = Math.min.apply(null, ps); const max = Math.max.apply(null, ps);
+    const w = 64; const hgt = 16; const rng = max - min || 1;
+    const pts = ps.map((v, i) => ((i / (ps.length - 1)) * w).toFixed(1) + ',' + (hgt - 1 - ((v - min) / rng) * (hgt - 2)).toFixed(1)).join(' ');
+    const up = ps[ps.length - 1] >= ps[0]; const flat = ps[ps.length - 1] === ps[0] && max === min;
+    return '<div class="u-fs10 u-t2" title="Riwayat harga ' + ps.length + ' titik"><svg width="' + w + '" height="' + hgt + '" viewBox="0 0 ' + w + ' ' + hgt + '" aria-hidden="true">'
+      + '<polyline fill="none" stroke="' + (flat ? 'currentColor' : up ? 'var(--accent3)' : 'var(--accent2)') + '" stroke-width="1.5" points="' + pts + '"/></svg></div>';
+  },
+
+  // _renderInsight(anchor) — S3128: XIRR, peringatan konsentrasi, selisih vs target alokasi.
+  // Murni baca; semua dibungkus try/catch supaya kartu ringkasan tidak pernah jatuh.
+  _renderInsight(anchor) {
+    if (!anchor || typeof document === 'undefined' || typeof Investment === 'undefined') return;
+    let box = document.getElementById('investSummaryInsight');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'investSummaryInsight';
+      box.className = 'u-fs11 u-t2 u-mt4';
+      anchor.insertAdjacentElement('afterend', box);
+    }
+    // S3136 (#10): daftar kosong -> kartu insight dikosongkan (tanpa XIRR/🎯/tombol).
+    if (!(Investment.getHoldings && Investment.getHoldings().length)) { box.innerHTML = ''; return; }
+    const lines = [];
+    try {
+      const x = Investment.portfolioXirr();
+      if (x.ratePct != null && x.flat) lines.push('📈 XIRR belum bermakna — harga kini sama dengan modal (belum ada perubahan harga)');
+      else if (x.ratePct != null) lines.push('📈 XIRR ' + (x.ratePct >= 0 ? '+' : '') + x.ratePct.toFixed(2) + '%/tahun (mencakup ' + x.coveragePct.toFixed(0) + '% nilai; holding tanpa tanggal perolehan tidak ikut)');
+      else lines.push('📈 XIRR belum bisa dihitung — isi tanggal perolehan (minimal 1 tahun lalu) atau catat transaksi');
+    } catch (err) { /* abaikan */ }
+    try {
+      const e = Investment.emasLikuidasi();
+      if (e.gross > 0) lines.push('🥇 Emas jika dijual kembali (perkiraan, potongan ' + e.haircutPct + '%): ' + fmt(e.net) + ' dari ' + fmt(e.gross));
+    } catch (err) { /* abaikan */ }
+    try {
+      // S3138 (#17, keputusan): selisih Zakat/FI vs Beranda memang disengaja (scope "Hanya Zakatable"); tampilkan penjelasannya.
+      const selfH = Investment.getHoldings().filter((h) => h && (typeof isHoldingOwnershipSelf === 'function' ? isHoldingOwnershipSelf(h) : true));
+      const excl = selfH.filter((h) => !h.zakatable);
+      if (excl.length && excl.length < selfH.length + 1) {
+        const exclVal = excl.reduce((a, h) => a + Investment._selfVal(h, Investment.holdingValue(h)), 0);
+        if (exclVal > 0) lines.push('ℹ️ ' + excl.length + ' holding (' + fmt(exclVal) + ') tidak ditandai zakatable — tidak ikut hitungan Zakat Maal & FI "Hanya Zakatable", tetapi tetap ikut total Beranda');
+      }
+    } catch (err) { /* abaikan */ }
+    try {
+      const fees = Investment.totalFees();
+      if (fees > 0) lines.push('🧾 Total biaya transaksi: ' + fmt(fees));
+    } catch (err) { /* abaikan */ }
+    try {
+      Investment.concentrationWarnings().forEach((w) => lines.push('⚠️ Konsentrasi: ' + w));
+    } catch (err) { /* abaikan */ }
+    try {
+      const d = Investment.targetDrift();
+      if (d) {
+        const big = d.rows.filter((r) => !r.belumDiklasifikasi && Math.abs(r.selisih) >= 10).slice(0, 3);
+        if (big.length) lines.push('🎯 Vs profil ' + d.risk + ' (perkiraan): ' + big.map((r) => r.kelas + ' ' + r.aktual.toFixed(0) + '% (target ' + r.target.toFixed(0) + '%)').join(' · '));
+        if (d.unclassified && d.unclassified.count > 0) lines.push('ℹ️ ' + d.unclassified.count + ' reksa dana (' + fmt(d.unclassified.value) + ', ' + d.unclassified.pct.toFixed(1) + '% porto) belum dipilih subjenis — belum dihitung di selisih target');
+      } else lines.push('🎯 Pilih profil risiko di Rekomendasi Alokasi Aset untuk melihat selisih target');
+    } catch (err) { /* abaikan */ }
+    try {
+      Investment.upcomingEvents(30).slice(0, 5).forEach((e) => {
+        const when = e.daysLeft < 0 ? 'terlewat ' + (-e.daysLeft) + ' hari' : e.daysLeft === 0 ? 'hari ini' : e.daysLeft + ' hari lagi';
+        lines.push('🔔 ' + e.label + ' ' + e.name + ': ' + e.date + ' (' + when + ')');
+      });
+    } catch (err) { /* abaikan */ }
+    let healthN = 0;
+    try {
+      const hl = Investment.dataHealth();
+      healthN = hl.length;
+      if (hl.length) {
+        if (hl.length <= 3) {
+          lines.push('🩺 ' + hl.length + ' holding perlu dirapikan datanya:');
+          hl.forEach((x) => lines.push('   • ' + x.name + ' — ' + x.issues.join('; ')));
+        } else {
+          // S3137 (#2): banyak holding -> 1 baris ringkas per jenis masalah (bukan dinding teks).
+          const cnt = {};
+          hl.forEach((x) => x.issues.forEach((t) => { const k = String(t).replace(/\s*[(:].*$/, '').replace(/^Harga otomatis (gagal|sudah \d+ hari).*$/, 'Harga otomatis bermasalah').replace(/^Harga manual (belum pernah|sudah \d+ hari).*$/, 'Harga manual belum diperbarui'); cnt[k] = (cnt[k] || 0) + 1; }));
+          const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]);
+          lines.push('🩺 ' + hl.length + ' holding perlu dirapikan datanya: ' + top.slice(0, 3).map((k) => cnt[k] + '× ' + k).join(' · ') + (top.length > 3 ? ' · +' + (top.length - 3) + ' jenis lain' : '') + ' — buka holding untuk melengkapi');
+        }
+      }
+    } catch (err) { /* abaikan */ }
+    // S3139 (K1): tombol subjenis satu ketuk untuk Reksa Dana yang subjenisnya belum diketahui (tanpa menebak nama).
+    let subHtml = '';
+    try {
+      const noSub = Investment.getHoldings().filter((h) => h && h.type === 'Reksa Dana' && !Investment.reksaSubType(h));
+      if (noSub.length) {
+        const SUBS = ['Pasar Uang', 'Pendapatan Tetap', 'Campuran', 'Saham'];
+        subHtml = '<div class="u-mt4">🏷️ Pilih subjenis reksa dana (lihat prospektus/aplikasi reksa dana):'
+          + noSub.map((h) => '<div class="u-mt4"><div>' + escapeHtml(h.name || '(tanpa nama)') + '</div>'
+            + '<div style="display:flex;flex-wrap:wrap;gap:6px" class="u-mt4">'
+            + SUBS.map((s) => '<button type="button" class="btn btn-ghost btn-sm" data-action="InvestmentListUI.onSetSubType" data-args="' + escapeHtml(JSON.stringify([h.id, s])) + '">' + escapeHtml(s) + '</button>').join('')
+            + '</div></div>').join('') + '</div>';
+      }
+    } catch (err) { subHtml = ''; }
+    let histHtml = '';
+    try {
+      const ph = Investment.portfolioHistory();
+      if (ph.length >= 3) {
+        const chg = ph[0].p > 0 ? ((ph[ph.length - 1].p - ph[0].p) / ph[0].p) * 100 : 0;
+        histHtml = '<div class="u-mt4">📉 Nilai portofolio sejak ' + escapeHtml(ph[0].d) + ' (' + (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%, perkiraan dari riwayat harga & unit sekarang'
+          + (function () { const n = Investment.getHoldings().filter((h) => (typeof isHoldingOwnershipSelf !== 'function' || isHoldingOwnershipSelf(h)) && !(Array.isArray(h.priceHistory) && h.priceHistory.length >= 3)).length; return n ? '; ' + n + ' holding tanpa riwayat harga cukup dihitung datar' : ''; })()
+          + ')</div>' + InvestmentListUI._sparkline(ph);
+      }
+    } catch (err) { histHtml = ''; }
+    const btn = 'class="btn btn-ghost btn-sm u-mt4" ';
+    box.innerHTML = lines.map((l) => '<div>' + escapeHtml(l) + '</div>').join('') + subHtml + histHtml
+      + '<div class="u-mt4" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" ' + btn + 'data-action="InvestmentListUI.onEditEmasHaircut">⚙️ Potongan emas</button>'
+      + '<button type="button" ' + btn + 'data-action="InvestmentListUI.onNewMoneyAdvice">💡 Arah dana baru</button>'
+      + '<button type="button" ' + btn + 'data-action="InvestmentListUI.onExportCsv">⬇️ Ekspor CSV</button></div>';
+    void healthN;
+    if (InvestmentListUI._lastAdviceAmt > 0) { try { InvestmentListUI._showAdvice(Investment.newMoneyAdvice(InvestmentListUI._lastAdviceAmt)); } catch (err) { /* abaikan */ } }
+  },
+
+  // _priceSanityMessage(h, next) — S3139 (K6): teks konfirmasi bila harga manual Reksa Dana tampak janggal, else null.
+  _priceSanityMessage(h, next) {
+    const prev = Number(h.currentPrice);
+    if (!(prev > 0) || !(next > 0) || next === prev) return null;
+    const ratio = next / prev;
+    const pu = typeof Investment.reksaSubType === 'function' && Investment.reksaSubType(h) === 'Pasar Uang';
+    const pct = (Math.abs(ratio - 1) * 100).toFixed(1).replace('.', ',');
+    const sama = fmt(prev) + ' → ' + fmt(next) + '). Tetap simpan?';
+    if (pu && ratio < 0.99) return 'Reksa dana pasar uang jarang turun. Harga turun ' + pct + '% (' + sama;
+    if (!pu && Math.abs(ratio - 1) > 0.25) return 'Harga ' + (ratio < 1 ? 'turun ' : 'naik ') + pct + '% dalam satu update (' + sama;
+    return null;
+  },
+
+  // onSetSubType(id, subType) — S3139 (K1): simpan subjenis Reksa Dana lewat Investment.updateHolding (1 sumber kebenaran).
+  onSetSubType(id, subType) {
+    if (typeof Investment === 'undefined') return;
+    try { Investment.updateHolding(id, { subType }); } catch (err) { toast('⚠️ ' + ((err && err.message) ? err.message : 'Gagal menyimpan subjenis')); return; }
+    InvestmentListUI.render();
+    toast('✅ Subjenis disimpan: ' + subType);
+  },
+
+  // onEditEmasHaircut() — S3133: ubah potongan jual-kembali emas lewat dialog input.
+  async onEditEmasHaircut() {
+    const cur = Investment.emasLikuidasi().haircutPct;
+    let val = null;
+    if (typeof showPromptModal === 'function') {
+      val = await showPromptModal({ title: 'Potongan jual-kembali emas', message: 'Persen potongan dari nilai emas saat dijual kembali (0–99). Perkiraan; beda toko beda angka.', defaultValue: cur, inputType: 'number', icon: '🥇' });
+    } else if (typeof prompt === 'function') {
+      val = prompt('Potongan jual-kembali emas (%)', cur);
+    }
+    if (val == null) return;
+    const saved = Investment.setEmasHaircut(val);
+    if (saved == null) { if (typeof toast === 'function') toast('⚠️ Isi angka 0–99'); return; }
+    if (typeof toast === 'function') toast('✅ Potongan emas diatur ke ' + saved + '%');
+    InvestmentListUI._renderSummary();
+  },
+
+  // onNewMoneyAdvice() — S3134: tanya nominal dana baru -> tampilkan pembagian ke kelas yang kurang (tanpa jual).
+  async onNewMoneyAdvice() {
+    let val = null;
+    if (typeof showPromptModal === 'function') {
+      val = await showPromptModal({ title: 'Arah dana baru', message: 'Nominal dana baru (Rp) yang mau diinvestasikan, mis. 1.500.000. Dibagi ke kelas yang masih kurang dari target profil risiko, tanpa menjual yang berlebih.', inputType: 'text', inputMode: 'numeric', icon: '💡' });
+    } else if (typeof prompt === 'function') {
+      val = prompt('Nominal dana baru (Rp)');
+    }
+    if (val == null) return;
+    const say = (m) => { if (typeof toast === 'function') toast(m); };
+    // S3137 (#5): parse format Indonesia ("1.500.000", "1,5") + pesan galat yang tepat per sebab.
+    let raw = String(val).replace(/[^0-9.,-]/g, '');
+    if (raw === '') { say('⚠️ Isi nominal dana baru, mis. 1.500.000'); return; }
+    raw = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(raw) ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(',', '.');
+    const amt = Number(raw);
+    if (!Number.isFinite(amt)) { say('⚠️ Nominal tidak terbaca, tulis angka saja, mis. 1500000'); return; }
+    if (!(amt > 0)) { say('⚠️ Nominal harus lebih dari 0'); return; }
+    const r = Investment.newMoneyAdvice(amt);
+    if (!r) { say('⚠️ Pilih profil risiko di Rekomendasi Alokasi Aset dulu'); return; }
+    InvestmentListUI._lastAdviceAmt = amt;
+    InvestmentListUI._showAdvice(r);
+  },
+  // _showAdvice(r) — S3137 (#5c): tampilkan hasil arah dana; dipanggil lagi setelah kartu dirender ulang.
+  _showAdvice(r) {
+    const box = document.getElementById('investSummaryInsight');
+    if (!box || !r) return;
+    let out = document.getElementById('investNewMoneyAdvice');
+    if (!out) { out = document.createElement('div'); out.id = 'investNewMoneyAdvice'; out.className = 'u-mt4'; box.appendChild(out); }
+    out.innerHTML = r.rows.length
+      ? '<div>💡 Dana baru ' + escapeHtml(fmt(r.amount)) + ' (profil ' + escapeHtml(r.risk) + ', perkiraan):</div>' + r.rows.map((x) => '<div>   • ' + escapeHtml(x.kelas) + ': ' + escapeHtml(fmt(x.amount)) + '</div>').join('')
+      : '<div>💡 Semua kelas sudah mencapai/melebihi target; bebas pilih sesuai kebutuhan.</div>';
+  },
+
+  // onExportCsv() — S3133: unduh CSV portofolio.
+  onExportCsv() {
+    try {
+      // S3138 (#6, keputusan): awali BOM UTF-8 agar Excel membaca "—"/"·"/huruf non-ASCII benar. Pemisah koma & desimal titik
+      // sengaja dipertahankan (universal; Sheets/Excel en-US) — titik-koma/desimal koma ditunda sampai diuji di Excel lokal Indonesia.
+      const csv = '\uFEFF' + Investment.portfolioCsv();
+      const name = 'portofolio-investasi-' + (typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10)) + '.csv';
+      if (typeof _downloadBackupBlob === 'function') _downloadBackupBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), name);
+      else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      }
+      if (typeof toast === 'function') toast('✅ CSV portofolio diunduh');
+    } catch (err) {
+      if (typeof toast === 'function') toast('⚠️ Gagal ekspor CSV');
     }
   },
 
@@ -225,10 +442,13 @@ const InvestmentListUI = {
     // sebagian holding. _renderFilterBar() sendiri yang balikin '' kalau 0 holding
     // punya owner non-SELF (0 yg bisa difilter -> filter bar disembunyikan, bukan
     // dirender kosong/nganggur).
-    const filterBar = InvestmentListUI._renderFilterBar(allHoldings);
-    const holdings = allHoldings.filter(InvestmentListUI._holdingMatchesFilter);
+    // S3126: jenis yang dipilih tapi sudah tidak ada di data -> reset supaya daftar tidak kosong.
+    if (InvestmentListUI.filterType && !allHoldings.some((h) => h && h.type === InvestmentListUI.filterType)) InvestmentListUI.filterType = '';
+    const filterBar = InvestmentListUI._renderTypeBar(allHoldings) + InvestmentListUI._renderSortBar(allHoldings) + InvestmentListUI._renderFilterBar(allHoldings);
+    const holdings = InvestmentListUI._sortHoldings(allHoldings.filter(InvestmentListUI._holdingMatchesFilter));
     if (!holdings.length) {
-      el.innerHTML = filterBar + ghostBanner + '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada holding yang cocok dengan filter ini</div></div>';
+      el.innerHTML = filterBar + ghostBanner + '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada holding yang cocok dengan filter ini</div>'
+        + '<button type="button" class="btn btn-primary btn-sm u-mt8" data-action="InvestmentListUI.onFilterResetAll">✖ Hapus Semua Filter</button></div>';
       return;
     }
     // BUGFIX (audit user "tap holding hasil migrasi = 0 reaksi, 0 toast"): sebelumnya
@@ -246,7 +466,13 @@ const InvestmentListUI = {
     // valid). Fix: bungkus hitungan PER HOLDING dgn try/catch -- 1 holding bermasalah
     // fallback ke nilai aman (0/null) dan tetap dirender sbg row yang BISA di-tap (badge
     // ⚠️ muncul di baris itu sbg penanda), tidak menjatuhkan seluruh render list.
-    el.innerHTML = filterBar + ghostBanner + holdings.map((h) => {
+    let totalSelf = null;
+    try { totalSelf = Investment._selfTotalValue(); } catch (err) { totalSelf = null; }
+    // S3138 (#9): tombol "Hapus Semua Filter" juga tampil saat ada filter/urutan aktif (bukan hanya saat hasil kosong).
+    const resetBar = InvestmentListUI._anyFilterActive()
+      ? '<div class="u-mb8"><button type="button" class="btn btn-ghost btn-sm" data-action="InvestmentListUI.onFilterResetAll">✖ Hapus Semua Filter</button></div>'
+      : '';
+    el.innerHTML = filterBar + resetBar + ghostBanner + holdings.map((h) => {
       let value = 0, gain = 0, roi = 0, warn = null, renderError = false;
       try {
         value = Investment.holdingValue(h);
@@ -268,13 +494,27 @@ const InvestmentListUI = {
           ownersLine = '<div class="u-fs10 u-t2">👥 ' + ownerShareLine(ow, value) + '</div>';
         }
       } catch (err) { ownersLine = ''; }
+      let weightTxt = '';
+      try {
+        const w = Investment.holdingWeightPct(h, totalSelf);
+        if (w != null) {
+          // S3138 (#3, keputusan): bobot dihitung atas porsi MILIK SENDIRI (risiko konsentrasi = uang sendiri),
+          // sedangkan nilai di kanan = nilai penuh. Beri label jelas bila porsi sendiri < 100% agar tidak membingungkan.
+          let ownShare = 1;
+          try { ownShare = value > 0 ? Investment._selfVal(h, value) / value : 1; } catch (e2) { ownShare = 1; }
+          if (w < 0.05 && value > 0) weightTxt = ' · di luar porto Anda';
+          else weightTxt = ' · ' + w.toFixed(1) + '% porto' + (ownShare < 0.999 ? ' (porsi Anda)' : '');
+        }
+      } catch (err) { weightTxt = ''; }
+      let sparkTxt = '';
+      try { sparkTxt = InvestmentListUI._sparkline(h.priceHistory); } catch (err) { sparkTxt = ''; }
       const warnText = renderError ? 'Gagal menghitung nilai holding ini — tap untuk buka & cek datanya' : warn;
       const warnChip = warnText ? ' <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="' + escapeHtml(warnText) + '">⚠️</span>' : '';
       return '<div class="tx-item u-pointer" data-action="InvestmentListUI.openModal" data-args="' + escapeHtml(JSON.stringify([h.id])) + '">'
         + '<div class="tx-icon u-bgaccsoft">💹</div>'
         + '<div class="tx-info">'
         + '<div class="tx-name">' + escapeHtml(h.name || '(tanpa nama)') + warnChip + '</div>'
-        + '<div class="tx-meta"><span class="acc-chip">' + escapeHtml(h.type || '-') + '</span> ' + (h.unit || 0) + ' unit · ROI ' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%</div>'
+        + '<div class="tx-meta"><span class="acc-chip">' + escapeHtml(h.type || '-') + '</span> ' + (h.unit || 0) + ' unit · ROI ' + (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%' + weightTxt + '</div>' + sparkTxt
         + ownersLine
         + '</div>'
         + '<div class="tx-amount"><div>' + fmt(value) + '</div><div class="u-fs11 ' + cls + '">' + (gain >= 0 ? '+' : '') + (typeof fmtFullSigned === 'function' ? fmtFullSigned : fmt)(gain) + '</div></div>'
@@ -295,6 +535,90 @@ const InvestmentListUI = {
   // (filter bar disembunyikan total, bukan dirender kosong/nganggur -- pola sama
   // _renderAssetLinkAction() yg juga toggle kosong/isi tergantung ada-tidaknya data
   // relevan).
+  // _renderTypeBar(allHoldings) — S3126. Chip filter jenis (Semua + tiap jenis yang ADA).
+  // Murni state UI (InvestmentListUI.filterType), 0 mutasi data. Disembunyikan kalau <2 jenis.
+  _renderTypeBar(allHoldings) {
+    const counts = new Map();
+    (allHoldings || []).forEach((h) => {
+      const t = h && h.type ? String(h.type) : '';
+      if (t) counts.set(t, (counts.get(t) || 0) + 1);
+    });
+    if (counts.size < 2) return '';
+    const cur = InvestmentListUI.filterType;
+    const chip = (label, val, n) => '<button type="button" class="btn btn-sm ' + (cur === val ? 'btn-primary' : 'btn-ghost') + '"'
+      + ' data-action="InvestmentListUI.onFilterTypeChange" data-args="' + escapeHtml(JSON.stringify([val])) + '">'
+      + escapeHtml(label) + ' (' + n + ')</button>';
+    const total = (allHoldings || []).length;
+    return '<div class="u-flex u-mb10" style="gap:6px;flex-wrap:wrap">'
+      + chip('Semua', '', total)
+      + Array.from(counts.entries()).map(([t, n]) => chip(t, t, n)).join('')
+      + '</div>';
+  },
+  // S3127: reset SEMUA filter (pemilik, status, jenis) -- tombol di keadaan "tidak ada yang cocok".
+  // _anyFilterActive() — S3138 (#9): true bila pemilik/status/jenis/pencarian/urutan sedang bukan default.
+  _anyFilterActive() {
+    const u = InvestmentListUI;
+    return !!((u.filterOwnerIds && u.filterOwnerIds.length) || u.filterSettlement || u.filterType
+      || String(u.searchQuery || '').trim() || u.sortKey);
+  },
+  onFilterResetAll() {
+    InvestmentListUI.sortKey = '';
+    InvestmentListUI.filterOwnerIds = [];
+    InvestmentListUI.filterSettlement = '';
+    InvestmentListUI.filterType = '';
+    InvestmentListUI.searchQuery = '';
+    InvestmentListUI._saveFilterPrefs();
+    InvestmentListUI._renderSummary();
+    InvestmentListUI._renderList();
+  },
+  // _sortHoldings(list) — S3129. Salinan terurut (tidak memutasi D.investments).
+  _sortHoldings(list) {
+    const k = InvestmentListUI.sortKey;
+    const arr = (list || []).slice();
+    if (!k) return arr;
+    const num = (fn, h) => { try { const v = fn(h); return Number.isFinite(v) ? v : 0; } catch (err) { return 0; } };
+    if (k === 'nilai') arr.sort((a, b) => num(Investment.holdingValue, b) - num(Investment.holdingValue, a));
+    else if (k === 'roi') arr.sort((a, b) => num(Investment.holdingROI, b) - num(Investment.holdingROI, a));
+    else if (k === 'nama') arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
+    return arr;
+  },
+  _renderSortBar(allHoldings) {
+    if (!allHoldings || allHoldings.length < 3) return '';
+    const cur = InvestmentListUI.sortKey;
+    const chip = (label, val) => '<button type="button" class="btn btn-sm ' + (cur === val ? 'btn-primary' : 'btn-ghost') + '"'
+      + ' data-action="InvestmentListUI.onSortChange" data-args="' + escapeHtml(JSON.stringify([val])) + '">' + escapeHtml(label) + '</button>';
+    return '<input type="text" class="fi u-mb8" id="investSearchInput" placeholder="🔍 Cari nama / jenis holding" autocomplete="off" value="' + escapeHtml(InvestmentListUI.searchQuery || '') + '"'
+      + ' data-oninput="InvestmentListUI.onSearchInput" data-oninput-args=\'["$value"]\'>'
+      + '<div class="u-flex u-mb10" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="u-fs11 u-t2">Urutkan:</span>'
+      + chip('Terbaru', '') + chip('Nilai ↓', 'nilai') + chip('ROI ↓', 'roi') + chip('Nama', 'nama') + '</div>';
+  },
+  // onSearchInput(v) — S3130: filter teks; render ulang daftar lalu kembalikan fokus & posisi kursor
+  // (bar pencarian ikut dirender ulang di dalam #investmentHoldingList).
+  onSearchInput(v) {
+    InvestmentListUI.searchQuery = String(v || '');
+    InvestmentListUI._renderSummary();
+    InvestmentListUI._renderList();
+    try {
+      const inp = document.getElementById('investSearchInput');
+      if (inp && typeof inp.focus === 'function') {
+        inp.focus();
+        const n = InvestmentListUI.searchQuery.length;
+        if (typeof inp.setSelectionRange === 'function') inp.setSelectionRange(n, n);
+      }
+    } catch (err) { /* fokus gagal tidak boleh menjatuhkan render */ }
+  },
+  onSortChange(k) {
+    const v = String(k || '');
+    InvestmentListUI.sortKey = ['nilai', 'roi', 'nama'].indexOf(v) !== -1 ? v : '';
+    InvestmentListUI._renderList();
+  },
+  onFilterTypeChange(t) {
+    const v = String(t || '');
+    InvestmentListUI.filterType = (v && InvestmentListUI.filterType !== v) ? v : '';
+    InvestmentListUI._renderSummary();
+    InvestmentListUI._renderList();
+  },
+
   _renderFilterBar(allHoldings) {
     // ownerMap: id -> {name, count}. count = JUMLAH HOLDING (bukan jumlah baris
     // owner) di mana owner ini muncul sbg salah satu pemilik non-SELF -- dipakai
@@ -335,6 +659,13 @@ const InvestmentListUI = {
         + '<button type="button" class="btn btn-ghost btn-sm u-flex1" data-action="InvestmentListUI.onFilterOwnerClearAll">Bersihkan</button>'
         + '</div>'
       : '';
+    let selfCount = 0;
+    (allHoldings || []).forEach((h) => {
+      let ow;
+      try { ow = Investment.getOwners(h); } catch (err) { ow = []; }
+      if ((ow || []).some((o) => o && o.isSelf)) selfCount += 1;
+    });
+    if (selfCount) ownerMap.set(InvestmentListUI.SELF_KEY, { name: 'Milik Sendiri', count: selfCount });
     const ownerChecks = Array.from(ownerMap.entries()).map(([id, info]) => {
       const checked = selectedIds.indexOf(id) !== -1;
       return '<label class="u-flex u-gap6" style="align-items:center;padding:4px 0">'
@@ -370,12 +701,19 @@ const InvestmentListUI = {
   // predicate per-holding supaya bisa dipakai Array.prototype.filter() langsung di
   // _renderList().
   _holdingMatchesFilter(h) {
+    if (InvestmentListUI.filterType && (!h || h.type !== InvestmentListUI.filterType)) return false;
+    const q = String(InvestmentListUI.searchQuery || '').trim().toLowerCase();
+    if (q && String((h && h.name) || '').toLowerCase().indexOf(q) === -1 && String((h && h.type) || '').toLowerCase().indexOf(q) === -1) return false;
     if (!InvestmentListUI.filterOwnerIds.length) return true;
     let owners;
     try { owners = Investment.getOwners(h); } catch (err) { return false; }
-    const row = owners.find((o) => o && !o.isSelf && InvestmentListUI.filterOwnerIds.indexOf(String(o.ownerId)) !== -1);
+    // S3125: opsi "Milik Sendiri" (kunci SELF_KEY) = holding yang punya baris pemilik isSelf.
+    const wantSelf = InvestmentListUI.filterOwnerIds.indexOf(InvestmentListUI.SELF_KEY) !== -1;
+    const row = owners.find((o) => o && (o.isSelf ? wantSelf : InvestmentListUI.filterOwnerIds.indexOf(String(o.ownerId)) !== -1));
     if (!row) return false;
     if (!InvestmentListUI.filterSettlement) return true;
+    // Pemilik SELF tidak punya konsep settlement: selalu dianggap milik sendiri.
+    if (row.isSelf) return InvestmentListUI.filterSettlement === 'milik';
     try {
       return Investment.getOwnerSettlement(h, row.ownerId) === InvestmentListUI.filterSettlement;
     } catch (err) {
@@ -464,7 +802,7 @@ const InvestmentListUI = {
     allHoldings.forEach((h) => {
       let owners;
       try { owners = Investment.getOwners(h); } catch (err) { owners = []; }
-      (owners || []).forEach((o) => { if (o && !o.isSelf && o.ownerId) valid.add(String(o.ownerId)); });
+      (owners || []).forEach((o) => { if (o && o.isSelf) valid.add(InvestmentListUI.SELF_KEY); else if (o && o.ownerId) valid.add(String(o.ownerId)); });
     });
     return FilterPrefsStore.pruneStale(InvestmentListUI, valid);
   },
@@ -536,6 +874,55 @@ const InvestmentListUI = {
 
   // openModal(id) — buka investmentModal, mode Tambah kalau id kosong, mode Edit (prefill
   // dari holding yang sudah ada) kalau id diisi. Pola SAMA PERSIS Aset.openModal().
+  // _mountExtraFields(h) — S3134: kolom opsional disisipkan lewat JS (markup modal statis tidak diubah):
+  // Subjenis (khusus Reksa Dana) + Jatuh tempo & Kupon/bunga berikutnya (Obligasi/Deposito/Saham/Reksa Dana).
+  _mountExtraFields(h) {
+    const jenisEl = document.getElementById('investJenis');
+    if (!jenisEl || !jenisEl.parentNode || typeof document.createElement !== 'function') return;
+    let box = document.getElementById('investExtraFields');
+    if (!box || !document.getElementById('investSubType')) {
+      box = document.createElement('div');
+      box.id = 'investExtraFields';
+      box.innerHTML = '<div class="fg" id="investSubTypeFg"><label class="fl" for="investSubType">Subjenis Reksa Dana</label><select class="fs" id="investSubType"></select></div>'
+        + '<div class="grid2" id="investDatesFg" style="align-items:end"><div class="fg"><label class="fl" for="investMaturityDate">Jatuh tempo</label><input type="date" class="fi" id="investMaturityDate"></div>'
+        + '<div class="fg"><label class="fl" for="investNextPayout" title="Kupon/bunga/dividen berikutnya">Kupon/dividen berikut</label><input type="date" class="fi" id="investNextPayout"></div></div>';
+      if (typeof jenisEl.parentNode.insertAdjacentElement !== 'function') return;
+      jenisEl.parentNode.insertAdjacentElement('afterend', box);
+      if (typeof jenisEl.addEventListener === 'function') jenisEl.addEventListener('change', () => InvestmentListUI._toggleExtraFields());
+    }
+    const sub = document.getElementById('investSubType');
+    if (sub && typeof RD_SUBTYPES !== 'undefined') {
+      sub.innerHTML = '<option value="">— Belum dipilih —</option>' + RD_SUBTYPES.map((t) => '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>').join('');
+      sub.value = (h && h.subType) || '';
+    }
+    const mat = document.getElementById('investMaturityDate');
+    if (mat) mat.value = (h && h.maturityDate) || '';
+    const nxt = document.getElementById('investNextPayout');
+    if (nxt) nxt.value = (h && h.nextPayoutDate) || '';
+    InvestmentListUI._toggleExtraFields();
+  },
+  _toggleExtraFields() {
+    const jenisEl = document.getElementById('investJenis');
+    const t = jenisEl ? jenisEl.value : '';
+    const subFg = document.getElementById('investSubTypeFg');
+    if (subFg && subFg.style) subFg.style.display = t === 'Reksa Dana' ? '' : 'none';
+    const dFg = document.getElementById('investDatesFg');
+    if (dFg && dFg.style) dFg.style.display = ['Obligasi', 'Deposito', 'Saham', 'Reksa Dana'].includes(t) ? '' : 'none';
+  },
+  // _readExtraFields() — S3134: patch untuk updateHolding(); null bila kolom tidak ada di DOM.
+  _readExtraFields() {
+    if (!document.getElementById('investExtraFields') || !document.getElementById('investSubType')) return null;
+    const jenisEl = document.getElementById('investJenis');
+    const type = jenisEl ? jenisEl.value : '';
+    const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+    const dated = ['Obligasi', 'Deposito', 'Saham', 'Reksa Dana'].includes(type);
+    return {
+      subType: type === 'Reksa Dana' ? val('investSubType') : '',
+      maturityDate: dated ? val('investMaturityDate') : '',
+      nextPayoutDate: dated ? val('investNextPayout') : '',
+    };
+  },
+
   openModal(id) {
     InvestmentListUI.editId = id || null;
     const h = (id && typeof Investment !== 'undefined') ? Investment.getHolding(id) : null;
@@ -550,6 +937,7 @@ const InvestmentListUI = {
       }
       jenisEl.value = h ? h.type : 'Saham';
     }
+    try { InvestmentListUI._mountExtraFields(h); } catch (err) { /* kolom tambahan opsional */ }
     const unitEl = document.getElementById('investUnit');
     if (unitEl) unitEl.value = (h && h.unit != null) ? h.unit : '';
     const avgEl = document.getElementById('investAvgPrice');
@@ -832,6 +1220,22 @@ const InvestmentListUI = {
     if (InvestmentListUI.editId) {
       if (!Number.isFinite(unit) || unit <= 0 || unit > 999000000000) { toast('⚠️ Jumlah unit harus lebih dari 0'); return; }
       if (!Number.isFinite(avgPrice) || avgPrice <= 0 || avgPrice > 999000000000) { toast('⚠️ Harga rata-rata harus lebih dari 0'); return; }
+      // S3139 (K2): harga kini kosong / 0 / tak terbaca (parseMoneyID -> null) DITOLAK — dulu tersimpan Rp 0 (ROI -100%).
+      if (curEl && (!Number.isFinite(currentPrice) || currentPrice <= 0 || currentPrice > 999000000000)) { toast('⚠️ Harga saat ini harus lebih dari 0'); return; }
+      // S3139 (K6): pagar kewajaran harga MANUAL Reksa Dana (hanya UI) — konfirmasi, bukan blokir.
+      // Pasar Uang turun > 1% atau jenis lain berubah > ±25% dalam satu update. Konfirmasi yang sudah disetujui tidak ditanya ulang.
+      const _confirmed = InvestmentListUI._priceConfirmed === true;
+      InvestmentListUI._priceConfirmed = false;
+      if (!_confirmed && curEl && type === 'Reksa Dana' && typeof askConfirm === 'function') {
+        const _prevH = Investment.getHolding(InvestmentListUI.editId);
+        const warn = _prevH && !_prevH.autoPrice ? InvestmentListUI._priceSanityMessage(_prevH, currentPrice) : null;
+        if (warn) {
+          askConfirm(warn, { icon: '⚠️', title: 'Harga tampak tidak wajar', okText: 'Ya, simpan', cancelText: 'Periksa lagi' }).then((ok) => {
+            if (ok) { InvestmentListUI._priceConfirmed = true; InvestmentListUI.save(); }
+          });
+          return;
+        }
+      }
     }
     let h;
     try {
@@ -863,6 +1267,10 @@ const InvestmentListUI = {
       if (accountId) patch.accountId = accountId;
       if (Object.keys(patch).length) Investment.updateHolding(h.id, patch);
     }
+    try {
+      const ex = InvestmentListUI._readExtraFields();
+      if (h && ex) Investment.updateHolding(h.id, ex);
+    } catch (err) { /* abaikan */ }
     closeModal('investmentModal');
     InvestmentListUI.render();
     if (typeof renderKekayaanBersih === 'function') renderKekayaanBersih();

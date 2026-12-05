@@ -57,6 +57,10 @@
 // 0 regresi).
 
 const INVESTMENT_TYPES = ['Saham', 'Reksa Dana', 'Obligasi', 'Deposito', 'Kripto', 'Emas', 'Lainnya'];
+// S3134: subjenis Reksa Dana (menentukan kelas aset di selisih target alokasi).
+const RD_SUBTYPES = ['Pasar Uang', 'Pendapatan Tetap', 'Campuran', 'Saham'];
+// S3139 (K1): Reksa Dana tanpa subjenis TIDAK lagi dihitung sebagai Saham di selisih target (🎯) — kelas sendiri.
+const RD_UNCLASSIFIED = 'Belum diklasifikasi (Reksa Dana)';
 
 // isHoldingOwnershipSelf(h) — helper REUSE dari OwnershipEngine (Sesi 193,
 // Ownership Sync Asset & Investasi). Balikin true kalau kepemilikan EFEKTIF
@@ -200,6 +204,7 @@ const Investment = {
       debtLinkId: null,
       createdAt: Date.now(),
     };
+    if (holding.type === 'Reksa Dana') holding.priceUpdatedAt = _invToday(); // S3139 (K3): harga awal = diperbarui hari ini
     D.investments.push(holding);
     Investment._syncTitipanDebt(holding);
     _invSave();
@@ -212,12 +217,27 @@ const Investment = {
     Investment._stampTitipanTargets(h); // S19-E #66c: sebelum fundSource/titipanOwner berubah
     if (patch.name !== undefined) h.name = String(patch.name).trim() || h.name;
     if (patch.type !== undefined) h.type = INVESTMENT_TYPES.includes(patch.type) ? patch.type : h.type;
+    // S3139 (K5): purchaseDate diterapkan SEBELUM harga supaya titik awal riwayat memakai tanggal perolehan terbaru.
+    if (patch.purchaseDate !== undefined) h.purchaseDate = patch.purchaseDate || null;
     if (patch.currentPrice !== undefined && isFinite(patch.currentPrice) && patch.currentPrice >= 0) {
+      // S3139 (K4): holding MANUAL (tanpa harga otomatis) — harga yang disimpan lewat UI selalu distempel & dicatat 1 titik/hari,
+      // walau nilainya sama (bukti "sudah dicek hari ini"). Harga otomatis memakai jalurnya sendiri (priceUpdatedAt ISO dari feed).
+      if (!h.autoPrice) {
+        Investment._recordPrice(h, patch.currentPrice);
+        h.priceUpdatedAt = _invToday();
+      } else if (patch.currentPrice !== h.currentPrice) Investment._recordPrice(h, patch.currentPrice);
       h.currentPrice = patch.currentPrice;
     }
     if (patch.notes !== undefined) h.notes = patch.notes;
+    // S3134: subjenis Reksa Dana + tanggal jatuh tempo / kupon-bunga berikutnya (opsional, kosong = dihapus).
+    if (patch.subType !== undefined) {
+      if (h.type === 'Reksa Dana' && RD_SUBTYPES.includes(patch.subType)) h.subType = patch.subType; else delete h.subType;
+    }
+    if (h.type !== 'Reksa Dana' && h.subType) delete h.subType;
+    const _okDate = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null);
+    if (patch.maturityDate !== undefined) { const v = _okDate(patch.maturityDate); if (v) h.maturityDate = v; else delete h.maturityDate; }
+    if (patch.nextPayoutDate !== undefined) { const v = _okDate(patch.nextPayoutDate); if (v) h.nextPayoutDate = v; else delete h.nextPayoutDate; }
     if (patch.zakatable !== undefined) h.zakatable = !!patch.zakatable;
-    if (patch.purchaseDate !== undefined) h.purchaseDate = patch.purchaseDate || null;
     if (patch.fundSource !== undefined) h.fundSource = patch.fundSource === 'titipan' ? 'titipan' : 'sendiri';
     if (patch.titipanOwner !== undefined) h.titipanOwner = patch.titipanOwner || '';
     // custodianId (S540-C, Tahap 3/4 DESIGN-S540-CUSTODIAN-GROUPING.md):
@@ -240,6 +260,125 @@ const Investment = {
     Investment._syncTitipanDebt(h);
     _invSave();
     return h;
+  },
+
+  // _recordPrice(h, price) — S3131: riwayat harga ringan per holding (h.priceHistory = [{d,p}],
+  // 1 titik/hari — hari yang sama ditimpa, maks 120 titik terakhir).
+  // S3139 (K5): titik awal = HARGA RATA-RATA di TANGGAL PEROLEHAN (harga beli), bukan harga saat edit pertama.
+  // Tanpa tanggal perolehan valid (atau harga rata-rata <= 0, atau tanggal di masa depan) -> TIDAK ada titik awal;
+  // langsung catat titik hari ini.
+  _recordPrice(h, price) {
+    const today = _invToday();
+    const hist = Array.isArray(h.priceHistory) ? h.priceHistory : [];
+    const pd = String(h.purchaseDate || '').slice(0, 10);
+    if (!hist.length && /^\d{4}-\d{2}-\d{2}$/.test(pd) && pd <= today && Number(h.avgPrice) > 0) hist.push({ d: pd, p: Number(h.avgPrice) });
+    const last = hist[hist.length - 1];
+    if (last && last.d === today) last.p = Number(price);
+    else hist.push({ d: today, p: Number(price) });
+    h.priceHistory = hist.slice(-120);
+  },
+  // sanitizePriceHistory() — S3132: bersihkan h.priceHistory (backup lama/edit manual/sinkron):
+  // buang titik rusak (tanggal bukan YYYY-MM-DD, harga bukan angka > 0), 1 titik/hari (terakhir menang),
+  // urut tanggal, maks 120 titik terakhir; riwayat kosong dihapus agar backup tidak membengkak.
+  sanitizePriceHistory() {
+    let changed = 0;
+    (Array.isArray(D.investments) ? D.investments : []).forEach((h) => {
+      if (!h || h.priceHistory === undefined) return;
+      const before = Array.isArray(h.priceHistory) ? h.priceHistory.length : -1;
+      const byDay = {};
+      (Array.isArray(h.priceHistory) ? h.priceHistory : []).forEach((x) => {
+        const d = x && String(x.d == null ? '' : x.d).slice(0, 10);
+        const p = x && Number(x.p);
+        if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(p) && p > 0) byDay[d] = p;
+      });
+      const clean = Object.keys(byDay).sort().slice(-120).map((d) => ({ d, p: byDay[d] }));
+      if (clean.length) h.priceHistory = clean; else delete h.priceHistory;
+      if (clean.length !== before) changed++;
+    });
+    return changed;
+  },
+  // emasLikuidasi(haircutPct) — S3131: PERKIRAAN nilai jual-kembali holding Emas SELF = nilai x (1 - potongan).
+  // Potongan default 10% (D.investSettings.emasHaircutPct bila diisi); beda toko beda angka.
+  emasLikuidasi(haircutPct) {
+    const hc = haircutPct != null ? Number(haircutPct) : Number(D.investSettings && D.investSettings.emasHaircutPct);
+    const pct = Number.isFinite(hc) && hc >= 0 && hc < 100 ? hc : 10;
+    const gross = Investment.getHoldings().filter((h) => isHoldingOwnershipSelf(h) && h.type === 'Emas')
+      .reduce((sum, h) => sum + Investment._selfVal(h, Investment.holdingValue(h)), 0);
+    return { haircutPct: pct, gross, net: gross * (1 - pct / 100) };
+  },
+
+  // setEmasHaircut(pct) — S3133: simpan potongan jual-kembali emas (0 <= pct < 100) ke D.investSettings.
+  // Mengembalikan angka tersimpan, atau null bila input tidak valid (tidak ada yang diubah).
+  setEmasHaircut(pct) {
+    const n = Number(String(pct == null ? '' : pct).replace(',', '.'));
+    if (String(pct == null ? '' : pct).trim() === '' || !Number.isFinite(n) || n < 0 || n >= 100) return null;
+    if (!D.investSettings || typeof D.investSettings !== 'object') D.investSettings = {};
+    D.investSettings.emasHaircutPct = Math.round(n * 10) / 10;
+    _invSave();
+    return D.investSettings.emasHaircutPct;
+  },
+  // priceAgeDays(h) — S3133: umur harga (hari) dari h.priceUpdatedAt (harga otomatis) atau
+  // titik terakhir h.priceHistory; null bila tidak ada jejak sama sekali.
+  priceAgeDays(h, nowMs) {
+    if (!h) return null;
+    const hist = Array.isArray(h.priceHistory) && h.priceHistory.length ? h.priceHistory[h.priceHistory.length - 1].d : null;
+    const ref = h.priceUpdatedAt || hist;
+    const t = ref ? new Date(String(ref).length <= 10 ? String(ref) + 'T00:00:00' : ref).getTime() : NaN;
+    if (!Number.isFinite(t)) return null;
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    return Math.max(0, Math.floor((now - t) / 86400000));
+  },
+  // dataHealth(nowMs) — S3133: cek kesehatan data holding (murni baca). Kembalikan
+  // [{ id, name, issues:[teks] }] hanya untuk holding bermasalah.
+  dataHealth(nowMs) {
+    const out = [];
+    Investment.getHoldings().forEach((h) => {
+      const issues = [];
+      const crypto = h.type === 'Kripto';
+      const gold = h.type === 'Emas';
+      if ((crypto || gold) && Number(h.unit) === 1 && Number(h.avgPrice) > 0 && Number(h.avgPrice) === Number(h.currentPrice)) {
+        issues.push(crypto ? 'Unit=1 dan harga rata-rata = harga kini (isi jumlah koin & harga beli)' : 'Unit=1 dan harga rata-rata = harga kini (isi berat gram & harga beli per gram)');
+      }
+      if (!h.purchaseDate) issues.push('Tanggal perolehan kosong (XIRR/CAGR tidak mencakup holding ini)');
+      if (h.type === 'Reksa Dana' && !Investment.reksaSubType(h)) issues.push('Subjenis Reksa Dana belum dipilih (belum dihitung di selisih target)');
+      if (crypto && !h.autoPrice) issues.push('Harga otomatis belum diaktifkan');
+      // S3139 (K3): harga manual Reksa Dana basi > 7 hari (NAB bergerak tiap hari kerja); tanpa jejak sama sekali = belum pernah diperbarui.
+      if (h.type === 'Reksa Dana' && !h.autoPrice) {
+        const ageM = Investment.priceAgeDays(h, nowMs);
+        if (ageM == null) issues.push('Harga manual belum pernah diperbarui');
+        else if (ageM > 7) issues.push('Harga manual sudah ' + ageM + ' hari tidak diperbarui');
+      }
+      if (h.autoPrice) {
+        if (h.priceError) issues.push('Harga otomatis gagal: ' + h.priceError);
+        // S3136 (#21): umur basi tetap dilaporkan walau pembaruan terakhir gagal.
+        const age = Investment.priceAgeDays(h, nowMs);
+        if (age != null && age > 7) issues.push('Harga otomatis sudah ' + age + ' hari tidak diperbarui');
+      }
+      if (issues.length) out.push({ id: h.id, name: h.name || '(tanpa nama)', issues });
+    });
+    return out;
+  },
+  // portfolioCsv(nowMs) — S3133: ekspor CSV portofolio (holding, bobot, ROI, umur harga) + baris XIRR.
+  portfolioCsv(nowMs) {
+    const cell = (v, isText) => {
+      let t = v == null ? '' : String(v);
+      // S3136 (#19): netralkan sel TEKS yang diawali karakter rumus (=,+,-,@) agar tidak dijalankan Excel.
+      if (isText && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
+      return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    };
+    const rows = [['Nama', 'Jenis', 'Unit', 'Harga Rata-rata', 'Harga Kini', 'Nilai', 'Modal', 'Untung/Rugi', 'ROI %', 'Bobot % (milik sendiri)', 'Tanggal Perolehan', 'Umur Harga (hari)']];
+    Investment.getHoldings().forEach((h) => {
+      let w = '';
+      try { w = isHoldingOwnershipSelf(h) ? Investment.holdingWeightPct(h).toFixed(2) : ''; } catch (e) { w = ''; }
+      const age = Investment.priceAgeDays(h, nowMs);
+      rows.push([h.name, h.type, h.unit, h.avgPrice, h.currentPrice, Math.round(Investment.holdingValue(h)), Math.round(Investment.holdingCost(h)),
+        Math.round(Investment.holdingGainLoss(h)), Investment.holdingROI(h).toFixed(2), w, h.purchaseDate || '', age == null ? '' : age]);
+    });
+    let x = null;
+    try { x = Investment.portfolioXirr(); } catch (e) { x = null; }
+    rows.push([]);
+    rows.push(['XIRR % per tahun', x && x.ratePct != null ? x.ratePct.toFixed(2) : '', 'Cakupan nilai %', x && x.coveragePct != null ? x.coveragePct.toFixed(0) : '']);
+    return rows.map((r) => r.map((v, i) => cell(v, i < 2 && r !== rows[0])).join(',')).join('\n');
   },
 
   deleteHolding(id) {
@@ -855,6 +994,231 @@ const Investment = {
     return Array.from(byType.entries())
       .map(([type, value]) => ({ type, value, pct: totalValue > 0 ? (value / totalValue) * 100 : 0 }))
       .sort((a, b) => b.value - a.value);
+  },
+
+  // ---------- Analitik Portofolio (S3128) ----------
+  // Semua fungsi di bawah MURNI BACA (0 mutasi D). Nilai selalu porsi SELF (pola sama
+  // portfolioSummary()/assetAllocation()).
+  _selfVal(h, raw) {
+    return typeof MultiOwnerEngine !== 'undefined' ? MultiOwnerEngine.selfOwnedValue(h, raw) : raw;
+  },
+  _selfTotalValue() {
+    return Investment.getHoldings().filter(isHoldingOwnershipSelf)
+      .reduce((s, h) => s + Investment._selfVal(h, Investment.holdingValue(h)), 0);
+  },
+  // holdingWeightPct(h) — bobot holding (porsi SELF) terhadap total portofolio SELF, 0..100.
+  // null kalau holding bukan milik sendiri / total 0.
+  holdingWeightPct(h, totalSelf) {
+    if (!h || !isHoldingOwnershipSelf(h)) return null;
+    const total = totalSelf != null ? totalSelf : Investment._selfTotalValue();
+    if (!(total > 0)) return null;
+    return (Investment._selfVal(h, Investment.holdingValue(h)) / total) * 100;
+  },
+  // concentrationWarnings() — peringatan konsentrasi: satu jenis > maxTypePct atau satu
+  // holding > maxHoldingPct dari portofolio. Balikin array string (kosong = aman).
+  concentrationWarnings(maxTypePct = 50, maxHoldingPct = 30) {
+    const out = [];
+    const alloc = Investment.assetAllocation();
+    alloc.forEach((a) => {
+      if (a.pct > maxTypePct && alloc.length > 1) out.push(a.type + ' ' + a.pct.toFixed(0) + '% dari portofolio (batas wajar ' + maxTypePct + '%)');
+    });
+    const total = Investment._selfTotalValue();
+    Investment.getHoldings().filter(isHoldingOwnershipSelf).forEach((h) => {
+      const w = Investment.holdingWeightPct(h, total);
+      if (w != null && w > maxHoldingPct && alloc.length > 1) out.push((h.name || 'Holding') + ' ' + w.toFixed(0) + '% dari portofolio (batas wajar ' + maxHoldingPct + '%)');
+    });
+    return out;
+  },
+  // xirr(flows) — flows: [{date:'YYYY-MM-DD', amount:number}] (keluar negatif, masuk positif).
+  // Balikin persen/tahun, atau null kalau tidak bisa (tanpa tanda berlawanan / rentang < 365 hari).
+  xirr(flows) {
+    const f = (flows || []).filter((x) => x && Number.isFinite(x.amount) && x.amount !== 0 && !Number.isNaN(new Date(x.date).getTime()))
+      .map((x) => ({ t: new Date(x.date).getTime(), a: x.amount }));
+    if (f.length < 2 || !f.some((x) => x.a < 0) || !f.some((x) => x.a > 0)) return null;
+    const t0 = Math.min.apply(null, f.map((x) => x.t));
+    const span = (Math.max.apply(null, f.map((x) => x.t)) - t0) / 86400000;
+    if (!(span >= 365)) return null;
+    const npv = (r) => f.reduce((s, x) => s + x.a / Math.pow(1 + r, (x.t - t0) / 31557600000), 0);
+    let lo = -0.99; let hi = 100;
+    if (npv(lo) * npv(hi) > 0) return null;
+    for (let i = 0; i < 200; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (npv(lo) * npv(mid) <= 0) hi = mid; else lo = mid;
+    }
+    const r = (lo + hi) / 2;
+    return Number.isFinite(r) ? r * 100 : null;
+  },
+  // portfolioXirr() — XIRR gabungan holding SELF. Arus kas: transaksi (beli/jual/dividen) kalau
+  // ada, kalau tidak: 1 arus keluar sebesar biaya di purchaseDate. Nilai kini jadi arus masuk
+  // terakhir. Holding tanpa tanggal dikecualikan; coveragePct = porsi nilai yang tercakup.
+  portfolioXirr() {
+    const holdings = Investment.getHoldings().filter(isHoldingOwnershipSelf);
+    const total = Investment._selfTotalValue();
+    const flows = [];
+    let covered = 0;
+    holdings.forEach((h) => {
+      const share = Investment._selfVal(h, 1);
+      const txs = Investment.getTransactions({ investmentId: h.id });
+      const hf = [];
+      if (txs.length) {
+        txs.forEach((t) => {
+          const qp = (t.qty || 0) * (t.price || 0);
+          if (t.type === 'beli') hf.push({ date: t.date, amount: -(qp + (t.fee || 0)) * share });
+          else if (t.type === 'jual') hf.push({ date: t.date, amount: (qp - (t.fee || 0)) * share });
+          else if (t.type === 'dividen') hf.push({ date: t.date, amount: (t.amount || 0) * share });
+        });
+      } else if (h.purchaseDate && Investment.holdingCost(h) > 0) {
+        hf.push({ date: h.purchaseDate, amount: -Investment._selfVal(h, Investment.holdingCost(h)) });
+      }
+      if (!hf.length) return;
+      covered += Investment._selfVal(h, Investment.holdingValue(h));
+      hf.forEach((x) => flows.push(x));
+      flows.push({ date: _invToday(), amount: Investment._selfVal(h, Investment.holdingValue(h)) });
+    });
+    const rate = Investment.xirr(flows);
+    // S3138 (#4): flat = jumlah arus kas ~0 (harga kini = modal) -> 0,00% tidak bermakna, jangan tampil seolah hasil.
+    const flat = rate != null && Math.abs(flows.reduce((a, x) => a + x.amount, 0)) < 1;
+    return { ratePct: rate, coveragePct: total > 0 ? (covered / total) * 100 : 0, flat };
+  },
+  // totalFees() — S3129: total biaya transaksi (beli/jual) holding SELF, dikali porsi SELF.
+  totalFees() {
+    return Investment.getHoldings().filter(isHoldingOwnershipSelf).reduce((sum, h) => {
+      const share = Investment._selfVal(h, 1);
+      return sum + Investment.getTransactions({ investmentId: h.id }).reduce((x, t) => x + (Number(t.fee) || 0), 0) * share;
+    }, 0);
+  },
+  // targetDrift() — bandingkan alokasi AKTUAL (jenis investasi) vs preset profil risiko
+  // (ALOKASI_PRESETS di aset-misc.js, SSOT), kelas Kas dikeluarkan lalu target dinormalisasi
+  // ke 100%. Pemetaan jenis->kelas bersifat perkiraan (S3139: Reksa Dana tanpa subjenis = kelas "Belum diklasifikasi", bukan Saham).
+  // null kalau profil risiko belum dipilih / preset tidak tersedia.
+  // reksaSubType(h) — S3134: subjenis Reksa Dana: h.subType bila valid, else tebakan dari nama
+  // (pasar uang / pendapatan tetap / campuran / saham), else null (S3139: belum diklasifikasi, tidak lagi dianggap Saham).
+  reksaSubType(h) {
+    if (!h || h.type !== 'Reksa Dana') return null;
+    if (RD_SUBTYPES.includes(h.subType)) return h.subType;
+    const n = String(h.name || '').toLowerCase();
+    if (/pasar uang|money market|\bpu\b/.test(n)) return 'Pasar Uang';
+    if (/pendapatan tetap|fixed income|obligasi|\bpt\b/.test(n)) return 'Pendapatan Tetap';
+    if (/campuran|balanced|mixed/.test(n)) return 'Campuran';
+    if (/saham|equity|index|indeks/.test(n)) return 'Saham';
+    return null;
+  },
+  // _driftClasses(h) — S3134: kelas preset alokasi untuk holding -> [{ kelas, share }] (share jumlah = 1).
+  _driftClasses(h) {
+    const SAHAM = 'Reksadana Saham / Saham', OBL = 'Obligasi / Sukuk Ritel', DEP = 'RDPU / Deposito';
+    if (h.type === 'Reksa Dana') {
+      const st = Investment.reksaSubType(h);
+      if (st === 'Pasar Uang') return [{ kelas: DEP, share: 1 }];
+      if (st === 'Pendapatan Tetap') return [{ kelas: OBL, share: 1 }];
+      if (st === 'Campuran') return [{ kelas: SAHAM, share: 0.5 }, { kelas: OBL, share: 0.5 }];
+      if (st === 'Saham') return [{ kelas: SAHAM, share: 1 }];
+      return [{ kelas: RD_UNCLASSIFIED, share: 1 }]; // S3139 (K1): subjenis belum diketahui -> bukan Saham
+    }
+    const MAP = { Saham: SAHAM, Obligasi: OBL, Deposito: DEP, Emas: 'Emas', Kripto: 'Kripto / Alternatif' };
+    return [{ kelas: MAP[h.type] || 'Lainnya', share: 1 }];
+  },
+  // _classValues() — S3134: nilai Rp (porsi SELF) per kelas preset + total.
+  _classValues() {
+    const values = new Map();
+    let total = 0;
+    Investment.getHoldings().filter(isHoldingOwnershipSelf).forEach((h) => {
+      const v = Investment._selfVal(h, Investment.holdingValue(h));
+      total += v;
+      Investment._driftClasses(h).forEach((c) => values.set(c.kelas, (values.get(c.kelas) || 0) + v * c.share));
+    });
+    return { values, total };
+  },
+  targetDrift() {
+    const risk = D.assetAllocation && D.assetAllocation.risk;
+    const presets = typeof ALOKASI_PRESETS !== 'undefined' ? ALOKASI_PRESETS : null;
+    if (!risk || !presets || !presets[risk]) return null;
+    const items = presets[risk].items.filter((i) => !/^Kas/.test(i.name));
+    const sumT = items.reduce((s, i) => s + i.pct, 0);
+    if (!(sumT > 0)) return null;
+    const cv = Investment._classValues();
+    const actual = new Map();
+    cv.values.forEach((v, k) => actual.set(k, cv.total > 0 ? (v / cv.total) * 100 : 0));
+    const names = new Set(items.map((i) => i.name));
+    actual.forEach((_, k) => names.add(k));
+    // S3139 (K1): ringkasan Reksa Dana (porsi SELF) yang subjenisnya belum diketahui — dilaporkan terpisah, bukan sebagai selisih.
+    const unc = Investment.getHoldings().filter((h) => isHoldingOwnershipSelf(h) && h.type === 'Reksa Dana' && !Investment.reksaSubType(h));
+    const uncValue = unc.reduce((s, h) => s + Investment._selfVal(h, Investment.holdingValue(h)), 0);
+    return {
+      risk,
+      unclassified: { count: unc.length, value: uncValue, pct: cv.total > 0 ? (uncValue / cv.total) * 100 : 0 },
+      rows: Array.from(names).map((k) => {
+        const it = items.find((i) => i.name === k);
+        const target = it ? (it.pct / sumT) * 100 : 0;
+        const act = actual.get(k) || 0;
+        const row = { kelas: k, aktual: act, target, selisih: act - target };
+        if (k === RD_UNCLASSIFIED) row.belumDiklasifikasi = true;
+        return row;
+      }).sort((a, b) => Math.abs(b.selisih) - Math.abs(a.selisih)),
+    };
+  },
+  // newMoneyAdvice(amount) — S3134: arah dana baru TANPA menjual. Nilai target tiap kelas dihitung dari
+  // total sesudah tambahan; hanya kelas yang kurang yang diberi dana (dibagi sebanding kekurangan).
+  // null bila profil risiko belum dipilih / amount tidak valid.
+  newMoneyAdvice(amount) {
+    const amt = Number(amount);
+    if (!(amt > 0) || !Number.isFinite(amt)) return null;
+    const d = Investment.targetDrift();
+    if (!d) return null;
+    const cv = Investment._classValues();
+    const newTotal = cv.total + amt;
+    const need = d.rows.filter((r) => r.target > 0).map((r) => ({ kelas: r.kelas, need: Math.max(0, (r.target / 100) * newTotal - (cv.values.get(r.kelas) || 0)) }));
+    const sumNeed = need.reduce((s, r) => s + r.need, 0);
+    if (!(sumNeed > 0)) return { risk: d.risk, amount: amt, rows: [] };
+    const rows = need.filter((r) => r.need > 0).map((r) => ({ kelas: r.kelas, amount: Math.round((r.need / sumNeed) * amt) }))
+      .sort((a, b) => b.amount - a.amount);
+    // S3137 (#5d): sisa pembulatan (±Rp 1–2) dibebankan ke kelas terbesar supaya jumlah = nominal persis.
+    if (rows.length && Number.isInteger(amt)) rows[0].amount += amt - rows.reduce((s, r) => s + r.amount, 0);
+    return { risk: d.risk, amount: amt, rows };
+  },
+  // upcomingEvents(days, nowMs) — S3134: jatuh tempo (maturityDate) & kupon/bunga/dividen berikutnya
+  // (nextPayoutDate) dalam <= days hari ke depan, plus yang sudah lewat (daysLeft < 0). Terurut terdekat.
+  upcomingEvents(days = 30, nowMs) {
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    const today0 = new Date(new Date(now).getFullYear(), new Date(now).getMonth(), new Date(now).getDate()).getTime();
+    const out = [];
+    Investment.getHoldings().forEach((h) => {
+      [['maturityDate', 'Jatuh tempo'], ['nextPayoutDate', 'Kupon/bunga/dividen']].forEach(([f, label]) => {
+        if (!h[f]) return;
+        const t = new Date(h[f] + 'T00:00:00').getTime();
+        if (!Number.isFinite(t)) return;
+        const daysLeft = Math.round((t - today0) / 86400000);
+        if (daysLeft <= days) out.push({ id: h.id, name: h.name, label, date: h[f], daysLeft });
+      });
+    });
+    return out.sort((a, b) => a.daysLeft - b.daysLeft);
+  },
+  // portfolioHistory() — S3134: perkiraan nilai portofolio SELF per hari dari priceHistory per holding
+  // (unit SEKARANG dianggap tetap; holding tanpa riwayat = nilai kini datar). Mulai dari tanggal saat
+  // SEMUA holding berriwayat (>=3 titik) sudah punya titik pertama; holding <3 titik dihitung datar. [] bila < 3 titik.
+  portfolioHistory() {
+    const hs = Investment.getHoldings().filter(isHoldingOwnershipSelf);
+    // S3138 (#18, keputusan): holding berriwayat <3 titik TIDAK menentukan jendela grafik (dihitung datar di harga kini),
+    // supaya menambah 1 holding baru tidak menghilangkan/menyempitkan grafik portofolio.
+    const withHist = hs.filter((h) => Array.isArray(h.priceHistory) && h.priceHistory.length >= 3);
+    if (!withHist.length) return [];
+    const start = withHist.reduce((m, h) => (h.priceHistory[0].d > m ? h.priceHistory[0].d : m), '');
+    const dates = new Set();
+    withHist.forEach((h) => h.priceHistory.forEach((x) => { if (x.d >= start) dates.add(x.d); }));
+    const days = Array.from(dates).sort();
+    if (days.length < 3) return [];
+    return days.map((d) => {
+      let v = 0;
+      hs.forEach((h) => {
+        let px = Number(h.currentPrice) || Number(h.avgPrice) || 0;
+        if (Array.isArray(h.priceHistory) && h.priceHistory.length) {
+          let last = null;
+          for (const x of h.priceHistory) { if (x.d <= d) last = x.p; else break; }
+          if (last != null) px = last;
+        }
+        v += Investment._selfVal(h, (h.unit || 0) * px);
+      });
+      return { d, p: v };
+    });
   },
 
   // zakatableValue() — s476a (Blocker B): total nilai holding investasi yang

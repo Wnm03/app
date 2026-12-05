@@ -36,6 +36,13 @@ const INV_CRYPTO_ALIASES = {
 };
 
 function _ipNow() { return Date.now(); }
+// S3136 (#20): pesan galat jaringan berbahasa Indonesia (bukan "Failed to fetch" mentah).
+function _ipErrMsg(e, fallback) {
+  const m = (e && e.message) || '';
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'Tidak ada koneksi internet / server harga tidak terjangkau';
+  if (e && e.name === 'AbortError') return 'Waktu habis saat mengambil harga';
+  return m || fallback;
+}
 function _ipNum(v) { const n = Number(v); return Number.isFinite(n) ? n : NaN; }
 
 async function _ipGetJson(fetchFn, url) {
@@ -166,7 +173,7 @@ const InvestmentPriceFeed = {
       const P = INV_PRICE_PROVIDERS[cfg.provider];
       const key = P.normalizeSymbol(cfg.symbol);
       let quotes;
-      try { quotes = await P.fetchBatch([key], fetchFn); } catch (e) { return { ok: false, reason: (e && e.message) || 'Gagal mengambil harga' }; }
+      try { quotes = await P.fetchBatch([key], fetchFn); } catch (e) { return { ok: false, reason: _ipErrMsg(e, 'Gagal mengambil harga') }; }
       const unitPx = quotes ? quotes[key] : NaN;
       if (!(unitPx > 0)) return { ok: false, reason: 'Harga "' + key + '" tidak ditemukan' };
       const to = Math.round(unitPx * cfg.factor * (cfg.purity || 1));
@@ -186,6 +193,7 @@ const InvestmentPriceFeed = {
     if (!cfg) {
       delete h.autoPrice; delete h.priceUpdatedAt; delete h.priceSourceLabel; delete h.priceError;
     } else {
+      if (!h.autoPrice) delete h.priceUpdatedAt; // S3139: stempel manual tidak boleh dianggap segar oleh isStale()
       h.autoPrice = cfg;
       delete h.priceError;
     }
@@ -232,7 +240,7 @@ const InvestmentPriceFeed = {
         const group = byProv[pv];
         const keys = Array.from(new Set(group.map((h) => P.normalizeSymbol(h.autoPrice.symbol))));
         let quotes = null, err = null;
-        try { quotes = await P.fetchBatch(keys, fetchFn); } catch (e) { err = (e && e.message) || 'Gagal mengambil harga'; }
+        try { quotes = await P.fetchBatch(keys, fetchFn); } catch (e) { err = _ipErrMsg(e, 'Gagal mengambil harga'); }
         group.forEach((h) => {
           const key = P.normalizeSymbol(h.autoPrice.symbol);
           const unitPx = quotes ? quotes[key] : NaN;
@@ -245,13 +253,18 @@ const InvestmentPriceFeed = {
           const next = Math.round(unitPx * h.autoPrice.factor * (h.autoPrice.purity || 1));
           const prev = _ipNum(h.currentPrice);
           if (!(next > 0)) { h.priceError = 'Hasil hitung tidak valid'; res.failed.push({ id: h.id, name: h.name, reason: h.priceError }); return; }
-          if (h.priceUpdatedAt && prev > 0 && (next / prev > 10 || next / prev < 0.1)) {
-            h.priceError = 'Ditolak: harga loncat >10x dari sebelumnya, cek konfigurasi';
+          // S3138 (#22): penjaga juga berlaku pada pengambilan PERTAMA (belum ada priceUpdatedAt) untuk auto-refresh
+          // senyap; refresh manual/force (setelah pratinjau di pengaturan) tetap boleh menerima harga pertama.
+          if (prev > 0 && (next / prev > 10 || next / prev < 0.1) && (h.priceUpdatedAt || !opts.force)) {
+            h.priceError = h.priceUpdatedAt
+              ? 'Ditolak: harga loncat >10x dari sebelumnya, cek konfigurasi'
+              : 'Ditolak: harga pertama beda >10x dari harga manual, cek konfigurasi lalu tekan Perbarui manual';
             res.failed.push({ id: h.id, name: h.name, reason: h.priceError });
             return;
           }
           try {
             if (next !== prev) Investment.updateHolding(h.id, { currentPrice: next });
+            else if (typeof Investment._recordPrice === 'function') Investment._recordPrice(h, next); // S3136 (#23): harga tetap tetap dicatat 1 titik/hari
             h.priceUpdatedAt = new Date(_ipNow()).toISOString();
             h.priceSourceLabel = P.sourceLabel;
             delete h.priceError;

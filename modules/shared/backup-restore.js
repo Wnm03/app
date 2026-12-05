@@ -53,7 +53,7 @@ _downloadBackupBlob(blob,'laporan-W-'+_backupTodayStr()+'.json');
 }
 async function buildBackupPayload(){
 // S2475: wait for any in-flight AI recovery journal write before snapshotting.
-if(typeof aiEventOutboxFlush==='function'){try{await aiEventOutboxFlush();}catch(_aiFlushErr){throw new Error('Backup dibatalkan: penulisan AI recovery journal belum stabil.');}}
+if(typeof aiEventOutboxFlush==='function'){try{await aiEventOutboxFlush();}catch(_aiFlushErr){throw new Error('Backup dibatalkan: penulisan AI recovery journal belum stabil.');}}try{if(typeof Investment!=='undefined'&&Investment&&typeof Investment.sanitizePriceHistory==='function')Investment.sanitizePriceHistory();}catch(_phExpErr){void _phExpErr;}/* S3136 #15 */
 // S2476: all durable cross-domain recovery journals must reach a stable
 // persistence point before the readonly auxiliary snapshot. Finance's
 // prepare step also merges legacy localStorage events into its durable view.
@@ -935,7 +935,7 @@ if(!D.accounts||!D.accounts.length)D.accounts=JSON.parse(JSON.stringify(DEFAULT_
 // Audit #6: sanitasi satu kali -- amount string/NaN/Infinity dari backup edit-manual atau data lama meracuni saldo & laporan.
 if(Array.isArray(D.transactions))D.transactions.forEach(function(t){if(!t||typeof t!=='object')return;if(typeof t.amount==='number'&&Number.isFinite(t.amount))return;if(t.amount===undefined||t.amount===null)return;var _n=(typeof t.amount==='string'&&typeof parseAmtStrict==='function')?parseAmtStrict(t.amount):Number(t.amount);t.amount=Number.isFinite(_n)?_n:0;});
 if(!D.bills)D.bills=[];
-if(!D.billsArchive)D.billsArchive=[];
+if(!D.billsArchive)D.billsArchive=[];try{/* S3132: batasi riwayat harga investasi */if(typeof Investment!=='undefined'&&Investment&&typeof Investment.sanitizePriceHistory==='function')Investment.sanitizePriceHistory();}catch(_phErr){void _phErr;}
 if(!D.vehicles||!D.vehicles.length)D.vehicles=[{id:'veh_1',name:'Vario 125',emoji:'🏍️'}];
 
 if(!D.bbmLogs)D.bbmLogs=[];
@@ -1002,7 +1002,7 @@ return;
 }
 try{
 const ok=await applyRestoredData(imp);
-if(ok){const _tn=typeof _restoreIdTidyNote==='function'?_restoreIdTidyNote():'';toast('✅ Data di-restore! (semua tab: keuangan, kendaraan, bisnis shop, dll)'+_tn,_tn?6000:undefined);}
+if(ok){const _tn0=typeof _restoreIdTidyNote==='function'?_restoreIdTidyNote():'';/* S3138 (#16): backup tanpa kunci investments -> holding yang ada dipertahankan; beri tahu */const _tn=_tn0+((!Array.isArray(imp.investments)&&typeof D!=='undefined'&&D&&Array.isArray(D.investments)&&D.investments.length)?'\nℹ️ Backup ini tidak memuat Investasi — '+D.investments.length+' holding di perangkat ini dipertahankan.':'');toast('✅ Data di-restore! (semua tab: keuangan, kendaraan, bisnis shop, dll)'+_tn,_tn?6000:undefined);}
 }catch(err){
 console.error('Restore file gagal:',err);
 toast('❌ Restore gagal: '+_sanitizeBackupError(err));

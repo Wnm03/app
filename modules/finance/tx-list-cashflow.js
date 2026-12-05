@@ -174,7 +174,7 @@ if(ownerName)deductionOwnerLine=`<div class="tx-meta">👤 Ditanggung: ${escapeH
 }
 return`<div class="tx-item u-pointer" data-action="editTx" data-args="${escapeHtml(JSON.stringify([t.id]))}">
     <div class="tx-icon" style="background:${bg}">${escapeHtml(icon)}</div>
-    <div class="tx-info"><div class="tx-name">${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}${hitungKasBadge}</div><div class="tx-meta">${fmtTxDateDisplay(t.date)}${t.note?' · '+escapeHtml(t.note):''}${acc?` <span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div>${ownerSplitLine}${deductionOwnerLine}</div>
+    <div class="tx-info"><div class="tx-name">${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}${typeof txPenanggungBadgeHtml==='function'?txPenanggungBadgeHtml(t):''}${hitungKasBadge}</div><div class="tx-meta">${fmtTxDateDisplay(t.date)}${t.note?' · '+escapeHtml(t.note):''}${acc?` <span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div>${ownerSplitLine}${(typeof txPenanggungBadgeHtml==='function'&&txPenanggungBadgeHtml(t))?'':deductionOwnerLine}</div>
     <div class="u-flex u-aic u-gap6">
       <div class="tx-amount ${cls}">${sign}${fmt(t.amount)}</div>
       <button class="tx-del" data-stop="1" data-action="delTx" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Hapus">🗑</button>
@@ -244,7 +244,7 @@ const _isProy=(typeof _accTxIsFuture==='function')?_accTxIsFuture(t,(typeof _acc
 const saldoCell=(balAfter!==undefined&&balAfter!==null)?`<td class="tx-amount tx-tbl-saldo num">${fmt(balAfter)}${_isProy?' <span class="acc-chip" title="Transaksi bertanggal setelah hari ini: saldo ini proyeksi, belum masuk saldo akun">proyeksi</span>':''}</td>`:'';
 return`<tr class="tx-tbl-row u-pointer" data-action="editTx" data-args="${escapeHtml(JSON.stringify([t.id]))}">
     <td class="tx-tbl-date" title="${escapeHtml(t.date)}">${fmtTxDateDisplay(t.date)}</td>
-    <td class="tx-tbl-desc"><div class="tx-name">${escapeHtml(icon)} ${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}</div><div class="tx-meta">${t.note?escapeHtml(t.note)+' · ':''}${acc?`<span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div></td>
+    <td class="tx-tbl-desc"><div class="tx-name">${escapeHtml(icon)} ${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}${typeof txPenanggungBadgeHtml==='function'?txPenanggungBadgeHtml(t):''}${t.hitungKas===false?' <span class="acc-chip">📝 Catatan saja</span>':''}</div><div class="tx-meta">${t.note?escapeHtml(t.note)+' · ':''}${acc?`<span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div></td>
     <td class="tx-amount ${cls} num">${sign}${fmt(t.amount)}</td>
     ${saldoCell}
     <td class="tx-tbl-del"><button class="tx-del" data-stop="1" data-action="delTx" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Hapus">🗑</button></td>

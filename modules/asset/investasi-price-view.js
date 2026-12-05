@@ -49,9 +49,11 @@ const InvestmentPriceUI = {
       return;
     }
     const times = on.map((h) => Date.parse(h.priceUpdatedAt || '')).filter((t) => t > 0);
-    const oldest = times.length === on.length ? new Date(Math.min.apply(null, times)).toISOString() : null;
+    const oldest = times.length ? new Date(Math.min.apply(null, times)).toISOString() : null;
+    const never = on.length - times.length;
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const errs = on.filter((h) => h.priceError).length;
-    bar.innerHTML = '<span>🔄 ' + on.length + ' holding harga otomatis · terlama diperbarui ' + _ipuEsc(_ipuAgo(oldest))
+    bar.innerHTML = '<span>🔄 ' + on.length + ' holding harga otomatis · terlama diperbarui ' + _ipuEsc(_ipuAgo(oldest)) + (never && times.length ? ' · ' + never + ' belum pernah' : '') + (offline ? ' · 📴 offline' : '')
       + (errs ? ' · <span style="color:var(--accent4)">⚠️ ' + errs + ' gagal</span>' : '') + '</span>'
       + '<button type="button" class="btn btn-ghost btn-sm" id="investPriceRefreshBtn" data-action="InvestmentPriceUI.refreshAll">🔄 Perbarui Harga</button>';
   },

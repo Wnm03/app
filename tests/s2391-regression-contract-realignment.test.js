@@ -18,7 +18,8 @@ test('S2391 GROUP_B pin is refreshed to the measured source payload', () => {
   // S2925: +2 purchase-reassign-engine.js, purchase-reassign-ui.js
   // S3114: +1 polis-proteksi.js (data polis resmi + modal Polis & Proteksi)
   // S3116: +2 investasi-price-feed.js, investasi-price-view.js (harga investasi otomatis)
-  assert.equal(files.length, 370);
+  // S3135: +1 link-registry.js (registri tautan; sebelumnya tidak ikut bundle)
+  assert.equal(files.length, 371);
   assert.equal(new Set(files).size, files.length);
   assert.ok(files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0) > 0);
 });

@@ -107,7 +107,7 @@ test('TTL: tidak fetch bila belum basi; fetch bila basi; backoff setelah gagal t
   const { F, btc } = seed();
   F.configure(btc.id, F.buildConfig({ provider: 'crypto', symbol: 'btc', factor: 1 }).config);
   const calls = [];
-  const ff = fakeFetch(cgOK({ bitcoin: { idr: 2000000 } }), calls);
+  const ff = fakeFetch(cgOK({ bitcoin: { idr: 300000 } }), calls); // S3138 (#22): harga pertama harus <10x harga manual pada auto-refresh
   await F.refresh({ fetchFn: ff });
   assert.equal(calls.length, 1);
   const r2 = await F.refresh({ fetchFn: ff });
@@ -203,4 +203,19 @@ test('wiring statis: build list, CSP, hook list-view', () => {
   assert.match(v, /InvestmentPriceUI\.onListRender\(\)/);
   assert.match(v, /InvestmentPriceUI\.mountInModal\(h\)/);
   assert.match(v, /InvestmentPriceUI\.applyAfterSave/);
+});
+
+// S3138 (#22): penjaga lonjakan >10x juga berlaku pada pengambilan PERTAMA saat auto-refresh senyap;
+// refresh manual (force) setelah pratinjau tetap boleh menerima harga pertama.
+test('S3138 #22: harga pertama >10x ditolak pada auto-refresh, diterima pada refresh manual (force)', async () => {
+  const { F, btc } = seed();
+  F.configure(btc.id, F.buildConfig({ provider: 'crypto', symbol: 'btc', factor: 1 }).config);
+  assert.ok(!btc.priceUpdatedAt);
+  const before = btc.currentPrice;
+  const r = await F.refresh({ fetchFn: fakeFetch(cgOK({ bitcoin: { idr: 90000000 } })) });
+  assert.equal(r.failed.length, 1); assert.equal(r.updated.length, 0);
+  assert.equal(btc.currentPrice, before);
+  assert.match(btc.priceError, /pertama beda >10x/);
+  const r2 = await F.refresh({ force: true, fetchFn: fakeFetch(cgOK({ bitcoin: { idr: 90000000 } })) });
+  assert.equal(r2.updated.length, 1); assert.equal(btc.currentPrice, 90000000);
 });

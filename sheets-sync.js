@@ -219,6 +219,7 @@ toast(totalWritten? `✅ Sync ke Sheets selesai (${totalUpdated} ditimpa, ${tota
 }
 return true;
 }
+// S3138 (#14): BUKAN kode mati — jalur pemulihan manual (tombol UI sudah dilepas S2744) dengan penjaga data-kosong; diuji s2600. Jangan dihapus tanpa menghapus tesnya.
 async function sheetsPullNow(){
 if(_saveGuards['sheetsPull'])return;
 _saveGuards['sheetsPull']=true;

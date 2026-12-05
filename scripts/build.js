@@ -92,6 +92,7 @@ const GROUP_B = [
   'modules/shared/scan-ocr.js',
   'modules/shared/scan-ocr-b.js',
   'modules/finance/filter-laporan.js',
+  'modules/shared/link-registry.js', // S3129: registri tautan (dipakai delAcc S3130 & Data Health); WAJIB sebelum akun.js
   'modules/finance/akun.js',
   'modules/business/gaji-calc.js',
   'modules/business/gaji-bulanan.js',

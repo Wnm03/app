@@ -1,0 +1,2 @@
+# PATCH AKUMULASI S3125–S3135 — hanya file berubah vs app-main_5.zip
+S3125–S3131 patch awal; S3132 sanitasi priceHistory; S3133 potongan emas/cek kesehatan data/CSV/umur harga; S3134 subjenis Reksa Dana/arah dana baru/pengingat/grafik gabungan; S3135 perbaikan 4 tes lama: hash disegarkan, tes s2744 disesuaikan, chip penanggung disambung lagi, link-registry.js didaftarkan di build (sebelumnya tidak masuk bundle). Upload SEMUA file lalu buka ulang app.

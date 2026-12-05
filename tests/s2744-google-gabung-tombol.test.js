@@ -69,7 +69,8 @@ test('S2744: UI — satu kartu gabungan; tombol Hubungkan/Putuskan tidak lagi do
     assert.equal(count('data-action="sheetsConnectOnly"'),0,f);
     // aksi destruktif tetap terpisah & eksplisit
     assert.equal(count('data-action="gdriveRestoreNow"'),1,f);
-    assert.equal(count('data-action="sheetsPullNow"'),1,f);
+    // S3128 sesi 2 (K1a = ekspor-saja): tombol "Tarik dari Sheets" sengaja dihapus (lihat CHANGELOG).
+    assert.equal(count('data-action="sheetsPullNow"'),0,f);
     assert.equal(count('data-action="gdriveBackupNow"'),1,f);
     assert.equal(count('data-action="sheetsSyncNow"'),1,f);
   }
