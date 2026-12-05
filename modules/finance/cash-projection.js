@@ -1066,6 +1066,21 @@ return{bpjs,asuransi,tanggungan,lengkap,pesan:pesanList.join(' '),polis,upJiwa};
 }
 
 // ---------------------------------------------------------------------------
+// S3126 — getDanaDaruratStatus(): status Dana Darurat dari D.targets (isDanaDarurat) -- SATU sumber fakta untuk penasihat AI
+// (chat + laporan) supaya TIDAK ada lagi teks "aman" hardcode di prompt. bulanCakup = saldo dana darurat / rata-rata
+// pengeluaran bulanan (suggestEmergencyFundTarget). Murni baca-saja; tanpa target -> ada:false.
+// ---------------------------------------------------------------------------
+function getDanaDaruratStatus(){
+const dd=(typeof D!=='undefined'&&D&&Array.isArray(D.targets))?D.targets.find(t=>t&&t.isDanaDarurat):null;
+if(!dd)return{ada:false,saved:0,target:0,pct:null,bulanCakup:null,pengeluaranBulanan:null,aman:false};
+const saved=(dd.accountId&&typeof recalcAccBalance==='function')?recalcAccBalance(dd.accountId):(Number(dd.saved)||0);
+const target=Number(dd.amount)||0;
+let bulanCakup=null,pengeluaranBulanan=null;
+try{const s=(typeof suggestEmergencyFundTarget==='function')?suggestEmergencyFundTarget({months:6}):null;if(s&&s.ok&&s.monthlyExpenseAvg>0){pengeluaranBulanan=s.monthlyExpenseAvg;bulanCakup=saved/s.monthlyExpenseAvg;}}catch(e){void e;}
+return{ada:true,saved,target,pct:target>0?Math.min(100,Math.round(saved/target*100)):null,bulanCakup,pengeluaranBulanan,aman:target>0&&saved>=target};
+}
+
+// ---------------------------------------------------------------------------
 // S3114 — getPolisRingkas(opts): ringkasan data polis resmi (D.profile.polis; diisi lewat modal "Polis & Proteksi",
 // modules/finance/polis-proteksi.js). Bentuk tiap polis: {id,jenis,nama,premi,freq,berakhir,pertanggungan}.
 //  jenis: bpjs | kesehatan | jiwa | kendaraan | lainnya. freq: bulanan | tahunan. berakhir kosong = tanpa batas.

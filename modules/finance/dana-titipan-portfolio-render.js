@@ -1293,6 +1293,11 @@ const DanaTitipanPortfolioPresenter = {
   _loadFilterPrefsOnce() {
     FilterPrefsStore.loadOnce(DanaTitipanPortfolioPresenter);
   },
+  // _pruneStaleFilter(owners) — S3119, pola sama InvestmentListUI._pruneStaleFilter().
+  _pruneStaleFilter(owners) {
+    if (!owners || !owners.length || typeof FilterPrefsStore === 'undefined' || typeof FilterPrefsStore.pruneStale !== 'function') return false;
+    return FilterPrefsStore.pruneStale(DanaTitipanPortfolioPresenter, owners.map((o) => String(o.ownerId)));
+  },
   _saveFilterPrefs() {
     FilterPrefsStore.save(DanaTitipanPortfolioPresenter);
   },
@@ -1432,6 +1437,8 @@ const DanaTitipanPortfolioPresenter = {
     // TETAP dihitung dari `projection` penuh (0 diubah), filter ini HANYA
     // memfilter kartu owner apa yang dirender, konsisten dgn Aset (S667)/
     // Investasi (S662): dashboard/ringkasan tidak ikut terfilter.
+    // S3119: buang ID pemilik usang dari filter tersimpan sebelum bar & predicate dipakai.
+    if (isFilterableView) DanaTitipanPortfolioPresenter._pruneStaleFilter(projection.owners);
     const filterBarHtml = isFilterableView ? this._renderFilterBar(projection.owners) : '';
     const filteredOwners = isFilterableView ? projection.owners.filter((o) => this._ownerMatchesFilter(o)) : projection.owners;
 

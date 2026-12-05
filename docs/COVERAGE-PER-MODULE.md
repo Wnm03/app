@@ -14,8 +14,8 @@
 > utk ditinjau, bukan vonis akhir. Kalau file ini kelihatan tidak sinkron,
 > jalankan ulang generatornya, JANGAN diedit tangan.
 
-Terakhir digenerate: 2026-12-04T09:19:07.846Z
-Total file test (`tests/*.test.js`): 1754 · Total module family: 16
+Terakhir digenerate: 2026-12-05T00:33:39.813Z
+Total file test (`tests/*.test.js`): 1759 · Total module family: 16
 
 | Module family | File source (.js) | File test yang menyentuh | Status |
 |---|---:|---:|---|
@@ -25,13 +25,13 @@ Total file test (`tests/*.test.js`): 1754 · Total module family: 16
 | `modules/logistics` | 2 | 9 |  |
 | `modules/cross` | 17 | 14 |  |
 | `modules/engine` | 1 | 22 |  |
-| `modules/ai` | 7 | 36 |  |
 | `modules/dashboard-hub` | 8 | 36 |  |
+| `modules/ai` | 7 | 37 |  |
 | `modules/home` | 3 | 50 |  |
 | `modules/business` | 11 | 66 |  |
-| `modules/shop` | 32 | 151 |  |
+| `modules/shop` | 32 | 152 |  |
 | `modules/asset` | 27 | 236 |  |
-| `root` | 22 | 439 |  |
-| `modules/vehicle` | 194 | 450 |  |
-| `modules/finance` | 69 | 514 |  |
-| `modules/shared` | 57 | 653 |  |
+| `root` | 22 | 444 |  |
+| `modules/vehicle` | 194 | 451 |  |
+| `modules/finance` | 69 | 516 |  |
+| `modules/shared` | 58 | 658 |  |

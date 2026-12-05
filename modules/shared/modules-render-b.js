@@ -429,6 +429,7 @@ allTxEl.innerHTML=visible.length?txTableHTML(visible,singleAccId,txRenderCtx):al
 }else{
 allTxEl.innerHTML=visible.length?visible.map(t=>txHTML(t,txRenderCtx)).join(''):allTxEmpty;
 }
+if(typeof updatePenanggungSummary==='function')updatePenanggungSummary(sorted,kf);
 const moreWrap=document.getElementById('allTxLoadMoreWrap');
 if(moreWrap){
 if(visibleCount<sorted.length){

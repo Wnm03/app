@@ -385,7 +385,10 @@ test('renderInto("danaTitipanTabList"): filter bar muncul & memfilter kartu owne
 test('renderInto(): filter tidak match apa pun -> pesan "🔍 Tidak ada pemilik..." (beda dari "Belum ada porsi...")', () => {
   const D = baseD();
   const ctx = makeCtx(D);
-  ctx.DanaTitipanPortfolioPresenter.filterOwnerIds = ['owner_tidak_ada'];
+  // S3119: ID pemilik yang tidak ada kini dibersihkan otomatis (bukan lagi filter siluman),
+  // jadi 'tidak ada yang cocok' diuji lewat pemilik SAH + status yang tidak dimiliki siapa pun.
+  ctx.DanaTitipanPortfolioPresenter.filterOwnerIds = ['budi1'];
+  ctx.DanaTitipanPortfolioPresenter.filterSettlement = 'milik';
   const elTab = makeEl('danaTitipanTabList');
   ctx.document = { getElementById: () => elTab };
   ctx.DanaTitipanPortfolioPresenter.renderInto('danaTitipanTabList');

@@ -766,6 +766,10 @@ const migratedBanner=migratedCount?`<div class="tx-item u-pointer" data-action="
 // SELF/INVESTOR/dst) -- filter S667/S673 ini soal OWNER SPESIFIK (bisa pilih
 // lebih dari satu) + status settlement titipan/milik (S665/S666), independen,
 // TIDAK saling menggantikan.
+// S3119: bersihkan ID pemilik usang dari filter tersimpan SEBELUM bar & predicate dipakai.
+// Daftar valid dihitung dari D.assets PENUH (di luar filter tipe assetOwnFilter) supaya
+// pilihan sah tidak terhapus hanya karena user mengganti filter tipe kepemilikan.
+Aset._pruneStaleFilter((D.assets||[]).filter(a=>!a._migratedToInvestmentId));
 const ownerFilterBar=Aset._renderFilterBar(list);
 const filteredList=list.filter(Aset._assetMatchesFilter);
 if(!list.length){el.innerHTML=ownerFilterBar+(migratedBanner||'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada aset tercatat</div></div>');Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
@@ -848,6 +852,21 @@ const id=String(o.ownerId);
 if(!ownerMap.has(id))ownerMap.set(id,{name:o.ownerName||'Pemilik',count:0});
 if(!seenInThisAsset.has(id)){ownerMap.get(id).count+=1;seenInThisAsset.add(id);}
 });
+});
+// S3119: pemilik yang SEDANG dipilih tapi tidak muncul di `list` (mis. tersembunyi oleh
+// filter tipe kepemilikan assetOwnFilter) tetap diberi checkbox (0 aset) supaya filter
+// aktif selalu terlihat & bisa dilepas -- bukan filter siluman. Nama diambil dari
+// D.assets penuh; ID yang benar2 usang sudah dibuang _pruneStaleFilter() sebelumnya.
+(Aset.filterOwnerIds||[]).forEach(id=>{
+if(ownerMap.has(String(id)))return;
+let nm='Pemilik';
+(D.assets||[]).some(a=>{
+let res;try{res=(typeof MultiOwnerEngine!=='undefined')?MultiOwnerEngine.getOwners(a):null;}catch(err){res=null;}
+const hit=res&&res.ok?res.owners.find(o=>o&&!o.isSelf&&String(o.ownerId)===String(id)):null;
+if(hit){nm=hit.ownerName||nm;return true;}
+return false;
+});
+ownerMap.set(String(id),{name:nm,count:0});
 });
 if(!ownerMap.size)return'';
 const selectedIds=Aset.filterOwnerIds;
@@ -968,6 +987,17 @@ Aset.renderList();
 // & perilaku dari luar 0 berubah, cuma body-nya sekarang delegasi 1 baris.
 _loadFilterPrefsOnce(){
 FilterPrefsStore.loadOnce(Aset);
+},
+// _pruneStaleFilter(fullList) — S3119, pola sama InvestmentListUI._pruneStaleFilter().
+_pruneStaleFilter(fullList){
+if(!fullList||!fullList.length||typeof FilterPrefsStore==='undefined'||typeof FilterPrefsStore.pruneStale!=='function')return false;
+const valid=new Set();
+fullList.forEach(a=>{
+let owners;
+try{const res=(typeof MultiOwnerEngine!=='undefined')?MultiOwnerEngine.getOwners(a):null;owners=(res&&res.ok)?res.owners:[];}catch(err){owners=[];}
+owners.forEach(o=>{if(o&&!o.isSelf&&o.ownerId)valid.add(String(o.ownerId));});
+});
+return FilterPrefsStore.pruneStale(Aset,valid);
 },
 _saveFilterPrefs(){
 FilterPrefsStore.save(Aset);

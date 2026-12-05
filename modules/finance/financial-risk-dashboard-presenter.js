@@ -67,6 +67,7 @@ const FinancialRiskDashboardPresenter = {
       this._levelCard(s.riskLevel),
       this._topFactorCard(s.riskFactors),
       this._breakdownCard(s.riskFactors),
+      this._petaCard(s.register, s.registerRingkas),
       this._stabilitasCard(),
       this._proteksiCard(),
     ];
@@ -129,6 +130,22 @@ const FinancialRiskDashboardPresenter = {
       sub: rf.length > 1 ? `+${rf.length - 1} faktor lain` : '',
       onClick,
     };
+  },
+
+  // _petaCard(reg, ringkas) — S3127. Kartu "Peta Risiko": ringkasan per tingkat; ketuk -> modal penjelasan awam (openPetaRisikoModal).
+  _petaCard(reg, ringkas) {
+    const onClick = (typeof openPetaRisikoModal === 'function')
+      ? { action: 'openPetaRisikoModal', args: [] }
+      : { action: 'dashHubNavigateToFeature', args: [FINRISK_NAV_TARGETS.self] };
+    const base = { icon: '🧭', label: 'Peta Risiko (ketuk untuk penjelasan)', onClick };
+    if (!Array.isArray(reg) || !reg.length || !ringkas) return Object.assign(base, { value: '—', cls: '', sub: '' });
+    const cls = ringkas.tinggi > 0 ? 'red' : (ringkas.sedang > 0 ? 'orange' : 'green');
+    const top = reg.filter((r) => r.level === 'high').slice(0, 3).map((r) => r.label);
+    return Object.assign(base, {
+      value: ringkas.tinggi + ' tinggi · ' + ringkas.sedang + ' sedang · ' + ringkas.rendah + ' rendah',
+      cls,
+      sub: (top.length ? 'Paling perlu perhatian: ' + top.join(', ') + '.' : 'Tidak ada risiko tinggi.') + (ringkas.belum ? ' ' + ringkas.belum + ' belum bisa dinilai (data kurang).' : ''),
+    });
   },
 
   // _stabilitasCard() — S3113. Informasional (TIDAK menambah hitungan faktor risiko). Sumber: getIncomeStability()
@@ -198,3 +215,79 @@ const FinancialRiskDashboardPresenter = {
   },
 
 };
+
+
+// ---------------------------------------------------------------------------
+// S3127 — Modal "Peta Risiko": tiap risiko dijelaskan dengan kartu 5 baris (Artinya apa / Angka Anda / Kenapa penting /
+// Langkah kecil / Batas) + glosarium istilah. Teks penjelasan statis per id risiko; angka & langkah dari
+// FinancialRiskDashboardAPI.riskRegister() (tidak dihitung ulang di sini).
+// ---------------------------------------------------------------------------
+const FINRISK_PENJELASAN = {
+  arus_kas: ['Selisih uang masuk dan uang keluar tiap bulan.', 'Kalau terus minus, tabungan habis atau terpaksa berutang.'],
+  dana_darurat: ['Tabungan khusus untuk keadaan mendesak, bukan untuk belanja biasa.', 'Tanpa ini, satu kejadian (sakit, kehilangan penghasilan) bisa memaksa menjual aset atau berutang.'],
+  konsentrasi_aset: ['Seberapa besar kekayaan bertumpu pada satu jenis aset.', 'Aset yang sulit dicairkan (tanah, kendaraan) tidak menolong saat butuh uang cepat.'],
+  proteksi: ['Perlindungan agar biaya sakit atau musibah tidak menghabiskan tabungan keluarga.', 'Satu rawat inap besar bisa menghabiskan dana darurat bertahun-tahun.'],
+  penghasilan: ['Seberapa rata pemasukan dari bulan ke bulan.', 'Penghasilan yang naik-turun menyulitkan perencanaan dan butuh cadangan lebih besar.'],
+  cicilan: ['Berapa bagian pemasukan yang habis untuk membayar cicilan.', 'Cicilan terlalu besar menyisakan sedikit ruang bila ada kebutuhan mendadak.'],
+  utang_tanpa_jadwal: ['Utang yang belum punya tanggal pelunasan jelas.', 'Utang tanpa jadwal mudah terlupa lalu menumpuk di saat yang tidak tepat.'],
+  kualitas_data: ['Seberapa lengkap dan benar catatan di aplikasi.', 'Nasihat hanya sebaik datanya; data yang bolong membuat kesimpulan bisa meleset.'],
+  kapasitas_risiko: ['Kecocokan keberanian mengambil risiko investasi dengan kemampuan menanggung rugi.', 'Berani saja tidak cukup; kalau kas tipis, kerugian kecil pun bisa memaksa menjual di harga buruk.'],
+};
+const FINRISK_BATAS = {
+  lengkap: 'Dihitung dari data yang tercatat di aplikasi.',
+  sebagian: 'Sebagian datanya perkiraan (rata-rata beberapa bulan terakhir atau bukti tidak langsung).',
+  kosong: 'Data belum cukup, jadi belum bisa dinilai.',
+};
+const FINRISK_GLOSARIUM = [
+  ['Dana darurat', 'Uang yang disimpan khusus untuk kejadian mendesak. Patokan umum: 3–6 bulan pengeluaran.'],
+  ['Likuiditas', 'Mudah tidaknya sesuatu diubah jadi uang tunai. Tabungan sangat likuid; tanah tidak.'],
+  ['Konsentrasi', 'Kekayaan menumpuk di satu jenis aset. Makin menumpuk, makin besar akibatnya bila aset itu bermasalah.'],
+  ['DSR (rasio cicilan)', 'Persentase pemasukan yang habis untuk cicilan. Di bawah 30% dianggap aman.'],
+  ['Premi', 'Uang yang dibayar rutin untuk asuransi.'],
+  ['Uang pertanggungan (UP)', 'Jumlah uang yang dibayarkan asuransi saat klaim.'],
+  ['Nisab & haul', 'Batas minimum harta yang wajib dizakati (nisab) dan syarat dimiliki selama satu tahun (haul).'],
+  ['Kebebasan finansial (FI) & SWR', 'FI: aset cukup membiayai hidup dari hasilnya. SWR: persentase aset yang aman ditarik tiap tahun, umumnya sekitar 4%.'],
+  ['PTKP', 'Penghasilan Tidak Kena Pajak: batas penghasilan setahun yang belum dikenai pajak penghasilan.'],
+  ['NAV', 'Harga satu unit reksa dana pada hari tertentu.'],
+];
+
+function _petaRisikoEnsureModal() {
+  if (document.getElementById('petaRisikoModal')) return;
+  document.body.insertAdjacentHTML('beforeend', `
+<div class="overlay" id="petaRisikoModal" role="dialog" aria-modal="true" aria-labelledby="petaRisikoModal-title">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="petaRisikoModal-title"><span>Peta Risiko</span><button class="modal-close" data-action="closeModal" data-args='["petaRisikoModal"]' aria-label="Tutup">✕</button></div>
+    <div id="petaRisikoBody"></div>
+  </div>
+</div>`);
+}
+
+function renderPetaRisikoBody() {
+  const el = document.getElementById('petaRisikoBody');
+  if (!el) return;
+  const esc = (x) => escapeHtml(String(x == null ? '' : x));
+  let reg = [];
+  try { reg = (typeof FinancialRiskDashboardAPI !== 'undefined') ? FinancialRiskDashboardAPI.riskRegister() : []; } catch (e) { reg = []; }
+  if (!reg.length) { el.innerHTML = '<div class="u-fs11 u-t2">Data risiko belum tersedia.</div>'; return; }
+  const dot = { high: '🔴', medium: '🟠', low: '🟢', unknown: '⚪' };
+  const cards = reg.map((r) => {
+    const pj = FINRISK_PENJELASAN[r.id] || ['', ''];
+    return `<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px">
+<div class="u-flex u-jcb u-fs12"><b>${esc(r.icon)} ${esc(r.label)}</b><span>${dot[r.level] || ''} ${esc(r.levelLabel)}</span></div>
+<div class="u-fs11 u-mt4"><b>Artinya:</b> ${esc(pj[0])}</div>
+<div class="u-fs11"><b>Angka Anda:</b> ${esc(r.alasan)}</div>
+<div class="u-fs11"><b>Kenapa penting:</b> ${esc(pj[1])}</div>
+<div class="u-fs11"><b>Langkah kecil:</b> ${esc(r.langkah)}</div>
+<div class="u-fs11 u-t2"><b>Batas:</b> ${esc(FINRISK_BATAS[r.yakin] || FINRISK_BATAS.lengkap)}</div>
+</div>`;
+  }).join('');
+  const gl = FINRISK_GLOSARIUM.map((g) => `<details class="u-mb4"><summary class="u-fs11"><b>${esc(g[0])}</b></summary><div class="u-fs11 u-t2">${esc(g[1])}</div></details>`).join('');
+  el.innerHTML = `<div class="u-hint10">Urutan dari yang paling perlu perhatian. Ini perkiraan dari data yang tercatat di aplikasi, bukan nasihat investasi berlisensi; untuk keputusan besar, konsultasikan ke perencana keuangan.</div>${cards}<div style="font-size:12px;font-weight:700;margin:10px 0 6px">Istilah yang sering muncul</div>${gl}`;
+}
+
+function openPetaRisikoModal() {
+  _petaRisikoEnsureModal();
+  renderPetaRisikoBody();
+  openModal('petaRisikoModal');
+}

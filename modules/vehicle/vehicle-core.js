@@ -631,8 +631,13 @@ closeModal('kmModal');renderCnTab();toast(kmSavedToastText(vehicleId,km,_kmFix.c
 }
 async function delVehicle(i){
 if(D.vehicles.length<=1){toast('⚠️ Minimal 1 kendaraan');return;}
-if(!await askConfirm('Hapus kendaraan ini? Catatan BBM/servis terkait tetap ada.'))return;
 const deletedId=D.vehicles[i]&&D.vehicles[i].id;
+// S3130 (B6): konfirmasi rinci lewat LinkRegistry. Perilaku hapus TIDAK berubah (catatan tetap ada, tanpa kendaraan); pilihan alihkan menunggu keputusan K5.
+const _vRefs=(deletedId!=null&&typeof LinkRegistry!=='undefined'&&LinkRegistry&&typeof LinkRegistry.refsTo==='function')?LinkRegistry.refsTo(D,'vehicles',deletedId):[];
+const _vCnt=(ids)=>_vRefs.filter(r=>ids.includes(r.entry.id)).length;
+const _vParts=[[_vCnt(['bbm.vehicleId']),'catatan BBM'],[_vCnt(['servis.vehicleId']),'catatan servis'],[_vCnt(['km.vehicleId']),'catatan KM'],[_vCnt(['part.vehicleId']),'stok sparepart'],[_vCnt(['fuelState.vehicleId']),'riwayat BBM terakhir'],[_vCnt(['sparepartCat.vehicleId']),'kategori sparepart khusus kendaraan'],[_vCnt(['asset.autoCreatedFromVehicleId']),'aset otomatis']].filter(x=>x[0]>0).map(x=>x[0]+' '+x[1]);
+const _vMsg='Hapus kendaraan ini? '+(_vParts.length?'Data terkait ('+_vParts.join(', ')+') TETAP ada tetapi tidak lagi punya kendaraan (yatim) dan muncul di Cek Data. Transaksi keuangan yang memakai nama kendaraan sebagai kategori tidak berubah.':'Tidak ada catatan yang tertaut ke kendaraan ini.');
+if(!await askConfirm(_vMsg))return;
 if(typeof VehicleCanonicalWriter==='undefined')throw new Error('VehicleCanonicalWriter unavailable');
 VehicleCanonicalWriter.removeAt(i);save();
 // S2471: durable reconciliation for post-commit vehicle delete event.

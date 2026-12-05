@@ -12,6 +12,93 @@ function _txPayMethodForFilter(t){const m=t&&t.payMethod;return(!m||m==='transfe
 let _lapProjAccMemo=null;
 function _lapProjAccFor(pid){if(!_lapProjAccMemo){_lapProjAccMemo=new Map();Promise.resolve().then(()=>{_lapProjAccMemo=null;});}const k=String(pid);if(!_lapProjAccMemo.has(k))_lapProjAccMemo.set(k,typeof renovProjectAccountIds==='function'?renovProjectAccountIds(pid):new Set());return _lapProjAccMemo.get(k);}
 function _txProjectIdForFilter(t){const a=t&&t.renovProjectLinkId,b=t&&t.renovDpProjectId;return(a!=null&&a!=='')?String(a):((b!=null&&b!=='')?String(b):'');}
+// S3120 — filter "Penanggung Pengeluaran" (Milik Sendiri / Dana Titipan / ...) di daftar
+// transaksi. 0 rumus baru: reuse resolveTxOwnerSplitForAccount() + resolveTxOwnerAssignment()
+// (penanggung eksplisit t.deductionOwnerId, S574) + getOwnerSettlement() (S660/S665).
+// Hanya pengeluaran yang punya penanggung; income/transfer -> null (tidak lolos filter aktif).
+// Hasil: 'self' (akun tanpa pemilik lain, atau penanggung = pemilik SELF), 'titipan'
+// (penanggung pemilik lain berstatus titipan), 'milik_lain' (penanggung pemilik lain berstatus
+// milik). Akun multi-pemilik tanpa penanggung eksplisit (atau ID penanggung usang) dianggap
+// 'self' (keputusan pemilik S3120) -- hanya utk klasifikasi filter ini; resolveTxOwnerAssignment()
+// (fix S608, tanpa fallback owners[0]) TIDAK diubah, jadi pembagian dana titipan tetap tidak menebak.
+// Cache split per akun dgn jendela 50 ms supaya 1x render daftar besar tidak menghitung
+// ulang resolver per transaksi; jendela pendek = tidak pernah basi antar-render.
+let _penCache={at:0,map:null};
+function _penanggungSplit(accountId){
+const now=Date.now();
+if(!_penCache.map||now-_penCache.at>50)_penCache={at:now,map:new Map()};
+const k=String(accountId==null?'':accountId);
+if(!_penCache.map.has(k)){let s=null;try{s=resolveTxOwnerSplitForAccount(accountId);}catch(e){s=null;}_penCache.map.set(k,s);}
+return _penCache.map.get(k);
+}
+function _splitOwnerSettlement(split,ownerId){
+try{
+if(Array.isArray(split.holdings)&&split.holdings.length&&typeof Investment!=='undefined'&&typeof Investment.getOwnerSettlement==='function'){
+const h=split.holdings.find(x=>(Investment.getOwners(x)||[]).some(o=>o&&o.ownerId===ownerId));
+if(h)return Investment.getOwnerSettlement(h,ownerId);
+}
+if(split.asset&&typeof Aset!=='undefined'&&typeof Aset.getOwnerSettlement==='function')return Aset.getOwnerSettlement(split.asset,ownerId);
+}catch(e){void e;}
+return 'titipan';
+}
+function txPenanggungKind(t){
+if(!t||t.type!=='expense')return null;
+const split=_penanggungSplit(t.accountId);
+if(!split||!Array.isArray(split.owners)||!split.owners.some(o=>o&&!o.isSelf))return 'self';
+const oid=resolveTxOwnerAssignment(t,split.owners);
+if(!oid)return 'self';
+const o=split.owners.find(x=>x&&x.ownerId===oid);
+if(!o||o.isSelf)return 'self';
+return _splitOwnerSettlement(split,oid)==='milik'?'milik_lain':'titipan';
+}
+// S3121 — filter per pemilik tertentu: nilai 'o:<ownerId>' di select kfPenanggung (opsi dinamis dari
+// OwnerRegistry). Penanggung = penanggung eksplisit di akun multi-pemilik; tanpa penanggung eksplisit
+// = pemilik SELF (aturan S3120), jadi 'o:SELF' setara 'Milik Sendiri'. Non-pengeluaran -> null.
+function txPenanggungOwnerId(t){
+if(!t||t.type!=='expense')return null;
+const split=_penanggungSplit(t.accountId);
+if(!split||!Array.isArray(split.owners)||!split.owners.some(o=>o&&!o.isSelf))return 'SELF';
+const oid=resolveTxOwnerAssignment(t,split.owners);
+if(!oid)return 'SELF';
+const o=split.owners.find(x=>x&&x.ownerId===oid);
+return(!o||o.isSelf)?'SELF':oid;
+}
+// S3121 — chip penanggung di baris transaksi: HANYA bila pengeluaran ditanggung pemilik lain
+// (titipan / milik); Milik Sendiri tidak diberi chip supaya daftar tidak berisik. Dipakai txHTML()
+// & txTableRowHTML() lewat guard typeof. Nama pemilik di-escape.
+function txPenanggungBadgeHtml(t){
+try{
+const oid=txPenanggungOwnerId(t);
+if(!oid||oid==='SELF')return '';
+const split=_penanggungSplit(t.accountId);
+const o=split&&Array.isArray(split.owners)?split.owners.find(x=>x&&x.ownerId===oid):null;
+const nm=(o&&o.ownerName)||'Pemilik';
+const titip=_splitOwnerSettlement(split,oid)!=='milik';
+return ' <span class="acc-chip">'+(titip?'🔒 Titipan: ':'✅ ')+escapeHtml(nm)+'</span>';
+}catch(e){return '';}
+}
+// S3124 — ringkasan hasil filter Penanggung di tab Uang: jumlah & total pengeluaran yang lolos filter.
+// Hanya tampil saat filter Penanggung aktif (tidak berisik). `label` = teks opsi terpilih.
+function penanggungSummaryText(list,f,label){
+if(!f||!f.penanggung||f.penanggung==='semua')return '';
+const arr=Array.isArray(list)?list:[];
+const total=arr.reduce((a,t)=>a+(Number(t&&t.amount)||0),0);
+return (label?label+': ':'')+arr.length+' pengeluaran · Total '+fmt(total);
+}
+function updatePenanggungSummary(list,f){
+const listEl=document.getElementById('allTx');if(!listEl)return;
+let el=document.getElementById('allTxPenanggungSummary');
+const sel=document.getElementById('kfPenanggung');
+const label=(sel&&sel.selectedIndex>=0&&sel.options[sel.selectedIndex])?String(sel.options[sel.selectedIndex].text||'').replace(/^[^\p{L}\p{N}]+/u,'').trim():'';
+const txt=penanggungSummaryText(list,f,label);
+if(!el){
+if(!txt)return;
+el=document.createElement('div');el.id='allTxPenanggungSummary';el.className='u-fs12 u-fw600 u-mb8';
+const anchor=document.getElementById('allTxVirtualBills')||listEl;
+anchor.insertAdjacentElement('beforebegin',el);
+}
+el.textContent=txt;el.style.display=txt?'block':'none';
+}
 function txMatchesFilters(t,f){
 if(f.tipe&&f.tipe!=='semua'){
 if(f.tipe==='transfer'){if(t.type!=='transfer_in'&&t.type!=='transfer_out')return false;}
@@ -25,6 +112,10 @@ if(f.proyek&&f.proyek!=='semua'){const pid=_txProjectIdForFilter(t);if(f.proyek=
 if(f.sumber&&f.sumber!=='semua'){
 if(!t.renovProjectLinkId||t.type!=='expense'||typeof renovFundSource!=='function')return false;
 if(renovFundSource(t,_lapProjAccFor(t.renovProjectLinkId)).kind!==f.sumber)return false;
+}
+if(f.penanggung&&f.penanggung!=='semua'){
+if(String(f.penanggung).indexOf('o:')===0){if(txPenanggungOwnerId(t)!==String(f.penanggung).slice(2))return false;}
+else if(txPenanggungKind(t)!==f.penanggung)return false;
 }
 if(f.classification&&f.classification!=='semua'){
  const sot=typeof FinanceCategorySOT!=='undefined'?FinanceCategorySOT:null;
@@ -52,6 +143,21 @@ function populateProyekFilters(){
 const projs=(typeof D!=='undefined'&&Array.isArray(D.renovProjects))?D.renovProjects:[];
 const html='<option value="semua">Semua Proyek</option><option value="__none">Tanpa proyek</option>'+projs.map(p=>`<option value="${escapeHtml(String(p.id))}">🔨 ${escapeHtml(p.name||'Proyek')}</option>`).join('');
 ['fProyek','kfProyek'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const cur=el.value;if(el.__optHtml!==html||!el.options.length){el.__optHtml=html;el.innerHTML=html;}el.value=[...el.options].some(o=>o.value===cur)?cur:'semua';});
+if(typeof populatePenanggungOwnerOptions==='function')populatePenanggungOwnerOptions();
+}
+// S3121: opsi "per pemilik" dinamis di kfPenanggung (setelah 4 opsi tetap); nilai terpilih dijaga selama pemiliknya masih ada.
+function populatePenanggungOwnerOptions(){
+const el=document.getElementById('kfPenanggung');if(!el)return;
+let reg=[];try{reg=(typeof OwnerRegistry!=='undefined'&&OwnerRegistry&&typeof OwnerRegistry.listAll==='function')?OwnerRegistry.listAll():[];}catch(e){reg=[];}
+const rows=(Array.isArray(reg)?reg:[]).filter(o=>o&&o.id!=null&&o.id!==''&&String(o.id)!=='SELF'&&!o.isSelf);
+const html=rows.length?'<optgroup label="Per pemilik">'+rows.map(o=>`<option value="o:${escapeHtml(String(o.id))}">👥 ${escapeHtml(o.name||'Pemilik')}</option>`).join('')+'</optgroup>':'';
+const cur=el.value;
+if(el.__ownOptHtml!==html){
+[...el.querySelectorAll('optgroup')].forEach(g=>g.remove());
+if(html)el.insertAdjacentHTML('beforeend',html);
+el.__ownOptHtml=html;
+}
+el.value=[...el.options].some(o=>o.value===cur)?cur:'semua';
 }
 function populateCatFilter(){
 populateCatSelect('fKat');
@@ -111,7 +217,7 @@ if(show)populateKeuFilters();
 updateKfBadge();
 }
 function resetKeuFilter(){
-['kfTipe','kfClass','kfKat','kfSub','kfAcc','kfMethod','kfProyek','kfSumber','kfServiceCategory','kfServiceComponent'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='semua';});
+['kfTipe','kfClass','kfKat','kfSub','kfAcc','kfMethod','kfProyek','kfSumber','kfPenanggung','kfServiceCategory','kfServiceComponent'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='semua';});
 const s=document.getElementById('kfSearch');if(s)s.value='';
 populateSubSelect('kfSub','kfKat');
 saveKeuFilterPrefs();
@@ -141,6 +247,7 @@ acc:document.getElementById('kfAcc')?.value||'semua',
 method:document.getElementById('kfMethod')?.value||'semua',
 proyek:document.getElementById('kfProyek')?.value||'semua',
 sumber:document.getElementById('kfSumber')?.value||'semua',
+penanggung:document.getElementById('kfPenanggung')?.value||'semua',
 classification:document.getElementById('kfClass')?.value||'semua',
 serviceCategory:document.getElementById('kfServiceCategory')?.value||'semua',
 serviceComponent:document.getElementById('kfServiceComponent')?.value||'semua',
@@ -187,6 +294,7 @@ acc:document.getElementById('kfAcc')?.value||'semua',
 method:document.getElementById('kfMethod')?.value||'semua',
 proyek:document.getElementById('kfProyek')?.value||'semua',
 sumber:document.getElementById('kfSumber')?.value||'semua',
+penanggung:document.getElementById('kfPenanggung')?.value||'semua',
 classification:document.getElementById('kfClass')?.value||'semua',
 serviceCategory:document.getElementById('kfServiceCategory')?.value||'semua',
 serviceComponent:document.getElementById('kfServiceComponent')?.value||'semua',
@@ -214,6 +322,12 @@ if(document.getElementById('kfMethod'))document.getElementById('kfMethod').value
 populateProyekFilters();
 if(document.getElementById('kfProyek'))document.getElementById('kfProyek').value=prefs.proyek||'semua';
 if(document.getElementById('kfSumber'))document.getElementById('kfSumber').value=prefs.sumber||'semua';
+if(document.getElementById('kfPenanggung')){
+// S3121: pref penanggung usang (pemilik sudah dihapus 'o:<id>', atau opsi 'none' yang dihapus di S3120) -> 'semua',
+// supaya select tidak kosong & panel Filter tidak terbuka otomatis oleh filter siluman (pola S3119).
+const _penEl=document.getElementById('kfPenanggung');_penEl.value=prefs.penanggung||'semua';
+if(_penEl.value!==(prefs.penanggung||'semua')){_penEl.value='semua';prefs.penanggung='semua';}
+}
 if(document.getElementById('kfClass'))document.getElementById('kfClass').value=prefs.classification||'semua';
 populateServiceFilterSelects();
 if(document.getElementById('kfServiceCategory'))document.getElementById('kfServiceCategory').value=prefs.serviceCategory||'semua';
@@ -232,7 +346,7 @@ if(customRangeEl)customRangeEl.style.display=prefs.periode==='custom'?'block':'n
 if(prefs.from&&document.getElementById('txListFrom'))document.getElementById('txListFrom').value=prefs.from;
 if(prefs.to&&document.getElementById('txListTo'))document.getElementById('txListTo').value=prefs.to;
 }
-const hasActive=['tipe','classification','kat','sub','acc','method','proyek','sumber','serviceCategory','serviceComponent'].some(k=>prefs[k]&&prefs[k]!=='semua')||prefs.search;
+const hasActive=['tipe','classification','kat','sub','acc','method','proyek','sumber','penanggung','serviceCategory','serviceComponent'].some(k=>prefs[k]&&prefs[k]!=='semua')||prefs.search;
 if(hasActive){const panel=document.getElementById('keuFilterPanel');if(panel)panel.style.display='block';}
 }
 function updateKfBadge(){

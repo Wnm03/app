@@ -208,7 +208,11 @@ test('sumber: Risk Dashboard menampilkan kartu stabilitas & proteksi tanpa menam
   assert.match(src, /this\._stabilitasCard\(\)/);
   assert.match(src, /this\._proteksiCard\(\)/);
   const api = read('modules/finance/financial-risk-dashboard-api.js');
-  assert.doesNotMatch(api, /getIncomeStability|getProteksiStatus/);
+  // S3127: riskRegister() (Peta Risiko, daftar TERPISAH) memang membaca getIncomeStability/getProteksiStatus; yang tetap dilarang
+  // adalah menambah mereka ke riskFactors()/riskLevel() (hitungan faktor risiko lama tidak boleh berubah).
+  const seg = api.slice(api.indexOf('riskFactors() {'), api.indexOf('riskLevel(factors)'));
+  assert.ok(seg.length > 100);
+  assert.doesNotMatch(seg, /getIncomeStability|getProteksiStatus/);
 });
 
 test('sumber: Kekayaan.renderSnapshots memanggil renderTrendLine (tanpa mengubah HTML)', () => {

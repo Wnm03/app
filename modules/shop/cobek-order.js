@@ -655,6 +655,7 @@ return`<div class="tx-item u-pointer" data-action="Order.openEditModal" data-arg
         <div class="tx-icon u-bgaccsoft">🪨</div>
         <div class="tx-info"><div class="tx-name">${t.customer&&t.customer.name?escapeHtml(t.customer.name):'Transaksi'} · ${escapeHtml(itemSummary)}${pendingBadge}${_paymentBadge}${_preorderBadge}</div><div class="tx-meta">${t.date}${t.customer&&t.customer.phone?' · '+escapeHtml(t.customer.phone):''} ${t.note?'· '+escapeHtml(t.note):''}</div></div>
         <div class="tx-amount green">${fmt(t.total)}</div>
+        <button class="tx-del" data-stop="1" data-action="Kasir.shareSaleReceiptImage" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Bagikan struk (JPG)" title="Bagikan struk (JPG)">🧾</button>
         <button class="tx-del" data-stop="1" data-action="delShop" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Retur/Batalkan transaksi" title="Retur/Batalkan transaksi">↩️</button>
       </div>`;
 }

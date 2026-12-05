@@ -524,8 +524,10 @@ return;
 }
 if(body)body.innerHTML=`<div style="font-size:12.5px;line-height:1.7;white-space:pre-wrap">${escapeHtml(res.text||'Tidak ada saran khusus untuk keranjang ini.')}</div>`;
 },
-buildReceiptText(){
-const saved=Kasir.cart.length?null:Kasir.lastReceipt;
+// S3124: data struk terstruktur (SSOT utk teks & gambar JPG). rc = struk tersimpan (cetak ulang dari Riwayat);
+// tanpa rc: keranjang berisi -> DRAFT, keranjang kosong -> Kasir.lastReceipt.
+receiptData(rc){
+const saved=rc||(Kasir.cart.length?null:Kasir.lastReceipt);
 const totals=saved?{lines:saved.lines,diskonEfektif:saved.diskon,ongkir:saved.ongkir,total:saved.total}:{...Kasir.computeTotals()};
 const{lines,diskonEfektif:diskon,ongkir,total}=totals;
 const namaToko=(D.profile&&(D.profile.namaBisnis||D.profile.nama))||'Toko';
@@ -534,21 +536,38 @@ const acc=(D.accounts||[]).find(a=>a&&a.id===(saved?saved.accountId:(document.ge
 const cashReceived=saved?saved.cashReceived:(()=>{const raw=(document.getElementById('kasirDP')?.value||'').trim();return raw===''?total:Math.max(0,Number.parseFloat(raw)||0);})();
 const received=saved?saved.dp:Math.min(cashReceived,total);
 const change=saved?saved.change:Math.max(0,cashReceived-total);
-let txt=`🧾 ${namaToko}\n${saved?'No. transaksi: '+saved.txId:'DRAFT — belum disimpan'}\nKasir: ${kasir}\nTanggal: ${saved?saved.date:new Date().toLocaleDateString('id-ID')}\nPelanggan: ${(saved&&saved.customerName)||'Umum'}\n`;
-txt+=`Metode bayar: Tunai · Akun: ${(acc&&acc.name)||'akun kasir'}\n\n`;
-lines.forEach(l=>{const name=l.product?l.product.name:(l.name||'Produk');txt+=`${name} x${l.qty}${(l.edited||(l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault)))?' @'+fmt(l.harga):''}  ${fmt(l.lineTotal)}\n`;});
-if(diskon>0)txt+=`Diskon: -${fmt(diskon)}\n`;
-if(ongkir>0)txt+=`Ongkir: +${fmt(ongkir)}\n`;
-txt+=`\nTOTAL: ${fmt(total)}\nUang diterima: ${fmt(cashReceived)}\nPembayaran tercatat (DP): ${fmt(received)}\nSisa piutang: ${fmt(saved?saved.sisa:Math.max(0,total-received))}\nKembalian: ${fmt(change)}\n\nTerima kasih! 🙏`;
+const sisa=saved?saved.sisa:Math.max(0,total-received);
+const items=lines.map(l=>({name:l.product?l.product.name:(l.name||'Produk'),qty:l.qty,harga:l.harga,lineTotal:l.lineTotal,edited:!!(l.edited||(l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault)))}));
+return{isDraft:!saved,reprint:!!(saved&&saved.reprint),namaToko,kasir,txId:saved?saved.txId:'',
+date:saved?saved.date:new Date().toLocaleDateString('id-ID'),pelanggan:(saved&&saved.customerName)||'Umum',
+phone:(saved&&saved.customerPhone)||'',metode:sisa>0?'DP (sisa piutang)':'Tunai',akun:(acc&&acc.name)||'akun kasir',
+items,diskon,ongkir,total,cashReceived,received,sisa,change};
+},
+buildReceiptText(rc){
+const d=Kasir.receiptData(rc);
+let txt=`🧾 ${d.namaToko}\n${d.isDraft?'DRAFT — belum disimpan':'No. transaksi: '+d.txId}\nKasir: ${d.kasir}\nTanggal: ${d.date}\nPelanggan: ${d.pelanggan}\n`;
+txt+=`Metode bayar: ${d.metode} · Akun: ${d.akun}\n\n`;
+d.items.forEach(l=>{txt+=`${l.name} x${l.qty}${l.edited?' @'+fmt(l.harga):''}  ${fmt(l.lineTotal)}\n`;});
+if(d.diskon>0)txt+=`Diskon: -${fmt(d.diskon)}\n`;
+if(d.ongkir>0)txt+=`Ongkir: +${fmt(d.ongkir)}\n`;
+txt+=`\nTOTAL: ${fmt(d.total)}\nUang diterima: ${fmt(d.cashReceived)}\nPembayaran tercatat (DP): ${fmt(d.received)}\nSisa piutang: ${fmt(d.sisa)}\nKembalian: ${fmt(d.change)}\n\nTerima kasih! 🙏`;
 return txt;
+},
+// S3124 (A4): struk DRAFT (keranjang belum dibayar) minta konfirmasi sebelum dibagikan.
+async _confirmDraftShare(rc){
+if(rc||!Kasir.cart.length)return true;
+if(typeof askConfirm!=='function')return true;
+return !!(await askConfirm('Struk ini masih DRAFT (belum dibayar/disimpan). Tetap bagikan?',{title:'Struk belum dibayar',okText:'Tetap bagikan',cancelText:'Batal'}));
 },
 async shareReceipt(){
 if(!Kasir.cart.length&&!Kasir.lastReceipt){toast('⚠️ Keranjang masih kosong');return;}
+if(!(await Kasir._confirmDraftShare()))return;
 const text=Kasir.buildReceiptText();
 try{
 if(navigator.share){await navigator.share({text});return;}
 throw new Error('no_share_api');
 }catch(e){
+if(e&&e.name==='AbortError')return; // S3122: pengguna menutup sheet bagikan -> bukan kegagalan, jangan timpa clipboard
 try{
 await navigator.clipboard.writeText(text);
 toast('📋 Struk disalin ke clipboard');
@@ -556,6 +575,102 @@ toast('📋 Struk disalin ke clipboard');
 toast('⚠️ Gagal membuat struk — coba lagi');
 }
 }
+},
+// S3123/S3124 (A5, format JPG): struk jadi gambar JPG lewat canvas (tanpa library). Lebar 576 px ~ kertas 58 mm.
+// Tata letak dari receiptData(): nama toko tebal di tengah, garis pemisah, harga rata kanan, watermark DRAFT.
+buildReceiptJpgBlob(rc){
+return new Promise((resolve,reject)=>{
+try{
+const d=Kasir.receiptData(rc);
+const W=576,PAD=24,IN=W-PAD*2,SANS='"Helvetica Neue",Arial,sans-serif';
+const cv=document.createElement('canvas');
+const m=cv.getContext('2d');
+const ops=[];let y=PAD;
+const wrap=(txt,font,maxW)=>{m.font=font;const out=[];let cur='';for(const ch of Array.from(String(txt))){if(cur&&m.measureText(cur+ch).width>maxW){out.push(cur);cur=ch;}else cur+=ch;}out.push(cur);return out;};
+const text=(s2,x,font,lh,o)=>{ops.push({k:'t',s:s2,x,y,font,align:(o&&o.align)||'left',color:(o&&o.color)||'#000'});y+=lh;};
+const textAt=(s2,x,yy,font,align,color)=>{ops.push({k:'t',s:s2,x,y:yy,font,align:align||'left',color:color||'#000'});};
+const line=()=>{y+=6;ops.push({k:'l',y});y+=12;};
+const row=(l,r,font,lh,color)=>{const lw=wrap(l,font,IN-170);lw.forEach((t2,i)=>{textAt(t2,PAD,y+i*lh,font,'left',color);});textAt(r,W-PAD,y,font,'right',color);y+=lw.length*lh;};
+wrap(d.namaToko,'bold 32px '+SANS,IN).forEach(t2=>text(t2,W/2,'bold 32px '+SANS,40,{align:'center'}));
+if(d.isDraft)text('DRAFT — belum disimpan',W/2,'bold 22px '+SANS,30,{align:'center',color:'#c0392b'});
+else if(d.reprint)text('Salinan struk',W/2,'20px '+SANS,28,{align:'center',color:'#555'});
+line();
+const meta=[d.isDraft?null:'No. transaksi: '+d.txId,'Kasir: '+d.kasir,'Tanggal: '+d.date,'Pelanggan: '+d.pelanggan,'Metode bayar: '+d.metode+' · Akun: '+d.akun].filter(Boolean);
+meta.forEach(mm=>wrap(mm,'20px '+SANS,IN).forEach(t2=>text(t2,PAD,'20px '+SANS,28)));
+line();
+d.items.forEach(it=>{row(it.name+' x'+it.qty,fmt(it.lineTotal),'22px '+SANS,30);if(it.edited)text('@ '+fmt(it.harga),PAD+16,'18px '+SANS,24,{color:'#555'});});
+line();
+if(d.diskon>0)row('Diskon','-'+fmt(d.diskon),'22px '+SANS,30);
+if(d.ongkir>0)row('Ongkir','+'+fmt(d.ongkir),'22px '+SANS,30);
+row('TOTAL',fmt(d.total),'bold 28px '+SANS,38);
+row('Uang diterima',fmt(d.cashReceived),'22px '+SANS,30);
+row('Pembayaran tercatat (DP)',fmt(d.received),'22px '+SANS,30);
+if(d.sisa>0)row('Sisa piutang',fmt(d.sisa),'bold 22px '+SANS,30);
+row('Kembalian',fmt(d.change),'22px '+SANS,30);
+line();
+text('Terima kasih!',W/2,'22px '+SANS,34,{align:'center'});
+const H=y+PAD;
+cv.width=W;cv.height=H;
+const c=cv.getContext('2d');
+c.fillStyle='#ffffff';c.fillRect(0,0,W,H);
+c.textBaseline='top';
+ops.forEach(o=>{
+if(o.k==='l'){c.fillStyle='#999';c.fillRect(PAD,o.y,IN,2);return;}
+c.font=o.font;c.fillStyle=o.color;c.textAlign=o.align;c.fillText(o.s,o.x,o.y);
+});
+if(d.isDraft){c.save();c.translate(W/2,H/2);c.rotate(-Math.PI/6);c.font='bold 120px '+SANS;c.textAlign='center';c.textBaseline='middle';c.fillStyle='rgba(192,57,43,0.18)';c.fillText('DRAFT',0,0);c.restore();}
+cv.toBlob(b2=>b2?resolve(b2):reject(new Error('toBlob_null')),'image/jpeg',0.92);
+}catch(e){reject(e);}
+});
+},
+async _shareImage(rc){
+if(!rc&&!Kasir.cart.length&&!Kasir.lastReceipt){toast('⚠️ Keranjang masih kosong');return;}
+if(!(await Kasir._confirmDraftShare(rc)))return;
+try{
+const blob=await Kasir.buildReceiptJpgBlob(rc);
+const saved=rc||(Kasir.cart.length?null:Kasir.lastReceipt);
+const name='struk-'+String((saved&&saved.txId)||'draft').replace(/[^\w.-]+/g,'_')+'.jpg';
+const file=new File([blob],name,{type:'image/jpeg'});
+if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+try{await navigator.share({files:[file]});return;}catch(e){if(e&&e.name==='AbortError')return;}
+}
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');a.href=url;a.download=name;
+document.body.appendChild(a);a.click();a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+toast('🖼 Struk disimpan sebagai JPG');
+}catch(e){toast('⚠️ Gagal membuat gambar struk — coba lagi');}
+},
+shareReceiptImage(){return Kasir._shareImage(null);},
+// S3124 (A6): susun ulang struk dari transaksi Shop tersimpan (D.cobek). DP/sisa dari piutang tertaut yang masih terbuka;
+// uang diterima/kembalian tidak tersimpan -> dianggap = DP, kembalian 0.
+receiptFromSale(t){
+const pi=t.piutangLinkId?(D.piutang||[]).find(p=>p&&p.id===t.piutangLinkId&&!p.lunas):null;
+const total=Number(t.total)||0;
+const sisa=pi?Math.max(0,Math.min(Number(pi.nilai)||0,total)):0;
+const dp=total-sisa;
+return{txId:t.txLinkId||t.id,shopId:t.id,date:t.date,customerName:(t.customer&&t.customer.name)||'',customerPhone:(t.customer&&t.customer.phone)||'',accountId:t.accountId,
+lines:(t.items||[]).map(i=>({name:i.name,qty:i.qty,lineTotal:i.lineTotal,harga:i.harga,edited:false})),
+diskon:Number(t.diskon)||0,ongkir:Number(t.ongkir)||0,total,dp,sisa,cashReceived:dp,change:0,reprint:true};
+},
+shareSaleReceiptImage(id){
+const t=(D.cobek||[]).find(x=>x&&String(x.id)===String(id));
+if(!t||!Array.isArray(t.items)||!t.items.length){toast('⚠️ Struk tidak tersedia untuk transaksi ini');return;}
+return Kasir._shareImage(Kasir.receiptFromSale(t));
+},
+// S3122 (A2): tombol Kosongkan = reset() + buang struk terakhir (reset() sendiri tetap dipakai checkout
+// setelah sukses, jadi TIDAK boleh membuang lastReceipt di sana).
+resetManual(){Kasir.reset();Kasir.lastReceipt=null;},
+// S3122 (A7): kirim struk langsung ke WhatsApp nomor pelanggan (reuse openWaShare di reminder-notif.js).
+shareReceiptWa(){
+if(!Kasir.cart.length&&!Kasir.lastReceipt){toast('⚠️ Keranjang masih kosong');return;}
+const saved=Kasir.cart.length?null:Kasir.lastReceipt;
+const phone=((saved&&saved.customerPhone)||document.getElementById('kasirCustPhone')?.value||'').trim();
+if(!phone){toast('⚠️ Isi nomor HP pelanggan dulu');return;}
+if(typeof openWaShare!=='function'){toast('⚠️ Fitur WhatsApp belum siap');return;}
+const go=()=>openWaShare(Kasir.buildReceiptText(),phone);
+if(!saved)return Kasir._confirmDraftShare().then(ok=>{if(ok)go();});
+go();
 },
 checkout(){return withSaveGuard('kasir','',Kasir._checkoutInner);},
 _checkoutInner(){
@@ -604,7 +719,7 @@ if(!payment.ok){_undoNewSale();toast('⚠️ Pembayaran tidak tersinkron ('+paym
 const dpVal=payment.dp,sisa=payment.sisa;
 // S2796: harga edit yang dicentang "Jadikan harga produk" menimpa Etalase HANYA setelah penjualan & pembayaran sukses (lewat gate ProductRepository.mutateSetPrice, sama dgn modal Transaksi).
 lines.forEach(l=>{if(!l.saveAsDefault||!(l.hargaOverride>0))return;const prod=D.products.find(x=>x.id===l.productId);if(!prod)return;const fld=(Kasir.priceType==='reseller'&&prod.hargaReseller)?'hargaReseller':'hargaJual';if(typeof ProductRepository!=='undefined'&&ProductRepository.mutateSetPrice)ProductRepository.mutateSetPrice(prod,fld,l.hargaOverride);else prod[fld]=l.hargaOverride;});
-Kasir.lastReceipt={txId,shopId:result.shopId,date,customerName:customer.name,accountId:accId,lines:lines.map(l=>({name:l.product.name,qty:l.qty,lineTotal:l.lineTotal,harga:l.harga,edited:l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault)})),diskon,ongkir,total,dp:dpVal,sisa,cashReceived:dpRaw===''?total:Math.max(0,Number.parseFloat(dpRaw)||0),change:Math.max(0,(Number.parseFloat(dpRaw)||0)-total)};
+Kasir.lastReceipt={txId,shopId:result.shopId,date,customerName:customer.name,customerPhone:custPhone,accountId:accId,lines:lines.map(l=>({name:l.product.name,qty:l.qty,lineTotal:l.lineTotal,harga:l.harga,edited:l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault)})),diskon,ongkir,total,dp:dpVal,sisa,cashReceived:dpRaw===''?total:Math.max(0,Number.parseFloat(dpRaw)||0),change:Math.max(0,(Number.parseFloat(dpRaw)||0)-total)};
 let _checkoutPersisted=false;try{_checkoutPersisted=save()!==false;}catch(_persistErr){_checkoutPersisted=false;}
 if(!_checkoutPersisted){
 restoreShopSaleSnapshot(_checkoutSnap);Kasir.lastReceipt=_receiptBefore;

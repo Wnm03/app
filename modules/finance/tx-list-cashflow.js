@@ -295,11 +295,11 @@ renderStockList();
 }
 if(t&&t.stockItems&&t.stockItems.length){
 const _stockShort=[];
-t.stockItems.forEach(si=>{
+t.stockItems.forEach((si,_si_i)=>{
 const p=D.products.find(x=>x.id===si.productId);
 // S2725 (K4): stok < qty pembelian (sebagian sudah terjual) -> pengurangan di-clamp ke 0 & selisih hilang diam-diam. Catat utk peringatan.
 if(p&&(Number(p.stock)||0)<(Number(si.qty)||0))_stockShort.push(p.name+' (kurang '+((Number(si.qty)||0)-(Number(p.stock)||0))+')');
-if(p){if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,-(si.qty||0));else p.stock=Math.max(0,(p.stock||0)-(si.qty||0));}
+if(p){if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,-(si.qty||0),{source:'finance-delete',reason:'stock purchase reverted: transaction deleted',refType:'transaction',refId:t.id,idempotencyKey:'tx-delete-stock:'+t.id+':'+p.id+':'+_si_i});else p.stock=Math.max(0,(p.stock||0)-(si.qty||0));}
 });
 toast(`📦 Stok dikurangi (transaksi dihapus)`,2600);
 if(_stockShort.length)toast('⚠️ Sebagian stok sudah terjual, stok diset 0: '+_stockShort.join(', ')+'. Cek ulang stok fisik.',6000);
@@ -308,7 +308,7 @@ const _zeroNow=t.stockItems.map(si=>D.products.find(x=>x.id===si.productId)).fil
 if(_zeroNow.length)toast('ℹ️ Produk tetap ada di Etalase dengan stok 0: '+[...new Set(_zeroNow)].join(', ')+'. Hapus manual bila tidak dipakai.',6000);
 } else if(t&&t.stockProductId){
 const p=D.products.find(x=>x.id===t.stockProductId);
-if(p){if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,-(t.stockQty||0));else p.stock=Math.max(0,(p.stock||0)-(t.stockQty||0));toast(`📦 Stok "${p.name}" dikurangi ${t.stockQty} (transaksi dihapus)`,2600);}
+if(p){if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(p,-(t.stockQty||0),{source:'finance-delete',reason:'stock purchase reverted: transaction deleted',refType:'transaction',refId:t.id,idempotencyKey:'tx-delete-stock:'+t.id+':'+p.id});else p.stock=Math.max(0,(p.stock||0)-(t.stockQty||0));toast(`📦 Stok "${p.name}" dikurangi ${t.stockQty} (transaksi dihapus)`,2600);}
 }
 if(t&&t.cobekLinkId){
 const linkedShop=D.cobek.find(c=>c.id===t.cobekLinkId);
@@ -458,7 +458,9 @@ const _deleteAtomic=(typeof FinanceCrossEntityAtomic!=='undefined')
   ? FinanceCrossEntityAtomic.begin([
       'transactions','bills','billsArchive','debts','piutang',
       'bbmLogs','products','cobek','servisLogs','partsStock',
-      'investmentTx','renovProjects','sewaKios','tukangAbsensi'
+      'investmentTx','renovProjects','sewaKios','tukangAbsensi',
+      // S3130 (B4): cascade stok memanggil ProductRepository.mutateStockDelta -> menulis ledger; ikut boundary (pola cobek-tx-cart.js captureShopSaleSnapshot).
+      'shopInventoryLedger','shopAuditTrail'
     ])
   : null;
 try{

@@ -729,6 +729,7 @@ if(!acc)return;
 const others=D.accounts.filter((a,idx)=>idx!==i);
 const hasLinkedData=D.transactions.some(t=>t.accountId===acc.id)
 ||(D.bills||[]).some(b=>b.accountId===acc.id)
+||(D.billsArchive||[]).some(b=>b&&b.accountId===acc.id)
 ||(D.bbmLogs||[]).some(b=>b.accountId===acc.id)
 ||(D.servisLogs||[]).some(s=>s.accountId===acc.id)
 ||(D.cobek||[]).some(c=>c.accountId===acc.id)
@@ -778,6 +779,7 @@ const _accountDeleteSnapshot={
   accounts:JSON.stringify(D.accounts||[]),
   transactions:JSON.stringify(D.transactions||[]),
   bills:JSON.stringify(D.bills||[]),
+  billsArchive:JSON.stringify(D.billsArchive||[]),
   bbmLogs:JSON.stringify(D.bbmLogs||[]),
   servisLogs:JSON.stringify(D.servisLogs||[]),
   targets:JSON.stringify(D.targets||[]),
@@ -796,6 +798,8 @@ try{
   }else D.transactions.forEach(t=>{if(t.accountId===acc.id)t.accountId=target.id;});
   if(typeof BillDebtPiutangCanonicalWriter==='undefined'||!BillDebtPiutangCanonicalWriter||typeof BillDebtPiutangCanonicalWriter.updateById!=='function')throw new Error('BillDebtPiutangCanonicalWriter wajib tersedia untuk migrasi tagihan saat hapus akun');
   (D.bills||[]).filter(b=>b.accountId===acc.id).forEach(b=>BillDebtPiutangCanonicalWriter.updateById('bills',b.id,b0=>{b0.accountId=target.id;}));
+  // S3130 (C2): arsip tagihan juga menyimpan accountId.
+  (D.billsArchive||[]).filter(b=>b&&b.accountId===acc.id).forEach(b=>BillDebtPiutangCanonicalWriter.updateById('billsArchive',b.id,b0=>{b0.accountId=target.id;}));
   (D.bbmLogs||[]).forEach(b=>{if(b.accountId===acc.id)b.accountId=target.id;});
   (D.servisLogs||[]).forEach(s=>{if(s.accountId===acc.id)s.accountId=target.id;});
   (D.targets||[]).forEach(t=>{if(t.accountId===acc.id)t.accountId=target.id;});
@@ -815,6 +819,7 @@ try{
   D.accounts=JSON.parse(_accountDeleteSnapshot.accounts);
   if(typeof FinanceTxSOT!=='undefined'&&typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(JSON.parse(_accountDeleteSnapshot.transactions));else throw new Error('FINANCE_TX_SOT_REQUIRED');
   BillDebtPiutangCanonicalWriter.replace('bills', JSON.parse(_accountDeleteSnapshot.bills));
+  BillDebtPiutangCanonicalWriter.replace('billsArchive', JSON.parse(_accountDeleteSnapshot.billsArchive));
   D.bbmLogs=JSON.parse(_accountDeleteSnapshot.bbmLogs);
   D.servisLogs=JSON.parse(_accountDeleteSnapshot.servisLogs);
   D.targets=JSON.parse(_accountDeleteSnapshot.targets);

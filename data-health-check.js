@@ -849,6 +849,20 @@ if(po.productId&&!_preorderProductIds.has(String(po.productId)))issues.push({lev
 if(po.status==='fulfilled'&&po.shopId&&!_preorderShopIds.has(String(po.shopId)))issues.push({level:'warn',title:'Preorder dipenuhi tanpa penjualan terkait',detail:`Preorder "${escapeHtml(po.id||'tanpa ID')}" menyimpan shopId "${escapeHtml(po.shopId)}" yang tidak ditemukan di Riwayat Shop.`});
 });
 }
+// S3129 sesi 4 (audit B1/C2/C3/C4, murni baca): tautan yatim dari LinkRegistry (modules/shared/link-registry.js).
+// Tanpa tombol perbaikan & tanpa mengubah perilaku hapus (guard hapus = sesi berikutnya).
+try{
+  if(typeof LinkRegistry!=='undefined'&&LinkRegistry&&typeof LinkRegistry.findOrphans==='function'){
+    const _lr=LinkRegistry.findOrphans(D,{ids:['billArchive.accountId','tx.kategoriId','tx.stockProductId','part.lastTxId','part.txRefs','part.priceHistory.txId']});
+    const _lrMoney=typeof fmtFull==='function'?fmtFull:(n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID'));
+    _lr.filter(o=>o.entry.id==='billArchive.accountId').forEach(o=>issues.push({level:'warn',title:'Tagihan arsip memakai akun yang sudah dihapus',detail:`Arsip tagihan "${escapeHtml(o.row.name||o.row.title||o.rowId)}" menyimpan akun "${escapeHtml(o.value)}" yang sudah tidak ada. Akun dihapus tanpa memindahkan arsip tagihan.`}));
+    _lr.filter(o=>o.entry.id==='tx.kategoriId').forEach(o=>issues.push({level:'warn',title:'Transaksi Shop tertaut ke Kategori Shop yang sudah dihapus',detail:`"${escapeHtml(o.row.note||o.row.category||o.rowId)}" (${escapeHtml(o.row.date||'?')}) masih menyimpan kategori "${escapeHtml(o.value)}" yang sudah dihapus dari Master Kategori.`}));
+    _lr.filter(o=>o.entry.id==='tx.stockProductId').forEach(o=>issues.push({level:'warn',title:'Pembelian stok Shop menunjuk produk yang sudah dihapus',detail:`"${escapeHtml(o.row.note||o.rowId)}" (${escapeHtml(o.row.date||'?')}, ${_lrMoney(o.row.amount)}) menunjuk produk "${escapeHtml(o.value)}" yang tidak ada. Uang sudah keluar dari akun, tetapi stok/riwayat produknya tidak ada lagi.`}));
+    const _byPart=new Map();
+    _lr.filter(o=>/^part\./.test(o.entry.id)).forEach(o=>{const k=String(o.rowId);const e=_byPart.get(k)||{row:o.row,ids:new Set()};e.ids.add(o.value);_byPart.set(k,e);});
+    _byPart.forEach((e,k)=>issues.push({level:'warn',title:'Riwayat pembelian stok sparepart menunjuk transaksi yang sudah dihapus',detail:`Stok "${escapeHtml(e.row.name||k)}" punya ${e.ids.size} transaksi pembelian di riwayatnya yang sudah tidak ada (${[...e.ids].map(escapeHtml).join(', ')}). Cek jumlah stok dengan riwayatnya.`,actions:[{label:'🧹 Buang riwayat yatim',action:'DataHealth.repairPartHistory',args:[String(k)]}]}));
+  }
+}catch(_e){_dhSkip('tautan yatim (registri tautan)',_e);}
 // Render SETELAH semua cek selesai: issue yang di-push di blok mana pun kini ikut tampil di ringkasan & daftar modal.
 function _renderDataHealth(issues){
 const _mEl=typeof document!=='undefined'?document.getElementById('dataHealthModal'):null;
@@ -1022,6 +1036,28 @@ if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&typeof FinanceTxSOT.updateBy
 if(typeof save==='function')save();
 toast('📅 Tanggal transaksi dikoreksi');
 if(typeof runDataHealthCheck==='function')runDataHealthCheck();
+},
+// S3130 (C3): buang entri riwayat pembelian (priceHistory/txRefs/lastTxId) yang menunjuk transaksi yang sudah tidak ada.
+// Stok (qty) dan harga rata-rata TIDAK diubah: pemilik memeriksa stok fisik sendiri. Eksplisit lewat konfirmasi.
+async repairPartHistory(partId){
+const p=(D.partsStock||[]).find(x=>x&&String(x.id)===String(partId));
+if(!p){toast('⚠️ Item stok tidak ditemukan (coba pindai ulang).');return;}
+const txIds=new Set((D.transactions||[]).filter(Boolean).map(t=>String(t.id)));
+const gone=x=>x!=null&&x!==''&&!txIds.has(String(x));
+const ph=(Array.isArray(p.priceHistory)?p.priceHistory:[]).filter(h=>!(h&&gone(h.txId)));
+const refs=(Array.isArray(p.txRefs)?p.txRefs:[]).filter(x=>!gone(x));
+const n=(Array.isArray(p.priceHistory)?p.priceHistory.length:0)-ph.length;
+const m=(Array.isArray(p.txRefs)?p.txRefs.length:0)-refs.length;
+if(n+m===0&&!gone(p.lastTxId)){toast('ℹ️ Tidak ada riwayat yatim pada item ini.');return;}
+if(typeof askConfirm==='function'&&!await askConfirm(`Buang ${n} entri riwayat harga dan ${m} rujukan transaksi yang transaksinya sudah tidak ada dari stok "${escapeHtml(p.name)}"? Jumlah stok dan harga rata-rata TIDAK diubah; cek stok fisik setelahnya.`))return;
+if(typeof StockCommandSOT==='undefined'||!StockCommandSOT||typeof StockCommandSOT.update!=='function')throw new Error('StockCommandSOT wajib tersedia untuk merapikan riwayat stok');
+const last=ph[ph.length-1];
+const r=StockCommandSOT.update(p.id,{priceHistory:ph,txRefs:refs,lastTxId:gone(p.lastTxId)?(last&&last.txId!=null?last.txId:null):p.lastTxId},{saveNow:false});
+if(!r.ok)throw new Error(r.code||'STOCK_HISTORY_REPAIR_FAILED');
+if(typeof save==='function')save();
+toast(`🧹 Riwayat yatim stok "${p.name}" dibuang`);
+if(typeof runDataHealthCheck==='function')runDataHealthCheck();
+if(typeof renderStockList==='function')renderStockList();
 },
 unlinkStockCatalog(idx){
 const p=(D.partsStock||[])[idx];

@@ -650,7 +650,12 @@ const _productToDelete=D.products[i];
 if(!_productToDelete)return;
 const _linkedRows=(D.cobek||[]).filter(t=>(t.items||[]).some(it=>it.productId===_productToDelete.id || (it.name||it.productName)===_productToDelete.name));
 const _openPreorderQty=(typeof Preorder!=='undefined'&&typeof Preorder.openQty==='function')?Preorder.openQty(_productToDelete.id):0;
-const _deleteMessage=(_linkedRows.length?`Produk "${escapeHtml(_productToDelete.name)}" tercatat di ${_linkedRows.length} transaksi. Riwayat transaksi dipertahankan sebagai snapshot. `:'')+(_openPreorderQty>0?`Ada ${_openPreorderQty} unit preorder terbuka. Jika dilanjutkan, seluruh preorder terbuka dibatalkan dengan alasan "produk dihapus". `:'')+`Hapus produk "${escapeHtml(_productToDelete.name)}" dari etalase?`;
+// S3130 (B1): hitung rujukan lain lewat LinkRegistry (peringatan saja, bukan blok: hampir semua produk punya transaksi pembelian).
+const _refs=(typeof LinkRegistry!=='undefined'&&LinkRegistry&&typeof LinkRegistry.refsTo==='function')?LinkRegistry.refsTo(D,'products',_productToDelete.id):[];
+const _refCnt=id=>new Set(_refs.filter(r=>r.entry.id===id).map(r=>String(r.rowId))).size;
+const _buyTx=new Set(_refs.filter(r=>r.entry.id==='tx.stockProductId'||r.entry.id==='tx.stockItems.productId').map(r=>String(r.rowId))).size,_ledgerN=_refs.filter(r=>r.entry.id==='ledger.productId').length;
+const _refNote=(_buyTx>0||_ledgerN>0)?` Tercatat juga di ${_buyTx} transaksi pembelian stok keuangan dan ${_ledgerN} baris riwayat stok. Transaksi keuangan itu TETAP ada dan akan menunjuk produk yang sudah tidak ada (muncul di Cek Data); menghapus transaksinya nanti tidak lagi mengurangi stok produk ini.`:'';
+const _deleteMessage=(_linkedRows.length?`Produk "${escapeHtml(_productToDelete.name)}" tercatat di ${_linkedRows.length} transaksi. Riwayat transaksi dipertahankan sebagai snapshot. `:'')+(_openPreorderQty>0?`Ada ${_openPreorderQty} unit preorder terbuka. Jika dilanjutkan, seluruh preorder terbuka dibatalkan dengan alasan "produk dihapus". `:'')+_refNote+(_refNote?' ':'')+`Hapus produk "${escapeHtml(_productToDelete.name)}" dari etalase?`;
 if(!await askConfirm(_deleteMessage,{title:'Hapus Produk',okText:'Hapus produk'}))return;
 const p=D.products.find(x=>x&&String(x.id)===String(_productToDelete.id));
 if(!p)return;
@@ -755,8 +760,10 @@ async delKategori(id){
 const kat=D.cobekKategori.find(c=>c.id===id);
 if(!kat)return;
 const usedCount=D.products.filter(p=>p.kategoriId===id).length;
-const msg=usedCount>0
-?`Hapus kategori "${escapeHtml(kat.name)}"? Dipakai di ${usedCount} produk — kategori produk itu akan dikosongkan (produk & data lain TIDAK ikut terhapus).`
+// S3130 (C4): transaksi pembelian stok Shop juga menyimpan tx.kategoriId -> ikut dikosongkan (transaksi TIDAK dihapus).
+const _katTx=(D.transactions||[]).filter(t=>t&&t.kategoriId!=null&&String(t.kategoriId)===String(id));
+const msg=usedCount>0||_katTx.length>0
+?`Hapus kategori "${escapeHtml(kat.name)}"? Dipakai di ${usedCount} produk${_katTx.length?` dan ${_katTx.length} transaksi pembelian stok`:''} — tautan kategori pada data itu akan dikosongkan (produk, transaksi & data lain TIDAK ikut terhapus).`
 :`Hapus kategori "${escapeHtml(kat.name)}"?`;
 if(!await askConfirm(msg,{title:'Hapus Kategori',okText:'Ya, Hapus'}))return;
 if(this.katEditId===id)this.cancelEditKategori();
@@ -776,6 +783,7 @@ if(r.ok)D.cobekKategori=r.categories;
 D.cobekKategori=D.cobekKategori.filter(c=>c.id!==id);
 }
 D.products.forEach(p=>{if(p.kategoriId===id){if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetField(p,'kategoriId','');else p.kategoriId='';}});
+_katTx.forEach(t=>{if(typeof FinanceTxSOT!=='undefined'&&typeof FinanceTxSOT.updateById==='function')FinanceTxSOT.updateById(t.id,{kategoriId:undefined});else delete t.kategoriId;});
 save();this.renderKategoriList();this.renderList();toast('🗑 Kategori dihapus');
 // Sesi C-lanjutan Shop/Cobek: hapus kategori SEBELUMNYA 0% emit AIBus.
 if(typeof AIBus!=="undefined")AIBus.emit("product.updated",{kind:"kategori",action:"delete",deletedId:id,name:kat.name});

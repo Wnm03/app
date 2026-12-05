@@ -74,15 +74,17 @@ test('FinancialRiskDashboardPresenter._levelCard()/_topFactorCard()/_breakdownCa
   });
 });
 
-test('FinancialRiskDashboardPresenter.render() — 5 kartu (3 risiko + stabilitas + proteksi, S3113) semua clickable (u-pointer + data-action)', () => {
+test('FinancialRiskDashboardPresenter.render() — 6 kartu (3 risiko + Peta Risiko S3127 + stabilitas + proteksi) semua clickable (u-pointer + data-action)', () => {
   const FinancialRiskDashboardAPI = {
     summary: () => ({ ok: true, riskLevel: { level: 'low', label: 'Rendah', count: 0 }, riskFactors: [] }),
   };
   const html = renderToHtml('modules/finance/financial-risk-dashboard-presenter.js', 'FinancialRiskDashboardPresenter', 'financialRiskDashboardGrid', { FinancialRiskDashboardAPI });
   const pointerMatches = html.match(/class="findash-card u-pointer"/g) || [];
-  assert.equal(pointerMatches.length, 5);
+  assert.equal(pointerMatches.length, 6);
+  // 5 kartu lama menavigasi ke fitur; kartu Peta Risiko (S3127) membuka modal penjelasan awam.
   const actionMatches = html.match(/data-action="dashHubNavigateToFeature"/g) || [];
   assert.equal(actionMatches.length, 5);
+  assert.equal((html.match(/data-action="openPetaRisikoModal"/g) || []).length, 1);
 });
 
 // --- FinancialGoalPresenter ---------------------------------------------

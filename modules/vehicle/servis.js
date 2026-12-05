@@ -1206,6 +1206,7 @@ let _postCommitFinanceEvent=null;
 if(s.txLinkId){
 const tx=D.transactions.find(t=>t.id===s.txLinkId);
 if(cost===0){
+_servisRevertPartPurchaseForRemovedTx(s,tx); // S3130 (C7): tx pembelian part dihapus -> stok pembelian ikut dikembalikan
 if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.removeWhere(t=>t&&t.id===s.txLinkId); else throw new Error('FINANCE_TX_SOT_REQUIRED');
 s.txLinkId=null;
 _postCommitFinanceEvent={txId:null,deletedId:tx.id,category:tx.category,type:'expense',amount:0,kind:'servis'};

@@ -77,6 +77,14 @@ if(typeof StockCommandSOT==='undefined'||!StockCommandSOT||typeof StockCommandSO
 const r=StockCommandSOT.revertPurchase(partId,qty,txId,{saveNow:false,emitEvent:true});
 return !!r.ok;
 }
+// S3130 (C7): transaksi pembelian part yang dihapus TANPA lewat delTx (mis. biaya servis diedit jadi 0) harus mengembalikan stok
+// pembelian lebih dulu, sama urutannya dgn runTxDeleteCascades(): lepas pemakaian servis tertaut dulu, baru revert pembelian.
+function _servisRevertPartPurchaseForRemovedTx(log,tx){
+if(!tx||!tx.partStockId||!tx.partStockQty||typeof revertStockPurchase!=='function')return false;
+if(log&&log.usedPartId&&String(log.usedPartId)===String(tx.partStockId)&&typeof revertStockUsage==='function'){revertStockUsage(log.usedPartId,log.usedPartQty);log.usedPartId=null;log.usedPartQty=0;log.autoLinkedPartStock=false;}
+if(revertStockPurchase(tx.partStockId,tx.partStockQty,tx.id)===false)throw new Error('STOCK_PURCHASE_REVERT_FAILED');
+return true;
+}
 
 // // applyStockPurchase(p,qty,unitPrice,purchaseDate,txId) — Tahap 8A: satu titik
 // tunggal utk update field pembelian di item D.partsStock (dipanggil dari

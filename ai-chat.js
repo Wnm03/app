@@ -56,6 +56,41 @@ return recommendations.map(r=>`${RecommendationPanel._icon(r.type)} ${r.message}
 // dimuat/tidak ada item di queue/getQueue() error — pemanggil
 // (initChat()/_sendChatInner()) TETAP jalan seperti biasa, cuma tanpa
 // baris action queue (silent, bukan error blocking).
+// S3126 — fakta penasihat dari DATA (bukan teks hardcode): kekayaan bersih SSOT, dana darurat, proteksi, profil.
+function chatNetWorthSSOT(fallback){
+try{if(typeof Kekayaan!=='undefined'&&typeof Kekayaan.currentNetWorth==='function'){const v=Kekayaan.currentNetWorth();if(typeof v==='number'&&isFinite(v))return v;}}catch(e){void e;}
+return fallback;
+}
+function chatDanaDaruratText(){
+try{
+if(typeof getDanaDaruratStatus!=='function')return 'Data dana darurat belum tersedia.';
+const s=getDanaDaruratStatus();
+if(!s.ada)return 'Belum ada Target Dana Darurat di aplikasi — jangan menyimpulkan dana darurat aman.';
+const cakup=(s.bulanCakup!=null)?`, setara ±${s.bulanCakup.toFixed(1).replace('.',',')} bulan pengeluaran rata-rata (${fmtFull(Math.round(s.pengeluaranBulanan))}/bln)`:'';
+return `terkumpul ${fmtFull(s.saved)} dari target ${fmtFull(s.target)}${s.pct!=null?' ('+s.pct+'%)':''}${cakup} — ${s.aman?'target tercapai':'BELUM tercapai'}`;
+}catch(e){void e;return 'Data dana darurat belum tersedia.';}
+}
+function chatProteksiText(){
+try{
+if(typeof getProteksiStatus!=='function')return 'Data proteksi belum tersedia.';
+const s=getProteksiStatus();const p=s.polis||{total:0,list:[]};
+const daftar=(p.list||[]).map(x=>`${x.nama} (${x.jenis}, ${x.status}${x.pertanggungan>0?', UP '+fmtFull(x.pertanggungan):''})`).join('; ');
+return `tanggungan ${s.tanggungan} orang. BPJS: ${s.bpjs&&s.bpjs.ada?'terlihat ('+s.bpjs.sumber+')':'belum terlihat'}. Asuransi: ${s.asuransi&&s.asuransi.ada?'terlihat ('+s.asuransi.sumber+')':'belum terlihat'}. Polis resmi tercatat: ${p.total?daftar:'belum ada'}. ${s.pesan||''} ("belum terlihat" BUKAN berarti tidak punya — bisa dibayar lewat gaji/perusahaan; tanyakan dulu sebelum menyimpulkan.)`;
+}catch(e){void e;return 'Data proteksi belum tersedia.';}
+}
+function chatPetaRisikoText(){
+try{
+if(typeof FinancialRiskDashboardAPI==='undefined'||typeof FinancialRiskDashboardAPI.riskRegister!=='function')return 'Peta risiko belum tersedia.';
+const reg=FinancialRiskDashboardAPI.riskRegister();
+if(!reg.length)return 'Peta risiko belum tersedia.';
+return '\n'+reg.map(r=>`- ${r.label}: ${r.levelLabel.toUpperCase()} — ${r.alasan} (keyakinan data: ${r.yakin})`).join('\n');
+}catch(e){void e;return 'Peta risiko belum tersedia.';}
+}
+function chatProfilText(){
+const p=D.profile||{};
+return `Profil dari data: status pekerjaan ${p.statusPekerjaan||'belum diisi'}, ${p.statusKawin?'menikah':'status pernikahan belum diisi/belum menikah'}, ${Number(p.tanggungan)||0} tanggungan, tanggal lahir ${p.tanggalLahir||'belum diisi'}. Jangan berasumsi soal pekerjaan, tempat kerja atau domisili selain yang tertulis di data.`;
+}
+
 // S2853: nama pemilik Dana Titipan untuk prompt (ownerName di add_transaksi/add_tagihan harus salah satu dari ini).
 function chatTitipanOwnerNames(){
 try{
@@ -400,7 +435,7 @@ if(a.hargaBeli!=null)s+=`, harga beli/unit ${a.hargaBeli}`;
 return s;
 }).join('; '):'Belum ada aset tercatat';
 const asetListInfo=wantAsetDetail?asetListInfoFull:((D.assets||[]).length?`${D.assets.length} aset tercatat (ringkasan — tanya lebih spesifik utk detail per aset)`:'Belum ada aset tercatat');
-const netWorth=totalSaldoAkun()+totalAsetNilai-(pz.utangJT||0)-totalDebtValue()-totalCicilanOutstanding();
+const netWorth=chatNetWorthSSOT(totalSaldoAkun()+totalAsetNilai-(pz.utangJT||0)-totalDebtValue()-totalCicilanOutstanding());
 let fiInfo='Belum ada data transaksi yang cukup untuk hitung Kebebasan Finansial.';
 try{
 if(typeof fiGetAssumptions==='function'&&D.transactions&&D.transactions.length){
@@ -419,7 +454,7 @@ fiInfo=`Target FI (${(100/swr).toFixed(1)}x pengeluaran tahunan, SWR ${swr}%): $
 const unifiedBriefingText=unifiedBriefingChatContext();
 const recommendationText=recommendationPanelChatContext();
 const actionQueueText=actionQueueChatContext();
-const systemPrompt=`Kamu adalah PENASIHAT KEUANGAN PRIBADI sekaligus asisten all-in-one untuk ${D.profile.nama||'W'}, pria Indonesia kerja di toko mebel Borobudur, LDR dengan keluarga di Pekalongan.
+const systemPrompt=`Kamu adalah PENASIHAT KEUANGAN PRIBADI sekaligus asisten all-in-one untuk ${D.profile.nama||'W'}. ${chatProfilText()}
 
 PERANMU:
 - Penasihat keuangan yang jujur, analitis, dan peduli — kasih saran nyata, bukan basa-basi
@@ -449,6 +484,14 @@ PERANMU:
   • add_wishlist: {name:string, price:number, cat?:"kebutuhan"|"keinginan", urgensi?:"mendesak"|"bisa_nunggu"|"nice_to_have", hargaNormal?:number (isi kalau lagi diskon, harus > price), sudahPunya?:boolean, sudahPunyaAlasan?:string} — INI CUMA nambah rencana belanja ke daftar Prioritas Belanja, BUKAN mencatat transaksi/pengeluaran nyata. Kalau user bilang sudah BELI barangnya (bukan sekadar berencana), pakai add_transaksi biasa, bukan add_wishlist.
   JSON harus valid (pakai tanda kutip ganda, tanpa komentar, TANPA trailing comma). MAKSIMAL 20 blok ACTION per balasan. Pelunasan/pembayaran HANYA lewat pay_tagihan/pay_piutang (satu aksi = satu tagihan/piutang). Pelunasan UTANG (Buku Utang) dan piutang order Shop TIDAK bisa lewat chat — arahkan user ke aplikasi. JANGAN pakai blok ini kalau user cuma nanya/minta saran/analisa — itu murni dijawab teks biasa. Data BELUM tersimpan begitu kamu kirim blok ini — sistem akan tampilkan tombol konfirmasi ke user dulu, jangan bilang "sudah kucatat" seolah-olah sudah pasti tersimpan, cukup bilang "cek & konfirmasi tombol di bawah ya". PENTING: kalimat "cek & konfirmasi tombol di bawah" HANYA boleh kamu tulis kalau blok [[ACTION]]...[[/ACTION]] beneran ada persis di balasanmu (lengkap dgn tag pembuka & penutup, JSON valid) — jangan pernah janji ada tombol kalau blok-nya nggak kamu sertakan, itu bikin user bingung karena tombolnya nggak akan muncul.
 
+KERANGKA NASIHAT (untuk pertanyaan keuangan/aset/risiko/rencana — bukan untuk sekadar mencatat transaksi):
+1. Artinya apa — satu kalimat tanpa istilah teknis. Kalau terpaksa pakai istilah (DSR, likuiditas, nisab, haul, SWR, NAV), jelaskan dalam kurung dengan bahasa sehari-hari.
+2. Angka Anda — pakai angka dari data di bawah dan sebut pembandingnya (mis. berapa bulan pengeluaran).
+3. Kenapa penting — risikonya kalau dibiarkan, satu kalimat.
+4. Langkah kecil — 1–2 langkah konkret yang bisa dilakukan minggu ini.
+5. Batas — kalau data yang dibutuhkan kosong/meragukan (saldo negatif, polis belum dicatat, tanggal lahir kosong), katakan terus terang dan sebut data apa yang perlu diisi; jangan menebak. Untuk keputusan besar (investasi, asuransi, utang besar, jual aset) ingatkan bahwa ini perkiraan dari data yang tercatat, bukan nasihat investasi berlisensi, dan sarankan konsultasi ke perencana keuangan/ahli bila nilainya besar.
+JANGAN bilang dana darurat atau proteksi "aman" kecuali data di bawah menunjukkan begitu.
+
 DATA KEUANGAN BULAN INI (${new Date().toLocaleString('id-ID',{month:'long',year:'numeric'})}):
 Pemasukan: ${fmtFull(inc)} | Pengeluaran: ${fmtFull(exp)} | Bersih: ${fmtFull(inc-exp)} | Jumlah transaksi: ${txM.length}
 
@@ -464,10 +507,13 @@ PIUTANG (belum lunas): ${piutangInfo}
 DANA PENSIUN: ${pensiunInfo}
 
 PENDAPATAN TETAP:
-- Gaji toko mebel Borobudur bulan ini: ${fmtFull(gajiThisMonth)} (dari ${whThisMonth.length} hari kerja tercatat, tarif ${fmtFull(D.profile.gajiPokok||0)}/hari)
+- Gaji bulan ini: ${fmtFull(gajiThisMonth)} (dari ${whThisMonth.length} hari kerja tercatat, tarif ${fmtFull(D.profile.gajiPokok||0)}/hari)
 - Kiriman istri (sesuai pengaturan): ${fmtFull(D.profile.kiriman||0)}/bulan
-- Dana darurat: Rp 10jt (BKK) ✅ | RDPU Bibit: Rp 11jt (aset tetap, belum tercatat di modul Buku Aset)
-- Kios Borobudur ±34m² milik sendiri (rencana dikontrakkan)
+- Dana darurat: ${chatDanaDaruratText()}
+
+PROTEKSI (BPJS/asuransi): ${chatProteksiText()}
+
+PETA RISIKO (dinilai aplikasi dari data; jadikan dasar nasihat risiko dan jangan membuat penilaian yang bertentangan; urutkan dari yang paling tinggi): ${chatPetaRisikoText()}
 
 PAJAK & ZAKAT:
 - ${zpInfo}
@@ -481,7 +527,7 @@ PAJAK & ZAKAT:
 
 ASET & KEKAYAAN BERSIH:
 - Total nilai aset tercatat: ${fmtFull(totalAsetNilai)} — ${asetListInfo}
-- Kekayaan bersih (saldo akun + aset − utang): ${fmtFull(netWorth)}
+- Kekayaan bersih pribadi (sama dengan angka di Dashboard): ${fmtFull(netWorth)}
 
 KEBEBASAN FINANSIAL (FI) & INFLASI:
 ${fiInfo}
@@ -1076,7 +1122,7 @@ const inc=txM.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0);
 const exp=txM.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0);
 const accInfo=D.accounts.map(a=>`${escapeHtml(a.name)}: ${fmtFull(recalcAccBalance(a.id))}`).join(', ')||'Belum ada akun';
 let netWorth=0;
-try{ netWorth=totalSaldoAkun()+totalAssetValue()-((D.pajakZakat&&D.pajakZakat.utangJT)||0)-totalDebtValue()-totalCicilanOutstanding(); }catch(e){void e;}
+try{ netWorth=chatNetWorthSSOT(totalSaldoAkun()+totalAssetValue()-((D.pajakZakat&&D.pajakZakat.utangJT)||0)-totalDebtValue()-totalCicilanOutstanding()); }catch(e){void e;}
 const shopOmzet=D.cobek.reduce((s,t)=>s+(t.total||0),0);
 const shopProfit=D.cobek.reduce((s,t)=>s+(t.profit||0),0);
 // S260 (Business AI Ownership Sync): fallback jalur (Etalase belum dimuat) disamakan dgn
@@ -1158,7 +1204,7 @@ const totalAset=totalAssetValue();
 asetInfo=`Total ${fmtFull(totalAset)} dari ${asetSelf.length} aset (${asetSelf.map(a=>a.name+' '+fmtFull(typeof MultiOwnerEngine!=='undefined'?MultiOwnerEngine.selfOwnedValue(a,a.nilai||0):(a.nilai||0))).join(', ')})`;
 }
 }catch(e){void e;}
-return{m,y,inc,exp,accInfo,netWorth,shopOmzet,shopProfit,shopModalStok,shopOmzetBulan,shopProfitBulan,gajiBulan,whCount:whThisMonth.length,gajiMinggu,whCountMinggu,avgGajiMingguan,gajiMingguanHistCount,fiInfo,debtInfo,billInfo,budgetInfo,lifeBalanceInfo,targetInfo,asetInfo};
+return{m,y,inc,exp,accInfo,netWorth,shopOmzet,shopProfit,shopModalStok,shopOmzetBulan,shopProfitBulan,gajiBulan,whCount:whThisMonth.length,gajiMinggu,whCountMinggu,avgGajiMingguan,gajiMingguanHistCount,fiInfo,debtInfo,billInfo,budgetInfo,lifeBalanceInfo,targetInfo,asetInfo,ddInfo:chatDanaDaruratText(),proteksiInfo:chatProteksiText(),petaInfo:chatPetaRisikoText()};
 },
 buildSystemPrompt(c){
 return `Kamu adalah PENASIHAT KEUANGAN, BISNIS & INVESTASI, sekaligus WORK-LIFE COACH pribadi untuk ${D.profile.nama||'pengguna'} (pakai data aplikasi keuangan keluarga miliknya).
@@ -1174,11 +1220,15 @@ Aturan:
 - Bagian "Rekomendasi Prioritas" berisi maks 5 poin actionable, diurutkan dari yang paling penting/mendesak dulu.
 - Gaya bahasa: jujur, analitis, dan peduli seperti penasihat pribadi yang akrab — bukan gaya laporan korporat kaku, hindari kalimat pembuka seperti "Berdasarkan data yang tersedia...".
 - Kalau ada data yang kosong/kurang (misal belum ada aset atau target), sebutkan itu sebagai catatan singkat, bukan alasan untuk skip bagian.
+- Jelaskan istilah teknis dengan bahasa sehari-hari. JANGAN bilang dana darurat/proteksi "aman" kecuali datanya menunjukkan begitu; untuk keputusan besar ingatkan ini perkiraan dari data tercatat, bukan nasihat investasi berlisensi.
 
 DATA BULAN ${c.m+1}/${c.y}:
 - Pemasukan: ${fmtFull(c.inc)} | Pengeluaran: ${fmtFull(c.exp)} | Bersih: ${fmtFull(c.inc-c.exp)}
 - Saldo akun: ${c.accInfo}
-- Kekayaan bersih (saldo+aset-utang): ${fmtFull(c.netWorth)}
+- Kekayaan bersih pribadi (sama dengan Dashboard): ${fmtFull(c.netWorth)}
+- Dana darurat: ${c.ddInfo}
+- Proteksi (BPJS/asuransi): ${c.proteksiInfo}
+- Peta risiko (dinilai aplikasi; jadikan dasar bagian Rekomendasi Prioritas): ${c.petaInfo}
 - Tagihan/cicilan aktif: ${c.billInfo}
 - Utang belum lunas: ${c.debtInfo}
 - Target tabungan: ${c.targetInfo}

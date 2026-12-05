@@ -160,6 +160,10 @@ const InvestmentListUI = {
         metaBox.insertAdjacentElement('afterend', filterNoteBox);
       }
       if (InvestmentListUI.filterOwnerIds.length) {
+        // S3119: buang ID pemilik usang SEBELUM dipakai menghitung baris info ini.
+        try { InvestmentListUI._pruneStaleFilter(Investment.getHoldings() || []); } catch (err) { /* abaikan, filter tetap seperti semula */ }
+      }
+      if (InvestmentListUI.filterOwnerIds.length) {
         // Reuse Investment.getHoldings()/_holdingMatchesFilter() (S662) + Investment.
         // holdingValue() (SUDAH ADA, dipakai _renderList() juga) -- 0 rumus baru.
         // Dibungkus try/catch PER HOLDING (pola sama _renderList()): 1 holding korup
@@ -209,6 +213,9 @@ const InvestmentListUI = {
     }
     if (typeof Investment === 'undefined') { el.innerHTML = ghostBanner; return; }
     const allHoldings = Investment.getHoldings();
+    // S3119: filter tersimpan (localStorage) bisa memuat ID pemilik yang sudah tidak ada
+    // -> tanpa checkbox tapi tetap menyaring ("0 dari 13 holding"). Bersihkan dulu.
+    InvestmentListUI._pruneStaleFilter(allHoldings);
     if (!allHoldings.length) {
       el.innerHTML = ghostBanner + '<div class="empty"><div class="empty-icon">💹</div><div class="empty-text">Belum ada holding investasi tercatat</div></div>';
       return;
@@ -447,6 +454,19 @@ const InvestmentListUI = {
   // & perilaku dari luar 0 berubah, cuma body-nya sekarang delegasi 1 baris.
   _loadFilterPrefsOnce() {
     FilterPrefsStore.loadOnce(InvestmentListUI);
+  },
+  // _pruneStaleFilter(allHoldings) — S3119. Daftar ID valid = pemilik non-SELF yang muncul
+  // di holding sekarang (sumber SAMA dgn checkbox di _renderFilterBar()). Dilewati kalau
+  // holding kosong (data belum termuat / memang kosong) supaya filter sah tidak hilang.
+  _pruneStaleFilter(allHoldings) {
+    if (!allHoldings || !allHoldings.length || typeof FilterPrefsStore === 'undefined' || typeof FilterPrefsStore.pruneStale !== 'function') return false;
+    const valid = new Set();
+    allHoldings.forEach((h) => {
+      let owners;
+      try { owners = Investment.getOwners(h); } catch (err) { owners = []; }
+      (owners || []).forEach((o) => { if (o && !o.isSelf && o.ownerId) valid.add(String(o.ownerId)); });
+    });
+    return FilterPrefsStore.pruneStale(InvestmentListUI, valid);
   },
   _saveFilterPrefs() {
     FilterPrefsStore.save(InvestmentListUI);

@@ -374,6 +374,47 @@ function _aiContextShop() {
 // bukan micro-benchmark presisi tinggi. Murni wrapper — TIDAK menulis
 // apa pun, TIDAK mengubah nilai balik fn asli (`result` dikembalikan apa
 // adanya supaya pemanggil bisa tetap pakai hasilnya kalau perlu).
+// S3126 — _aiContextProteksi()/_aiContextCadangan(): reuse getProteksiStatus() & getDanaDaruratStatus() (cash-projection.js) APA ADANYA,
+// supaya rule/engine AI bisa membaca proteksi & dana darurat tanpa membaca D langsung. Guard: tidak tersedia -> {available:false}.
+function _aiContextProteksi() {
+  if (typeof D === 'undefined' || !D || typeof getProteksiStatus !== 'function') return { available: false };
+  const s = getProteksiStatus();
+  return {
+    available: true,
+    tanggungan: s.tanggungan,
+    bpjsTerlihat: !!(s.bpjs && s.bpjs.ada),
+    asuransiTerlihat: !!(s.asuransi && s.asuransi.ada),
+    polisTercatat: s.polis ? s.polis.total : 0,
+    lengkap: !!s.lengkap,
+  };
+}
+
+function _aiContextCadangan() {
+  if (typeof D === 'undefined' || !D || typeof getDanaDaruratStatus !== 'function') return { available: false };
+  const s = getDanaDaruratStatus();
+  return {
+    available: true,
+    adaTarget: s.ada,
+    terkumpul: s.saved,
+    target: s.target,
+    persen: s.pct,
+    bulanCakup: s.bulanCakup,
+    tercapai: s.aman,
+  };
+}
+
+// S3127 — _aiContextRisiko(): ringkasan Peta Risiko (FinancialRiskDashboardAPI.riskRegister) untuk rule/engine AI.
+function _aiContextRisiko() {
+  if (typeof FinancialRiskDashboardAPI === 'undefined' || typeof FinancialRiskDashboardAPI.riskRegister !== 'function') return { available: false };
+  const reg = FinancialRiskDashboardAPI.riskRegister();
+  return {
+    available: true,
+    tinggi: reg.filter((r) => r.level === 'high').map((r) => r.id),
+    sedang: reg.filter((r) => r.level === 'medium').map((r) => r.id),
+    belumBisaDinilai: reg.filter((r) => r.level === 'unknown').map((r) => r.id),
+  };
+}
+
 function _aiMeasureMs(fn) {
   const start = Date.now();
   const result = fn();
@@ -402,6 +443,9 @@ const AIContext = {
       asset: _aiContextAsset(),
       vehicle: _aiContextVehicle(),
       shop: _aiContextShop(),
+      proteksi: _aiContextProteksi(),
+      cadangan: _aiContextCadangan(),
+      risiko: _aiContextRisiko(),
     };
   },
 };

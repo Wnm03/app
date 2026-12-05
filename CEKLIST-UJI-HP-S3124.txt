@@ -1,0 +1,28 @@
+CEKLIST UJI HP — S3120 s.d. S3124 (filter Penanggung & struk Shop)
+Tandai [x] bila lolos. Uji di Android/iOS asli (bukan emulator), layar 360-390 px.
+
+A. FILTER PENANGGUNG (Uang > Filter)
+[ ] Select "Penanggung Pengeluaran" punya: Semua, Milik Sendiri, Dana Titipan, Pemilik lain (status milik), grup "Per pemilik".
+[ ] Pilih "Milik Sendiri": pengeluaran akun biasa + pengeluaran akun multi-pemilik TANPA penanggung ikut tampil.
+[ ] Pilih satu pemilik di grup "Per pemilik": hanya pengeluaran yang ditanggung pemilik itu.
+[ ] Di atas daftar muncul ringkasan "<opsi>: N pengeluaran · Total Rp ..."; hilang saat kembali ke "Semua Penanggung".
+[ ] Income/transfer tidak tampil saat filter Penanggung aktif (disengaja).
+[ ] Baris pengeluaran yang ditanggung pemilik lain punya chip "🔒 Titipan: Nama" / "✅ Nama"; Milik Sendiri tanpa chip.
+[ ] Tutup-buka aplikasi: pilihan filter pulih; hapus pemilik lalu buka lagi -> kembali ke "Semua", panel Filter tidak terbuka sendiri.
+[ ] Badge "Filter (n)" bertambah 1 saat Penanggung aktif; Reset Filter mengosongkan.
+
+B. STRUK KASIR (Shop > Kasir)
+[ ] Bayar & Simpan sebuah transaksi lalu "📤 Bagikan Struk": share sheet muncul; BATAL -> tidak ada toast "disalin".
+[ ] "🖼 Struk JPG": share sheet menampilkan file struk-<no>.jpg; kirim ke WhatsApp/Galeri; gambar terbaca (nama toko tebal, harga rata kanan, TOTAL tebal).
+[ ] Browser tanpa dukungan share file: JPG terunduh + toast "Struk disimpan sebagai JPG".
+[ ] "💬 WhatsApp": terbuka chat ke nomor pelanggan dengan teks struk; nomor kosong -> toast "Isi nomor HP pelanggan dulu".
+[ ] Transaksi DP: struk menulis "Metode bayar: DP (sisa piutang)" dan Sisa piutang benar; lunas -> "Tunai".
+[ ] Tombol "🗑 Kosongkan" lalu Bagikan -> toast "Keranjang masih kosong" (struk lama tidak ikut terkirim).
+[ ] Keranjang terisi (belum bayar) + Bagikan/Struk JPG/WhatsApp -> muncul konfirmasi "Struk ini masih DRAFT"; Batal = tidak terkirim; JPG ber-watermark "DRAFT".
+[ ] Layout dua baris tombol (Bagikan|JPG, WhatsApp|Kosongkan) tidak terpotong di 360 px; target sentuh nyaman.
+
+C. RIWAYAT PENJUALAN (Shop > Riwayat)
+[ ] Tiap baris punya tombol 🧾 (di sebelah ↩️); ketuk 🧾 TIDAK membuka modal edit.
+[ ] 🧾 membagikan JPG berlabel "Salinan struk" dengan item, diskon, ongkir, total benar.
+[ ] Transaksi DP yang piutangnya masih terbuka: sisa piutang tampil; yang sudah lunas: sisa 0.
+[ ] Catatan: uang diterima pada struk ulang = DP dan kembalian 0 (data tidak tersimpan) — bukan bug.

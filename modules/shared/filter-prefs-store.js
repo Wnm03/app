@@ -65,6 +65,26 @@ target.filterSettlement='';
 // kosong (0 crash, pola sama try/catch cardCollapsePrefs).
 }
 },
+// pruneStale(target, validIds) — S3119. Buang ID pemilik di target.filterOwnerIds yang
+// TIDAK ada lagi di validIds (pemilik dihapus/di-merge/ID lama dari localStorage).
+// Bug asal: ID usang tidak punya checkbox di filter bar (checkbox dibangun dari pemilik
+// yang ada sekarang) tapi tetap ikut _xxxMatchesFilter() -> daftar kosong
+// ("0 dari 13 holding") padahal semua checkbox tampak kosong & user tidak bisa
+// membersihkannya. Kalau hasil prune kosong, filterSettlement ikut dikosongkan
+// (status tanpa pemilik terpilih tidak bermakna). Kalau ada yang berubah, hasilnya
+// langsung disimpan ulang supaya localStorage ikut bersih. Return true kalau berubah.
+// validIds WAJIB berasal dari data yang sudah termuat (pemanggil tidak memanggil ini
+// untuk daftar kosong/belum termuat, supaya filter sah tidak terhapus saat boot).
+pruneStale(target,validIds){
+if(!target||!Array.isArray(target.filterOwnerIds)||!target.filterOwnerIds.length)return false;
+const valid=new Set(Array.from(validIds||[]).map(String));
+const kept=target.filterOwnerIds.filter(id=>valid.has(String(id)));
+if(kept.length===target.filterOwnerIds.length)return false;
+target.filterOwnerIds=kept;
+if(!kept.length)target.filterSettlement='';
+FilterPrefsStore.save(target);
+return true;
+},
 save(target){
 if(!target||typeof localStorage==='undefined')return;
 try{

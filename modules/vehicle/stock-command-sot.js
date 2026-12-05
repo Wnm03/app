@@ -123,17 +123,17 @@
       if(saveNow&&typeof save==='function')save();
       return {ok:true,part:p,qtyRemoved:q,replayed:false};
     }
-    const idx=p.priceHistory.findIndex(h=>h&&h.txId===txId);
+    const idx=p.priceHistory.findIndex(h=>h&&String(h.txId)===String(txId));
     if(idx===-1){
-      if(Array.isArray(p.txRefs))p.txRefs=p.txRefs.filter(x=>x!==txId);
-      if(p.lastTxId===txId){const last=p.priceHistory[p.priceHistory.length-1];p.lastTxId=last?(last.txId||null):null;}
+      if(Array.isArray(p.txRefs))p.txRefs=p.txRefs.filter(x=>String(x)!==String(txId));
+      if(String(p.lastTxId)===String(txId)){const last=p.priceHistory[p.priceHistory.length-1];p.lastTxId=last?(last.txId||null):null;}
       if(saveNow&&typeof save==='function')save();
       return {ok:true,part:p,qtyRemoved:q,replayed:false,historyMissing:true};
     }
     const entry=p.priceHistory[idx], after=p.priceHistory.slice(idx+1);
     p.priceHistory.splice(idx,1);
-    if(Array.isArray(p.txRefs))p.txRefs=p.txRefs.filter(x=>x!==txId);
-    if(p.lastTxId===txId){const last=p.priceHistory[p.priceHistory.length-1];p.lastTxId=last?(last.txId||null):null;}
+    if(Array.isArray(p.txRefs))p.txRefs=p.txRefs.filter(x=>String(x)!==String(txId));
+    if(String(p.lastTxId)===String(txId)){const last=p.priceHistory[p.priceHistory.length-1];p.lastTxId=last?(last.txId||null):null;}
     if(typeof entry.qtyBefore==='number'){
       let curQty=entry.qtyBefore;
       let curAvg=(typeof entry.avgPriceBefore==='number'&&entry.avgPriceBefore>0)?entry.avgPriceBefore:null;

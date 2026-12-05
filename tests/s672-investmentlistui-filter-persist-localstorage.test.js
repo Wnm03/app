@@ -245,7 +245,7 @@ test('localStorage TIDAK tersedia sama sekali (typeof undefined) -> render()/han
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
       }[c])),
       fmt: (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID'),
-      uid: () => 'inv_1',
+      uid: (() => { let n = 0; return () => 'inv_' + (n += 1); })(), // S3119: id unik (prune memeriksa pemilik tiap holding)
       save: () => {},
       toast: () => {},
     },
