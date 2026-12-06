@@ -16,6 +16,31 @@
 // masalah SETELAH isi form & tekan simpan (pesan "asal dan tujuan harus
 // berbeda" yg membingungkan kalau akunnya memang cuma ada 1). Guard di
 // sini kasih tahu SEBELUM modal dibuka, lebih jelas akar masalahnya.
+// Mesin kanonis pembentuk transfer berpasangan. Dipakai oleh modal transfer umum
+// dan alur khusus Dana Titipan agar struktur transfer_out/transfer_in, pair ID,
+// serta penulisan transaksi selalu identik (tidak ada implementasi transfer kedua).
+function createFinanceTransferPair(input){
+const p=input||{};
+const fromAcc=(D.accounts||[]).find(a=>a&&String(a.id)===String(p.fromAccountId));
+const toAcc=(D.accounts||[]).find(a=>a&&String(a.id)===String(p.toAccountId));
+const amount=Number(p.amount);
+const date=String(p.date||'').slice(0,10);
+if(!fromAcc||!toAcc||String(fromAcc.id)===String(toAcc.id))throw new Error('INVALID_TRANSFER_ACCOUNTS');
+if(!Number.isFinite(amount)||amount<=0||amount>999000000000)throw new Error('INVALID_TRANSFER_AMOUNT');
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||(typeof isTxDateImplausible==='function'&&isTxDateImplausible(date)))throw new Error('INVALID_TRANSFER_DATE');
+if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT||typeof FinanceTxSOT.createMany!=='function')throw new Error('FINANCE_TX_SOT_REQUIRED');
+const pairId=p.transferPairId||uid();
+const common={amount,category:'Transfer',date,transferPairId:pairId};
+const extra=p.metadata&&typeof p.metadata==='object'?p.metadata:{};
+const note=String(p.note||'Transfer').trim()||'Transfer';
+const rows=[
+{id:p.outId||uid(),...common,...extra,type:'transfer_out',note:`${note} → ${toAcc.name||'Tujuan'}`,accountId:fromAcc.id},
+{id:p.inId||uid(),...common,...extra,type:'transfer_in',note:`${note} ← ${fromAcc.name||'Sumber'}`,accountId:toAcc.id}
+];
+FinanceTxSOT.createMany(rows);
+return {pairId,rows,fromAcc,toAcc};
+}
+
 function openTransferModal(){
 if(!D.accounts||D.accounts.length<2){toast('⚠️ Butuh minimal 2 akun untuk transfer — tambah akun dulu di Kelola Akun');return;}
 populateAccFilters();
@@ -71,8 +96,8 @@ if(typeof recalcAccBalance==='function'){
   }
 }
 const note=(document.getElementById('trNote').value||'').trim()||'Transfer';
-const transferPairId=uid();
-FinanceTxSOT.createMany([{id:uid(),type:'transfer_out',amount:amt,category:'Transfer',note:`${note} → ${toAcc.name}`,date,accountId:from,transferPairId},{id:uid(),type:'transfer_in',amount:amt,category:'Transfer',note:`${note} ← ${fromAcc.name}`,date,accountId:to,transferPairId}]);
+const transfer = createFinanceTransferPair({fromAccountId:from,toAccountId:to,amount:amt,date,note});
+const transferPairId=transfer.pairId;
 save();closeModal('transferModal');if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});
 // Sesi C (lanjutan AUDIT-SESI-C-EVENTBUS-D-WRITES-NO-EMIT.md temuan #2):
 // saveTransfer() SEBELUMNYA 0% emit AIBus -- beda dari saveTx()/

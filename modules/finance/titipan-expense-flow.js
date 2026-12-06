@@ -42,6 +42,52 @@ const TitipanExpenseFlow = {
     return list.find((o) => o && String(o.ownerId) === String(ownerId)) || null;
   },
 
+  // S3188 — isPureSelfAccount(accountId): true bila akun ada dan SEMUA pemilik
+  // efektifnya SELF (mis. acc_cash/acc_bri). false bila ada porsi non-SELF
+  // (rekening titipan/owner atau akun campuran). null bila akun tidak ditemukan
+  // atau pemiliknya tidak bisa ditentukan. Pemilik efektif dibaca lewat
+  // MultiOwnerEngine.getOwners() (owners[] menang, lalu sintesis titipan,
+  // lalu field `ownership`, default SELF) -- aturan yang sama dgn akun.js,
+  // jadi tidak ada definisi "SELF" baru di sini.
+  isPureSelfAccount(accountId) {
+    if (accountId == null || accountId === '') return null;
+    if (typeof D === 'undefined' || !D || !Array.isArray(D.accounts)) return null;
+    const acc = D.accounts.find((a) => a && String(a.id) === String(accountId));
+    if (!acc) return null;
+    if (typeof MultiOwnerEngine !== 'undefined' && typeof MultiOwnerEngine.getOwners === 'function') {
+      const r = MultiOwnerEngine.getOwners(acc);
+      if (r && r.ok && Array.isArray(r.owners) && r.owners.length > 0) {
+        return r.owners.every((o) => o && o.isSelf === true);
+      }
+      return null;
+    }
+    if (typeof isAccOwnershipSelf === 'function') return isAccOwnershipSelf(acc) === true;
+    return null;
+  },
+
+  // S3188 — checkPinjamUtangAccount(accountId): aturan arah "Utang" (jalur lama).
+  // Jalur lama mencatat pengeluaran dari akun yang dipilih lalu membuat utang di
+  // samping; pada akun SELF murni itu menurunkan Kekayaan Bersih dua kali. Karena
+  // itu arah "Utang" hanya boleh untuk akun titipan/owner. Uang owner yang memang
+  // pindah ke akun SELF dicatat lewat "Pinjaman Dana Titipan" (transfer berpasangan
+  // + utang tertaut, DanaTitipanOwnerMovementAPI.recordBorrowingTransfer).
+  // Dipakai validate() dan dipanggil UI lebih awal supaya pengguna tidak sempat
+  // diminta konfirmasi untuk simpanan yang pasti ditolak.
+  checkPinjamUtangAccount(accountId) {
+    const pure = this.isPureSelfAccount(accountId);
+    if (pure === true) {
+      return {
+        ok: false,
+        code: 'PINJAM_UTANG_REQUIRES_TITIPAN_ACCOUNT',
+        reason: 'Arah "Utang (lama)" hanya untuk akun titipan/pemilik. Akun ini milik sendiri, jadi pengeluarannya akan terhitung dua kali di Kekayaan Bersih. Untuk uang pemilik yang pindah ke akun sendiri, pakai "Pinjaman Dana Titipan" (Perpindahan Dana › Transfer nyata rekening pemilik → SELF).',
+      };
+    }
+    if (pure === null) {
+      return { ok: false, code: 'PINJAM_UTANG_ACCOUNT_UNKNOWN', reason: 'Akun untuk arah "Utang (lama)" tidak ditemukan atau pemiliknya tidak jelas' };
+    }
+    return { ok: true };
+  },
+
   // computeSplitRows(nominal, owners) — Design Lock §9-10. `owners` di sini
   // sudah ter-resolve ({ownerId, ownerName, porsi}). Single owner: seluruh
   // nominal jadi 1 row (porsi tidak relevan, §7). Multi owner: reuse
@@ -132,6 +178,10 @@ const TitipanExpenseFlow = {
     }
     if (!input.category) return { ok: false, reason: 'Kategori wajib diisi' };
     if (!input.accountId) return { ok: false, reason: 'Akun wajib dipilih' };
+    if (input.pinjamUtang === true) {
+      const acc = this.checkPinjamUtangAccount(input.accountId);
+      if (!acc.ok) return acc;
+    }
     if (!input.date) return { ok: false, reason: 'Tanggal wajib diisi' };
     if (typeof isTxDateImplausible === 'function' && isTxDateImplausible(String(input.date).slice(0, 10))) {
       return { ok: false, reason: 'Tanggal ' + input.date + ' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000)' };

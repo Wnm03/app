@@ -127,5 +127,5 @@
     const tx=begin(keys);
     try{const result=fn();tx.commit();return result;}catch(e){tx.rollback();throw e;}
   }
-  g.FinanceCrossEntityAtomic=Object.freeze({begin,run,emit});
+  g.FinanceCrossEntityAtomic=Object.freeze({begin,run,emit,isActive:()=>!!active});
 })(typeof globalThis!=='undefined'?globalThis:window);

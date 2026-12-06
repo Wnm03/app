@@ -1108,6 +1108,15 @@ updateCicilanTenorUI();
 // toggleCicilanSharedFields, syncCicilanDate, openCicilanHistoryFromTx) dipindah ke
 // cicilan.js (lihat CLAUDE.md catatan kerja "split transaksi.js") -- tetap global
 // (bukan module), tetap dipanggil persis sama dari sini & dari HTML (modals.js).
+// Tombol "Pindah porsi" di modal Edit Transaksi: hanya untuk pengeluaran SELF yang boleh dipindah porsinya.
+// Tidak menambah jalur investasi/penyimpanan di form; tombol hanya membuka lembar Pindah Porsi terpisah.
+function _txPortionSync(t){
+const del=document.getElementById('txDelBtn');if(!del||!del.parentElement)return;
+let w=document.getElementById('txPortionMoveWrap');
+if(!t||t.type!=='expense'||typeof DanaTitipanOwnerMovementUI==='undefined'||!DanaTitipanOwnerMovementUI||typeof DanaTitipanOwnerMovementUI.portionButtonHtml!=='function'){if(w)w.innerHTML='';return;}
+if(!w){w=document.createElement('div');w.id='txPortionMoveWrap';del.insertAdjacentElement('beforebegin',w);}
+w.innerHTML=DanaTitipanOwnerMovementUI.portionButtonHtml(t.id,'tx');
+}
 function openTxModal(type){
 txEditId=null;
 _txResetVehicleContext();
@@ -1117,6 +1126,7 @@ _txAssetManuallySet=false;
 _txCatLearnSource=null;
 document.getElementById('txModalTitle').textContent='Tambah Transaksi';
 document.getElementById('txDelBtn').style.display='none';
+_txPortionSync(null);
 const servisEditBtnNew=document.getElementById('txEditServisBtn');
 if(servisEditBtnNew)servisEditBtnNew.style.display='none';
 resetPayMethodLock();
@@ -1192,6 +1202,8 @@ function editTx(id){
 const t=D.transactions.find(x=>x.id===id);
 if(!t)return;
 if(t.type==='transfer_in'||t.type==='transfer_out'){toast('⚠️ Transfer antar akun tidak bisa diedit di sini. Hapus & buat ulang kalau salah.');return;}
+if(t.titipanBorrowingRepaymentId){toast('⚠️ Cicilan utang Dana Titipan tidak dapat diedit langsung. Hapus transaksi cicilan lalu catat ulang agar saldo utang tetap sinkron.');return;}
+if(typeof DanaTitipanOwnerMovementAPI!=='undefined'&&DanaTitipanOwnerMovementAPI.getActiveReallocations().some((m)=>String(m.sourceTxId)===String(t.id))){toast('⚠️ Transaksi ini menjadi sumber realokasi Dana Titipan. Batalkan realokasi terlebih dahulu sebelum mengedit transaksi.');return;}
 txEditId=id;
 _txResetVehicleContext();
 _txPayMethodTouchedByUser=false;
@@ -1202,6 +1214,7 @@ _txPayMethodTouchedByUser=false;
 _txAssetManuallySet=!!t.assetId;
 document.getElementById('txModalTitle').textContent='Edit Transaksi';
 document.getElementById('txDelBtn').style.display='flex';
+_txPortionSync(t);
 resetPayMethodLock();
 // BUGFIX (bug: "field Cicilan/Langganan kebawa dari transaksi lain saat Edit"): dulu
 // editTx() cuma isi ulang field panel Cicilan/Langganan (Nama/Total/Tenor/Bunga/dst)

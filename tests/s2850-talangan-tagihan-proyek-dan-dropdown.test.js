@@ -55,7 +55,7 @@ test('S2850 item 1: proyek dana klien tetap perilaku lama (bukan talangan otomat
 test('S2850 item 1: kabel markBillPaid — proyek non-klien lewati dialog pemilik, tetap tertaut item, tagihan-kalender tetap 1599 baris', () => {
   const src = fs.readFileSync('modules/finance/tagihan-kalender.js', 'utf8');
   assert.match(src, /const _talProj=\(_renovBillProject&&typeof billRenovTalanganMeta==='function'\)\?billRenovTalanganMeta\(b,_renovBillProject\):null/);
-  assert.match(src, /if\(_renovBillProject&&!_talProj&&typeof resolveRenovBillOwner==='function'\)\{/);
+  assert.match(src, /if\(_renovBillProject&&!_talProj&&!_modalInv&&typeof resolveRenovBillOwner==='function'\)\{/);
   assert.match(src, /const _talMeta=_talProj\|\|/);
   assert.match(src, /applyRenovBillPayment\(b,\{id:_payTxId/); // tautan item proyek tetap
   assert.ok((src.match(/\n/g) || []).length <= 1599, 'tagihan-kalender.js harus <= 1599 baris (gate 1600)');

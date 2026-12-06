@@ -16,6 +16,8 @@ function setupGlobals({ assets = [], debts = [], ownersByAsset = {}, investments
   };
   global.Investment = {
     getOwners(h) { return ownersByHolding[h.id] || []; },
+    getHolding(id) { return (global.D.investments || []).find(h => String(h.id) === String(id)) || null; },
+    getOwnerSettlement() { return 'titipan'; },
     holdingCost(h) { return costByHolding[h.id] || 0; },
   };
 }
@@ -1082,4 +1084,53 @@ test('self-test: diagnostik pinjam Dana Titipan ditampilkan tanpa mengubah coreO
   const src = fs.readFileSync(path.join(__dirname, 'self-test.js'), 'utf8');
   assert.match(src, /pinjamUtangLinkage\.ok=/);
   assert.match(src, /amountMismatch:\'\+r\.pinjamUtangLinkage\.amountMismatch\.length/);
+});
+
+test('checkSyncInvariants() mendeteksi debt aktif lintas kanal pada aset yang tertaut ke holding', () => {
+  const asset = { id: 'a-majoris', investmentId: 'h-majoris' };
+  setupGlobals({
+    assets: [asset],
+    investments: [{ id: 'h-majoris' }],
+    debts: [
+      { id: 'debt-asset', linkedAssetId: 'a-majoris', linkedOwnerId: 'owner-renov', nilai: 900000, lunas: false },
+      { id: 'debt-holding', linkedInvestmentId: 'h-majoris', linkedOwnerId: 'owner-renov', nilai: 850000, lunas: false },
+    ],
+  });
+  const result = TitipanReconcile.checkSyncInvariants();
+  assert.equal(result.ok, false);
+  assert.equal(result.crossChannelDuplicates.length, 1);
+  assert.equal(result.crossChannelDuplicates[0].assetDebtId, 'debt-asset');
+  assert.equal(result.crossChannelDuplicates[0].investmentDebtId, 'debt-holding');
+});
+
+test('checkSyncInvariants() mengenali _migratedToInvestmentId dan tidak mengubah debt', () => {
+  const asset = { id: 'a-migrated', _migratedToInvestmentId: 'h1' };
+  const debts = [
+    { id: 'da', linkedAssetId: 'a-migrated', linkedOwnerId: 'o1', nilai: 100, lunas: false },
+    { id: 'di', linkedInvestmentId: 'h1', linkedOwnerId: 'o1', nilai: 90, lunas: false },
+  ];
+  setupGlobals({ assets: [asset], investments: [{ id: 'h1' }], debts });
+  const before = JSON.stringify(debts);
+  const result = TitipanReconcile.checkSyncInvariants();
+  assert.equal(result.crossChannelDuplicates.length, 1);
+  assert.equal(JSON.stringify(debts), before);
+});
+
+
+test('_expectedFromAssets() melepas kanal aset bila holding tertaut memuat owner/porsi titipan yang identik', () => {
+  const asset = { id: 'a1', nilai: 1000000, investmentId: 'h1' };
+  const holding = { id: 'h1', fundSource: 'titipan' };
+  const owners = [{ ownerId: 'o1', isSelf: false, porsi: 30 }];
+  setupGlobals({ assets: [asset], investments: [holding], ownersByAsset: { a1: owners }, ownersByHolding: { h1: owners } });
+  const expected = TitipanReconcile._expectedFromAssets();
+  assert.equal(Object.keys(expected).length, 0);
+});
+
+test('_expectedFromAssets() tetap mempertahankan kanal aset bila holding tertaut belum mewakili owner titipan', () => {
+  const asset = { id: 'a1', nilai: 1000000, investmentId: 'h1' };
+  const holding = { id: 'h1', fundSource: 'sendiri' };
+  const owners = [{ ownerId: 'o1', isSelf: false, porsi: 30 }];
+  setupGlobals({ assets: [asset], investments: [holding], ownersByAsset: { a1: owners }, ownersByHolding: { h1: owners } });
+  const expected = TitipanReconcile._expectedFromAssets();
+  assert.equal(expected['a1::o1'], 300000);
 });

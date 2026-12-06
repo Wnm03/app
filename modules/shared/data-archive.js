@@ -123,12 +123,14 @@ const out=rows.find(t=>t&&t.type==='transfer_out'),inc=rows.find(t=>t&&t.type===
 return !!(out&&inc&&out.accountId!=null&&inc.accountId!=null&&out.accountId!==inc.accountId&&Number.isFinite(Number(out.amount))&&Number(out.amount)>0&&Number(out.amount)===Number(inc.amount));
 }
 function _archiveBuildLinkContext(data){
-const refs=new Set(),keys=new Set(['linkedPayoffTxId','autoTxId','linkedTxId','txId','transactionId','txLinkId']);
+const refs=new Set(),keys=new Set(['linkedPayoffTxId','autoTxId','linkedTxId','txId','transactionId','txLinkId','sourceTxId']);
+// S3186 (T4): ledger Dana Titipan (titipanOwnerMovements/titipanBorrowings) menunjuk transaksi lewat sourceTxId dan txIds[].
+const arrayKeys=new Set(['txIds']);
 const seen=new Set();
 const visit=value=>{
 if(!value||typeof value!=='object'||seen.has(value))return;seen.add(value);
 if(Array.isArray(value)){value.forEach(visit);return;}
-Object.keys(value).forEach(key=>{const v=value[key];if(keys.has(key)&&v!=null)refs.add(String(v));if(v&&typeof v==='object')visit(v);});
+Object.keys(value).forEach(key=>{const v=value[key];if(keys.has(key)&&v!=null)refs.add(String(v));if(arrayKeys.has(key)&&Array.isArray(v))v.forEach(x=>{if(x!=null&&typeof x!=='object')refs.add(String(x));});if(v&&typeof v==='object')visit(v);});
 };
 Object.keys(D||{}).forEach(key=>{if(key==='transactions'||key==='accounts'||key==='servisLogs'||key==='cobek')return;visit(D[key]);});
 return {refs,serviceIds:new Set((data.servisLogs||[]).map(x=>String(x&&x.id))),cobekIds:new Set((data.cobek||[]).map(x=>String(x&&x.id)))};

@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');
+const E=require('../modules/finance/renov-modal-engine.js');
+const base=()=>({version:1,target:10000000,komitmen:[{ownerId:'MAJOR',ownerName:'Mayoritas',amount:10000000}],kontribusi:[{id:'C1',ownerId:'SELF',offsetOwnerId:'MAJOR',amount:1500000,date:'2026-12-05',txId:'T1',paymentId:'P1'}]});
+test('S3178 contoh kontribusi SELF 15%, komitmen mayoritas tersisa 85%',()=>{const m=base();m.kontribusi[0].amount=1500000; const r=E.calculate(m,['MAJOR','SELF']);assert.equal(r.ok,true);assert.equal(r.collected,1500000);assert.equal(r.owners.find(x=>x.ownerId==='SELF').capital,1500000);assert.equal(r.owners.find(x=>x.ownerId==='MAJOR').capital,8500000);assert.equal(r.owners.find(x=>x.ownerId==='SELF').share,15);assert.equal(r.owners.find(x=>x.ownerId==='MAJOR').share,85);});
+test('rejects target/commitment mismatch',()=>{const m=base();m.target++;assert.ok(E.validate(m,['MAJOR']).errors.includes('COMMITMENT_TARGET_MISMATCH'));});
+test('rejects duplicate txId or paymentId',()=>{const m=base();m.kontribusi.push({...m.kontribusi[0],id:'C2',amount:1});assert.ok(E.validate(m,['MAJOR']).errors.includes('CONTRIBUTION_INVALID'));});
+test('rejects unknown owner and invalid amount',()=>{const m=base();m.kontribusi[0].offsetOwnerId='UNKNOWN';assert.ok(!E.validate(m,['MAJOR']).ok);});
+test('rejects offset beyond owner commitment',()=>{const m=base();m.kontribusi[0].amount=10000001;assert.ok(E.validate(m,['MAJOR','SELF']).errors.includes('OVER_COMMITMENT_OFFSET'));});
+test('rejects non-integer, zero, negative amount',()=>{for(const n of [0,-1,1.5,NaN]){const m=base();m.kontribusi[0].amount=n;assert.ok(!E.validate(m,['MAJOR']).ok);}});
+test('rejects invalid date and missing transaction/payment link',()=>{for(const k of ['date','txId','paymentId']){const m=base();m.kontribusi[0][k]='';assert.ok(!E.validate(m,['MAJOR']).ok);}});
+test('rejects duplicate owner commitment',()=>{const m=base();m.komitmen.push({...m.komitmen[0]});assert.ok(!E.validate(m,['MAJOR']).ok);});
+test('rejects owner outside allowed project owner set',()=>{const m=base();assert.ok(!E.validate(m,['OTHER']).ok);});
+test('partial installments reduce offset commitment cumulatively',()=>{const m=base();m.kontribusi[0].amount=500000;m.kontribusi.push({id:'C2',ownerId:'SELF',offsetOwnerId:'MAJOR',amount:1000000,date:'2026-12-06',txId:'T2',paymentId:'P2'});const r=E.calculate(m,['MAJOR','SELF']);assert.equal(r.ok,true);assert.equal(r.owners.find(x=>x.ownerId==='MAJOR').remaining,8500000);});

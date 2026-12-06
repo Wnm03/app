@@ -533,7 +533,8 @@ test('10. save(): arah Piutang dipilih -> tx.titipanTalangan true & piutang otom
 
 test('10b. save(): arah Utang dipilih -> tx.titipanPinjamUtang true, titipanTalangan TIDAK diset, 0 piutang otomatis (rencana perbaikan sesi ini -- pembuatan D.debts menyusul sesi berikutnya)', async () => {
   const dom = makeStatefulDom();
-  const D = baseD();
+  // S3188: arah Utang (lama) hanya untuk akun titipan/pemilik, jadi akun uji ini rekening milik Budi.
+  const D = baseD({ accounts: [{ id: 'acc1', name: 'Rekening Budi', ownership: 'INVESTOR', owners: [{ ownerId: 'budi', porsi: 100, ownerName: 'Budi' }] }] });
   const ctx = makeCtx(D, dom);
   ctx.TitipanExpenseUI.open();
   ctx.TitipanExpenseUI.toggleOwner(0, true);

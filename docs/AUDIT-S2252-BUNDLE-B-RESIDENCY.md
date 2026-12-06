@@ -42,4 +42,6 @@ No module is removed or relocated solely because it is large, appears feature-sp
 
 ## S2253 correction
 
-S2253 memindahkan 14 modul feature-only IMPORT/OCR/Scanner dari `GROUP_B` ke on-demand loader. Manifest `GROUP_B` kini **371 entries / 5,205,910 raw bytes**. Angka 384/5,382,370 di bagian Baseline adalah snapshot historis S2252 dan tidak lagi menjadi current-state contract. Current-state regression contract diperbarui di `tests/s2252-bundle-b-residency-contract.test.js`.
+S2253 memindahkan 14 modul feature-only IMPORT/OCR/Scanner dari `GROUP_B` ke on-demand loader. Manifest `GROUP_B` kini **376 entries** (ukuran byte terukur ulang setiap build; kontrak jumlah ada di test). Angka 384/5,382,370 di bagian Baseline adalah snapshot historis S2252 dan tidak lagi menjadi current-state contract. S3136 menambahkan dua sumber Dana Titipan (owner movement API + UI) secara eager karena keduanya dipakai oleh layar Dana Titipan. Current-state regression contract diperbarui di `tests/s2252-bundle-b-residency-contract.test.js`.
+
+S3180 menambahkan tiga sumber eager untuk porsi MODAL Renovasi: `renov-modal-engine.js` (pure), `renov-modal-flow.js` (alur atomik D-aware), `renov-modal-ui.js` (kartu & modal proyek). Ketiganya dipakai langsung oleh `tagihan-kalender.js` (bayar tagihan) dan kartu detail proyek, sehingga tidak dijadikan lazy.

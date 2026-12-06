@@ -58,7 +58,7 @@
 
   Rincian 105 blok yang dipindah, jadi 2 file baru:
     - 101 blok `<script>document.write(MODAL_HTML[N]);</script>` (N=0..100)
-      -> `<script src="modules/shared/modal-write.js?v=3118"
+      -> `<script src="modules/shared/modal-write.js?v=3188"
          data-modal-index="N"></script>`. modal-write.js baca
       data-modal-index via document.currentScript, lalu document.write()
       MODAL_HTML[N] yang sama seperti sebelumnya -- posisi insert di DOM
@@ -70,7 +70,7 @@
     - 4 blok boot-time (debug console Eruda, _loadScriptOnce()+ensure*()
       lazy-load helper, __moduleLoadFail + global runtime error banner,
       anti-flash reload saat Service Worker controllerchange) -> digabung
-      1 file `modules/shared/boot-early.js?v=3118`, dipanggil lewat SATU
+      1 file `modules/shared/boot-early.js?v=3188`, dipanggil lewat SATU
       `<script src="...">` (tanpa defer/async) persis di posisi blok
       pertama; urutan relatif ke bundle-load-guard.js (harus tetap SEBELUM)
       tidak berubah.
@@ -184,20 +184,20 @@
 <link rel="dns-prefetch" href="https://accounts.google.com">
 <title>Keluarga W</title>
 <!-- S3084 PERF: bundle A dimuat lewat document.write (bundle-load-guard) sehingga tak terlihat preload scanner; preload dengan URL identik. Bundle B sengaja TIDAK di-preload (dilarang tests/dashboard-slim-performance-regression.test.js). -->
-<link rel="preload" as="script" href="app-bundle-a.min.js?v=3118">
-<link rel="stylesheet" href="styles.css?v=3118">
-<link rel="stylesheet" href="modern-ui-layer.css?v=3118">
-<link rel="stylesheet" href="minimal-ui-theme.css?v=3118">
-<link rel="stylesheet" href="pwa-ui-layer.css?v=3118">
-<link rel="stylesheet" href="tokens.css?v=3118">
-<script src="nav-scroll.js?v=3118" defer></script>
-<script src="modules/shared/boot-early.js?v=3118"></script>
+<link rel="preload" as="script" href="app-bundle-a.min.js?v=3188">
+<link rel="stylesheet" href="styles.css?v=3188">
+<link rel="stylesheet" href="modern-ui-layer.css?v=3188">
+<link rel="stylesheet" href="minimal-ui-theme.css?v=3188">
+<link rel="stylesheet" href="pwa-ui-layer.css?v=3188">
+<link rel="stylesheet" href="tokens.css?v=3188">
+<script src="nav-scroll.js?v=3188" defer></script>
+<script src="modules/shared/boot-early.js?v=3188"></script>
 
 
 
-<script src="modules/shared/segmented-control.js?v=3118"></script>
-<script src="modules/shared/list-clamp.js?v=3118" defer></script>
-<script src="modules/shared/bundle-load-guard.js?v=3118" data-guard-src="app-bundle-a.min.js?v=3118" data-guard-id="appBundleAScript"></script>
+<script src="modules/shared/segmented-control.js?v=3188"></script>
+<script src="modules/shared/list-clamp.js?v=3188" defer></script>
+<script src="modules/shared/bundle-load-guard.js?v=3188" data-guard-src="app-bundle-a.min.js?v=3188" data-guard-id="appBundleAScript"></script>
 <link rel="icon" type="image/svg+xml" href="icon-192.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" id="pwaManifestLink" href="manifest.json">
@@ -431,6 +431,7 @@
         <option value="utang">📕 Utang</option>
       </select></div>
       <div class="u-gap8 u-mb8 u-grid2-nogap"><div><label class="fl" for="kfProyek">Proyek Renovasi</label><select class="fs" id="kfProyek" data-onchange="resetTxPageAndRender"><option value="semua">Semua Proyek</option></select></div><div><label class="fl" for="kfSumber">Sumber Dana Proyek</label><select class="fs" id="kfSumber" data-onchange="resetTxPageAndRender"><option value="semua">Semua Sumber</option><option value="proyek">🏦 Rekening proyek</option><option value="talangan">👤 Talangan pribadi</option><option value="titipan">💰 Dana titipan</option></select></div></div>
+            <div class="fg u-mb8"><label class="fl" for="kfPenanggung">Penanggung Pengeluaran</label><select class="fs" id="kfPenanggung" data-onchange="resetTxPageAndRender"><option value="semua">Semua Penanggung</option><option value="self">👤 Milik Sendiri</option><option value="titipan">🔒 Dana Titipan</option><option value="milik_lain">✅ Pemilik lain (status milik)</option></select></div>
       <div class="u-gap8 u-mb8 u-grid2-nogap"><div><label class="fl" for="kfServiceCategory">Kategori Servis</label><select class="fs" id="kfServiceCategory" data-onchange="onKfServiceCategoryChange"><option value="semua">Semua Kategori Servis</option></select></div><div><label class="fl" for="kfServiceComponent">Komponen Servis</label><select class="fs" id="kfServiceComponent" data-onchange="resetTxPageAndRender"><option value="semua">Pilih kategori dulu</option></select></div></div>
       <div class="u-tar"><span class="u-fs12 u-cacc u-pointer" data-action="resetKeuFilter">↺ Reset Filter</span></div>
     </div>
@@ -1257,7 +1258,11 @@
       <button class="btn btn-primary btn-full u-p14" id="kasirCheckoutBtn" data-action="Kasir.checkout" disabled>✅ Bayar &amp; Simpan Transaksi</button>
       <div class="u-flex u-gap8 u-mt8">
         <button class="btn btn-ghost btn-full btn-sm" data-action="Kasir.shareReceipt">📤 Bagikan Struk</button>
-        <button class="btn btn-ghost btn-full btn-sm" data-action="Kasir.reset">🗑 Kosongkan</button>
+        <button class="btn btn-ghost btn-full btn-sm" data-action="Kasir.shareReceiptImage">🖼 Struk JPG</button>
+      </div>
+      <div class="u-flex u-gap8 u-mt8">
+        <button class="btn btn-ghost btn-full btn-sm" data-action="Kasir.shareReceiptWa">💬 WhatsApp</button>
+        <button class="btn btn-ghost btn-full btn-sm" data-action="Kasir.resetManual">🗑 Kosongkan</button>
       </div>
     </div>
 
@@ -1667,7 +1672,7 @@
   </div>
 </div>
 
-<script src="modules/shared/modal-write.js?v=3118" data-modal-range="0-102"></script>
+<script src="modules/shared/modal-write.js?v=3188" data-modal-range="0-103"></script>
 <!-- MODAL: HASIL CEK REFERENSI VIA AI -->
 <!-- modal:refAiModal externalized to modals.js -->
 <!-- MODAL: RIWAYAT SKOR HIDUP SEIMBANG -->
@@ -1909,7 +1914,7 @@
   <div id="asetTab-investasi" class="u-dnone">
     <div class="card u-mb12">
       <div class="card-title">💹 Ringkasan Portofolio Investasi</div>
-      <div class="u-hint10">Terpisah dari Buku Aset -- domain data ini (Investment/D.investments) sudah punya backend lengkap sejak lama, sekarang baru punya halaman/form-nya sendiri. Cuma menghitung holding kepemilikan SELF (porsi titipan/patungan dikecualikan, sama pola Buku Aset).</div>
+      <div class="u-hint10">Ringkasan nilai, untung/rugi, dan analisis holding investasi milik sendiri. Porsi titipan/patungan tidak ikut dihitung.</div>
       <div class="budget-summary-grid">
         <div class="budget-sum-box"><div class="budget-sum-val purple" id="investSummaryValue">Rp 0</div><div class="budget-sum-lbl">Nilai Saat Ini</div></div>
         <div class="budget-sum-box"><div class="budget-sum-val" id="investSummaryCost">Rp 0</div><div class="budget-sum-lbl">Modal (Cost Basis)</div></div>
@@ -2362,7 +2367,7 @@
     <button class="btn btn-ghost btn-full btn-sm u-mt8" data-action="googleConnectAll">🔗 Hubungkan Google (Drive + Sheets)</button>
     <button class="btn btn-primary btn-full btn-sm u-mt8" data-action="googleSyncAllNow">🔄 Sync Semua Sekarang (Backup Drive + Sheets)</button>
     <button id="gcDisconnectBtn" class="btn btn-ghost btn-full btn-sm u-mt8 u-dnone u-cacc4" data-action="gdriveDisconnect">🔌 Putuskan Koneksi Google</button>
-    <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Satu kali login untuk Drive dan Sheets. "Sync Semua" menjalankan Backup ke Drive lalu Sync ke Sheets. Restore dari Drive dan Tarik dari Sheets sengaja tetap terpisah di kartu masing-masing karena menimpa data di HP. Client ID, auto-sync, dan Spreadsheet ID diatur di kartu di bawah.</div>
+    <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Satu kali login untuk Drive dan Sheets. "Sync Semua" menjalankan Backup ke Drive lalu Sync ke Sheets. Restore dari Drive sengaja tetap terpisah di kartunya karena menimpa data di HP. Sheets hanya salinan ekspor (satu arah, HP → Sheets), bukan sumber pemulihan. Client ID, auto-sync, dan Spreadsheet ID diatur di kartu di bawah.</div>
   </div>
   </div>
 
@@ -2393,7 +2398,7 @@
       <span class="card-collapse-chevron">▼</span>
     </div>
     <div class="single-collapse-body" id="cardStgSheetsBody">
-    <div class="u-fs12 u-t2 u-lh15 u-mb10">Pakai Client ID yang sama dengan Google Drive di atas (isi dulu kartu Drive kalau belum). "Sync Sekarang" bikin 1 Spreadsheet baru otomatis (atau pakai yang sudah ada kalau kamu isi ID-nya di bawah), 1 tab per modul. Baris yang isinya sama persis dilewati; yang berubah ditimpa; yang baru ditambahkan; <b>baris yang item-nya sudah dihapus di HP ikut dihapus dari Sheets</b>. "Tarik dari Sheets" otomatis push dulu, baru menimpa total data di HP per modul.</div>
+    <div class="u-fs12 u-t2 u-lh15 u-mb10">Pakai Client ID yang sama dengan Google Drive di atas (isi dulu kartu Drive kalau belum). "Sync Sekarang" bikin 1 Spreadsheet baru otomatis (atau pakai yang sudah ada kalau kamu isi ID-nya di bawah), 1 tab per modul. Baris yang isinya sama persis dilewati; yang berubah ditimpa; yang baru ditambahkan; <b>baris yang item-nya sudah dihapus di HP ikut dihapus dari Sheets</b>. Sheets tidak bisa dipakai memulihkan data ke HP; untuk memulihkan pakai Restore dari Drive.</div>
     <div class="u-fs12 u-cacc4 u-lh15 u-mb10 u-fw600">⚠️ Karena baris yatim otomatis terhapus: jangan tambah baris manual di Sheets dengan ID sembarangan (kolom A) — kalau ID itu tidak dikenal HP, baris itu akan ikut kehapus di sync berikutnya.</div>
     <div class="fg"><label class="fl" for="gsSpreadsheetId">Spreadsheet ID (kosongkan biar dibuatkan otomatis)</label><input class="fi" id="gsSpreadsheetId" placeholder="1AbCdEfG... (dari URL sheets, opsional)" data-oninput="sheetsSaveSpreadsheetId"></div>
     <div class="setting-item">
@@ -2401,9 +2406,8 @@
     </div>
     <div class="u-fs12 u-t2 u-mb8" id="gsLocalCount">Menghitung data lokal...</div>
     <button class="btn btn-primary btn-full btn-sm u-mt8" data-action="sheetsSyncNow">📊 Sync Sekarang ke Sheets</button>
-    <button class="btn btn-ghost btn-full btn-sm u-mt8" data-action="sheetsPullNow">📥 Tarik dari Sheets (Timpa Total)</button>
     <div class="u-fs12 u-mt6 u-lh15" id="gsLink"></div>
-    <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Yang di-backup per-baris (semua data, tanpa batas tanggal): transaksi keuangan, shop, produk etalase, catatan mobil (bbm, servis, jalan, KM, stok sparepart), tagihan/cicilan, target tabungan, dana pendidikan, dan absensi/gaji harian. Modul lain (budget, produsen, aset, dll) belum di sini — pakai "Backup Semua (1 klik)"/Google Drive untuk itu, yang men-dump seluruh data apa adanya. Semua tab di atas sudah punya kolom asli per data (nama, harga jual, harga beli, stok, dll — kebaca manusiawi, bisa langsung export CSV, dan datanya bisa langsung diedit dari Sheets). "Sync Sekarang" hanya menulis baris yang isinya benar-benar berubah (baris identik dilewati, hemat kuota). "Tarik dari Sheets" otomatis push dulu (supaya perubahan lokal yg belum ke-sync tidak hilang), baru menimpa TOTAL tiap modul dengan isi Spreadsheet — dipakai kalau kamu edit langsung di Sheets (misal ubah harga produk), atau pindah HP.</div>
+    <div class="u-fs12 u-ctext3 u-mt6 u-lh15">Yang di-backup per-baris (semua data, tanpa batas tanggal): transaksi keuangan, shop, produk etalase, catatan mobil (bbm, servis, jalan, KM, stok sparepart), tagihan/cicilan, target tabungan, dana pendidikan, dan absensi/gaji harian. Modul lain (budget, produsen, aset, dll) belum di sini — pakai "Backup Semua (1 klik)"/Google Drive untuk itu, yang men-dump seluruh data apa adanya. Semua tab di atas sudah punya kolom asli per data (nama, harga jual, harga beli, stok, dll — kebaca manusiawi, bisa langsung export CSV, dan datanya bisa langsung diedit dari Sheets). "Sync Sekarang" hanya menulis baris yang isinya benar-benar berubah (baris identik dilewati, hemat kuota). Edit langsung di Sheets TIDAK akan kembali ke HP (dan akan tertimpa saat Sync berikutnya); untuk pindah HP pakai Restore dari Drive.</div>
   </div>
   </div>
 
@@ -3712,7 +3716,7 @@
 <!-- modal:monthlyGajiModal (FIX: modal hilang dari HTML, MODAL_HTML index drift) -->
 <!-- modal:fuelRefModal (S751, sesi 2/3 dari fitur Referensi Harga BBM via AI) -->
 
-<script src="modules/shared/bundle-load-guard.js?v=3118" data-guard-src="app-bundle-b.min.js?v=3118" data-guard-id="appBundleBScript"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3188" data-guard-src="app-bundle-b.min.js?v=3188" data-guard-id="appBundleBScript"></script>
 <!-- S2015-S2030 historical runtime wrappers removed from HTML. Native APP MAIN SOT + compatibility layer own production runtime; historical files remain audit/test artifacts. -->
 </body>
 </html>

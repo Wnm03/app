@@ -391,7 +391,7 @@ updateBillRenovOwnerVisibility(ownerId||'');
 // S2825: pilih item RAB yang diisi pembayaran bill (opsional). Hanya item rencana yang belum lunas & bukan item bentukan bill lain.
 // S2844: ganti Proyek Renovasi -> placeholder dropdown pemilik ikut berubah (Ikut pemilik akun / Pilih saat bayar).
 function updateBillRenovItemOptions(keepItemId){
-_updateBillRenovItemOptionsCore(keepItemId);
+_updateBillRenovItemOptionsCore(keepItemId);if(typeof RenovModalUI!=='undefined')RenovModalUI.syncBillFields();/* S3180 */
 if(typeof keepItemId!=='string'&&typeof updateBillRenovOwnerVisibility==='function')updateBillRenovOwnerVisibility();
 }
 function _updateBillRenovItemOptionsCore(keepItemId){
@@ -693,7 +693,7 @@ return o?{titipanLinkId:o,titipanTalangan:true,deductionOwnerId:o}:null;
 // sumber = talangan (meta S2848, tanpa dialog pemilik) dan pembayaran TETAP tertaut ke item proyek (applyRenovBillPayment). Proyek dana==='klien' tetap
 // perilaku lama (dialog pemilik + sumberDana klien) agar tidak dobel dengan piutang talangan-tagih (renovPaymentId). Return meta atau null.
 function billRenovTalanganMeta(b,p){
-if(!b||!p||p.dana==='klien')return null;
+if(!b||!p||p.dana==='klien'||b.renovModalInvest===true)return null;/* S3180: investasi modal tidak jadi talangan */
 return billTalanganPayMeta(b);
 }
 // Buat piutang talangan untuk transaksi pembayaran yang sudah dibuat. Idempotent (autoTxId). Return baris piutang atau null.

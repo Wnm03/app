@@ -53,8 +53,11 @@ test('S2609: deletion through payment-history UI reuses the same bill reversal c
 test('S2609: paired transfers are deleted by transferPairId only; legacy transfers are not heuristically paired', () => {
   const tx = read('modules/finance/tx-list-cashflow.js');
   const transfer = read('modules/finance/tx-transfer.js');
-  assert.match(transfer, /const transferPairId=uid\(\)/);
-  assert.match(transfer, /type:'transfer_out'[\s\S]*?transferPairId[\s\S]*?type:'transfer_in'[\s\S]*?transferPairId/);
+  assert.match(transfer, /const pairId=p\.transferPairId\|\|uid\(\)/);
+  assert.match(transfer, /transferPairId:pairId/);
+  assert.match(transfer, /type:'transfer_out'/);
+  assert.match(transfer, /type:'transfer_in'/);
+  assert.match(transfer, /createFinanceTransferPair\(\{fromAccountId:from,toAccountId:to,amount:amt,date,note\}\)/);
   assert.match(tx, /x\.id!==id&&x\.transferPairId===t\.transferPairId/);
   assert.match(tx, /transfer lama \(legacy\) tanpa penanda pasangan otomatis/);
   assert.doesNotMatch(tx, /pairedTx\s*=\s*D\.transactions\.find\([^\n]*(?:amount|date|accountId)/);

@@ -124,6 +124,26 @@ function _invRestoreDebts(rows) {
 function _invToday() {
   return typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})();
 }
+function _invOwnerAllocationLedgerValid(investmentId) {
+  if (typeof D === 'undefined' || !Array.isArray(D.investmentOwnerAllocations)) return true;
+  const rows = D.investmentOwnerAllocations.filter(r => r && String(r.investmentId) === String(investmentId));
+  const groups = new Map();
+  rows.forEach(r => {
+    const key = String(r.sourceTxId) + '|' + String(r.type);
+    groups.set(key, (groups.get(key) || 0) + Math.max(0, Number(r.totalAmount) || 0));
+  });
+  for (const [key, allocated] of groups) {
+    const split = key.lastIndexOf('|');
+    const sourceTxId = key.slice(0, split), type = key.slice(split + 1);
+    const tx = (D.investmentTx || []).find(t => String(t.id) === sourceTxId);
+    if (!tx) return false;
+    let eligible = 0;
+    if (type === 'profit') eligible = tx.type === 'dividen' ? Math.max(0, Number(tx.amount) || 0) : (tx.type === 'jual' ? Math.max(0, Number(tx.realizedGain) || 0) : 0);
+    else if (type === 'loss' && tx.type === 'jual') eligible = Math.max(0, -(Number(tx.realizedGain) || 0));
+    if (allocated > eligible + 0.000001) return false;
+  }
+  return true;
+}
 
 const Investment = {
   TYPES: INVESTMENT_TYPES,
@@ -383,6 +403,9 @@ const Investment = {
 
   deleteHolding(id) {
     const h = Investment.getHolding(id);
+    if ((D.investmentOwnerAllocations || []).some((row) => row && String(row.investmentId) === String(id))) {
+      throw new Error('Holding tidak dapat dihapus karena memiliki riwayat alokasi laba/rugi pemilik');
+    }
     if (h && typeof D !== 'undefined' && D.debts) {
       // Hapus SEMUA entry utang tertaut, bukan cuma h.debtLinkId (yang cuma kepakai
       // di kasus single-owner) — multi-owner (AUD-008) bisa punya >1 entry per
@@ -785,6 +808,83 @@ const Investment = {
     return list.slice().sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : (b.createdAt || 0) - (a.createdAt || 0)));
   },
 
+  // ---------- Alokasi laba/rugi pemilik (manual per instrumen) ----------
+  // Ledger ini hanya mencatat pembagian hasil secara internal; TIDAK membuat
+  // transaksi kas/pembayaran. Profit hanya boleh dialokasikan dari dividen
+  // atau capital gain jual yang SUDAH direalisasikan. Kerugian jual dicatat
+  // manual dengan catatan perjanjian instrumen yang diwajibkan.
+  getOwnerAllocations({ investmentId, sourceTxId, type } = {}) {
+    let rows = (typeof D !== 'undefined' && Array.isArray(D.investmentOwnerAllocations)) ? D.investmentOwnerAllocations : [];
+    if (investmentId !== undefined) rows = rows.filter(r => String(r.investmentId) === String(investmentId));
+    if (sourceTxId !== undefined) rows = rows.filter(r => String(r.sourceTxId) === String(sourceTxId));
+    if (type) rows = rows.filter(r => r.type === type);
+    return rows.slice().sort((a,b) => (Number(a.createdAt)||0) - (Number(b.createdAt)||0));
+  },
+
+  ownerAllocationCapacity(sourceTxId, type) {
+    const tx = (D.investmentTx || []).find(t => String(t.id) === String(sourceTxId));
+    if (!tx) return { eligible: 0, allocated: 0, remaining: 0, source: null };
+    let eligible = 0;
+    if (type === 'profit') {
+      if (tx.type === 'dividen') eligible = Math.max(0, Number(tx.amount) || 0);
+      else if (tx.type === 'jual') eligible = Math.max(0, Number(tx.realizedGain) || 0);
+    } else if (type === 'loss' && tx.type === 'jual') {
+      eligible = Math.max(0, -(Number(tx.realizedGain) || 0));
+    }
+    const allocated = Investment.getOwnerAllocations({ sourceTxId, type })
+      .reduce((sum, row) => sum + Math.max(0, Number(row.totalAmount) || 0), 0);
+    const remaining = Math.max(0, eligible - allocated);
+    return { eligible, allocated, remaining, source: tx };
+  },
+
+  recordOwnerAllocation({ sourceTxId, type, allocations, agreementNote, notes } = {}) {
+    if (type !== 'profit' && type !== 'loss') throw new Error('Jenis alokasi tidak valid');
+    const tx = (D.investmentTx || []).find(t => String(t.id) === String(sourceTxId));
+    if (!tx) throw new Error('Transaksi sumber tidak ditemukan');
+    const h = Investment.getHolding(tx.investmentId);
+    if (!h) throw new Error('Holding sumber tidak ditemukan');
+    const capacity = Investment.ownerAllocationCapacity(sourceTxId, type);
+    if (!(capacity.remaining > 0)) throw new Error('Tidak ada laba/rugi terealisasi yang masih dapat dialokasikan');
+    if (type === 'loss' && !String(agreementNote || '').trim()) {
+      throw new Error('Catatan perjanjian pembebanan kerugian wajib diisi');
+    }
+    if (!Array.isArray(allocations) || !allocations.length) throw new Error('Alokasi pemilik wajib diisi');
+    const owners = Investment.getOwners(h);
+    const seen = new Set();
+    const normalized = allocations.map((row) => {
+      const ownerId = String(row && row.ownerId || '').trim();
+      const amount = Number(row && row.amount);
+      if (!ownerId || seen.has(ownerId)) throw new Error('Pemilik alokasi kosong atau duplikat');
+      seen.add(ownerId);
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error('Nominal alokasi harus lebih dari 0');
+      const owner = owners.find(o => String(o.ownerId) === ownerId);
+      if (!owner) throw new Error('Pemilik alokasi tidak terdaftar pada holding ini: ' + ownerId);
+      return { ownerId, ownerName: String(owner.ownerName || ownerId), porsiSnapshot: Number(owner.porsi) || 0, amount };
+    });
+    const totalAmount = normalized.reduce((sum, row) => sum + row.amount, 0);
+    if (totalAmount > capacity.remaining + 0.000001) throw new Error('Total alokasi melebihi laba/rugi terealisasi yang masih tersedia');
+    const beforeRows = Array.isArray(D.investmentOwnerAllocations) ? D.investmentOwnerAllocations.slice() : null;
+    const beforeAgreement = h.lossAgreementNote;
+    const record = {
+      id: _invUid(), investmentId: h.id, sourceTxId: tx.id, type,
+      date: tx.date || _invToday(), totalAmount, allocations: normalized,
+      agreementNote: type === 'loss' ? String(agreementNote).trim() : '',
+      notes: String(notes || '').trim(), createdAt: Date.now(),
+    };
+    try {
+      D.investmentOwnerAllocations = Array.isArray(D.investmentOwnerAllocations) ? D.investmentOwnerAllocations : [];
+      D.investmentOwnerAllocations.push(record);
+      if (type === 'loss') h.lossAgreementNote = record.agreementNote;
+      if (_invSave() === false) throw new Error('Penyimpanan alokasi laba/rugi gagal');
+      return record;
+    } catch (err) {
+      D.investmentOwnerAllocations = beforeRows || [];
+      if (beforeAgreement === undefined) delete h.lossAgreementNote; else h.lossAgreementNote = beforeAgreement;
+      try { _invSave(); } catch { /* rollback in-memory tetap dilakukan */ }
+      throw err;
+    }
+  },
+
   // AUD-INV-SRC (sesi ini) — parameter baru `accountId` (OPSIONAL, backward compatible:
   // pemanggil lama yang tidak mengirim field ini tetap jalan persis seperti sebelumnya, 0
   // regresi). Kalau diisi, tx Beli/Jual holding ini otomatis bikin 1 transaksi tertaut di
@@ -836,6 +936,7 @@ const Investment = {
       }
       D.investmentTx.push(tx);
       if (type === 'beli' || type === 'jual') Investment.recomputeHolding(h.id, {persist:false});
+      if (!_invOwnerAllocationLedgerValid(h.id)) throw new Error('Transaksi akan membuat alokasi laba/rugi historis melebihi hasil terealisasi; koreksi alokasi terlebih dahulu');
       if (accountId && (type === 'beli' || type === 'jual') && typeof D !== 'undefined' && D.accounts && D.accounts.some(a => String(a.id) === String(accountId))) {
         if (typeof FinanceCategorySOT !== 'undefined' && typeof FinanceCategorySOT.ensureCategory === 'function') FinanceCategorySOT.ensureCategory(type === 'beli' ? 'expense' : 'income', {name:'Investasi',emoji:'📈'});
         const linkedAmount = (txQty * txPrice) + (type === 'beli' ? txFee : -txFee);
@@ -861,6 +962,9 @@ const Investment = {
   deleteTransaction(id) {
     const tx = (D.investmentTx || []).find(t => String(t.id) === String(id));
     if (!tx) return false;
+    if ((D.investmentOwnerAllocations || []).some((row) => row && String(row.sourceTxId) === String(id))) {
+      throw new Error('Transaksi tidak dapat dihapus karena sudah memiliki riwayat alokasi laba/rugi pemilik');
+    }
     const h = Investment.getHolding(tx.investmentId);
     const remaining = (D.investmentTx || []).filter(t => String(t.id) !== String(id));
     // R8 #56: jangan hapus pembelian bila transaksi jual sesudahnya jadi kekurangan unit.
@@ -869,6 +973,7 @@ const Investment = {
     try {
       D.investmentTx = remaining;
       if (tx.type === 'beli' || tx.type === 'jual') Investment.recomputeHolding(tx.investmentId,{persist:false});
+      if (!_invOwnerAllocationLedgerValid(tx.investmentId)) throw new Error('Penghapusan akan membuat alokasi laba/rugi historis tidak valid; transaksi dipertahankan');
       if (tx.linkedTxId) {
         if (typeof FinanceTxSOT === 'undefined' || !FinanceTxSOT) throw new Error('FINANCE_TX_SOT_REQUIRED');
         FinanceTxSOT.removeWhere(t => t && String(t.id) === String(tx.linkedTxId));

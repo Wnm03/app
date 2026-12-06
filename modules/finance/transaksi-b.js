@@ -152,6 +152,10 @@ if(!ok)return;
 }
 const editingId=txEditId;
 const existingTx=editingId?D.transactions.find(t=>t.id===editingId):null;const _talOldAmtS2849=existingTx?existingTx.amount:0;// S2849
+if(existingTx&&existingTx.renovModalContributionId&&typeof RenovModalFlow!=='undefined'){const _rmg=RenovModalFlow.editGuard(existingTx,{type:curTxType,amount:amt,accountId:accId,date});if(_rmg){toast('⚠️ '+_rmg,6000);return;}}// S3180
+// S3188: transaksi pinjam Dana Titipan (jalur lama, utang otomatis) tidak boleh dipindah ke akun
+// SELF murni lewat edit -- itu membuka lagi jebakan hitung dobel yang ditutup di titipan-expense-flow.
+if(existingTx&&existingTx.titipanPinjamUtang===true&&String(existingTx.accountId)!==String(accId)&&typeof TitipanExpenseFlow!=='undefined'&&typeof TitipanExpenseFlow.checkPinjamUtangAccount==='function'){const _pjc=TitipanExpenseFlow.checkPinjamUtangAccount(accId);if(!_pjc.ok){toast('⚠️ '+_pjc.reason,7000);return;}}
 // S19 #101: cegah perubahan nominal/akun/tanggal pada DP Shop yang piutangnya
 // sudah lunas sebelum objek transaksi Finance dimutasi.
 if(existingTx&&typeof validateTxShopSalePaidEdit==='function'){

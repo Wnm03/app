@@ -1419,13 +1419,14 @@ const DanaTitipanPortfolioPresenter = {
     // (S521-B2, murni konsumsi TitipanExpenseFlow S521-A). Selalu ditampilkan
     // bareng addBtn (bukan cuma saat owners.length>0), pola sama addBtn.
     const expenseBtn = '<button type="button" class="btn btn-ghost btn-full btn-sm u-mb8" data-action="TitipanExpenseUI.open">💸 Catat Pengeluaran Dana Titipan</button>';
+    const movementBtn = '<button type="button" class="btn btn-ghost btn-full btn-sm u-mb8" data-action="DanaTitipanOwnerMovementUI.open">⇄ Koreksi Alokasi & Transfer ke SELF</button>' + (typeof DanaTitipanOwnerMovementUI !== 'undefined' && DanaTitipanOwnerMovementUI && typeof DanaTitipanOwnerMovementUI.pendingListHtml === 'function' ? DanaTitipanOwnerMovementUI.pendingListHtml() : '');
     // poolSummary — SESI 4 (UI POOL). Ditaruh PALING ATAS, di atas
     // addBtn/expenseBtn (§13: kartu ringkasan pool tampil sebelum
     // aksi-aksi lain). Dihitung sekali, dipakai kedua cabang di bawah.
     const poolSummary = this._poolSummaryHtml(projection.totals.principalAmountTotal);
 
     if (!projection.owners.length) {
-      el.innerHTML = poolSummary + addBtn + expenseBtn + '<div class="u-fs11 u-t2 u-mt6">Belum ada porsi dana titipan yang teralokasi ke holding investasi.</div>';
+      el.innerHTML = poolSummary + addBtn + expenseBtn + movementBtn + '<div class="u-fs11 u-t2 u-mt6">Belum ada porsi dana titipan yang teralokasi ke holding investasi.</div>';
       return;
     }
 
@@ -1448,7 +1449,7 @@ const DanaTitipanPortfolioPresenter = {
     // ("🔍 Tidak ada holding/aset yang cocok"). HANYA bisa terjadi di isFilterableView
     // (filter nonaktif di container lain -- kalau ada -- filteredOwners === projection.owners).
     if (isFilterableView && !filteredOwners.length) {
-      el.innerHTML = poolSummary + addBtn + expenseBtn + filterBarHtml + '<div class="u-fs11 u-t2 u-mt6">🔍 Tidak ada pemilik dana titipan yang cocok dengan filter ini.</div>';
+      el.innerHTML = poolSummary + addBtn + expenseBtn + movementBtn + filterBarHtml + '<div class="u-fs11 u-t2 u-mt6">🔍 Tidak ada pemilik dana titipan yang cocok dengan filter ini.</div>';
       return;
     }
 
@@ -1472,7 +1473,7 @@ const DanaTitipanPortfolioPresenter = {
     const _al = (projection.owners || []).map((o) => this._ownerAlign(o));
     const alignTotal = _al.reduce((a, x) => a + x.align, 0), masukTotal = _al.reduce((a, x) => a + x.masuk, 0), kiniTotal = _al.reduce((a, x) => a + x.kini, 0), catatanTotal = _al.reduce((a, x) => a + x.catatan, 0);
     const sisaTotal = Math.max(0, projection.totals.estimatedUnallocatedTotal - alignTotal) < 0.5 ? 0 : Math.max(0, projection.totals.estimatedUnallocatedTotal - alignTotal);
-    el.innerHTML = poolSummary + addBtn + expenseBtn + filterBarHtml + `
+    el.innerHTML = poolSummary + addBtn + expenseBtn + movementBtn + filterBarHtml + `
       <div class="u-fs11 u-t2 u-mt10 u-mb4">Dana titipan dalam investasi (per pemilik, teralokasi ke instrumen):</div>
       ${this._ownerListHtml(filteredOwners)}
       <div class="titipan-card titipan-card-hero u-mt10">

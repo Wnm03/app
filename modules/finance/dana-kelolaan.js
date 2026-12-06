@@ -143,72 +143,77 @@ byType(type) {
   return this.sumAccounts(type) + this.sumAssets(type) + this.sumInvestasi(type) + this.sumShop(type) + this.sumPiutang(type);
 },
 
-// sumTitipanAset() — jumlah porsi NON-SELF dari `nilai` SEMUA aset yang
-// kepemilikan efektifnya SELF. SENGAJA dipisah dari sumAssets('THIRD_PARTY')
-// dkk di atas: field `ownership` = status SELURUH aset (whole-entity),
-// sedangkan porsi titipan = SEBAGIAN nilai aset SELF yang dananya titipan
-// orang lain (dicatat jadi utang di Buku Utang lewat
-// Aset._syncOwnerDebts(), TIDAK mengubah `ownership`). Filter
-// ownership===SELF di sini murni jaga-jaga anti dobel: kalau suatu saat
-// ada aset non-SELF yang porsi titipannya ikut terisi, nilainya SUDAH
-// kehitung penuh lewat sumAssets(type) di atas, jadi TIDAK perlu (dan
-// TIDAK boleh) dijumlah lagi di sini.
-//
-// Sesi D (lanjutan migrasi Dana Titipan -> Multi-Owner Engine, S406b-408):
-// SEBELUM sesi ini baca `a.titipanAmount` legacy langsung. Sekarang baca
-// lewat MultiOwnerEngine.selfPorsi(a) (100% reuse, 0 rumus baru) supaya
-// ikut porsi MAJEMUK hasil "Atur Porsi Kepemilikan" (392a-e, `a.owners`
-// >1 baris non-SELF), bukan cuma 1 slot titipan tunggal. 0 REGRESI: aset
-// yang belum sempat auto-migrate (Sesi C) TETAP terhitung benar karena
-// MultiOwnerEngine.getOwners() sendiri masih baca titipanAmount legacy
-// lewat cabang sintesis _synthesizeFromTitipan() (Sesi 406b) kalau
-// `a.owners` belum ada — sumTitipanAset() TIDAK PERLU TAHU beda keduanya,
-// tinggal pakai porsi efektif apa pun sumbernya. Guard typeof
-// MultiOwnerEngine: kalau engine belum dimuat, fallback 0 (pola sama
-// persis guard OwnershipEngine di _resolveType() di atas).
+// sumTitipanAset() — jumlah pokok porsi owner non-SELF berstatus titipan
+// pada aset SELF. Nilai dihitung per owner dengan pembulatan Rupiah, selaras
+// dengan Aset._syncOwnerDebts(). Jika aset tertaut ke holding yang valid dan
+// seluruh owner titipan + porsinya cocok, holding menjadi representasi kanonis
+// sehingga aset tidak dihitung ulang. Jika link orphan atau data owner holding
+// belum cocok, porsi aset tetap dihitung agar nominal tidak hilang.
+// Filter ownership===SELF memisahkan titipan parsial dari whole-entity
+// INVESTOR/THIRD_PARTY/CUSTOMER/FAMILY yang sudah dihitung melalui byType().
+// Guard MultiOwnerEngine tetap fail-closed ke 0 bila engine tidak tersedia.
+_getTitipanAssetOwners(a) {
+  if (typeof MultiOwnerEngine === 'undefined' || typeof MultiOwnerEngine.getOwners !== 'function') return [];
+  let result = null;
+  try { result = MultiOwnerEngine.getOwners(a); } catch { result = null; }
+  if (!result || !result.ok || !Array.isArray(result.owners)) return [];
+  return result.owners.filter((o) => o && !o.isSelf && Number(o.porsi) > 0 &&
+    (typeof Aset === 'undefined' || typeof Aset.getOwnerSettlement !== 'function' || Aset.getOwnerSettlement(a, o.ownerId) !== 'milik'));
+},
+
+// Satu holding hanya menggantikan porsi aset jika link valid dan seluruh
+// owner titipan + porsi pada aset cocok dengan owner titipan holding. Jika
+// holding tidak ada / belum membawa ownership yang sama, pertahankan angka
+// aset agar titipan tidak hilang (kasus link orphan atau data parsial).
+_isTitipanAssetRepresentedByHolding(a, assetOwners) {
+  const linkedId = a && (a.investmentId || a._migratedToInvestmentId);
+  if (linkedId == null || linkedId === '' || typeof Investment === 'undefined' ||
+      typeof Investment.getHolding !== 'function' || typeof Investment.getOwners !== 'function' ||
+      typeof Investment.getOwnerSettlement !== 'function') return false;
+  const holding = Investment.getHolding(linkedId);
+  if (!holding || holding.fundSource !== 'titipan' || this._resolveType(holding) !== 'SELF') return false;
+  const holdingOwners = (Investment.getOwners(holding) || []).filter((o) => o && !o.isSelf && Number(o.porsi) > 0 &&
+    Investment.getOwnerSettlement(holding, o.ownerId) !== 'milik');
+  if (!assetOwners.length || holdingOwners.length !== assetOwners.length) return false;
+  return assetOwners.every((owner) => holdingOwners.some((candidate) =>
+    String(candidate.ownerId) === String(owner.ownerId) && Math.abs(Number(candidate.porsi) - Number(owner.porsi)) < 0.000001));
+},
+
 sumTitipanAset() {
   if (typeof MultiOwnerEngine === 'undefined') return 0;
   return (D.assets || [])
     .filter((a) => this._resolveType(a) === 'SELF')
-    .reduce((s, a) => {
+    .reduce((sum, a) => {
       const nilai = typeof a.nilai === 'number' && isFinite(a.nilai) ? a.nilai : 0;
-      const selfPorsi = MultiOwnerEngine.selfPorsi(a);
-      // Math.round per aset (bukan di total) -- jaga presisi Rupiah &
-      // hindari residu float (mis. .../3*3 != nilai persis) menumpuk kalau
-      // dijumlah dulu baru dibulatkan di akhir.
-      return s + Math.round(nilai * (1 - selfPorsi / 100));
+      const owners = this._getTitipanAssetOwners(a);
+      if (this._isTitipanAssetRepresentedByHolding(a, owners)) return sum;
+      return sum + owners.reduce((n, o) => n + Math.round(nilai * (Number(o.porsi) / 100)), 0);
     }, 0);
 },
 
-// sumTitipanInvestasi() — BUGFIX Sesi 458: jumlah cost basis SEMUA holding
-// investasi (Investment.getHoldings(), investasi.js) yang ownership
-// keseluruhan holding-nya SELF TAPI `fundSource==='titipan'` (dana yang
-// dipakai buat beli instrumen ini sebagian/seluruhnya dititipkan orang
-// lain). SEBELUM sesi ini, titipan investasi SAMA SEKALI TIDAK terhitung
-// di Dana Kelolaan: sumInvestasi(type) di atas cuma baca field `ownership`
-// (status kepemilikan SELURUH holding), sedangkan fundSource='titipan'
-// TIDAK PERNAH mengubah `ownership` holding (lihat isHoldingOwnershipSelf()
-// & addHolding()/updateHolding() di investasi.js -- pola SENGAJA sama
-// dgn aset: whole-entity ownership vs partial-titipan terpisah). Padahal
-// investasi.js SUDAH mencatat titipan ini sbg 1 entry Buku Utang
-// (Investment._syncTitipanDebt(), `debtLinkId`) — jadi datanya ada &
-// akurat, cuma Dana Kelolaan belum menjumlahkannya. Pola SAMA PERSIS
-// sumTitipanAset() di atas (partial/whole-SELF-but-titipan, dipisah dari
-// sumInvestasi(type) supaya tidak dobel-hitung), bedanya investasi cuma
-// 1 flag biner (bukan porsi majemuk % seperti aset), jadi nilainya =
-// Investment.holdingCost(h) APA ADANYA (angka SAMA PERSIS yang dipakai
-// _syncTitipanDebt() buat isi `nilai` di Buku Utang, 0 rumus baru).
-// Filter _resolveType(h)==='SELF' sama alasannya dgn sumTitipanAset():
-// kalau suatu saat holding titipan punya `ownership` non-SELF juga, itu
-// SUDAH kehitung penuh via sumInvestasi(type), jadi TIDAK boleh dobel di
-// sini. Guard typeof Investment: kalau modul investasi belum dimuat,
-// fallback 0 (pola sama semua guard lain di file ini).
+// sumTitipanInvestasi() — pokok titipan per owner pada holding SELF dengan
+// fundSource='titipan'. Nilai menggunakan Investment.holdingCost() (bukan
+// current market value), lalu dibagi menurut porsi owner non-SELF yang
+// settlement-nya 'titipan'. Owner SELF dan owner settlement 'milik' tidak
+// menjadi kewajiban titipan. Rumus nominal/pembulatan sama dengan
+// Investment._syncTitipanDebt(); distribusi laba tidak diturunkan dari porsi
+// ini karena keputusan D-02 adalah distribusi manual per instrumen.
 sumTitipanInvestasi() {
-  if (typeof Investment === 'undefined') return 0;
+  if (typeof Investment === 'undefined' || typeof Investment.getOwners !== 'function' || typeof Investment.getOwnerSettlement !== 'function') return 0;
   const holdings = Investment.getHoldings ? Investment.getHoldings() : [];
   return holdings
     .filter((h) => h.fundSource === 'titipan' && this._resolveType(h) === 'SELF')
-    .reduce((s, h) => s + (Investment.holdingCost(h) || 0), 0);
+    .reduce((sum, h) => {
+      const cost = Number(Investment.holdingCost(h)) || 0;
+      // Sama dengan Investment._syncTitipanDebt(): hanya owner non-SELF
+      // berstatus titipan yang menjadi pokok titipan. Porsi SELF dan owner
+      // berstatus "milik" bukan kewajiban titipan.
+      const owners = Investment.getOwners(h) || [];
+      const allocated = owners
+        .filter((o) => o && !o.isSelf && Number(o.porsi) > 0 && Investment.getOwnerSettlement(h, o.ownerId) !== 'milik')
+        .reduce((n, o) => n + Math.round(cost * (Number(o.porsi) / 100)), 0);
+      return sum + allocated;
+    }, 0);
 },
 
 // sumDanaProyekKlien() — S2840 (audit proyek -> dana kelolaan): dana klien TERTAHAN pada Proyek Renovasi
@@ -233,10 +238,9 @@ sumDanaProyekKlien() {
 // titipanInvestasi di atas (nama pemilik, sumber aset/investasi, nominal,
 // referensi id entitas asal supaya presenter bisa link balik). MURNI
 // presenter-support, BACA SAJA (0 mutasi, 0 rumus baru) — reuse
-// MultiOwnerEngine.getOwners() (utk pecah tiap baris owner non-SELF per
-// aset, pola SAMA PERSIS sumTitipanAset() tapi TANPA agregasi jadi 1
-// angka) & Investment.holdingCost() (utk holding titipan, pola SAMA
-// PERSIS sumTitipanInvestasi()). SENGAJA TIDAK mencakup whole-entity
+// _getTitipanAssetOwners() (utk pecah owner non-SELF berstatus titipan)
+// dan Investment.getOwners()/getOwnerSettlement() (utk pemilik holding).
+// Aset yang sudah diwakili holding tertaut yang cocok dikecualikan di sini. SENGAJA TIDAK mencakup whole-entity
 // non-SELF (THIRD_PARTY/INVESTOR/CUSTOMER/FAMILY dari byType()) --
 // entitas itu SUDAH terlihat apa adanya di modul asalnya masing2 (Buku
 // Akun/Aset/Investasi/Shop dgn ownership sendiri), sedangkan titipan
@@ -251,8 +255,9 @@ listTitipan() {
       .filter((a) => this._resolveType(a) === 'SELF')
       .forEach((a) => {
         const nilai = typeof a.nilai === 'number' && isFinite(a.nilai) ? a.nilai : 0;
-        const res = MultiOwnerEngine.getOwners(a);
-        (res.owners || []).filter((o) => !o.isSelf).forEach((o) => {
+        const owners = this._getTitipanAssetOwners(a);
+        if (this._isTitipanAssetRepresentedByHolding(a, owners)) return;
+        owners.forEach((o) => {
           const nominal = Math.round(nilai * (o.porsi / 100));
           if (nominal <= 0) return;
           out.push({ owner: o.ownerName || o.ownerId, source: 'aset', name: a.name || 'Aset', nominal, refId: a.id });
@@ -264,9 +269,16 @@ listTitipan() {
     holdings
       .filter((h) => h.fundSource === 'titipan' && this._resolveType(h) === 'SELF')
       .forEach((h) => {
-        const nominal = Investment.holdingCost(h) || 0;
-        if (nominal <= 0) return;
-        out.push({ owner: (h.titipanOwner && String(h.titipanOwner).trim()) || 'Pemilik dana titipan', source: 'investasi', name: h.name || 'Holding', nominal, refId: h.id });
+        const cost = Number(Investment.holdingCost(h)) || 0;
+        const owners = typeof Investment.getOwners === 'function' ? (Investment.getOwners(h) || []) : [];
+        owners
+          .filter((o) => o && !o.isSelf && Number(o.porsi) > 0 &&
+            (typeof Investment.getOwnerSettlement !== 'function' || Investment.getOwnerSettlement(h, o.ownerId) !== 'milik'))
+          .forEach((o) => {
+            const nominal = Math.round(cost * (Number(o.porsi) / 100));
+            if (nominal <= 0) return;
+            out.push({ owner: o.ownerName || o.ownerId || 'Pemilik dana titipan', source: 'investasi', name: h.name || 'Holding', nominal, refId: h.id });
+          });
       });
   }
   return out.sort((x, y) => y.nominal - x.nominal);

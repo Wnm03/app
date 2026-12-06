@@ -109,6 +109,27 @@ const TitipanExpenseUI = {
       const el = document.getElementById(map[key]);
       if (el) el.className = 'pm-btn' + (key === this._direction ? ' active' : '');
     });
+    this._refreshDirectionWarning();
+  },
+
+  // S3188 — _directionWarning(): teks peringatan bila arah "Utang (lama)" dipilih
+  // pada akun SELF murni, selain itu ''. PURE (hanya membaca D lewat
+  // TitipanExpenseFlow), dipakai _refreshDirectionWarning() dan bisa dites tanpa DOM.
+  _directionWarning() {
+    if (this._direction !== 'utang') return '';
+    if (typeof TitipanExpenseFlow === 'undefined' || typeof TitipanExpenseFlow.checkPinjamUtangAccount !== 'function') return '';
+    const accEl = document.getElementById('titipanExpenseAcc');
+    const chk = TitipanExpenseFlow.checkPinjamUtangAccount(accEl ? accEl.value : '');
+    return chk.ok ? '' : chk.reason;
+  },
+
+  // S3188 — _refreshDirectionWarning(): tampilkan/sembunyikan #titipanExpenseDirWarn.
+  _refreshDirectionWarning() {
+    const el = document.getElementById('titipanExpenseDirWarn');
+    if (!el) return;
+    const msg = this._directionWarning();
+    el.textContent = msg;
+    el.style.display = msg ? '' : 'none';
   },
 
   // open(presetAmount) — reset seluruh form + isi daftar owner dari
@@ -298,10 +319,11 @@ const TitipanExpenseUI = {
     if (!accEl) return;
     const acc = this._accountForOwner(sel[0].ownerId);
     if (acc != null) accEl.value = String(acc);
+    this._refreshDirectionWarning();
   },
 
   // S2893 — onAccountPick(): pengguna memilih akun sendiri -> jangan ditimpa lagi.
-  onAccountPick() { this._accTouched = true; },
+  onAccountPick() { this._accTouched = true; this._refreshDirectionWarning(); },
 
   // toggleOwner(i, checked) — murni ubah draft di memori + render ulang
   // list (supaya kolom porsi muncul/hilang sesuai jumlah tercentang) +
@@ -500,6 +522,17 @@ const TitipanExpenseUI = {
       const accEl = document.getElementById('titipanExpenseAcc');
       const accountId = (accEl && accEl.value)
         || ((typeof D !== 'undefined' && D && Array.isArray(D.accounts) && D.accounts[0]) ? D.accounts[0].id : '');
+
+      // S3188: arah "Utang (lama)" ditolak pada akun SELF murni SEBELUM dialog
+      // konfirmasi akun di bawah, supaya pengguna tidak diminta "Tetap Simpan"
+      // untuk simpanan yang pasti ditolak validate().
+      if (pinjamUtang) {
+        const chk = TitipanExpenseFlow.checkPinjamUtangAccount(accountId);
+        if (!chk.ok) {
+          if (typeof toast === 'function') toast('⚠️ ' + chk.reason);
+          return;
+        }
+      }
 
       // REKOMENDASI E2E (2026-11-20): akun yang bukan milik pemilik terpilih
       // (mis. Cash/SELF untuk dana titipan renov) dulu tersimpan diam-diam lalu

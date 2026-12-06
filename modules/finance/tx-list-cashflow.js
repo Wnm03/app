@@ -458,12 +458,13 @@ const _deleteAtomic=(typeof FinanceCrossEntityAtomic!=='undefined')
   ? FinanceCrossEntityAtomic.begin([
       'transactions','bills','billsArchive','debts','piutang',
       'bbmLogs','products','cobek','servisLogs','partsStock',
-      'investmentTx','renovProjects','sewaKios','tukangAbsensi',
+      'investmentTx','renovProjects','sewaKios','tukangAbsensi','titipanBorrowings','titipanOwnerMovements',
       // S3130 (B4): cascade stok memanggil ProductRepository.mutateStockDelta -> menulis ledger; ikut boundary (pola cobek-tx-cart.js captureShopSaleSnapshot).
       'shopInventoryLedger','shopAuditTrail'
     ])
   : null;
 try{
+if(t&&typeof DanaTitipanOwnerMovementAPI!=='undefined'&&(t.titipanBorrowingId||(typeof DanaTitipanOwnerMovementAPI.getEntries==='function'&&DanaTitipanOwnerMovementAPI.getEntries().some((entry)=>entry&&String(entry.sourceTxId)===String(t.id))))){const _tbDel=DanaTitipanOwnerMovementAPI.onTransactionDeleting(t);if(!_tbDel||_tbDel.ok!==true)throw new Error('TITIPAN_BORROWING_DELETE_BLOCKED:'+((_tbDel&&_tbDel.code)||'UNKNOWN'));}
 runTxDeleteCascades(t);
 
 // Sesi 519 (LANJUTKAN-S519, Design Lock S518 §7 "tx-list-cashflow.js —
@@ -481,6 +482,7 @@ runTxDeleteCascades(t);
 // build()) otomatis turun sendiri begitu `t` hilang dari
 // `D.transactions` di baris filter di bawah -- TIDAK ada counter manual
 // yang perlu di-decrement di sini (Hard Invariant #21/#22).
+if(t&&t.renovModalContributionId&&typeof RenovModalFlow!=='undefined')RenovModalFlow.onTxDeleted(t);/* S3180: kontribusi modal ikut hilang bersama transaksinya (atomik di boundary hapus) */
 if(t&&t.renovPaymentId!=null&&typeof Renov!=='undefined'&&Renov&&typeof Renov.onTalanganTxDeleted==='function'){Renov.onTalanganTxDeleted(t);}
 if(t&&t.talanganPelunasanOwnerId&&typeof talanganPayoffTxDeleted==='function'){talanganPayoffTxDeleted(t);}// S2849: hapus pemasukan pelunasan talangan langsung -> piutang menyesuaikan
 if(t&&t.titipanLinkId&&typeof removeUnpaidTitipanTalanganPiutangForTx==='function'){
@@ -555,7 +557,9 @@ else if(billRevert&&billRevert.isLatest&&billRevert.linkedBill&&billRevert.linke
 else if(billRevert&&billRevert.isLatest&&billRevert.linkedBill&&(billRevert.linkedBill.kind==='langganan'||billRevert.linkedBill.kind==='tagihan'))billRevertMsg=' (jatuh tempo dikembalikan)';
 if(typeof FinanceTxSOT!=='undefined'){FinanceTxSOT.removeById(id);if(pairedTx)FinanceTxSOT.removeById(pairedTx.id);}else throw new Error('FINANCE_TX_SOT_REQUIRED');
 if(_deleteAtomic){_deleteAtomic.commit();_deleteAtomicCommitted=true;}
-save();if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});else{if(typeof renderDashboard==='function')renderDashboard();if(typeof renderKeuangan==='function')renderKeuangan();}renderCnTab();renderProductList();
+save();
+if(t&&typeof DanaTitipanOwnerMovementAPI!=='undefined'&&(t.titipanBorrowingId||DanaTitipanOwnerMovementAPI.getEntries().some((entry)=>entry&&entry.kind==='REALLOCATION_REVERSAL'&&String(entry.sourceTxId)===String(t.id)))){if(typeof DanaTitipanPortfolioPresenter!=='undefined')DanaTitipanPortfolioPresenter.render();if(typeof DanaTitipanPortfolioPresenter!=='undefined'&&typeof DanaTitipanPortfolioPresenter.renderInto==='function')DanaTitipanPortfolioPresenter.renderInto('danaTitipanTabList');if(typeof Debt!=='undefined'&&Debt&&typeof Debt.renderList==='function')Debt.renderList();}
+if(typeof refreshAfterMutation==='function')refreshAfterMutation({dashboard:true,finance:true});else{if(typeof renderDashboard==='function')renderDashboard();if(typeof renderKeuangan==='function')renderKeuangan();}renderCnTab();renderProductList();
 // Sesi C (lanjutan AUDIT-SESI-C-EVENTBUS-D-WRITES-NO-EMIT.md temuan #2):
 // delTx() SEBELUMNYA 0% emit AIBus sama sekali -- cascade transfer/titipan/
 // tagihan/investasi di atas semua jalan sunyi, beda dari saveTx()/
@@ -571,7 +575,8 @@ else if(!t||(!t.stockProductId&&!t.cobekLinkId&&!t.servisLinkId&&!t.partStockId&
 }catch(_deleteErr){
   if(_deleteAtomic){if(_deleteAtomicCommitted&&typeof _deleteAtomic.rollbackAfterCommit==='function')_deleteAtomic.rollbackAfterCommit();else _deleteAtomic.rollback();}
   console.error('S2198: atomic transaction delete rollback',_deleteErr);
-  toast('⚠️ Penghapusan transaksi dibatalkan karena proses cascade gagal');
+  if(String(_deleteErr&&_deleteErr.message||'').includes('BORROWING_HAS_REPAYMENTS'))toast('⚠️ Transfer pinjaman tidak bisa dihapus karena sudah memiliki riwayat cicilan. Batalkan cicilan terlebih dahulu.');
+  else toast('⚠️ Penghapusan transaksi dibatalkan karena proses cascade gagal');
   return;
 }
 }

@@ -114,6 +114,9 @@ const GROUP_B = [
   'modules/finance/tx-servis.js',
   'modules/finance/tx-stok-sparepart.js',
   'modules/finance/tx-renov.js',
+  'modules/finance/renov-modal-engine.js', // S3180: mesin hitung porsi modal Renovasi (pure)
+  'modules/finance/renov-modal-flow.js', // S3180: alur modal atomik (D-aware)
+  'modules/finance/renov-modal-ui.js', // S3180: kartu & modal atur modal proyek
   'modules/finance/tx-transfer.js',
   'modules/finance/tx-cobek.js',
   'modules/finance/tx-target.js',
@@ -424,6 +427,8 @@ const GROUP_B = [
   'modules/finance/dana-titipan-pool-api.js',
   'modules/finance/dana-titipan-aggregation-api.js',
   'modules/finance/dana-titipan-commitment-return-api.js',
+  'modules/finance/dana-titipan-owner-movement-api.js', // append-only owner allocation corrections
+  'modules/finance/dana-titipan-owner-movement-ui.js', // owner reallocation and borrowing UI
   'modules/finance/dana-titipan-portfolio-render.js',
   'modules/shared/realokasi-sisa-kuota.js',
   'modules/finance/dana-titipan-portfolio-render-b.js',

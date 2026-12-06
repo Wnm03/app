@@ -10,8 +10,9 @@ test('transfer dari saldo tidak cukup meminta konfirmasi sebelum menulis transak
   assert.match(source, /recalcAccBalance\(from\)/);
   assert.match(source, /await askConfirm\(/);
   assert.match(source, /if\(!ok\)return/);
-  const writeAt = source.indexOf('FinanceTxSOT.createMany');
-  const confirmAt = source.indexOf("title:'Saldo akan minus'");
+  const saveBody = source.slice(source.indexOf('async function saveTransfer()'));
+  const writeAt = saveBody.indexOf('createFinanceTransferPair');
+  const confirmAt = saveBody.indexOf("title:'Saldo akan minus'");
   assert.ok(confirmAt >= 0 && writeAt > confirmAt, 'konfirmasi harus terjadi sebelum transaksi ditulis');
 });
 

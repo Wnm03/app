@@ -271,7 +271,7 @@ autoTxId:tx.id,
 autoTitipanOwnerId:tx.titipanLinkId
 });
 BillDebtPiutangCanonicalWriter.add('piutang',_entrySesiCascade);
-if(typeof AIBus!=="undefined")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"piutang",action:"create",piutangId:_entrySesiCascade.id,amount:tx.amount,auto:true,source:"titipan-talangan"});
+if(typeof AIBus!=="undefined"){const _ev={kind:"piutang",action:"create",piutangId:_entrySesiCascade.id,amount:tx.amount,auto:true,source:"titipan-talangan"};if(typeof FinanceCrossEntityAtomic!=="undefined"&&FinanceCrossEntityAtomic&&typeof FinanceCrossEntityAtomic.isActive==="function"&&FinanceCrossEntityAtomic.isActive())FinanceCrossEntityAtomic.emit("finance.updated",_ev);else FinanceEventOutbox.emitOrEnqueue("finance.updated",_ev);}
 }
 // syncTitipanTalanganPiutangOnEdit(txId,oldAmount,newAmount) — Sesi 519,
 // pola SAMA PERSIS syncSharedPiutangOnPaymentEdit() (di atas) tapi dicari
@@ -760,6 +760,7 @@ if(def&&def.bunga!=null&&!bungaEl.value.trim())bungaEl.value=def.bunga;
 openModal(id){
 Debt.editId=id||null;
 const d=id?D.debts.find(x=>sameId(x.id,id)):null;
+if(d&&d.autoTitipanBorrowingId!=null){toast('Utang ini dikelola lewat Cicilan Dana Titipan. Gunakan menu Koreksi Alokasi & Transfer ke SELF (bagian Cicilan Utang); jangan ubah pokok atau statusnya dari Buku Utang.');return false;}
 document.getElementById('debtModalTitle').textContent=d?'Edit Utang':'Tambah Utang';
 document.getElementById('debtName').value=d?d.name:'';
 document.getElementById('debtJenis').value=d?(d.jenis||'lainnya'):'lainnya';
@@ -844,6 +845,7 @@ if(!d){toast('⚠️ Utang tidak ditemukan, coba tutup dan buka lagi');return;}
 // R20 T11 (I8): utang bagi hasil proyek renovasi hanya boleh ditandai lunas lewat Pencairan Final (laba benar-benar berpindah ke rekening penerima).
 // Menandai lunas manual sebelum itu menghilangkan hak dari kartu Dana Titipan padahal uangnya masih di rekening proyek. Membuka kembali (lunas -> belum) tetap boleh.
 if(d.renovBagiProjectId!=null&&Debt._lunasState===true&&d.lunas!==true){const _bhPr=(D.renovProjects||[]).find(x=>x&&sameId(x.id,d.renovBagiProjectId));if(_bhPr&&!_bhPr.pencairanFinal){toast('⚠️ Laba proyek ini belum dicairkan. Tandai lunas lewat Pencairan Final di proyek renovasi, bukan manual.',4200);return false;}}
+if(d.autoTitipanBorrowingId!=null){toast('⚠️ Utang transfer Dana Titipan hanya dapat dilunasi melalui catatan cicilan Dana Titipan.');return false;}
 if(_bdpTitipanPinjamTxAlive(d)||d.renovBagiProjectId!=null){
 BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.lunas=Debt._lunasState;});
 const _pinjamPersist=save();
@@ -929,6 +931,7 @@ async delete(id){
 if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;
 const d=D.debts.find(x=>sameId(x.id,id));
 // S2896: utang bagian bagi hasil proyek (renovBagiProjectId) dibuat & diselaraskan otomatis dari ledger laba; hanya status lunas yang boleh diubah.
+if(d&&d.autoTitipanBorrowingId!=null){if(typeof toast==='function')toast('Utang transfer Dana Titipan tidak bisa dihapus terpisah. Hapus transfer sumber dari Keuangan (hanya jika belum ada cicilan) atau kelola lewat menu Dana Titipan.',4200);return false;}
 if(d&&d.renovBagiProjectId!=null){
 if(typeof toast==='function')toast('Utang ini dibuat otomatis dari bagi hasil proyek renovasi dan tidak bisa dihapus langsung. Koreksi laba atau ubah porsi bagi hasil di proyek terkait.',3600);
 return false;
@@ -1051,7 +1054,9 @@ if(d.assetId){const _porsi=resolveEntryAssetSelfPorsi(d);if(_porsi<100)metaParts
 // sama-sama auto-sync & sama-sama kena bug delete di atas. Tambah 1 kondisi,
 // 0 filter/badge lain diubah.
 const isTitipanLinked=!!(d.linkedAssetId||d.linkedInvestmentId||d.linkedAccountId);
+const isTitipanBorrowingLinked=d.autoTitipanBorrowingId!=null;
 if(isTitipanLinked)metaParts.push('🔒 Titipan — bukan kewajiban dibayar');
+if(isTitipanBorrowingLinked)metaParts.push('🔒 Utang transfer Dana Titipan — cicilan dikelola dari Dana Titipan');
 const isBagiHasil=d.renovBagiProjectId!=null;
 if(isBagiHasil)metaParts.push('🔒 Bagi hasil proyek — dana tertahan, nilai otomatis');
 // AUDIT-SYNC-PIUTANG-UTANG-ARUS-KAS §5.4: badge terpisah (semantik beda
@@ -1070,7 +1075,7 @@ const delBtnHtml=isBagiHasil
 ?'<span class="tx-del" data-stop="1" style="cursor:default;opacity:.55" title="Dibuat otomatis dari bagi hasil proyek renovasi — koreksi laba atau ubah porsi di proyek terkait">🔒</span>'
 :isTitipanLinked
 ?'<span class="tx-del" data-stop="1" style="cursor:default;opacity:.55" title="Tersinkron otomatis dari porsi kepemilikan Aset/Akun/Investasi patungan — ubah porsinya ke 0% atau lepas tautannya di sana untuk menghapus baris ini">🔒</span>'
-:(isTxLinked||isTitipanPinjamTxLinked
+:(isTxLinked||isTitipanPinjamTxLinked||isTitipanBorrowingLinked
 ?'<span class="tx-del" data-stop="1" style="cursor:default;opacity:.55" title="Terhubung ke transaksi sumber — edit atau hapus dari transaksi tersebut">🔒</span>'
 :`<button class="tx-del" data-stop="1" data-action="delDebt" data-args="${escapeHtml(JSON.stringify([d.id]))}" aria-label="Hapus">🗑</button>`);
 return `<div class="tx-item u-pointer" data-action="openDebtModal" data-args="${escapeHtml(JSON.stringify([d.id]))}"><div class="tx-icon" style="background:var(--accent2-soft)">📕</div><div class="tx-info"><div class="tx-name">${escapeHtml(d.name)}${d.lunas?' <span class="bill-due-badge bill-due-ok u-ml4">Lunas</span>':(overdue?' <span class="bill-due-badge bill-due-urgent u-ml4">Jatuh Tempo</span>':'')}${staleDebtIds.has(String(d.id))?' <span class="bill-due-badge bill-due-urgent u-ml4" title="Nama pemilik sudah diubah lewat Pengaturan Pemilik, entri ini masih pakai nama lama">⚠️ nama belum sinkron</span>':''}</div><div class="tx-meta">${metaParts.join(' · ')}</div></div><div class="tx-amount${d.lunas?'':' red'}">${fmt(d.nilai)}</div>${delBtnHtml}</div>`;

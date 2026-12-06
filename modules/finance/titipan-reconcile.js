@@ -33,6 +33,24 @@ function _titipanReconcilePersistOrRollback(snap){
 // persistence failure contract: code: 'PERSISTENCE_FAILED'
 const TitipanReconcile = {
 
+// _assetRepresentedByTitipanHolding(a, assetOwners) — true hanya bila link
+// aset menunjuk holding aktif ber-fundSource titipan dan komposisi owner
+// non-SELF titipan (ID + porsi) identik. Fail-closed: orphan/parsial tidak
+// menghilangkan expected debt aset. Tidak memutasi data.
+_assetRepresentedByTitipanHolding(a, assetOwners) {
+  const linkedId = a && (a.investmentId || a._migratedToInvestmentId);
+  if (linkedId == null || linkedId === '' || typeof Investment === 'undefined' ||
+      typeof Investment.getHolding !== 'function' || typeof Investment.getOwners !== 'function' ||
+      typeof Investment.getOwnerSettlement !== 'function') return false;
+  const holding = Investment.getHolding(linkedId);
+  if (!holding || holding.fundSource !== 'titipan') return false;
+  if (typeof OwnershipEngine !== 'undefined' && OwnershipEngine.resolve(holding).type !== 'SELF') return false;
+  const holdingOwners = (Investment.getOwners(holding) || []).filter((o) => o && !o.isSelf && o.porsi > 0 && Investment.getOwnerSettlement(holding, o.ownerId) !== 'milik');
+  if (!assetOwners.length || holdingOwners.length !== assetOwners.length) return false;
+  return assetOwners.every((owner) => holdingOwners.some((candidate) =>
+    String(candidate.ownerId) === String(owner.ownerId) && Math.abs(Number(candidate.porsi) - Number(owner.porsi)) < 0.000001));
+},
+
 // _expectedFromAssets() — {key: amount} yang SEHARUSNYA ada di Buku Utang,
 // key = linkedAssetId+'::'+ownerId, dihitung PERSIS pola _syncOwnerDebts()
 // (aset.js) supaya expected value 1:1 sama dgn cara debt itu dibuat.
@@ -61,8 +79,10 @@ _expectedFromAssets() {
     if (!a) return;
     const res = MultiOwnerEngine.getOwners(a);
     const owners = (res && res.ok) ? res.owners : [];
+    const titipanOwners = owners.filter((o) => !o.isSelf && o.porsi > 0 && settlementOf(a, o.ownerId) !== 'milik');
+    if (this._assetRepresentedByTitipanHolding(a, titipanOwners)) return;
     const nilai = typeof a.nilai === 'number' && isFinite(a.nilai) ? a.nilai : 0;
-    owners.filter((o) => !o.isSelf && o.porsi > 0 && settlementOf(a, o.ownerId) !== 'milik').forEach((o) => {
+    titipanOwners.forEach((o) => {
       out[a.id + '::' + o.ownerId] = Math.round(nilai * (o.porsi / 100)); // S2819: sama dgn penulis utang
     });
   });
@@ -686,12 +706,13 @@ checkReturnVsAccountLiability() {
 // menjadi sub-check checkAll().
 checkSyncInvariants() {
   if (typeof D === 'undefined' || !Array.isArray(D.debts)) {
-    return { ok: true, duplicateLinks: [], staleLinks: [], balanceMismatches: [], mixedChannel: [] };
+    return { ok: true, duplicateLinks: [], staleLinks: [], balanceMismatches: [], mixedChannel: [], crossChannelDuplicates: [] };
   }
   const duplicateLinks = [];
   const staleLinks = [];
   const balanceMismatches = [];
   const mixedChannel = [];
+  const crossChannelDuplicates = [];
   const seen = new Map();
   const assets = Array.isArray(D.assets) ? D.assets : [];
   const investments = Array.isArray(D.investments) ? D.investments : [];
@@ -741,6 +762,37 @@ checkSyncInvariants() {
     }
   });
 
+  // Aset dan holding yang saling tertaut adalah satu instrumen ekonomi.
+  // Dua debt aktif untuk owner yang sama melalui linkedAssetId dan
+  // linkedInvestmentId adalah konflik lintas kanal, walaupun masing-masing
+  // lolos pemeriksaan duplikasi kanal individual. Ini murni diagnostik:
+  // tidak menghapus/mengubah debt karena histori pembayaran perlu direview.
+  const assetToInvestment = new Map();
+  assets.forEach((a) => {
+    if (!a) return;
+    const investmentId = a.investmentId || a._migratedToInvestmentId;
+    if (investmentId != null && investmentId !== '') assetToInvestment.set(String(a.id), String(investmentId));
+  });
+  assetToInvestment.forEach((investmentId, assetId) => {
+    const assetDebts = (D.debts || []).filter((d) => d && String(d.linkedAssetId) === assetId && d.linkedOwnerId != null && !d.lunas && (Number(d.nilai) || 0) > 0);
+    const investmentDebts = (D.debts || []).filter((d) => d && String(d.linkedInvestmentId) === investmentId && d.linkedOwnerId != null && !d.lunas && (Number(d.nilai) || 0) > 0);
+    assetDebts.forEach((ad) => {
+      investmentDebts.forEach((investmentDebt) => {
+        if (String(ad.linkedOwnerId) === String(investmentDebt.linkedOwnerId)) {
+          crossChannelDuplicates.push({
+            assetId,
+            investmentId,
+            ownerId: ad.linkedOwnerId,
+            assetDebtId: ad.id,
+            investmentDebtId: investmentDebt.id,
+            assetAmount: Number(ad.nilai) || 0,
+            investmentAmount: Number(investmentDebt.nilai) || 0,
+          });
+        }
+      });
+    });
+  });
+
   // A linked account that is now an Asset source must never retain its old
   // standalone-account debt. This is the classic account+asset double-count path.
   (D.debts || []).forEach((d) => {
@@ -749,11 +801,12 @@ checkSyncInvariants() {
     }
   });
   return {
-    ok: duplicateLinks.length === 0 && staleLinks.length === 0 && balanceMismatches.length === 0 && mixedChannel.length === 0,
+    ok: duplicateLinks.length === 0 && staleLinks.length === 0 && balanceMismatches.length === 0 && mixedChannel.length === 0 && crossChannelDuplicates.length === 0,
     duplicateLinks,
     staleLinks,
     balanceMismatches,
     mixedChannel,
+    crossChannelDuplicates,
   };
 },
 
@@ -845,6 +898,27 @@ checkPinjamUtangLinkage() {
   return { ok, missingDebt, duplicateDebt, orphanDebt, ownerMismatch, amountMismatch };
 },
 
+// checkPinjamUtangOnSelfAccount() — S3188. Baca-saja, informasional (tidak masuk `ok` checkAll).
+// Mendaftar transaksi pinjam Dana Titipan jalur lama yang dicatat dari akun SELF murni: pengeluaran
+// + utang di samping itu menurunkan Kekayaan Bersih dua kali. TIDAK ada repair otomatis, karena
+// sumber uangnya tidak bisa dibuktikan dari data; pemilik data memeriksa manual (uang owner memang
+// ada di akun itu -> biarkan; tidak ada -> hapus transaksi + utang, catat ulang lewat Pinjaman Dana Titipan).
+checkPinjamUtangOnSelfAccount() {
+  const txs = (typeof D !== 'undefined' && Array.isArray(D.transactions)) ? D.transactions : [];
+  const debts = (typeof D !== 'undefined' && Array.isArray(D.debts)) ? D.debts : [];
+  const canCheck = typeof TitipanExpenseFlow !== 'undefined' && typeof TitipanExpenseFlow.isPureSelfAccount === 'function';
+  const flagged = [];
+  if (canCheck) {
+    txs.forEach(t => {
+      if (!t || t.type !== 'expense' || t.titipanPinjamUtang !== true || t.titipanTalangan === true) return;
+      if (TitipanExpenseFlow.isPureSelfAccount(t.accountId) !== true) return;
+      const debt = debts.find(d => d && d.autoTxId != null && String(d.autoTxId) === String(t.id));
+      flagged.push({ txId: t.id, amount: t.amount, date: t.date, accountId: t.accountId, ownerId: t.titipanLinkId, debtId: debt ? debt.id : null, debtLunas: debt ? debt.lunas === true : null });
+    });
+  }
+  return { ok: flagged.length === 0, checked: canCheck, flagged };
+},
+
 // repairPinjamUtangLinkage() — S2818 (F4). Perbaikan data lama atas hasil
 // checkPinjamUtangLinkage(): utang BELUM lunas disamakan dgn nominal transaksi
 // (transaksi = sumber kebenaran), transaksi pinjam tanpa utang dibuatkan
@@ -876,6 +950,67 @@ repairPinjamUtangLinkage() {
   return res;
 },
 
+// checkLedgerIntegrity() — S3186 (audit T3). Ledger append-only S3131 (titipanOwnerMovements, titipanBorrowings) menyimpan ID transaksi/utang,
+// jadi kerusakan tautan tidak terlihat oleh sub-check lain. READ-ONLY (0 mutasi). Invarian: ID unik; realokasi aktif punya transaksi sumber;
+// reversal punya induk; pinjaman punya utang + pasangan transfer lengkap; sisa utang = jumlah − Σ cicilan; tiap cicilan punya pasangan transfer lengkap.
+checkLedgerIntegrity() {
+  const out = { ok: true, movementIssues: [], borrowingIssues: [] };
+  if (typeof D === 'undefined' || !D) return out;
+  const txs = Array.isArray(D.transactions) ? D.transactions : [];
+  const txById = new Map();
+  txs.forEach((t) => { if (t && t.id != null) txById.set(String(t.id), t); });
+  const pairComplete = (pairId, ids) => {
+    const legs = txs.filter((t) => t && pairId != null && String(t.transferPairId || '') === String(pairId));
+    const outs = legs.filter((t) => t.type === 'transfer_out').length;
+    const ins = legs.filter((t) => t.type === 'transfer_in').length;
+    if (outs !== 1 || ins !== 1) return false;
+    return (ids || []).every((id) => legs.some((t) => String(t.id) === String(id)));
+  };
+  const movements = Array.isArray(D.titipanOwnerMovements) ? D.titipanOwnerMovements : [];
+  const moveIds = new Set();
+  const reversedIds = new Set(movements.filter((m) => m && m.kind === 'REALLOCATION_REVERSAL' && m.reversalOfId != null).map((m) => String(m.reversalOfId)));
+  movements.forEach((m) => {
+    if (!m) { out.movementIssues.push({ id: null, code: 'ENTRY_EMPTY' }); return; }
+    const id = String(m.id);
+    if (moveIds.has(id)) out.movementIssues.push({ id, code: 'DUPLICATE_ID' });
+    moveIds.add(id);
+    if (m.kind === 'REALLOCATION') {
+      if (!reversedIds.has(id) && !txById.has(String(m.sourceTxId))) out.movementIssues.push({ id, code: 'SOURCE_TX_MISSING', sourceTxId: m.sourceTxId });
+    } else if (m.kind === 'REALLOCATION_REVERSAL') {
+      if (!movements.some((x) => x && x !== m && String(x.id) === String(m.reversalOfId))) out.movementIssues.push({ id, code: 'REVERSAL_PARENT_MISSING', reversalOfId: m.reversalOfId });
+    }
+  });
+  const borrowings = Array.isArray(D.titipanBorrowings) ? D.titipanBorrowings : [];
+  const debts = Array.isArray(D.debts) ? D.debts : [];
+  const borrowIds = new Set();
+  borrowings.forEach((b) => {
+    if (!b) { out.borrowingIssues.push({ id: null, code: 'ENTRY_EMPTY' }); return; }
+    const id = String(b.id);
+    if (borrowIds.has(id)) out.borrowingIssues.push({ id, code: 'DUPLICATE_ID' });
+    borrowIds.add(id);
+    const txIds = Array.isArray(b.txIds) ? b.txIds : [];
+    if (txIds.some((tid) => !txById.has(String(tid)))) out.borrowingIssues.push({ id, code: 'TX_MISSING' });
+    else if (!pairComplete(b.transferPairId, txIds)) out.borrowingIssues.push({ id, code: 'TRANSFER_PAIR_INCOMPLETE' });
+    const debt = debts.find((d) => d && String(d.id) === String(b.debtId));
+    const repayments = Array.isArray(b.repayments) ? b.repayments : [];
+    if (!debt) { out.borrowingIssues.push({ id, code: 'DEBT_MISSING', debtId: b.debtId }); }
+    else {
+      const paid = repayments.reduce((n, r) => n + Math.round(Number(r && r.amount) || 0), 0);
+      const expected = Math.max(0, Math.round(Number(b.amount) || 0) - paid);
+      if (Math.round(Number(debt.nilai) || 0) !== expected) out.borrowingIssues.push({ id, code: 'DEBT_BALANCE_MISMATCH', expected, actual: Math.round(Number(debt.nilai) || 0) });
+      if ((debt.lunas === true) !== (expected === 0)) out.borrowingIssues.push({ id, code: 'DEBT_PAID_FLAG_MISMATCH' });
+    }
+    repayments.forEach((r) => {
+      if (!r) return;
+      const rIds = Array.isArray(r.txIds) && r.txIds.length ? r.txIds : (r.txId != null ? [r.txId] : []);
+      if (rIds.some((tid) => !txById.has(String(tid)))) out.borrowingIssues.push({ id, code: 'REPAYMENT_TX_MISSING', repaymentId: r.id });
+      else if (r.transferPairId != null && !pairComplete(r.transferPairId, rIds)) out.borrowingIssues.push({ id, code: 'REPAYMENT_PAIR_INCOMPLETE', repaymentId: r.id });
+    });
+  });
+  out.ok = out.movementIssues.length === 0 && out.borrowingIssues.length === 0;
+  return out;
+},
+
 checkAll() {
   const sync = this.check();
   const ownerIdConsistency = this.checkOwnerIdConsistency();
@@ -890,8 +1025,10 @@ checkAll() {
   const ownerIdConflicts = this.checkOwnerIdConflicts();
   const syncInvariants = this.checkSyncInvariants();
   const pinjamUtangLinkage = this.checkPinjamUtangLinkage();
+  const ledgerIntegrity = this.checkLedgerIntegrity();
+  const pinjamUtangOnSelfAccount = this.checkPinjamUtangOnSelfAccount(); // S3188: informasional, tidak masuk ok
   return {
-    ok: sync.ok && ownerIdConsistency.ok && debtNameStaleness.ok && accountSync.ok && transactionOwnerRefs.ok && ownershipDualSource.ok && poolCommitment.ok && returnVsLiability.ok && returnVsAccountLiability.ok && pendingOwnerReview.ok && ownerIdConflicts.ok && syncInvariants.ok && pinjamUtangLinkage.ok,
+    ok: sync.ok && ownerIdConsistency.ok && debtNameStaleness.ok && accountSync.ok && transactionOwnerRefs.ok && ownershipDualSource.ok && poolCommitment.ok && returnVsLiability.ok && returnVsAccountLiability.ok && pendingOwnerReview.ok && ownerIdConflicts.ok && syncInvariants.ok && pinjamUtangLinkage.ok && ledgerIntegrity.ok,
     sync,
     ownerIdConsistency,
     debtNameStaleness,
@@ -905,6 +1042,8 @@ checkAll() {
     ownerIdConflicts,
     syncInvariants,
     pinjamUtangLinkage,
+    ledgerIntegrity,
+    pinjamUtangOnSelfAccount,
   };
 },
 

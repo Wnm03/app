@@ -18,6 +18,8 @@ const InvestmentTxUI = {
   holdingId: null,
   // type — jenis transaksi yang sedang dipilih di form tambah (beli/jual/dividen).
   type: 'beli',
+  allocationSourceTxId: null,
+  allocationType: null,
 
   // openFromEdit() — dipanggil dari tombol statis di investmentModal. Baca
   // InvestmentListUI.editId (holding yang sedang diedit di modal itu), lalu buka
@@ -115,16 +117,73 @@ const InvestmentTxUI = {
       const gainText = (t.type === 'jual' && t.realizedGain)
         ? '<div class="u-fs11 ' + (t.realizedGain >= 0 ? 'green' : 'red') + '">' + (t.realizedGain >= 0 ? '+' : '') + (typeof fmtFullSigned === 'function' ? fmtFullSigned : fmt)(t.realizedGain) + '</div>'
         : '';
+      let allocationButton = '', allocationSummary = '';
+      try {
+        const allocType = t.type === 'dividen' || (t.type === 'jual' && Number(t.realizedGain) > 0) ? 'profit' : (t.type === 'jual' && Number(t.realizedGain) < 0 ? 'loss' : null);
+        const capacity = allocType && Investment.ownerAllocationCapacity(t.id, allocType);
+        const allocationRows = Investment.getOwnerAllocations({ sourceTxId: t.id });
+        const allocated = allocationRows.reduce((sum, row) => sum + (Number(row.totalAmount) || 0), 0);
+        if (allocated > 0) allocationSummary = '<div class="u-fs11">Dialokasikan: ' + (typeof fmt === 'function' ? fmt(allocated) : allocated) + '</div>';
+        if (capacity && capacity.remaining > 0) allocationButton = '<button type="button" class="btn btn-ghost btn-sm" data-action="InvestmentTxUI.openAllocation" data-args="' + escapeHtml(JSON.stringify([t.id])) + '">⚖️ Alokasi</button>';
+      } catch { allocationButton = ''; allocationSummary = ''; }
       return '<div class="tx-item">'
         + '<div class="tx-icon u-bgaccsoft">' + (iconOf[t.type] || '💱') + '</div>'
         + '<div class="tx-info">'
         + '<div class="tx-name">' + (labelOf[t.type] || t.type) + ' — ' + escapeHtml(t.date || '') + '</div>'
         + '<div class="tx-meta">' + escapeHtml(t.notes || '') + '</div>'
         + '</div>'
-        + '<div class="tx-amount"><div>' + amountText + '</div>' + gainText + '</div>'
+        + '<div class="tx-amount"><div>' + amountText + '</div>' + gainText + allocationSummary + allocationButton + '</div>'
         + '<button type="button" class="card-setting-btn" data-action="InvestmentTxUI.deleteTx" data-args="' + escapeHtml(JSON.stringify([t.id])) + '" aria-label="Hapus transaksi">🗑️</button>'
         + '</div>';
     }).join('');
+  },
+
+  // openAllocation(sourceTxId) — buka alokasi manual dari profit/loss yang sudah terealisasi.
+  // Tidak melakukan pembayaran kas; hanya mencatat pembagian hasil per owner.
+  openAllocation(sourceTxId) {
+    const tx = (typeof Investment !== 'undefined' ? Investment.getTransactions({ investmentId: InvestmentTxUI.holdingId }) : []).find(t => String(t.id) === String(sourceTxId));
+    if (!tx) { if (typeof toast === 'function') toast('⚠️ Transaksi sumber tidak ditemukan'); return; }
+    const type = tx.type === 'dividen' || (tx.type === 'jual' && Number(tx.realizedGain) > 0) ? 'profit' : (tx.type === 'jual' && Number(tx.realizedGain) < 0 ? 'loss' : null);
+    if (!type) { if (typeof toast === 'function') toast('⚠️ Transaksi ini bukan sumber laba/rugi terealisasi'); return; }
+    const capacity = Investment.ownerAllocationCapacity(tx.id, type);
+    if (!(capacity.remaining > 0)) { if (typeof toast === 'function') toast('⚠️ Tidak ada nominal tersisa untuk dialokasikan'); return; }
+    const h = Investment.getHolding(tx.investmentId);
+    InvestmentTxUI.allocationSourceTxId = tx.id;
+    InvestmentTxUI.allocationType = type;
+    const title = document.getElementById('investmentAllocationTitle');
+    const hint = document.getElementById('investmentAllocationHint');
+    const ownersEl = document.getElementById('investmentAllocationOwners');
+    const agreementWrap = document.getElementById('investmentAllocationAgreementWrap');
+    const agreementEl = document.getElementById('investmentAllocationAgreement');
+    if (title) title.textContent = (type === 'profit' ? '⚖️ Alokasi Laba' : '⚖️ Alokasi Kerugian') + ' — ' + (h ? h.name : 'Instrumen');
+    if (hint) hint.textContent = 'Sumber: ' + (tx.type === 'dividen' ? 'Dividen' : 'Penjualan') + ' · ' + (tx.date || '-') + ' · Tersedia ' + (typeof fmtFull === 'function' ? fmtFull(capacity.remaining) : capacity.remaining) + ' dari ' + (typeof fmtFull === 'function' ? fmtFull(capacity.eligible) : capacity.eligible) + '. Alokasi bersifat manual dan tidak membuat transaksi pembayaran.';
+    if (agreementWrap) agreementWrap.classList.toggle('u-dnone', type !== 'loss');
+    if (agreementEl) agreementEl.value = h && h.lossAgreementNote ? h.lossAgreementNote : '';
+    if (ownersEl) {
+      const owners = Investment.getOwners(h);
+      ownersEl.innerHTML = owners.map(o => '<div class="fg"><label class="fl" for="investmentAllocation-' + escapeHtml(String(o.ownerId)) + '">' + escapeHtml(String(o.ownerName || o.ownerId)) + ' (' + (Number(o.porsi) || 0) + '%)</label><input class="fi" type="number" min="0" step="1" inputmode="decimal" id="investmentAllocation-' + escapeHtml(String(o.ownerId)) + '" data-owner-allocation-id="' + escapeHtml(String(o.ownerId)) + '" placeholder="Nominal alokasi Rp"></div>').join('');
+    }
+    if (typeof openModal === 'function') openModal('investmentOwnerAllocationModal');
+  },
+
+  saveAllocation() {
+    if (!InvestmentTxUI.allocationSourceTxId || !InvestmentTxUI.allocationType) return;
+    const ownersEl = document.getElementById('investmentAllocationOwners');
+    const inputs = ownersEl && typeof ownersEl.querySelectorAll === 'function' ? Array.from(ownersEl.querySelectorAll('[data-owner-allocation-id]')) : [];
+    const allocations = inputs.map(el => ({ ownerId: el.getAttribute('data-owner-allocation-id'), amount: el.value !== '' ? (typeof parseMoneyID === 'function' ? parseMoneyID(el.value) : Number(el.value)) : 0 })).filter(row => row.amount > 0);
+    const agreementEl = document.getElementById('investmentAllocationAgreement');
+    const agreementNote = agreementEl ? agreementEl.value : '';
+    try {
+      Investment.recordOwnerAllocation({ sourceTxId: InvestmentTxUI.allocationSourceTxId, type: InvestmentTxUI.allocationType, allocations, agreementNote });
+    } catch (e) {
+      if (typeof toast === 'function') toast('⚠️ ' + ((e && e.message) ? e.message : 'Gagal menyimpan alokasi'));
+      return;
+    }
+    if (typeof closeModal === 'function') closeModal('investmentOwnerAllocationModal');
+    InvestmentTxUI.allocationSourceTxId = null;
+    InvestmentTxUI.allocationType = null;
+    InvestmentTxUI.render();
+    if (typeof toast === 'function') toast('✅ Alokasi tersimpan (belum mencatat pembayaran kas)');
   },
 
   // save() — baca form tambah transaksi, wire ke Investment.addTransaction() (SUDAH ADA,

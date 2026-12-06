@@ -46,7 +46,7 @@ function _ipErrMsg(e, fallback) {
 function _ipNum(v) { const n = Number(v); return Number.isFinite(n) ? n : NaN; }
 
 async function _ipGetJson(fetchFn, url) {
-  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const ctl = (typeof window !== 'undefined' && typeof window.AbortController === 'function') ? new window.AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), INV_PRICE_TIMEOUT_MS) : null;
   try {
     const res = await fetchFn(url, ctl ? { signal: ctl.signal } : undefined);

@@ -143,5 +143,13 @@ return out;
 }
 return {entries:LINK_REGISTRY,find,rowsAt,valuesAt,idSet,findOrphans,audit,refsTo};
 })();
+// S3186 (T5): ledger yang menunjuk transaksi/utang lewat ID. Dipakai restore: bila backup membawa transaksi tetapi tidak membawa ledger ini
+// (backup lebih lama), ledger perangkat akan menunjuk ID yang sudah diganti -> pemanggil mengosongkannya sebelum merge dangkal.
+const RESTORE_TX_LINKED_LEDGERS=['titipanOwnerMovements','titipanBorrowings','investmentOwnerAllocations'];
+function restoreStaleLedgerKeys(imp,cur){
+if(!imp||!cur||!Array.isArray(imp.transactions))return [];
+return RESTORE_TX_LINKED_LEDGERS.filter(k=>imp[k]===undefined&&Array.isArray(cur[k])&&cur[k].length>0);
+}
 if(typeof window!=='undefined')window.LinkRegistry=LinkRegistry;
-if(typeof module!=='undefined'&&module.exports)module.exports={LINK_REGISTRY,LinkRegistry};
+if(typeof window!=='undefined')window.restoreStaleLedgerKeys=restoreStaleLedgerKeys;
+if(typeof module!=='undefined'&&module.exports)module.exports={LINK_REGISTRY,LinkRegistry,restoreStaleLedgerKeys};

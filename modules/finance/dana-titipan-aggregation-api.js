@@ -164,7 +164,10 @@ _holdingSplits(h) {
   const valueSplit = MultiOwnerEngine.splitByPorsi(value, owners);
   const gainSplit = MultiOwnerEngine.splitByPorsi(gain, owners);
   if (!costSplit.ok || !valueSplit.ok || !gainSplit.ok) return null;
-  return { owners, costSplit: costSplit.splits, valueSplit: valueSplit.splits, gainSplit: gainSplit.splits };
+  // S3186 (T7): pokok per owner dibulatkan ke rupiah penuh per holding, sama dengan DanaKelolaan.sumTitipanInvestasi() dan Investment._syncTitipanDebt()
+  // (Math.round(biaya x porsi/100)), supaya kartu owner, ringkasan Dana Kelolaan, dan utang titipan tidak berselisih Rp1.
+  const roundedCost = costSplit.splits.map((x) => (x && typeof x === 'object' ? { ...x, bagian: Math.round(Number(x.bagian) || 0) } : x));
+  return { owners, costSplit: roundedCost, valueSplit: valueSplit.splits, gainSplit: gainSplit.splits };
 },
 
 // _asetOwnersForTitipan(a) — SESI B1 (AUDIT-SESI-B-PERLUASAN-ASET.md §2.3,
@@ -786,6 +789,24 @@ build() {
     } catch (_e) { void _e; }
   });
 
+  // S3131: owner movement ledger (append-only). Realokasi memindahkan
+  // basis alokasi pokok antar owner tanpa menyentuh kas/transaksi. Owner
+  // penerima SELF harus ikut projection walau belum punya commitment/holding.
+  const ownerMovements = (D && Array.isArray(D.titipanOwnerMovements)) ? D.titipanOwnerMovements : [];
+  const movementNetMap = new Map();
+  ownerMovements.forEach((m) => {
+    if (!m || (m.kind !== 'REALLOCATION' && m.kind !== 'REALLOCATION_REVERSAL') || !m.fromOwnerId || !m.toOwnerId) return;
+    const amount = Math.max(0, Math.round(Number(m.amount) || 0));
+    if (!amount) return;
+    const fromId = m.kind === 'REALLOCATION_REVERSAL' ? m.toOwnerId : m.fromOwnerId;
+    const toId = m.kind === 'REALLOCATION_REVERSAL' ? m.fromOwnerId : m.toOwnerId;
+    movementNetMap.set(String(fromId), (movementNetMap.get(String(fromId)) || 0) - amount);
+    movementNetMap.set(String(toId), (movementNetMap.get(String(toId)) || 0) + amount);
+    [[m.fromOwnerId, m.fromOwnerName], [m.toOwnerId, m.toOwnerName]].forEach(([id, name]) => {
+      if (!ownersMap.has(id)) ownersMap.set(id, { ownerId: id, ownerName: name || (String(id) === 'SELF' ? 'SELF' : 'Pemilik dana titipan'), allocatedPrincipal: 0, currentValue: 0, gain: 0, holdings: [] });
+    });
+  });
+
   const owners = Array.from(ownersMap.values());
   owners.forEach((o) => {
     o.bagiHasilTotal = bagiHasilMap.get(String(o.ownerId)) || 0;
@@ -793,7 +814,8 @@ build() {
     o.debtPinjamTotal = debtPinjamMap.get(String(o.ownerId)) || 0;
     o.holdings.sort((x, y) => y.allocatedPrincipal - x.allocatedPrincipal);
     const commit = commitMap.get(String(o.ownerId));
-    const principalAmount = commit ? (isFinite(commit.principalAmount) ? Number(commit.principalAmount) : 0) : null;
+    const basePrincipalAmount = commit ? (isFinite(commit.principalAmount) ? Number(commit.principalAmount) : 0) : (movementNetMap.has(String(o.ownerId)) ? 0 : null);
+    const principalAmount = basePrincipalAmount === null ? null : Math.max(0, basePrincipalAmount + (movementNetMap.get(String(o.ownerId)) || 0));
     // SESI 519 — usedTotal SELALU angka (default 0 — "belum ada transaksi
     // talangan" beda dari "belum ada data pokok"). talanganTotal SUBSET
     // usedTotal (Hard Invariant #8: HANYA expense dgn titipanTalangan===
@@ -1193,6 +1215,16 @@ getOwnerLedger(ownerId) {
     if (!r || String(r.ownerId) !== key) return;
     const date = toDate(r.returnDate, r.createdAt);
     rows.push({ id: r.id, source: 'return', date, kind: 'Pengembalian', label: 'Pengembalian Dana Titipan', notes: r.notes || '', amount: Math.abs(Number(r.amount) || 0), direction: 'in' });
+  });
+  // S3186 (T6): pinjaman SELF dari dana owner (S3131) tampil sebagai riwayat. Pinjaman = transfer, bukan pengeluaran, jadi TIDAK mengubah `available`;
+  // sisa utangnya sudah tampil di baris "Dipinjam (Utang)" (debtPinjamTotal). Cicilan = transfer balik (direction 'in').
+  (Array.isArray(data.titipanBorrowings) ? data.titipanBorrowings : []).forEach((b) => {
+    if (!b || String(b.ownerId) !== key) return;
+    rows.push({ id: b.id, source: 'borrowing', date: toDate(b.date, b.createdAt), kind: 'Pinjaman SELF', label: 'Dipinjam SELF (transfer)', notes: b.note || '', amount: Math.abs(Number(b.amount) || 0), direction: 'out' });
+    (Array.isArray(b.repayments) ? b.repayments : []).forEach((r) => {
+      if (!r) return;
+      rows.push({ id: r.id, source: 'borrowing-repayment', date: toDate(r.date, r.createdAt), kind: 'Cicilan Pinjaman SELF', label: 'Dikembalikan SELF (transfer)', notes: '', amount: Math.abs(Number(r.amount) || 0), direction: 'in' });
+    });
   });
   rows.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.id || '').localeCompare(String(b.id || '')));
   return rows;

@@ -631,12 +631,12 @@ function downloadS2013RestoreDiagnostic(){
 }
 // S2816 (B5): perapian ID kategori saat restore tidak boleh senyap. Hanya ID/referensi yang berubah, nominal tidak.
 function _restoreIdTidyNote(){
-let cats=0,txs=0,svc=0;
+let cats=0,txs=0,svc=0,ledgerNote='';try{const lg=window.__kwRestoreLedgerReset;window.__kwRestoreLedgerReset=[];if(Array.isArray(lg)&&lg.length)ledgerNote=' ℹ️ Ledger yang tidak ada di backup dikosongkan (tidak menunjuk transaksi lama): '+lg.join(', ')+'.';}catch(_e){void _e;}
 try{if(typeof FinanceCategorySOT!=='undefined'&&FinanceCategorySOT&&typeof FinanceCategorySOT.takeMergeStats==='function'){const st=FinanceCategorySOT.takeMergeStats();cats=st.categories||0;txs=st.transactions||0;}}catch(_e){void _e;}
 try{svc=Number(window.__kwRestoreSvcRefRemap)||0;window.__kwRestoreSvcRefRemap=0;}catch(_e){void _e;}
-if(!cats&&!txs&&!svc)return '';
+if(!cats&&!txs&&!svc)return ledgerNote;
 const parts=[cats?cats+' kategori ganda':'',txs?txs+' transaksi':'',svc?svc+' referensi servis':''].filter(Boolean).join(', ');
-return ' ℹ️ ID kategori dirapikan ('+parts+'); nominal tidak berubah.';
+return ' ℹ️ ID kategori dirapikan ('+parts+'); nominal tidak berubah.'+ledgerNote;
 }
 // S2832 (audit R-05): backup PARSIAL (hanya transaksi ATAU hanya Renovasi) di-merge dangkal -> sisi yang tidak ada di backup memakai data SAAT INI,
 // tautan Renovasi<->transaksi bisa tidak cocok. True = restore perlu konfirmasi pengguna dulu.
@@ -770,7 +770,7 @@ const _restoredHondaPdfImportStore=imp._hondaPdfImportStore;
 const _restoredAiEventOutbox=imp._aiEventOutbox;
 const _restoredServiceEventOutbox=imp._serviceEventOutbox;
 const _restoredFinanceEventOutbox=imp._financeEventOutbox;
-__s2013SetStage('merge-backup-into-state');
+__s2013SetStage('merge-backup-into-state');try{const _stale=typeof restoreStaleLedgerKeys==='function'?restoreStaleLedgerKeys(imp,D):[];_stale.forEach(k=>{imp[k]=[];});window.__kwRestoreLedgerReset=_stale;}catch(_e){void _e;}/* S3186 (T5): ledger tanpa padanan di backup dikosongkan sebelum merge dangkal */
 try{
 D={...D,...imp};
 delete D._integrity;

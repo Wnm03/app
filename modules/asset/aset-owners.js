@@ -804,6 +804,11 @@ return!!row&&Aset.getOwnerSettlement(a,row.ownerId)===norm;
 },
 _syncOwnerDebts(a){
 if(!a||typeof D==='undefined'||!D.debts)return;
+// Aset yang sudah ditautkan/dikonversi ke holding bukan kanal utang
+// kanonis lagi. Jangan membuat/memperbarui/menghapus baris utang lama di
+// sini: histori pembayaran pada baris legacy harus dipertahankan sampai
+// rekonsiliasi lintas kanal disetujui secara eksplisit.
+if(a.investmentId||a._migratedToInvestmentId)return;
 if(a.titipanDebtLinkId){
 const legacyDebt=D.debts.find(d=>String(d.id)===String(a.titipanDebtLinkId));
 if(legacyDebt&&!legacyDebt.linkedAssetId){

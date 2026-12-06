@@ -130,7 +130,8 @@ test('S2848: kabel di markBillPaid & gerbang ukuran (tagihan-kalender.js tetap <
   assert.ok(src.split('\n').length <= 1600);
   // S2850: hook diperluas — proyek non-klien memakai billRenovTalanganMeta; tagihan non-proyek tetap billTalanganPayMeta.
   assert.match(src, /const _talMeta=_talProj\|\|\(\(!_renovBillProject&&!_renovBillOwnerId&&typeof billTalanganPayMeta==='function'\)\?billTalanganPayMeta\(b\):null\)/);
-  assert.match(src, /\.\.\.\(_talMeta\|\|\{\}\)\}\);/);
+  // S3180: hook modal ditambahkan setelah _talMeta (investasi modal proyek; TIDAK menjadi talangan).
+  assert.match(src, /\.\.\.\(_talMeta\|\|\{\}\),\.\.\.\(_modalInv\?RenovModalFlow\.txMeta\(b\.renovModalSyncProfitDraft===true\):\{\}\)\}\);/);
   assert.match(src, /if\(_talMeta&&typeof billEnsureTalanganPiutang==='function'\)billEnsureTalanganPiutang\(_payTxId\)/);
   assert.equal((src.match(/billTalanganNote\(_payTxId\)/g) || []).length, 4);
 });

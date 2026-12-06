@@ -11,7 +11,8 @@ test('S2252 GROUP_B residency manifest is complete and measurable', () => {
   assert.ok(m, 'GROUP_B manifest missing');
   const files = [...m[1].matchAll(/'([^']+\.js)'/g)].map(x => x[1]);
   assert.equal(new Set(files).size, files.length, 'GROUP_B duplicate entries');
-  assert.equal(files.length, 371, 'GROUP_B count changed; refresh Bundle-B residency audit before changing residency');
+  // S3180: +3 renov-modal-engine.js, renov-modal-flow.js, renov-modal-ui.js (porsi MODAL Renovasi; sengaja eager: dipakai tagihan-kalender & kartu proyek).
+  assert.equal(files.length, 376, 'GROUP_B count changed; refresh Bundle-B residency audit before changing residency');
   const missing = files.filter(f => !fs.existsSync(path.join(root, f)));
   assert.deepEqual(missing, [], 'GROUP_B source missing');
   const bytes = files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);
@@ -37,5 +38,6 @@ test('S2252 GROUP_B residency manifest is complete and measurable', () => {
   // S3114: polis-proteksi.js (data polis resmi + modal Polis & Proteksi, additive Finance source); GROUP_B count 367 -> 368.
   // S3116: investasi-price-feed.js + investasi-price-view.js (harga investasi otomatis, additive Asset sources); GROUP_B count 368 -> 370.
   // S3135: link-registry.js (registri tautan S3129; dipakai delAcc S3130 & Data Health) akhirnya didaftarkan di build, additive Shared source; GROUP_B count 370 -> 371.
+  // S3136: dana-titipan-owner-movement-api.js and dana-titipan-owner-movement-ui.js are additive managed-fund movement sources; GROUP_B count 371 -> 373.
   assert.ok(Number(bytes)>0, 'GROUP_B source payload harus terukur');
 });

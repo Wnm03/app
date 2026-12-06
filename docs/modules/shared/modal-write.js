@@ -30,8 +30,8 @@
   var cur = document.currentScript;
   if (!cur) return;
 
-  // S1810: support a compact batch/range so the 103 parser-blocking
-  // modal-write tags can be reduced to one synchronous script execution.
+  // S1810: support a compact batch/range so the 104 modal entries
+  // modal-write range can be reduced to one synchronous script execution.
   // Single-index mode remains backward-compatible for older HTML overlays.
   var rawRange = cur.getAttribute('data-modal-range');
   var rawIndex = cur.getAttribute('data-modal-index');

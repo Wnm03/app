@@ -630,7 +630,7 @@ try{
 const blob=await Kasir.buildReceiptJpgBlob(rc);
 const saved=rc||(Kasir.cart.length?null:Kasir.lastReceipt);
 const name='struk-'+String((saved&&saved.txId)||'draft').replace(/[^\w.-]+/g,'_')+'.jpg';
-const file=new File([blob],name,{type:'image/jpeg'});
+const FileCtor=(typeof window!=='undefined'&&window.File)||(typeof globalThis!=='undefined'&&globalThis.File);if(typeof FileCtor!=='function')throw new Error('File API tidak tersedia');const file=new FileCtor([blob],name,{type:'image/jpeg'});
 if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
 try{await navigator.share({files:[file]});return;}catch(e){if(e&&e.name==='AbortError')return;}
 }

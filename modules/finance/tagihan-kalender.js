@@ -399,7 +399,7 @@ updateBillSubCatOptions();
 document.getElementById('billSubCat').value=b.subcategory||'';
 document.getElementById('billAcc').value=b.accountId||D.accounts[0]?.id||'';
 document.getElementById('billNote').value=b.note||'';
-if(typeof _setBillRenovFields==='function')_setBillRenovFields(b.renovProjectLinkId,b.deductionOwnerId,b.renovItemLinkId);
+if(typeof _setBillRenovFields==='function')_setBillRenovFields(b.renovProjectLinkId,b.deductionOwnerId,b.renovItemLinkId);if(typeof RenovModalUI!=='undefined')RenovModalUI.fillBillFields(b);/* S3180 */
 setBillType(b.kind);
 document.getElementById('billShared').checked=!!b.shared;
 document.getElementById('billSharedPct').value=b.sharedPct||50;
@@ -419,7 +419,7 @@ document.getElementById('billCat').value='';
 updateBillSubCatOptions();
 document.getElementById('billAcc').value=D.accounts[0]?.id||'';
 document.getElementById('billNote').value='';
-if(typeof _setBillRenovFields==='function')_setBillRenovFields('','');
+if(typeof _setBillRenovFields==='function')_setBillRenovFields('','');if(typeof RenovModalUI!=='undefined')RenovModalUI.fillBillFields(null);/* S3180 */
 setBillType('tagihan');
 document.getElementById('billShared').checked=false;
 document.getElementById('billSharedPct').value=50;
@@ -489,7 +489,7 @@ sharedAutoPiutang:!!(shared&&sharedAutoPiutangEl&&sharedAutoPiutangEl.checked),
 renovProjectLinkId:(document.getElementById('billRenovProject')&&document.getElementById('billRenovProject').value)||'',
 deductionOwnerId:(typeof billOwnerIdFromForm==='function'?billOwnerIdFromForm():''),
 // S2825: item RAB yang diisi pembayaran bill ('' = buat item baru otomatis seperti sebelumnya)
-renovItemLinkId:((document.getElementById('billRenovProject')&&document.getElementById('billRenovProject').value)&&document.getElementById('billRenovItem')&&document.getElementById('billRenovItem').value)||''
+renovItemLinkId:((document.getElementById('billRenovProject')&&document.getElementById('billRenovProject').value)&&document.getElementById('billRenovItem')&&document.getElementById('billRenovItem').value)||'',...(typeof RenovModalUI!=='undefined'?RenovModalUI.billFields():{})/* S3180 */
 };
 // paymentTxSync -- (Sesi 318, lanjutan s317) utk billEditFromArchive, commit
 // balik #billDue/#billAmt yang baru diedit ke TRANSAKSI pembayaran terakhirnya
@@ -1036,8 +1036,8 @@ payDate=val;
 // S2822: bill yang ditautkan ke Proyek Renovasi -> tentukan pemilik/penanggung akun SEBELUM mutasi apa pun
 // (akun titipan/multi-pemilik). Batal memilih = pembayaran dibatalkan utuh, bukan tercatat tanpa penanggung.
 const _renovBillProject=(b.renovProjectLinkId&&Array.isArray(D.renovProjects))?D.renovProjects.find(x=>sameId(x.id,b.renovProjectLinkId)):null;
-let _renovBillOwnerId='';const _talProj=(_renovBillProject&&typeof billRenovTalanganMeta==='function')?billRenovTalanganMeta(b,_renovBillProject):null;// S2850: proyek non-klien + pemilik tersimpan bukan pemilik akun = talangan, tanpa dialog pemilik
-if(_renovBillProject&&!_talProj&&typeof resolveRenovBillOwner==='function'){
+let _renovBillOwnerId='';const _modalInv=!!(_renovBillProject&&b.renovModalInvest===true&&typeof RenovModalFlow!=='undefined');let _modalPre=null;if(_modalInv){_modalPre=RenovModalFlow.precheckPayment(b,_renovBillProject,payAmount,b.accountId||D.accounts[0]?.id||'');if(!_modalPre.ok){toast('⚠️ '+_modalPre.message);return;}}/* S3180 */const _talProj=(_renovBillProject&&typeof billRenovTalanganMeta==='function')?billRenovTalanganMeta(b,_renovBillProject):null;// S2850: proyek non-klien + pemilik tersimpan bukan pemilik akun = talangan, tanpa dialog pemilik
+if(_renovBillProject&&!_talProj&&!_modalInv&&typeof resolveRenovBillOwner==='function'){
 const _o=await resolveRenovBillOwner(b,b.accountId||D.accounts[0]?.id||'');
 if(_o===null){toast(resolveRenovBillOwner._managing?'ℹ️ Atur pemilik akun dulu, lalu tekan Bayar lagi':'⚠️ Pembayaran dibatalkan — pilih pemilik/penanggung akun dulu');return;}
 _renovBillOwnerId=_o;
@@ -1065,9 +1065,9 @@ if(_dbtSnap)debtNilaiBefore=_dbtSnap.nilai||0;
 const _paymentAtomic=FinanceCrossEntityAtomic.begin(['transactions','bills','billsArchive','debts','piutang','renovProjects']);
 let _paymentAtomicCommitted=false;if(typeof FinanceCategorySOT!=='undefined'&&FinanceCategorySOT.ensureDebtLedgerCategories)FinanceCategorySOT.ensureDebtLedgerCategories();/* B2 v2925 */
 try{
-FinanceTxSOT.create({id:_payTxId,type:'expense',amount:payAmount,category:b.category||(_renovBillProject&&typeof renovBillDefaultCategory==='function'&&renovBillDefaultCategory())||'Tagihan',subcategory:'',accountId:b.accountId||D.accounts[0]?.id||'',note:(advance?'Bayar (bulan depan): ':'Bayar: ')+b.name,date:payDate,payMethod:b.kind,billLinkId:b.id,billPrevNextDue:b.nextDue,debtNilaiBefore,...(_renovBillProject?{renovProjectLinkId:_renovBillProject.id}:{}),...(_renovBillOwnerId?{deductionOwnerId:_renovBillOwnerId}:{}),...(_talMeta||{})});
+FinanceTxSOT.create({id:_payTxId,type:'expense',amount:payAmount,category:b.category||(_renovBillProject&&typeof renovBillDefaultCategory==='function'&&renovBillDefaultCategory())||'Tagihan',subcategory:'',accountId:b.accountId||D.accounts[0]?.id||'',note:(advance?'Bayar (bulan depan): ':'Bayar: ')+b.name,date:payDate,payMethod:b.kind,billLinkId:b.id,billPrevNextDue:b.nextDue,debtNilaiBefore,...(_renovBillProject?{renovProjectLinkId:_renovBillProject.id}:{}),...(_renovBillOwnerId?{deductionOwnerId:_renovBillOwnerId}:{}),...(_talMeta||{}),...(_modalInv?RenovModalFlow.txMeta(b.renovModalSyncProfitDraft===true):{})});
 // S2822: tautkan pembayaran ke item Proyek Renovasi (item.payments) -- ikut rollback atomik ('renovProjects' di snapshot).
-if(_renovBillProject&&typeof applyRenovBillPayment==='function')applyRenovBillPayment(b,{id:_payTxId,amount:payAmount,date:payDate,accountId:b.accountId||D.accounts[0]?.id||'',label:b.kind==='cicilan'?(label.trim().replace(/^\(|\)$/g,'')||'Cicilan'):(b.kind==='utang'?'Pembayaran utang':'Tagihan')});if(_talMeta&&typeof billEnsureTalanganPiutang==='function')billEnsureTalanganPiutang(_payTxId);// S2848
+const _rbp=(_renovBillProject&&typeof applyRenovBillPayment==='function')?applyRenovBillPayment(b,{id:_payTxId,amount:payAmount,date:payDate,accountId:b.accountId||D.accounts[0]?.id||'',label:b.kind==='cicilan'?(label.trim().replace(/^\(|\)$/g,'')||'Cicilan'):(b.kind==='utang'?'Pembayaran utang':'Tagihan')}):null;if(_modalInv){if(!_rbp)throw new Error('MODAL_PAYMENT_LINK_MISSING');RenovModalFlow.recordFromPayment({project:_renovBillProject,tx:{id:_payTxId,amount:payAmount,date:payDate,accountId:b.accountId||D.accounts[0]?.id||''},paymentId:_rbp.paymentId,itemId:_rbp.itemId,offsetOwnerId:_modalPre.offsetOwnerId,billId:b.id});}/* S3180 */if(_talMeta&&typeof billEnsureTalanganPiutang==='function')billEnsureTalanganPiutang(_payTxId);// S2848
 // Ditanggung Bersama + auto-piutang (Sesi 341) -- lihat komentar helper di
 // piutang-utang.js. Dipanggil di sini (SETELAH transaksi pembayaran dibuat,
 // SEBELUM cabang kind-specific di bawah) supaya berlaku utk SEMUA jenis bill
@@ -1094,7 +1094,7 @@ BillDebtPiutangCanonicalWriter.removeById('bills',id);
 // S2207: stage event before persistence so mirror + outbox share one IDB transaction.
 _paymentAtomic.commit();
 _paymentAtomicCommitted=true;
-save();refreshBillEverywhere();renderDebtList();renderKekayaanBersih();hitungZakatMaal();
+const _billSaved=save();if(_billSaved===false){_paymentAtomic.rollbackAfterCommit();_paymentAtomicCommitted=false;throw new Error('SAVE_FAILED');}if(typeof RenovModalFlow!=='undefined')RenovModalFlow.afterPaymentSaved(_payTxId);refreshBillEverywhere();renderDebtList();renderKekayaanBersih();hitungZakatMaal();
 toast('🎉 Utang '+dbt.name+' LUNAS!'+(typeof billTalanganNote==='function'?billTalanganNote(_payTxId):''));return;
 }
 }
@@ -1112,7 +1112,7 @@ BillDebtPiutangCanonicalWriter.removeById('bills',id);
 // S2207: stage event before persistence so mirror + outbox share one IDB transaction.
 _paymentAtomic.commit();
 _paymentAtomicCommitted=true;
-save();refreshBillEverywhere();renderKekayaanBersih();hitungZakatMaal();
+const _billSaved=save();if(_billSaved===false){_paymentAtomic.rollbackAfterCommit();_paymentAtomicCommitted=false;throw new Error('SAVE_FAILED');}if(typeof RenovModalFlow!=='undefined')RenovModalFlow.afterPaymentSaved(_payTxId);refreshBillEverywhere();renderKekayaanBersih();hitungZakatMaal();
 toast('🎉 Cicilan '+b.name+' LUNAS!'+(typeof billTalanganNote==='function'?billTalanganNote(_payTxId):''));return;
 }
 }
@@ -1126,7 +1126,7 @@ BillDebtPiutangCanonicalWriter.removeById('bills',id);
 // S2207: stage event before persistence so mirror + outbox share one IDB transaction.
 _paymentAtomic.commit();
 _paymentAtomicCommitted=true;
-save();refreshBillEverywhere();renderKekayaanBersih();hitungZakatMaal();
+const _billSaved=save();if(_billSaved===false){_paymentAtomic.rollbackAfterCommit();_paymentAtomicCommitted=false;throw new Error('SAVE_FAILED');}if(typeof RenovModalFlow!=='undefined')RenovModalFlow.afterPaymentSaved(_payTxId);refreshBillEverywhere();renderKekayaanBersih();hitungZakatMaal();
 toast('✅ Tagihan selesai & tercatat'+(typeof billTalanganNote==='function'?billTalanganNote(_payTxId):''));return;
 }
 const d=advanceBillNextDue(b.nextDue,b.freq);
@@ -1134,7 +1134,7 @@ BillDebtPiutangCanonicalWriter.updateById('bills',b.id,b0=>{b0.nextDue=(typeof l
 // S2207: stage event before persistence so mirror + outbox share one IDB transaction.
 _paymentAtomic.commit();
 _paymentAtomicCommitted=true;
-save();refreshBillEverywhere();
+const _billSaved=save();if(_billSaved===false){_paymentAtomic.rollbackAfterCommit();_paymentAtomicCommitted=false;throw new Error('SAVE_FAILED');}if(typeof RenovModalFlow!=='undefined')RenovModalFlow.afterPaymentSaved(_payTxId);refreshBillEverywhere();
 // BUGFIX (S334 audit, BUG-018): sebelumnya HANYA kind==='utang' yang refresh Kekayaan
 // Bersih/Zakat Maal di jalur "berulang lanjut ke periode berikutnya" ini -- padahal
 // kind lain (tagihan/langganan) yang lanjut JUGA sama-sama membuat transaksi expense
