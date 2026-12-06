@@ -170,6 +170,7 @@ const chk=document.getElementById('txAddShopStock');
 const fields=document.getElementById('txShopStockFields');
 if(!chk||!fields)return;
 fields.style.display=chk.checked?'block':'none';
+if(chk.checked&&typeof ensureShopFeatureScripts==='function'&&typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded())ensureShopFeatureScripts().catch(function(e){console.error('[Shop] muat modul gagal:',e);});
 if(chk.checked) populateTxShopStockSelect();
 }
 function addShopStockCartItem(){
@@ -247,6 +248,7 @@ const chk=document.getElementById('txAddShopStock');
 if(!chk||!chk.checked)return {ok:true};
 const panel=document.getElementById('txShopStockPanel');
 if(!panel||panel.style.display==='none')return {ok:true};
+if(typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded()){if(typeof ensureShopFeatureScripts==='function')ensureShopFeatureScripts().catch(function(e){console.error('[Shop] muat modul gagal:',e);});return {ok:false,message:'Modul Shop sedang dimuat — coba simpan lagi sebentar lagi.'};}
 if(!(Array.isArray(curShopStockCart)&&curShopStockCart.length))return {ok:false,message:'Belum ada produk di daftar stok. Isi produk lalu klik "Tambahkan Produk ke Daftar" sebelum simpan, atau matikan centang Tambah ke Stok Shop'};
 // AUDIT-BROWSER B4 (sinkron stok Shop<->Keuangan): EDIT pembelian stok yang sebagian barangnya sudah
 // terjual. applyTxShopStockFromTx() membatalkan qty lama (-qtyLama) lalu menambah qty baru; mutateStockDelta()
@@ -627,6 +629,7 @@ const chk=document.getElementById('txAddShopSale');
 const fields=document.getElementById('txShopSaleFields');
 if(!chk||!fields)return;
 fields.style.display=chk.checked?'block':'none';
+if(chk.checked&&typeof ensureShopFeatureScripts==='function'&&typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded())ensureShopFeatureScripts().catch(function(e){console.error('[Shop] muat modul gagal:',e);});
 if(chk.checked) populateTxShopSaleSelect();
 }
 // applyBundleLinkedStock (kw207-cobek-bundle-addon) — dipanggil dari recordShopSale tiap kali stok
@@ -808,6 +811,7 @@ const chk=document.getElementById('txAddShopSale');
 if(!chk||!chk.checked)return{ok:true};
 const panel=document.getElementById('txShopSalePanel');
 if(!panel||panel.style.display==='none')return{ok:true};
+if(typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded()){if(typeof ensureShopFeatureScripts==='function')ensureShopFeatureScripts().catch(function(e){console.error('[Shop] muat modul gagal:',e);});return {ok:false,message:'Modul Shop sedang dimuat — coba simpan lagi sebentar lagi.'};}
 // S2779 (Pola A): daftar kosong dulu dianggap lolos -> applyTxShopSaleFromTx() baru menolak SESUDAH transaksi tersimpan
 // (toast tertimpa, pemasukan tercatat tanpa penjualan Shop). Sekarang ditolak di awal, setara precheck Stok Shop.
 if(!Array.isArray(curTxShopSaleCart)||!curTxShopSaleCart.length)return{ok:false,message:'Belum ada produk di daftar penjualan shop. Tambahkan produk dulu, atau matikan centang Penjualan Shop'};

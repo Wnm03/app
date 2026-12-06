@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3195';
+const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3199';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -78,6 +78,12 @@ if(name==='keuangan'){
   }else if(tab==='laporan'){
     populateCatFilter();populateAccFilters();renderLaporan();renderKeuangan();
   }
+}
+if(name==='shop'&&typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded()){
+  // S3197: modul Shop dimuat on-demand; render ulang halaman Shop begitu siap (hanya bila masih aktif).
+  // Gagal muat: hapus penanda "sudah dirender" cache navigasi supaya kembali ke Shop mencoba memuat lagi.
+  whenShopReady(function(){const pg=document.getElementById('page-shop');if(pg&&pg.classList.contains('active'))renderPageContent('shop');}).then(function(ok){if(ok===false){const pg=document.getElementById('page-shop');if(pg&&pg.dataset)delete pg.dataset.kwNavRenderedKey;}});
+  return;
 }
 if(name==='shop'){
   // Shop sebelumnya merender 5+ presenter besar sekaligus saat masuk halaman,

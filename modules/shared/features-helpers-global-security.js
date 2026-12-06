@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3131-transfer-engine-single-source-3195';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3131-transfer-engine-single-source-3195';
+const APP_BUILD_VERSION = 's3131-transfer-engine-single-source-3199';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3131-transfer-engine-single-source-3199';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -915,7 +915,7 @@ const lazyOwnerLoaders={
   runSelfTest: typeof ensureSelfTest==='function'?ensureSelfTest:null,
   copySelfTestResults: typeof ensureSelfTest==='function'?ensureSelfTest:null,
   runNavSmokeTest: typeof ensureSelfTest==='function'?ensureSelfTest:null, runModalSweep: typeof ensureSelfTest==='function'?ensureSelfTest:null, copyNavSmokeResults: typeof ensureSelfTest==='function'?ensureSelfTest:null, copyModalSweepResults: typeof ensureSelfTest==='function'?ensureSelfTest:null, repairTitipanOrphans: typeof ensureSelfTest==='function'?ensureSelfTest:null, // S2821: 5 aksi self-test.js ini dulu tak ada di peta -> klik pertama sesi segar = toast "belum berfungsi"
-  HondaPdfImportUI: typeof ensureHondaPdfImportScripts==='function'?ensureHondaPdfImportScripts:null,
+  HondaPdfImportUI: typeof ensureHondaPdfImportScripts==='function'?ensureHondaPdfImportScripts:null, ShopPurchaseCompare: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, ShopPurchaseReassign: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, DeliveryPlanUI: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, BusinessFlowPresenter: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, TripPresenter: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, ShopBusinessEnginePresenter: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, ProductRepository: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, InventoryEngine: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, TripEngine: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, PurchaseEngine: typeof ensureShopFeatureScripts==='function'?ensureShopFeatureScripts:null, // S3197: owner data-action modul Shop (lazy)
   runDataHealthCheck: typeof ensureDataHealthScripts==='function'?ensureDataHealthScripts:null,
   DataHealth: typeof ensureDataHealthScripts==='function'?ensureDataHealthScripts:null,
   exportLaporanPDF: typeof ensureLaporanExportScripts==='function'?ensureLaporanExportScripts:null,
@@ -1731,13 +1731,13 @@ renderSiapPulang();
 checkAndFireReminders();
 });
 setTimeout(checkWeeklySalaryReset,600);
-setTimeout(checkMonthlySalaryReminder,600);
+setTimeout(checkMonthlySalaryReminder,600); if(typeof scheduleShopDemandLoad==='function'){try{scheduleShopDemandLoad();}catch(e){void e;}} // S3197: Shop lazy, muat saat idle bila ada data Shop
 refreshCurrentPage();
 // S1811: diagnostic/self-test dan silent Google Drive reconnect dipindah keluar dari
 // critical first-second startup window. Keduanya tetap otomatis sekali per boot, tetapi
 // diberi jeda agar render awal, input PIN, dan first interaction mendapat prioritas.
-
-setTimeout(gdriveTrySilentReconnectOnLoad,3000);
+// S3196: pemanggil kini gdriveBootReconnect (token tersimpan dipulihkan; reconnect otomatis hanya utk Sinkron Otomatis, menunggu sentuhan pertama).
+setTimeout(gdriveBootReconnect,3000);
 }
 async function clearChat(){
 if(!await askConfirm('Reset semua riwayat chat AI?'))return;

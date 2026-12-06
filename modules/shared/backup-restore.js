@@ -662,7 +662,7 @@ try{return (D.renovProjects||[]).filter(p=>p&&Array.isArray(p.labaLedger)&&p.lab
 async function applyRestoredData(imp){
 const _prevActive=(typeof window!=='undefined'&&window)?window.__kwRestoreActive:undefined;
 try{if(typeof window!=='undefined'&&window)window.__kwRestoreActive=true;}catch(_e){void _e;}
-try{return await _applyRestoredDataCore(imp);}
+try{const _r=await _applyRestoredDataCore(imp);if(typeof scheduleShopDemandLoad==='function'){try{scheduleShopDemandLoad();}catch(e){void e;}}return _r;}
 finally{try{if(typeof window!=='undefined'&&window)window.__kwRestoreActive=_prevActive===true;}catch(_e){void _e;}}
 }
 async function _applyRestoredDataCore(imp){
@@ -772,7 +772,7 @@ const _restoredServiceEventOutbox=imp._serviceEventOutbox;
 const _restoredFinanceEventOutbox=imp._financeEventOutbox;
 __s2013SetStage('merge-backup-into-state');try{const _stale=typeof restoreStaleLedgerKeys==='function'?restoreStaleLedgerKeys(imp,D):[];_stale.forEach(k=>{imp[k]=[];});window.__kwRestoreLedgerReset=_stale;}catch(_e){void _e;}/* S3186 (T5): ledger tanpa padanan di backup dikosongkan sebelum merge dangkal */
 try{
-D={...D,...imp};
+const _kwApiKeyKeep=(D&&D.profile&&D.profile.apiKey)||'';D={...D,...imp};if(_kwApiKeyKeep&&D.profile&&!D.profile.apiKey)D.profile={...D.profile,apiKey:_kwApiKeyKeep};/* S3196: backup/Sheets tanpa apiKey menghapus key AI dari memori; key aktif dibawa lagi (tetap tidak ikut tersimpan: semua jalur tulis membuang apiKey) */
 delete D._integrity;
 delete D._lifeosStore;
 delete D._eieStore;

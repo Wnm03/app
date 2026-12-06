@@ -141,7 +141,11 @@ toast('❌ Gagal sync ke Sheets: '+e.message);
 }
 const SHEETS_WRITE_CHUNK=400;
 async function _sheetsSyncInner(silent){
-toast('⏳ Menyiapkan Spreadsheet...');
+// S3196 (audit buka-pertama): sync otomatis/latar belakang (silent=true) tidak boleh memunculkan toast "⏳"
+// berantai (Menyiapkan/Memperbesar/Menulis/Menghapus) -- itu yang terasa seperti loading berulang. Sync manual
+// (silent kosong) tetap menampilkan kemajuan, tapi progres per potongan baris hanya bila modul butuh >1 potongan.
+const _prog=function(m){if(!silent)toast(m);};
+_prog('⏳ Menyiapkan Spreadsheet...');
 const ssId=await sheetsGetOrCreateSpreadsheet();
 const sheetMetaMap=await sheetsEnsureTabs(ssId);
 const ranges=SHEETS_MODULES.map(m=>`ranges=${encodeURIComponent(m+'!A2:'+sheetsLastColFor(m))}`).join('&');
@@ -187,19 +191,19 @@ totalAdded++;
 const lastRowNeeded=nextRow-1;
 const meta=sheetMetaMap[modKey];
 if(meta&&lastRowNeeded>meta.rowCount){
-toast(`⏳ Memperbesar tab "${modKey}" (kapasitas baris kurang)...`);
+_prog(`⏳ Memperbesar tab "${modKey}" (kapasitas baris kurang)...`);
 await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:[{updateSheetProperties:{properties:{sheetId:meta.sheetId,gridProperties:{rowCount:lastRowNeeded+SHEETS_ROW_BUFFER}},fields:'gridProperties.rowCount'}}]})});
 }
 for(let i=0;i<writeData.length;i+=SHEETS_WRITE_CHUNK){
 const chunk=writeData.slice(i,i+SHEETS_WRITE_CHUNK);
-toast(`⏳ Menulis ${modKey}: baris ${i+1}-${i+chunk.length} dari ${writeData.length}...`);
+if(writeData.length>SHEETS_WRITE_CHUNK)_prog(`⏳ Menulis ${modKey}: baris ${i+1}-${i+chunk.length} dari ${writeData.length}...`);
 await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}/values:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({valueInputOption:'RAW',data:chunk})});
 }
 const orphanRows=Object.entries(idMap).filter(([id])=>!localIds.has(id)).map(([,v])=>v.row);
 if(orphanRows.length){
 const sheetId=meta?meta.sheetId:undefined;
 const deleteRequests=orphanRows.sort((a,b)=>b-a).map(row=>({deleteDimension:{range:{sheetId,dimension:'ROWS',startIndex:row-1,endIndex:row}}}));
-toast(`⏳ Menghapus ${deleteRequests.length} baris yatim di "${modKey}" (item yg sudah dihapus di HP)...`);
+_prog(`⏳ Menghapus ${deleteRequests.length} baris yatim di "${modKey}" (item yg sudah dihapus di HP)...`);
 await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:deleteRequests})});
 totalOrphanDeleted+=deleteRequests.length;
 }
@@ -215,7 +219,7 @@ if(failedModules.length){
 toast(`⚠️ Sync sebagian gagal (${failedModules.length} modul error, modul lain tetap tersimpan): ${failedModules.join(' | ').slice(0,300)}`);
 }else{
 const totalWritten=totalUpdated+totalAdded+totalOrphanDeleted;
-toast(totalWritten? `✅ Sync ke Sheets selesai (${totalUpdated} ditimpa, ${totalAdded} baru, ${totalOrphanDeleted} dihapus, ${totalSkipped} tidak berubah)` : `✅ Sudah sinkron, tidak ada perubahan (${totalSkipped} item sama persis)`);
+if(!silent)toast(totalWritten? `✅ Sync ke Sheets selesai (${totalUpdated} ditimpa, ${totalAdded} baru, ${totalOrphanDeleted} dihapus, ${totalSkipped} tidak berubah)` : `✅ Sudah sinkron, tidak ada perubahan (${totalSkipped} item sama persis)`);
 }
 return true;
 }

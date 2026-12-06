@@ -487,12 +487,14 @@ test('Round-trip: buildBackupPayload() -> JSON.stringify/parse (simulasi file di
   assert.equal(finalD.purchaseOrders[0].status, 'diterima');
   // Family
   assert.equal(finalD.catatan.anak[0].text, 'Imunisasi');
-  // apiKey yang sudah disaring saat export TIDAK BOLEH muncul lagi setelah restore
-  assert.equal(finalD.profile.apiKey, undefined);
+  // apiKey TIDAK BOLEH ikut di file backup (dicek lewat reExport di bawah).
+  // S3196: key AI yang sedang aktif di memori sengaja dipertahankan setelah restore (dulu hilang sampai app dibuka ulang).
+  assert.equal(finalD.profile.apiKey, 'sk-rahasia-123');
   assert.equal(finalD.backupCreatedAt,undefined,'penanda legacy harus dibuang saat restore');
   assert.equal(finalD.backupScope,undefined);
   assert.equal(finalD._backupScope,undefined);
   const reExport=await restoreCtx.buildBackupPayload();
+  assert.ok(!reExport.profile||!('apiKey' in reExport.profile),'export ulang setelah restore tetap tanpa apiKey');
   assert.equal(reExport.backupCreatedAt,undefined);
   assert.equal(reExport.backupScope,undefined);
   assert.equal(reExport._backupScope,undefined);

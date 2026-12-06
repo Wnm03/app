@@ -50,6 +50,8 @@ test('S2552 VM: Keuangan hanya merender presenter tab aktif', () => {
 });
 
 test('S2552 VM: Shop tidak merender semua presenter saat masuk', () => {
+  // S3197: modul Shop kini lazy; anggap sudah termuat agar jalur render sub-tab yang diuji.
+  evalIn(ctx, '_shopFeatureLoaded = true');
   const all = ['renderShop', 'renderShopGrafik', 'renderShopRecent', 'renderProductList', 'renderProdusenList', 'renderCustomerList'];
   assert.deepEqual(spyNav('shop', 'etalase', all), ['renderProductList']);
   assert.deepEqual(spyNav('shop', 'pelanggan', all), ['renderCustomerList']);

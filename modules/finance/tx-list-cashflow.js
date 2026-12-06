@@ -405,6 +405,7 @@ if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBloc
 // "Hapus transaksi?" yang menyesatkan (tidak ada apa pun yang akan
 // terhapus). Guard di baris PERTAMA, sebelum askConfirm() dipanggil.
 if(String(id).startsWith('vbill_')){toast('Tagihan ini belum dibayar');return;}
+if(typeof ensureShopIfData==='function'&&!(await ensureShopIfData())){toast('⛔ Modul Shop gagal dimuat — transaksi tidak dihapus. Cek koneksi lalu coba lagi');return;}
 {const _t0=D.transactions.find(x=>x.id===id);const _blk=stockPurchaseDeleteBlockers(_t0);
 if(_blk.length){toast('⛔ Pembelian tidak bisa dihapus: stok sudah terjual/terpakai sebagian — '+_blk.map(b=>b.name+' (stok '+b.stock+', pembelian '+b.qty+')').join(', ')+'. Gunakan retur atau penyesuaian stok.',7000);return;}}
 if(!await askConfirm('Hapus transaksi ini?'))return;

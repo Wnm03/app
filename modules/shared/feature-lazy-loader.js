@@ -129,3 +129,165 @@ function ensureShopPdfImportScripts() {
 }
 if (typeof window !== 'undefined') window.ensureShopPdfImportScripts = ensureShopPdfImportScripts;
 
+
+
+// S3197: modul Shop (22 file engine/store/presenter) dikeluarkan dari GROUP_B eager.
+// Urutan muat PERSIS sama dengan urutan lama di scripts/build.js; modul-modul ini saling
+// bicara lewat global, jadi urutan tidak boleh diubah. Dimuat saat halaman Shop dibuka,
+// atau saat idle bila pengguna punya data Shop (beranda/insight membutuhkan ringkasan Shop).
+const SHOP_FEATURE_SCRIPTS = [
+  'modules/shop/purchase-engine.js',
+  'modules/shop/purchase-compare-engine.js',
+  'modules/shop/purchase-reassign-engine.js',
+  'modules/shop/trip-engine.js',
+  'modules/shop/inventory-engine.js',
+  'modules/shop/shop-restock-reminder.js',
+  'modules/shop/profit-engine.js',
+  'modules/shop/generic/category-store.js',
+  'modules/shop/generic/supplier-store.js',
+  'modules/shop/generic/attribute-store.js',
+  'modules/shop/generic/product-store.js',
+  'modules/shop/generic/pricing-service.js',
+  'modules/shop/generic/inventory-service.js',
+  'modules/shop/shop-inventory-ledger.js',
+  'modules/shop/generic/product-repository.js',
+  'modules/shop/delivery-plan-ui.js',
+  'modules/shop/shop-business-engine-presenter.js',
+  'modules/shop/trip-presenter.js',
+  'modules/shop/business-flow-presenter-inventory.js',
+  'modules/shop/business-flow-presenter.js',
+  'modules/shop/purchase-compare-ui.js',
+  'modules/shop/purchase-reassign-ui.js',
+];
+let _shopFeatureLoadPromise = null;
+let _shopFeatureLoaded = false;
+function _shopFeatureBuildSuffix() {
+  try {
+    const el = document.querySelector('script[src*="app-bundle-b.min.js"]');
+    const m = el && /[?&]v=([\w.-]+)/.exec(el.getAttribute('src') || '');
+    return m ? ('?v=' + m[1]) : '';
+  } catch (_e) { return ''; }
+}
+function isShopFeatureLoaded() {
+  return _shopFeatureLoaded === true;
+}
+// S3198: unduh PARALEL, eksekusi tetap BERURUTAN. <link rel=preload as=script> hanya mengunduh ke cache
+// (tidak mengeksekusi, tanpa eval/import(), tunduk pada CSP script-src 'self'); eksekusi tetap lewat
+// _loadScriptOnce() satu per satu sesuai SHOP_FEATURE_SCRIPTS, jadi urutan global tidak berubah. URL
+// preload identik dengan URL skrip (src + ?v=) agar dipakai ulang, bukan diunduh dua kali. Gagal/tak
+// didukung = diam-diam diabaikan; jalur berurutan di bawah tetap memuat (dan mencoba ulang) sendiri.
+function _shopPreloadScripts(urls) {
+  try {
+    if (typeof document === 'undefined' || !document.head || typeof document.createElement !== 'function') return 0;
+    let n = 0;
+    for (const href of urls) {
+      const l = document.createElement('link');
+      if (!l || !l.relList || typeof l.relList.supports !== 'function' || !l.relList.supports('preload')) return n;
+      l.rel = 'preload'; l.as = 'script'; l.href = href;
+      const rm = () => { try { if (l.parentNode) l.parentNode.removeChild(l); } catch (_e) { /* abaikan */ } };
+      l.onload = rm; l.onerror = rm;
+      document.head.appendChild(l); n++;
+    }
+    return n;
+  } catch (_e) { return 0; }
+}
+// S3198: minta service worker menyimpan 22 file Shop ke cache-nya (lihat warmShopCache di sw.js). Perlu karena muat
+// pertama sebelum SW mengontrol halaman tidak lewat SW. Belum dikontrol -> tunggu controllerchange sekali.
+let _shopWarmWaiting = false;
+function _shopWarmSwCache() {
+  try {
+    const sw = (typeof navigator !== 'undefined') && navigator.serviceWorker;
+    if (!sw) return false;
+    if (sw.controller && typeof sw.controller.postMessage === 'function') {
+      const base = (typeof location !== 'undefined' && location.href) || '';
+      const suffix = _shopFeatureBuildSuffix();
+      const urls = SHOP_FEATURE_SCRIPTS.map((src) => { try { return new URL(src + suffix, base).href; } catch (_e) { return src + suffix; } });
+      sw.controller.postMessage({ type: 'KW_WARM_SHOP', urls });
+      return true;
+    }
+    if (!_shopWarmWaiting && typeof sw.addEventListener === 'function') {
+      _shopWarmWaiting = true;
+      sw.addEventListener('controllerchange', () => { _shopWarmWaiting = false; _shopWarmSwCache(); }, { once: true });
+    }
+  } catch (_e) { /* SW opsional */ }
+  return false;
+}
+function ensureShopFeatureScripts() {
+  if (_shopFeatureLoaded) return Promise.resolve(true);
+  if (_shopFeatureLoadPromise) return _shopFeatureLoadPromise;
+  const suffix = _shopFeatureBuildSuffix();
+  let slowTimer = null;
+  let slowToast = false;
+  if (typeof setTimeout === 'function' && typeof toast === 'function') {
+    slowTimer = setTimeout(() => { slowToast = true; try { toast('Memuat modul Shop…'); } catch (_e) { /* toast opsional */ } }, 300);
+  }
+  _shopFeatureLoadPromise = (async () => {
+    _shopPreloadScripts(SHOP_FEATURE_SCRIPTS.map((src) => src + suffix));
+    for (const src of SHOP_FEATURE_SCRIPTS) {
+      await _loadScriptOnce(src + suffix);
+    }
+    _shopFeatureLoaded = true;
+    _shopWarmSwCache();
+    return true;
+  })().catch((err) => {
+    _shopFeatureLoadPromise = null;
+    throw err;
+  }).finally(() => {
+    if (slowTimer) clearTimeout(slowTimer);
+    void slowToast;
+  });
+  return _shopFeatureLoadPromise;
+}
+// Jalankan cb setelah modul Shop siap (langsung bila sudah). Error dimuat -> console + toast, tidak melempar.
+function whenShopReady(cb) {
+  if (_shopFeatureLoaded) { try { if (typeof cb === 'function') cb(); } catch (e) { console.error('[Shop] callback gagal:', e); } return Promise.resolve(true); }
+  return ensureShopFeatureScripts().then(() => {
+    try { if (typeof cb === 'function') cb(); } catch (e) { console.error('[Shop] callback gagal:', e); }
+    return true;
+  }).catch((e) => {
+    console.error('[Shop] Gagal memuat modul Shop:', e);
+    if (typeof toast === 'function') { try { toast('Gagal memuat modul Shop. Cek koneksi lalu coba lagi.'); } catch (_e) { /* toast opsional */ } }
+    return false;
+  });
+}
+function _hasShopData() {
+  try {
+    if (typeof D === 'undefined' || !D) return false;
+    return ['products', 'produsen', 'cobek', 'purchaseOrders', 'purchaseQuotes', 'inventoryTransfers', 'productStockCorrections']
+      .some((k) => Array.isArray(D[k]) && D[k].length > 0);
+  } catch (_e) { return false; }
+}
+// Muat modul Shop bila pengguna punya data Shop (dipakai alur hapus/edit transaksi yang menyentuh stok).
+// Resolve true bila siap/tak perlu; false bila gagal dimuat (pemanggil harus membatalkan aksi).
+async function ensureShopIfData() {
+  if (_shopFeatureLoaded || !_hasShopData()) return true;
+  try { await ensureShopFeatureScripts(); return true; } catch (e) {
+    console.error('[Shop] Gagal memuat modul Shop:', e);
+    return false;
+  }
+}
+let _shopDemandScheduled = false;
+// Dipanggil saat boot: hanya bila ada data Shop, muat saat idle lalu render ulang halaman aktif sekali.
+function scheduleShopDemandLoad() {
+  if (_shopFeatureLoaded || _shopDemandScheduled || !_hasShopData()) return false;
+  _shopDemandScheduled = true;
+  const run = () => {
+    whenShopReady(() => {
+      try {
+        if (typeof window.refreshCurrentPage === 'function') window.refreshCurrentPage();
+        else if (typeof refreshCurrentPage === 'function') refreshCurrentPage();
+      } catch (e) { console.error('[Shop] render ulang gagal:', e); }
+    });
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 4000 });
+  else setTimeout(run, 1500);
+  return true;
+}
+if (typeof window !== 'undefined') {
+  window.ensureShopFeatureScripts = ensureShopFeatureScripts;
+  window.isShopFeatureLoaded = isShopFeatureLoaded;
+  window.whenShopReady = whenShopReady;
+  window.scheduleShopDemandLoad = scheduleShopDemandLoad;
+  window.hasShopData = _hasShopData;
+  window.ensureShopIfData = ensureShopIfData;
+}

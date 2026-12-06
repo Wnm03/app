@@ -1201,6 +1201,8 @@ function resetPayMethodLock(){
 function editTx(id){
 const t=D.transactions.find(x=>x.id===id);
 if(!t)return;
+// S3197: edit transaksi menyentuh stok Shop (ledger) -> muat modul Shop dulu bila pengguna punya data Shop.
+if(typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded()&&typeof hasShopData==='function'&&hasShopData()){whenShopReady(function(){editTx(id);});return;}
 if(t.type==='transfer_in'||t.type==='transfer_out'){toast('⚠️ Transfer antar akun tidak bisa diedit di sini. Hapus & buat ulang kalau salah.');return;}
 if(t.titipanBorrowingRepaymentId){toast('⚠️ Cicilan utang Dana Titipan tidak dapat diedit langsung. Hapus transaksi cicilan lalu catat ulang agar saldo utang tetap sinkron.');return;}
 if(typeof DanaTitipanOwnerMovementAPI!=='undefined'&&DanaTitipanOwnerMovementAPI.getActiveReallocations().some((m)=>String(m.sourceTxId)===String(t.id))){toast('⚠️ Transaksi ini menjadi sumber realokasi Dana Titipan. Batalkan realokasi terlebih dahulu sebelum mengedit transaksi.');return;}

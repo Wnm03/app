@@ -21,7 +21,8 @@ test('S2391 GROUP_B pin is refreshed to the measured source payload', () => {
   // S3135: +1 link-registry.js (registri tautan; sebelumnya tidak ikut bundle)
   // S3136: +2 Dana Titipan owner movement API/UI modules
   // S3180: +3 renov-modal-engine.js, renov-modal-flow.js, renov-modal-ui.js (porsi modal Renovasi)
-  assert.equal(files.length, 376);
+  // S3197: -22 modules/shop/* dipindah ke SHOP_FEATURE_SCRIPTS (lazy).
+  assert.equal(files.length, 354);
   assert.equal(new Set(files).size, files.length);
   assert.ok(files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0) > 0);
 });

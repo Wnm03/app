@@ -294,7 +294,7 @@ if(safeSetItem('kw_pin',newHashed)){_sessionRawPin=p;toast('✅ PIN diubah');}
 async function disablePinFlow(){
 const hasApiKey=!!(D.profile&&D.profile.apiKey);
 const msg='PIN akan dihapus & aplikasi TIDAK akan lagi meminta kunci saat dibuka atau setelah di-background.'
-+(hasApiKey?'\n\n⚠️ API key AI yang tersimpan terenkripsi (butuh PIN utk buka) ikut terhapus -- isi ulang lewat Pengaturan → AI Asisten kalau mau pakai lagi.':'')
++(hasApiKey?'\n\nℹ️ API key AI tetap tersimpan, tetapi tanpa PIN disimpan tanpa enkripsi di perangkat ini (tetap tidak ikut backup).':'')
 +'\n\nLanjutkan?';
 const ok=await askConfirm(msg,{title:'Nonaktifkan PIN?',icon:'🔓',okText:'Ya, Nonaktifkan'});
 if(!ok)return;
@@ -304,7 +304,9 @@ localStorage.removeItem('kw_pin_fails');
 localStorage.removeItem('kw_pin_lock_until');
 localStorage.removeItem('kw_pin_lock_stage');
 localStorage.removeItem(API_KEY_ENC_STORAGE_KEY);
-if(D.profile)D.profile.apiKey='';
+// S3196: dulu key ikut dihapus (user harus isi ulang). Sekarang key yang sedang terbuka di memori dipindah
+// ke salinan tanpa-PIN, jadi menonaktifkan PIN tidak lagi membuang key AI.
+{const _keepKey=(D.profile&&D.profile.apiKey)||'';if(_keepKey)safeSetItem(API_KEY_NOPIN_STORAGE_KEY,_keepKey);}
 _sessionRawPin=null;
 try{sessionStorage.removeItem('kw_pin_bg_ts');}catch(e){void e;}
 toast('🔓 PIN dinonaktifkan');
@@ -403,6 +405,12 @@ const autolockSel=document.getElementById('stgPinAutolockSelect');
 if(autolockSel){ autolockSel.value=getPinAutolockOption(); autolockSel.disabled=!active; }
 }
 const API_KEY_ENC_STORAGE_KEY='kw_apikey_enc';
+// S3196 (audit buka-pertama): salinan API key untuk kondisi PIN TIDAK aktif. WHY: tanpa PIN tidak ada
+// rahasia untuk mengenkripsi, dan _buildSaveJson() selalu membuang apiKey dari data utama, jadi dulu key
+// hilang setiap app ditutup. Disimpan apa adanya di localStorage perangkat ini (sama aman dengan data
+// keuangan di perangkat yang sama tanpa PIN); TIDAK ikut backup/Drive/Sheets. Dihapus begitu PIN diaktifkan
+// (key pindah ke salinan terenkripsi kw_apikey_enc).
+const API_KEY_NOPIN_STORAGE_KEY='kw_apikey_nopin';
 const API_KEY_PBKDF2_ITER=100000;
 function _b64FromBuf(buf){return btoa(String.fromCharCode(...new Uint8Array(buf)));}
 function _bufFromB64(b64){const bin=atob(b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return arr;}
@@ -439,12 +447,33 @@ _apiKeyEncSaveTimer=setTimeout(async()=>{
 try{
 const pin=_sessionRawPin;
 const plain=(D.profile&&D.profile.apiKey)||'';
-if(!pin){return;}
-if(!plain){ localStorage.removeItem(API_KEY_ENC_STORAGE_KEY); return; }
+if(!pin){
+// S3196: PIN memang tidak aktif -> simpan/hapus salinan tanpa-PIN. Kalau PIN aktif tapi sedang terkunci
+// (_sessionRawPin kosong) jangan sentuh apa pun: salinan terenkripsi tetap seperti semula.
+if(!localStorage.getItem('kw_pin')){
+if(plain)safeSetItem(API_KEY_NOPIN_STORAGE_KEY,plain);
+else localStorage.removeItem(API_KEY_NOPIN_STORAGE_KEY);
+}
+return;
+}
+if(!plain){ localStorage.removeItem(API_KEY_ENC_STORAGE_KEY); localStorage.removeItem(API_KEY_NOPIN_STORAGE_KEY); return; }
 const enc=await encryptApiKeyWithPin(pin,plain);
 safeSetItem(API_KEY_ENC_STORAGE_KEY,JSON.stringify(enc));
+// S3196: key sudah aman terenkripsi -> salinan tanpa-PIN (kalau ada sisa) dibuang.
+localStorage.removeItem(API_KEY_NOPIN_STORAGE_KEY);
 }catch(e){ console.warn('Gagal menyimpan API key terenkripsi:',e); }
 },500);
+}
+// S3196: muat key tanpa-PIN saat boot (dipanggil dari __kwInitRuntime). Sinkron & murah: hanya baca localStorage.
+// Tidak menimpa key yang sudah ada di memori, dan tidak berbuat apa-apa kalau PIN aktif (jalur itu: loadAndMigrateApiKeyOnUnlock).
+function loadApiKeyNoPin(){
+try{
+if(localStorage.getItem('kw_pin'))return false;
+if(!D||!D.profile||D.profile.apiKey)return false;
+const k=localStorage.getItem(API_KEY_NOPIN_STORAGE_KEY);
+if(k){D.profile.apiKey=k;return true;}
+}catch(e){void e;}
+return false;
 }
 async function loadAndMigrateApiKeyOnUnlock(){
 try{

@@ -41,7 +41,7 @@ test('Shop JSON gabung melewati PO/quote orphan tanpa membuat referensi yatim',(
 
 test('UI Pembanding Kulak terdaftar di kedua entry HTML dan semua aksi memakai data-action',()=>{
   const build=fs.readFileSync('scripts/build.js','utf8');
-  assert.match(build,/modules\/shop\/purchase-compare-engine\.js/); assert.match(build,/modules\/shop\/purchase-compare-ui\.js/);
+  { const lazy=fs.readFileSync('modules/shared/feature-lazy-loader.js','utf8'); /* S3197: Shop lazy -> terdaftar di SHOP_FEATURE_SCRIPTS */ assert.match(lazy,/modules\/shop\/purchase-compare-engine\.js/); assert.match(lazy,/modules\/shop\/purchase-compare-ui\.js/); }
   for(const file of ['index.html','app_production.html']){
     const html=fs.readFileSync(file,'utf8');
     assert.match(html,/id="shopTab-kulak"/); assert.match(html,/data-action="ShopPurchaseCompare\.compare"/);

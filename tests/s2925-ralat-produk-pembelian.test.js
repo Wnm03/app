@@ -186,7 +186,9 @@ test('UI & build: tanpa inline handler, window.X terpasang, terdaftar di GROUP_B
   assert.match(ui, /window\.ShopPurchaseReassign = ShopPurchaseReassign/);
   assert.match(eng, /window\.PurchaseReassignEngine = PurchaseReassignEngine/);
   const build = fs.readFileSync(path.join(root, 'scripts/build.js'), 'utf8');
-  const g = build.match(/const GROUP_B = \[(.*?)\n\];/s)[1];
+  // S3197: Shop lazy -> urutan dibaca dari SHOP_FEATURE_SCRIPTS (feature-lazy-loader.js).
+  const lazySrc = fs.readFileSync(path.join(root, 'modules/shared/feature-lazy-loader.js'), 'utf8');
+  const g = lazySrc.match(/const SHOP_FEATURE_SCRIPTS = \[(.*?)\n\];/s)[1];
   const files = [...g.matchAll(/'([^']+\.js)'/g)].map(m => m[1]);
   assert.ok(files.indexOf('modules/shop/purchase-reassign-engine.js') > files.indexOf('modules/shop/purchase-compare-engine.js'));
   assert.ok(files.indexOf('modules/shop/purchase-reassign-ui.js') > files.indexOf('modules/shop/purchase-reassign-engine.js'));

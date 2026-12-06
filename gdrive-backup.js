@@ -20,21 +20,32 @@ let gdriveTokenScope=null;
 let gdriveTokenExpiresAt=null;
 let gdriveUserEmail=null;
 let _gdriveSilentReconnectInProgress=false;
-// S2743: token Google (±1 jam) disimpan di sessionStorage sampai kedaluwarsa, sehingga muat ulang
-// halaman tidak meminta login lagi. Sengaja sessionStorage (hilang saat tab/app ditutup), bukan localStorage.
+// S2743: token Google (±1 jam) disimpan sampai kedaluwarsa, sehingga muat ulang halaman tidak meminta login lagi.
+// S3196 (audit buka-pertama): dulu sessionStorage (hilang tiap app/tab ditutup -> tiap buka app harus login/popup
+// Google lagi). Sekarang localStorage supaya buka-tutup app dalam masa berlaku token (±1 jam) tidak memicu popup.
+// Risiko dibatasi: token pendek umur, hanya scope drive.file+spreadsheets+email, dibuang saat Putuskan/401/kedaluwarsa.
+// Fallback ke sessionStorage kalau localStorage tidak tersedia; sisa token lama di sessionStorage tetap dibaca (migrasi).
+function _gdriveTokenStore(){
+try{if(typeof localStorage!=='undefined'&&localStorage)return localStorage;}catch(e){void e;}
+try{return typeof sessionStorage!=='undefined'?sessionStorage:null;}catch(e){return null;}
+}
 function gdriveSessionTokenSave(){
 try{
 if(!gdriveAccessToken||!gdriveTokenExpiresAt)return;
-sessionStorage.setItem(GDRIVE_SESSION_TOKEN_KEY,JSON.stringify({t:gdriveAccessToken,exp:gdriveTokenExpiresAt,scope:gdriveTokenScope,email:gdriveUserEmail||null,cid:(D.googleDrive&&D.googleDrive.clientId)||''}));
+const st=_gdriveTokenStore();if(!st)return;
+st.setItem(GDRIVE_SESSION_TOKEN_KEY,JSON.stringify({t:gdriveAccessToken,exp:gdriveTokenExpiresAt,scope:gdriveTokenScope,email:gdriveUserEmail||null,cid:(D.googleDrive&&D.googleDrive.clientId)||''}));
 }catch(e){void e;}
 }
 function gdriveSessionTokenClear(){
-try{sessionStorage.removeItem(GDRIVE_SESSION_TOKEN_KEY);}catch(e){void e;}
+try{const st=_gdriveTokenStore();if(st)st.removeItem(GDRIVE_SESSION_TOKEN_KEY);}catch(e){void e;}
+try{if(typeof sessionStorage!=='undefined')sessionStorage.removeItem(GDRIVE_SESSION_TOKEN_KEY);}catch(e){void e;}
 }
 function gdriveSessionTokenRestore(){
 if(gdriveAccessToken)return false;
 try{
-const raw=sessionStorage.getItem(GDRIVE_SESSION_TOKEN_KEY);
+const st=_gdriveTokenStore();
+let raw=st?st.getItem(GDRIVE_SESSION_TOKEN_KEY):null;
+if(!raw){try{raw=typeof sessionStorage!=='undefined'?sessionStorage.getItem(GDRIVE_SESSION_TOKEN_KEY):null;}catch(e){void e;}}
 if(!raw)return false;
 const o=JSON.parse(raw);
 const sameClient=!o.cid||(D.googleDrive&&D.googleDrive.clientId===o.cid);
@@ -68,6 +79,26 @@ tc.requestAccessToken(Object.assign({prompt:''},gdriveTokenRequestOptions()));
 _gdriveSilentReconnectInProgress=false;
 console.warn('Auto-reconnect Google Drive (diam-diam) gagal:',e);
 }
+}
+// S3196 (audit buka-pertama): pintu masuk reconnect saat boot. Dulu timer 3 detik memanggil
+// gdriveTrySilentReconnectOnLoad() TANPA sentuhan pengguna -> popup Google sering diblokir browser/PWA (gagal diam-diam),
+// lalu saat user menekan Sync muncul popup lagi = "loading berkali-kali". Sekarang:
+// 1) token tersimpan yang masih berlaku dipulihkan langsung (tanpa jaringan, tanpa tampilan);
+// 2) reconnect otomatis hanya untuk user yang MENYALAKAN Sinkron Otomatis, dan baru jalan pada sentuhan pertama
+//    (gestur pengguna => popup tidak diblokir); selain itu tidak ada permintaan Google sama sekali sampai user menekan Sync.
+let _gdriveGestureReconnectArmed=false;
+function gdriveBootReconnect(){
+if(gdriveSessionTokenRestore()){renderGDriveSettings();renderSheetsSettings();return;}
+if(!D.googleDrive||!D.googleDrive.autoSync||!D.googleDrive.clientId||gdriveAccessToken)return;
+if(_gdriveGestureReconnectArmed||typeof document==='undefined'||!document.addEventListener)return;
+_gdriveGestureReconnectArmed=true;
+const EVS=['pointerdown','keydown'];
+const fire=function(){
+EVS.forEach(function(ev){document.removeEventListener(ev,fire,true);});
+_gdriveGestureReconnectArmed=false;
+gdriveTrySilentReconnectOnLoad();
+};
+EVS.forEach(function(ev){document.addEventListener(ev,fire,{capture:true,passive:true});});
 }
 function gdriveHandleAuthSuccess(resp,scopeLevel){
 gdriveAccessToken=resp.access_token;

@@ -1,0 +1,1 @@
+Tidak ada file yang dihapus pada S3198 (juga tidak pada S3196/S3197). 22 file modules/shop/* tetap ada di disk; hanya keluar dari bundle eager dan kini diunduh paralel lewat preload.

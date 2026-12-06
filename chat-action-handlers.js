@@ -3,7 +3,7 @@
 // Isi: MODULE_FEATURES_VERSION (konstanta versi, dicek sinkron oleh diagnostik-versi.js) + CHAT_ACTION_LABELS (label tombol usul per tipe aksi) + CHAT_ACTION_HANDLERS (eksekusi nyata tiap tipe aksi ke D.*, dipanggil dari chat-action.js via chatActionInnerHTML/extractChatAction) + CHAT_ACTION_EDIT_FIELDS (skema field utk form edit usulan sebelum dieksekusi).
 // PENTING: dimuat di GROUP_A build.js, tepat di posisi lama features-budget-laporan-carnotes-pelanggan.js (setelah car-notes.js, sebelum edukasi-dana.js) — urutan load antar file GROUP_A jangan diubah sembarangan.
 
-const MODULE_FEATURES_VERSION='s3131-transfer-engine-single-source-3195';
+const MODULE_FEATURES_VERSION='s3131-transfer-engine-single-source-3199';
 // S2853 — helper resolusi nama -> id untuk aksi chat. Nama yang DISEBUT tapi tidak dikenali/ambigu = error (bukan diam-diam jatuh ke akun pertama).
 function _chatResolveAccountId(name){
 const n=String(name||'').trim().toLowerCase();
@@ -249,6 +249,8 @@ refreshCurrentPage();
 return 'Item "'+name+'" '+fmtFull(harga)+' ditambahkan ke proyek "'+p.name+'" (belum dibayar; bayar lewat Renovasi atau tautkan tagihan)';
 },
 add_stok_cobek(data){
+// S3197: modul Shop lazy -> bila belum dimuat, muat dulu lalu ulangi (sinkron bila sudah siap).
+if(typeof ensureShopFeatureScripts==='function'&&typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded())return ensureShopFeatureScripts().then(()=>CHAT_ACTION_HANDLERS.add_stok_cobek(data),()=>{throw new Error('Modul stok Shop gagal dimuat — cek koneksi lalu coba lagi');});
 if(typeof ProductRepository==='undefined'||typeof ProductRepository.mutateStockDelta!=='function')throw new Error('Modul stok Shop belum siap dimuat');
 const prod=_chatPickByName(D.products||[],x=>x.name,data.productName,'Produk');
 const qty=Math.round(Number(data.qty));

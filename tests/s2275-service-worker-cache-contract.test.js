@@ -23,6 +23,9 @@ function makeHarness({ oldCaches = [], fetchImpl } = {}) {
     console,
     URL,
     Response,
+    // S3196: sw.js navigasi memakai setTimeout (batas tunggu jaringan); worker asli selalu menyediakannya.
+    setTimeout,
+    clearTimeout,
     self: {
       location: { origin: 'https://example.test' },
       addEventListener: (type, fn) => { listeners[type] = fn; },

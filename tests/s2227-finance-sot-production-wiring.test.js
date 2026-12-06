@@ -43,6 +43,9 @@ test('S2227 — every non-bundled FinanceTxSOT consumer is explicitly lazy-loade
     if(/FinanceTxSOT/.test(s) && !files.has(rel)) consumers.push(rel);
   }
   const lazyAllowed=new Set(['modules/home/renovasi.js','modules/business/sewakios.js']); // S2766: sewakios lazy-load setelah bundle (FinanceTxSOT sudah ada)
+  // S3197: modul Shop dimuat lewat SHOP_FEATURE_SCRIPTS (lazy, setelah bundle).
+  const _lz=src('modules/shared/feature-lazy-loader.js');
+  [..._lz.matchAll(/'(modules\/shop\/[^']+\.js)'/g)].forEach(m=>lazyAllowed.add(m[1]));
   const unexpected=consumers.filter(x=>!lazyAllowed.has(x));
   assert.deepEqual(unexpected,[],`FinanceTxSOT consumers outside production bundle/lazy contract: ${unexpected.join(', ')}`);
   const render=src('modules/shared/modules-render.js');
