@@ -46,9 +46,19 @@ _assetRepresentedByTitipanHolding(a, assetOwners) {
   if (!holding || holding.fundSource !== 'titipan') return false;
   if (typeof OwnershipEngine !== 'undefined' && OwnershipEngine.resolve(holding).type !== 'SELF') return false;
   const holdingOwners = (Investment.getOwners(holding) || []).filter((o) => o && !o.isSelf && o.porsi > 0 && Investment.getOwnerSettlement(holding, o.ownerId) !== 'milik');
-  if (!assetOwners.length || holdingOwners.length !== assetOwners.length) return false;
-  return assetOwners.every((owner) => holdingOwners.some((candidate) =>
+  if (!assetOwners.length) return false;
+  const identical = holdingOwners.length === assetOwners.length && assetOwners.every((owner) => holdingOwners.some((candidate) =>
     String(candidate.ownerId) === String(owner.ownerId) && Math.abs(Number(candidate.porsi) - Number(owner.porsi)) < 0.000001));
+  if (identical) return true;
+  // Porsi aset & holding boleh beda (mis. setelah update harga/unit dari Bibit atau porsi dikunci di holding),
+  // tapi bila SETIAP owner titipan aset sudah punya baris utang aktif di kanal holding, holding itulah kanal
+  // kanonis. Baris utang kanal aset menjadi duplikat (dobel-catat utang yang sama), bukan "seharusnya ada".
+  // Tetap fail-closed: satu saja owner aset tanpa baris utang holding -> kanal aset dipertahankan.
+  if (typeof D === 'undefined' || !Array.isArray(D.debts)) return false;
+  return assetOwners.every((owner) =>
+    holdingOwners.some((candidate) => String(candidate.ownerId) === String(owner.ownerId)) &&
+    D.debts.some((d) => d && String(d.linkedInvestmentId) === String(holding.id) && d.linkedOwnerId != null &&
+      String(d.linkedOwnerId) === String(owner.ownerId) && !d.lunas && (Number(d.nilai) || 0) > 0));
 },
 
 // _expectedFromAssets() — {key: amount} yang SEHARUSNYA ada di Buku Utang,
@@ -1115,17 +1125,28 @@ repairOrphans() {
   const orphanKeys = new Set(this.check().orphan.map((o) => o.key));
   if (!orphanKeys.size) return { removed: 0, keys: [] };
   const before = D.debts.length;
+  // Pengaman: baris utang yang sudah punya riwayat pembayaran (ada transaksi menunjuk ke id-nya lewat field
+  // *debtId*/debtLinkId) TIDAK dihapus diam-diam -- dilaporkan di `skipped` untuk review manual.
+  const referenced = new Set();
+  (Array.isArray(D.transactions) ? D.transactions : []).forEach((t) => {
+    if (!t || typeof t !== 'object') return;
+    Object.keys(t).forEach((k) => { if (/debt/i.test(k) && t[k] != null && t[k] !== '') referenced.add(String(t[k])); });
+  });
+  const skipped = [];
   const keptDebts = D.debts.filter((d) => {
     if (!d) return true;
-    if (d.linkedAssetId != null && d.linkedOwnerId != null && orphanKeys.has(d.linkedAssetId + '::' + d.linkedOwnerId)) return false;
-    if (d.linkedInvestmentId != null) {
+    let orphan = false;
+    if (d.linkedAssetId != null && d.linkedOwnerId != null && orphanKeys.has(d.linkedAssetId + '::' + d.linkedOwnerId)) orphan = true;
+    if (!orphan && d.linkedInvestmentId != null) {
       const ownerId = d.linkedOwnerId || 'titipan_investor';
-      if (orphanKeys.has('inv::' + d.linkedInvestmentId + '::' + ownerId)) return false;
+      if (orphanKeys.has('inv::' + d.linkedInvestmentId + '::' + ownerId)) orphan = true;
     }
-    return true;
+    if (!orphan) return true;
+    if (referenced.has(String(d.id))) { skipped.push(d.id); return true; }
+    return false;
   });
   BillDebtPiutangCanonicalWriter.replace('debts', keptDebts);
-  return { removed: before - keptDebts.length, keys: Array.from(orphanKeys) };
+  return { removed: before - keptDebts.length, keys: Array.from(orphanKeys), skipped };
 },
 
 // repairMissing() — S621, menutup gap SEBALIKNYA dari repairOrphans() (S595).

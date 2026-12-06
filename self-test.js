@@ -287,7 +287,7 @@ return;
 }
 const parts=[];
 if(pre.missing.length)parts.push(pre.missing.length+' baris yang seharusnya ada tapi belum tercatat (missing)');
-if(pre.orphan.length)parts.push(pre.orphan.length+' baris yang pemiliknya sudah tidak ada (orphan)');
+if(pre.orphan.length)parts.push(pre.orphan.length+' baris yang pemiliknya sudah tidak ada atau yang sudah digantikan kanal Investasi (orphan/duplikat)');
 if(!preAcc.ok)parts.push((preAcc.missing.length+preAcc.orphan.length)+' baris dana titipan akun berdiri-sendiri belum tersinkron');
 if(!preOwnerId.ok)parts.push(preOwnerId.divergent.length+' nama pemilik dgn ID tidak konsisten antar Aset/Investasi');
 if(!preDebtName.ok)parts.push(preDebtName.stale.length+' nama di Buku Utang basi (belum sinkron pasca ganti nama pemilik)');
@@ -297,7 +297,7 @@ const ok=await askConfirm(
 {title:'Perbaiki Gap Dana Titipan',icon:'🔧',okText:'Ya, Perbaiki',danger:true}
 );
 if(!ok)return;
-let synced=0,removed=0,unresolved=[];
+let synced=0,removed=0,unresolved=[],orphanSkipped=[];
 const _repSnap={};['debts','assets','investments','accounts','transactions'].forEach(k=>{try{_repSnap[k]=JSON.parse(JSON.stringify(D[k]));}catch(_e){void _e;}});
 if(pre.missing.length&&typeof TitipanReconcile.repairMissing==='function'){
 const rm=TitipanReconcile.repairMissing();
@@ -307,6 +307,7 @@ unresolved=rm.unresolved||[];
 if(pre.orphan.length&&typeof TitipanReconcile.repairOrphans==='function'){
 const ro=TitipanReconcile.repairOrphans();
 removed=ro.removed;
+orphanSkipped=ro.skipped||[];
 }
 let accSynced=0,accRemoved=0;
 if(!preAcc.ok&&typeof TitipanSync!=='undefined'&&typeof TitipanSync.reconcileAccounts==='function'){
@@ -338,6 +339,7 @@ if(save()===false){Object.keys(_repSnap).forEach(k=>{D[k]=_repSnap[k];});toast('
 const msgs=[];
 if(synced>0)msgs.push(synced+' aset/holding disinkron ulang');
 if(removed>0)msgs.push(removed+' baris orphan dibersihkan');
+if(orphanSkipped.length)msgs.push(orphanSkipped.length+' baris utang lama dibiarkan karena punya riwayat pembayaran (review manual)');
 if(accSynced>0||accRemoved>0)msgs.push('akun berdiri-sendiri disinkron ('+accSynced+' disinkron'+(accRemoved>0?', '+accRemoved+' dibersihkan':'')+')');
 if(ownerUnified>0)msgs.push(ownerUnified+' baris ID pemilik disatukan');
 if(debtNameSynced>0)msgs.push(debtNameSynced+' nama di Buku Utang disinkron');

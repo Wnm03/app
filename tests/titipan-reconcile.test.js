@@ -1134,3 +1134,74 @@ test('_expectedFromAssets() tetap mempertahankan kanal aset bila holding tertaut
   const expected = TitipanReconcile._expectedFromAssets();
   assert.equal(expected['a1::o1'], 300000);
 });
+
+test('_expectedFromAssets() melepas kanal aset bila porsi beda tapi semua owner titipan aset sudah punya utang aktif di kanal holding', () => {
+  const asset = { id: 'a1', nilai: 1000000, investmentId: 'h1' };
+  const holding = { id: 'h1', fundSource: 'titipan' };
+  setupGlobals({
+    assets: [asset], investments: [holding],
+    debts: [
+      { id: 'da', linkedAssetId: 'a1', linkedOwnerId: 'o1', nilai: 300000, lunas: false },
+      { id: 'dh', linkedInvestmentId: 'h1', linkedOwnerId: 'o1', nilai: 290000, lunas: false },
+    ],
+    ownersByAsset: { a1: [{ ownerId: 'o1', isSelf: false, porsi: 30 }] },
+    ownersByHolding: { h1: [{ ownerId: 'o1', isSelf: false, porsi: 29 }] },
+  });
+  assert.equal(Object.keys(TitipanReconcile._expectedFromAssets()).length, 0);
+  const res = TitipanReconcile.check();
+  assert.deepEqual(res.orphan.map((o) => o.key), ['a1::o1']);
+  assert.equal(res.missing.length, 0);
+});
+
+test('_expectedFromAssets() tetap fail-closed bila ada owner aset tanpa utang aktif di kanal holding', () => {
+  const asset = { id: 'a1', nilai: 1000000, investmentId: 'h1' };
+  const holding = { id: 'h1', fundSource: 'titipan' };
+  setupGlobals({
+    assets: [asset], investments: [holding],
+    debts: [{ id: 'dh', linkedInvestmentId: 'h1', linkedOwnerId: 'o1', nilai: 290000, lunas: false }],
+    ownersByAsset: { a1: [{ ownerId: 'o1', isSelf: false, porsi: 30 }, { ownerId: 'o2', isSelf: false, porsi: 20 }] },
+    ownersByHolding: { h1: [{ ownerId: 'o1', isSelf: false, porsi: 29 }, { ownerId: 'o2', isSelf: false, porsi: 21 }] },
+  });
+  const expected = TitipanReconcile._expectedFromAssets();
+  assert.equal(expected['a1::o1'], 300000);
+  assert.equal(expected['a1::o2'], 200000);
+});
+
+test('repairOrphans() menghapus utang lama kanal aset yang sudah digantikan holding, dan checkSyncInvariants() bersih sesudahnya', () => {
+  const asset = { id: 'a1', nilai: 1000000, investmentId: 'h1' };
+  const holding = { id: 'h1', fundSource: 'titipan' };
+  setupGlobals({
+    assets: [asset], investments: [holding],
+    debts: [
+      { id: 'da', linkedAssetId: 'a1', linkedOwnerId: 'o1', nilai: 300000, lunas: false },
+      { id: 'dh', linkedInvestmentId: 'h1', linkedOwnerId: 'o1', nilai: 290000, lunas: false },
+    ],
+    ownersByAsset: { a1: [{ ownerId: 'o1', isSelf: false, porsi: 30 }] },
+    ownersByHolding: { h1: [{ ownerId: 'o1', isSelf: false, porsi: 29 }] },
+  });
+  global.BillDebtPiutangCanonicalWriter = { replace(key, rows) { global.D[key] = rows; } };
+  assert.equal(TitipanReconcile.checkSyncInvariants().ok, false);
+  const r = TitipanReconcile.repairOrphans();
+  assert.equal(r.removed, 1);
+  assert.deepEqual(global.D.debts.map((d) => d.id), ['dh']);
+  assert.equal(TitipanReconcile.checkSyncInvariants().ok, true);
+});
+
+test('repairOrphans() tidak menghapus utang orphan yang sudah punya riwayat pembayaran (dilaporkan di skipped)', () => {
+  const asset = { id: 'a1', nilai: 1000000, investmentId: 'h1' };
+  setupGlobals({
+    assets: [asset], investments: [{ id: 'h1', fundSource: 'titipan' }],
+    debts: [
+      { id: 'da', linkedAssetId: 'a1', linkedOwnerId: 'o1', nilai: 300000, lunas: false },
+      { id: 'dh', linkedInvestmentId: 'h1', linkedOwnerId: 'o1', nilai: 290000, lunas: false },
+    ],
+    ownersByAsset: { a1: [{ ownerId: 'o1', isSelf: false, porsi: 30 }] },
+    ownersByHolding: { h1: [{ ownerId: 'o1', isSelf: false, porsi: 29 }] },
+  });
+  global.D.transactions = [{ id: 't1', debtId: 'da', amount: 50000 }];
+  global.BillDebtPiutangCanonicalWriter = { replace(key, rows) { global.D[key] = rows; } };
+  const r = TitipanReconcile.repairOrphans();
+  assert.equal(r.removed, 0);
+  assert.deepEqual(r.skipped, ['da']);
+  assert.deepEqual(global.D.debts.map((d) => d.id), ['da', 'dh']);
+});

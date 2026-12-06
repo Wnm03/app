@@ -649,10 +649,22 @@ const years=archiveAvailableYears();
 _selfTestAssert(Array.isArray(years),'archiveAvailableYears() harus mengembalikan array');
 if(!years.length)return;
 const y=years[0];
-const collected=archiveCollectByYears(new Set([y]));
-const manualCount=ARCHIVE_MODULES.reduce((s,m)=>s+(D[m.key]||[]).filter(it=>archiveGetYear(it.date)===y).length,0);
-const collectedCount=Object.values(collected).reduce((s,arr)=>s+arr.length,0);
-_selfTestAssert(collectedCount===manualCount,'archiveCollectByYears() jumlah data tidak sama dengan hitungan manual per modul');
+const prepared=archivePrepareDataByYears(new Set([y]));
+const collected=prepared.data;
+// Transaksi sengaja ditahan oleh arsip (tanggal masa depan, kaki transfer tidak lengkap, transaksi tertaut
+// domain lain) dan pasangan transfer lintas tahun ikut terbawa -- jadi hitungan manual transaksi baru
+// harus persis sama hanya bila tidak ada yang ditahan. Modul lain selalu persis sama.
+ARCHIVE_MODULES.forEach(m=>{
+const manual=(D[m.key]||[]).filter(it=>archiveGetYear(it.date)===y).length;
+const got=(collected[m.key]||[]).length;
+if(m.key!=='transactions'){_selfTestAssert(got===manual,'archiveCollectByYears() jumlah data modul '+m.key+' tidak sama dengan hitungan manual ('+got+' vs '+manual+')');return;}
+const held=(prepared.heldTransfers||0)+(prepared.heldLinkedTransactions||0)+(prepared.futureTransactions||0);
+if(!held){_selfTestAssert(got===manual,'archiveCollectByYears() jumlah transaksi tidak sama dengan hitungan manual ('+got+' vs '+manual+')');return;}
+const allTx=Array.isArray(D.transactions)?D.transactions:[];
+const today=_archiveTodayKey();
+_selfTestAssert(new Set(collected.transactions).size===got&&collected.transactions.every(t=>allTx.includes(t)),'archiveCollectByYears() transaksi ganda atau bukan bagian dari data aktif');
+_selfTestAssert(!collected.transactions.some(t=>_archiveIsFutureTx(t,today)),'archiveCollectByYears() tidak boleh mengarsipkan transaksi bertanggal masa depan');
+});
 }},
 {name:'buildLaporanExportData(): total per kategori sama dengan total pemasukan + pengeluaran', fn:()=>{
 const {inc,exp,katRows}=buildLaporanExportData();

@@ -11,8 +11,8 @@
 > file tapi lupa `node build.js`), jalankan ulang generatornya, JANGAN diedit
 > tangan — editan manual bakal ketimpa lagi di build berikutnya.
 
-Terakhir digenerate: 2026-12-06T02:44:48.325Z
-Total file source: 503 · Total identifier global: 20698
+Terakhir digenerate: 2026-12-06T04:36:37.709Z
+Total file source: 503 · Total identifier global: 20703
 
 ## 1. Urutan load & ringkasan tiap file
 
@@ -236,9 +236,9 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 213 | `sheets-sync.js` | 273 | Integrasi Google Sheets: koneksi OAuth, sinkronisasi push/pull data D.* ke/dari Google Spreadsheet. Dipisah dari features-sheets-pwa-selftest.js (Sesi 2 restrukturisasi folder, blok 1/5 — lihat … |
 | 214 | `pwa-setup.js` | 76 | Setup PWA: registrasi manifest (via Blob kalau tidak di-hosting https) & service worker (sw.js, fallback inline Blob). Dipisah dari features-sheets-pwa-selftest.js (Sesi 2 restrukturisasi folder, blok 2/5 — lihat … |
 | 215 | `modules/shared/app-init-runtime.js` | 90 | App bootstrap runtime extracted from self-test.js. Kept separate so diagnostic tests do not own the application bootstrap. S1763: lifecycle/interval installation is explicitly idempotent. `init()` can be reached again … |
-| 216 | `modules/shared/self-test-cases-a.js` | 869 | Self-test case registry part A. |
+| 216 | `modules/shared/self-test-cases-a.js` | 881 | Self-test case registry part A. |
 | 217 | `modules/shared/self-test-cases-b.js` | 828 | Self-test case registry part B. |
-| 218 | `self-test.js` | 1012 | CATATAN (Sesi 297): file ini adalah runtime app (bukan file test Node), tapi namanya cocok pola default `node --test` (*-test.js) sehingga bisa ke-load & "gagal" kalau `node --test` dijalankan TANPA argumen di root. … |
+| 218 | `self-test.js` | 1014 | CATATAN (Sesi 297): file ini adalah runtime app (bukan file test Node), tapi namanya cocok pola default `node --test` (*-test.js) sehingga bisa ke-load & "gagal" kalau `node --test` dijalankan TANPA argumen di root. … |
 | 219 | `pajak-aset-ui-wrappers.js` | 212 | Wrapper UI tipis: parser angka (parsePzNum/parseDecStr/ normalizeOcrNumber), ganti tab pajak/zakat (setPajakTab/setPjkTab/savePajakSettings), dan delegasi tipis ke modul … |
 | 220 | `modules/finance/finance-intelligence.js` | 256 | Finance Intelligence Foundation (Sesi 74, Batch 6). Target sesi: Cash Flow Summary, Budget Summary, Income vs Expense, Financial Health Score, Insight dasar — lihat docs/BATCH_PLAN.md § Batch 6. PRINSIP (RULE #1 sesi … |
 | 221 | `modules/finance/financial-audit-engine.js` | 485 | modules/finance/financial-audit-engine.js — Audit Keuangan 30 Menit, Phase A. Pure/read-only: tidak mengubah D.transactions, tidak memanggil save(), dan tidak menyentuh DOM. Semua rentang harus eksplisit di API publik; … |
@@ -424,7 +424,7 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 401 | `modules/shop/business-flow-presenter.js` | 1600 | modules/shop/business-flow-presenter.js — Business Flow Presenter (Sesi 205). WIRE ONLY: menyusun 4 tahap alur bisnis Shop — Purchase -> Trip -> Stock -> Sale — dari 2 presenter yang SUDAH ADA: … |
 | 402 | `modules/finance/dana-kelolaan.js` | 317 | Dana Kelolaan / Managed Funds (Sesi 195). TARGET EKSPLISIT USER: "S195 Managed Funds. Reuse OwnershipEngine. Implementasikan Dana Kelolaan... Reuse existing modules. No audit. No refactor. No business logic changes." … |
 | 403 | `modules/finance/dana-kelolaan-presenter.js` | 205 | Dana Kelolaan / Managed Funds Presenter (Sesi 195). Pola SAMA PERSIS PropertyManagementPresenter.render() (modules/asset/property-management-presenter.js, S102/Sesi 132): UI HANYA presenter, 100% reuse … |
-| 404 | `modules/finance/titipan-reconcile.js` | 1474 | _(tidak ada komentar header)_ |
+| 404 | `modules/finance/titipan-reconcile.js` | 1495 | _(tidak ada komentar header)_ |
 | 405 | `modules/finance/titipan-sync.js` | 244 | _(tidak ada komentar header)_ |
 | 406 | `modules/finance/dana-titipan-pool-api.js` | 220 | Dana Titipan: Pool (dana masuk aktual), entitas BARU terpisah dari `D.titipanCommitments[]` (porsi/alokasi per owner, sudah ada). Lihat `MASTER_HANDOFF_DANA_TITIPAN_POOL_PORSI.md` §5 (New Data Model), §14 (API … |
 | 407 | `modules/finance/dana-titipan-aggregation-api.js` | 1298 | Dana Titipan dalam Investasi: Portfolio Allocation Projection (Sesi 484 + Sesi 485a-e + Sesi 486 + Sesi 499/B1 + Sesi B2 + Sesi E + Sesi 554 + Sesi 594). SESI R5 — REALISASI (sesi ini, menggantikan percobaan split … |
@@ -2754,6 +2754,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `allTrips` | `modules/shop/business-flow-presenter.js` |
 | `allTx` | `modules/asset/aset-reports.js` |
 | `allTx` | `modules/shared/data-archive.js` |
+| `allTx` | `modules/shared/self-test-cases-a.js` |
 | `allTxEl` | `modules/shared/modules-render-b.js` |
 | `allTxEmpty` | `modules/shared/modules-render-b.js` |
 | `allValid` | `modules/shared/smoke-test.js` |
@@ -5278,7 +5279,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `collarW` | `car-notes.js` |
 | `collected` | `modules/shared/self-test-cases-a.js` |
 | `collected` | `modules/finance/renov-modal-engine.js` |
-| `collectedCount` | `modules/shared/self-test-cases-a.js` |
 | `collectKnownGroups` | `modules/vehicle/sparepart-servis.js` |
 | `collectRow` | `modules/vehicle/service-session-recovery-s2050.js` |
 | `color` | `modules/cross/life-priority-panel.js` |
@@ -8388,6 +8388,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `googleConnectAll` | `sheets-sync.js` |
 | `googleSyncAllNow` | `sheets-sync.js` |
 | `goSparepart` | `modules/finance/finance-dashboard.js` |
+| `got` | `modules/shared/self-test-cases-a.js` |
 | `goToAbsensiFromGajiCalc` | `modules/shared/action-wrappers.js` |
 | `goToDashboardHub` | `modules/shared/action-wrappers.js` |
 | `goToKeuanganAkunTab` | `modules/finance/filter-laporan.js` |
@@ -8779,6 +8780,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `height` | `economic-intelligence/ui/eie-dashboard.js` |
 | `hEl` | `modules/vehicle/fuel-price-ref.js` |
 | `held` | `modules/shared/data-archive.js` |
+| `held` | `modules/shared/self-test-cases-a.js` |
 | `heldLinkedPairs` | `modules/shared/data-archive.js` |
 | `help` | `modules/asset/investasi-price-view.js` |
 | `hemat` | `modules/finance/worthit.js` |
@@ -9208,6 +9210,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `idEl` | `modules/shared/modules-render-b.js` |
 | `idem` | `chat-action-handlers.js` |
 | `ident` | `modules/vehicle/vehicle-sot-provisioning.js` |
+| `identical` | `modules/finance/titipan-reconcile.js` |
 | `identifierRe` | `modules/shared/smoke-test.js` |
 | `identInput` | `modules/vehicle/vehicle-sot-provisioning.js` |
 | `identity` | `modules/vehicle/service-event-adapter.js` |
@@ -11386,7 +11389,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `manual` | `modules/shared/self-test-cases-a.js` |
 | `manualBulan` | `modules/shared/self-test-cases-a.js` |
 | `manualCandidates` | `modules/finance/tx-bbm.js` |
-| `manualCount` | `modules/shared/self-test-cases-a.js` |
 | `manualDate` | `modules/finance/tx-bbm.js` |
 | `manualDelivery` | `modules/shop/profit-engine.js` |
 | `manualHint` | `modules/shop/business-flow-presenter-inventory.js` |
@@ -14379,6 +14381,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `prepare` | `modules/vehicle/service-session-recovery-s2050.js` |
 | `prepareAtomicPersistence` | `modules/vehicle/service-event-adapter.js` |
 | `prepared` | `modules/shared/data-archive.js` |
+| `prepared` | `modules/shared/self-test-cases-a.js` |
 | `prepared` | `modules/finance/finance-tx-sot.js` |
 | `prepared` | `modules/shared/ownership-canonical-writer.js` |
 | `prepareFuelLogFields` | `modules/finance/tx-bbm.js` |
@@ -15398,6 +15401,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `refCheck` | `lifeos/services/life-object-service.js` |
 | `referenced` | `modules/vehicle/vehicle-catalog-e2e-sot.js` |
 | `referenced` | `modules/vehicle/vehicle-catalog-lifecycle-sot.js` |
+| `referenced` | `modules/finance/titipan-reconcile.js` |
 | `referenceKm` | `modules/vehicle/fuel-state-estimator.js` |
 | `references` | `modules/shop/purchase-reassign-engine.js` |
 | `Refleksi` | `modules/home/refleksi-selfcare.js` |
@@ -17759,6 +17763,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `skipped` | `modules/vehicle/honda-pdf-import.js` |
 | `skipped` | `modules/asset/investasi.js` |
 | `skipped` | `modules/shop/business-flow-presenter-inventory.js` |
+| `skipped` | `modules/finance/titipan-reconcile.js` |
 | `skipped` | `modules/shop/purchase-compare-ui.js` |
 | `skipped` | `modules/home/renovasi.js` |
 | `skippedIncomplete` | `modules/vehicle/vehicle-catalog-import-ui.js` |
