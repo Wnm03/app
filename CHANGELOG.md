@@ -1,3 +1,16 @@
+## S3192 — Logo aplikasi baru + lencana kunci pokok di daftar Investasi (kumulatif di patch S3191, build 3193)
+- Logo: `icon-192.svg`/`icon-512.svg` diganti logo-wnm-geser50.svg (hitam penuh, aman untuk maskable); `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` dirender ulang dari SVG yang sama (192/512/180). Nama file & manifest tidak berubah.
+- Daftar holding Investasi: bila ada kunci pokok, baris pemilik menampilkan "🔒 Pokok terkunci Rp X" (berlaku) atau peringatan merah "Kunci pokok tidak berlaku" (memakai `Investment.ownerLockStatus`, baca-saja).
+- Tes: `tests/investasi-owner-lock-status-s3191.test.js` (7).
+
+## S3191 — Kunci pokok (S3189/S3190): status kunci jujur + label basis biaya (kumulatif di patch S3190, build 3192)
+- Temuan uji browser S3190 (backup 2026-12-06, 390x844 & 360x640): (1) bila biaya holding turun di bawah nominal kunci, kunci gugur diam-diam; (2) label "Kunci pokok" (basis biaya) dan kolom Nominal (basis nilai) menampilkan dua angka berbeda tanpa penjelasan.
+- `Investment.ownerLockStatus(h)` baru, PURE/baca-saja: `{hasLock, active, reason, cost, lockedTotal}`; reason `melebihi-biaya` | `tanpa-owner-bebas` | `owner-kurang` | `biaya-nol`. Hitungan porsi `_applyOwnerLock` TIDAK diubah.
+- Modal Atur Porsi: label kini "Kunci pokok (biaya) tetap Rp X"; bila basis nilai berbeda muncul keterangan basis; kunci tersimpan yang tidak berlaku menampilkan peringatan merah; Simpan Porsi memberi toast peringatan bila kunci yang baru disimpan belum berlaku.
+- `investasi.js` dirapikan di bawah batas 1600 baris (S3190 = 1611, melanggar guard ukuran): komentar header dipadatkan, komentar `getOwners` dikembalikan tepat di atas fungsinya (sebelumnya terpisah oleh blok S3189). Tanpa perubahan perilaku.
+- Simpan Porsi: bila porsi owner terkunci TIDAK diubah user, nominal kunci tersimpan dipertahankan (sebelumnya dihitung ulang dari biaya terkini: biaya turun -> kunci Rp1.700.000 tertimpa Rp170.000 diam-diam; juga menghilangkan drift pembulatan). Porsi diubah user -> nominal dihitung ulang seperti S3189.
+- Tes: `tests/investasi-owner-lock-status-s3191.test.js` (6).
+
 ## S3130 — Hapus aman: arsip tagihan, kategori Shop, peringatan produk/kendaraan, ledger di boundary hapus transaksi (kumulatif di patch S3129)
 - Sesi perbaikan 5 (audit C2, C4, B1, B6, B4, C7, C3). Memakai `LinkRegistry` (S3129); `guarded` kini true untuk `billArchive.accountId`, `tx.kategoriId`, `tx.stockProductId`; entri baru `tx.stockItems.productId`.
 - C2: `delAcc` menghitung, memindahkan (via `BillDebtPiutangCanonicalWriter.updateById('billsArchive')`), men-snapshot dan me-rollback `billsArchive`.

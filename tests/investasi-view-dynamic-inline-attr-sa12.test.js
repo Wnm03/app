@@ -63,7 +63,7 @@ test('SA12 gate: 0 atribut event inline (onclick=/onchange=/oninput=/dst) tersis
 
 test('SA12 gate: tepat 10 titik data-onX="InvestmentUI...." di file ini (cocok jumlah audit S1588)', () => {
   const matches = SRC.match(/data-on(click|change|input)="InvestmentUI\./g) || [];
-  assert.equal(matches.length, 7);
+  assert.equal(matches.length, 8); // S3189: +1 checkbox kunci pokok
 });
 
 // ---- Lapis B: markup nyata + dispatcher asli end-to-end ----

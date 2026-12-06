@@ -1,19 +1,8 @@
-// investasi.js — Domain Investment: Portfolio, Dividend, Capital Gain/Loss, ROI,
-// Dipindah ke modules/asset/investasi.js (Sesi 9 restrukturisasi folder — lihat
-// docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-// Asset Allocation, Watchlist, Riwayat Transaksi. MODUL BARU — tidak mengubah
-// API/modul yang sudah ada; hanya MEMBACA/MENULIS D.investments/D.investmentTx/
-// D.investmentWatchlist (field baru, dibaca via `D.investments||[]` dst dengan
-// fallback array kosong — pola sama dgn D.selfReward di self-reward-engine.js),
-// jadi TIDAK perlu menyentuh literal default `D={...}` di
-// features-helpers-global-security.js maupun DEFAULT_* di data-default.js.
-// Dependency opsional (uid()/save()) dibaca lewat guard `typeof x!=='undefined'`
-// sama seperti modul lain, supaya file ini aman dimuat/dites berdiri sendiri.
-//
-// Tidak ada DOM/render di file ini — kalau nanti mau ada UI, taruh di file
-// terpisah (pola sama dgn dashboard-hub-favorit.js vs
-// dashboard-hub-favorit-view.js) supaya logika murni ini tetap gampang dites
-// lewat loadSource().
+// investasi.js — Domain Investment: Portfolio, Dividend, Capital Gain/Loss, ROI, Asset Allocation, Watchlist, Riwayat
+// Transaksi (modules/asset/, Sesi 9; lihat docs/FILE-MAP.md). MODUL ADITIF: hanya membaca/menulis D.investments/
+// D.investmentTx/D.investmentWatchlist (fallback array kosong, pola sama dgn D.selfReward), tanpa menyentuh literal
+// default D={...}. Dependency opsional (uid()/save()) dibaca lewat guard `typeof x!=='undefined'`.
+// Tidak ada DOM/render di sini (UI di file terpisah) supaya logika murni mudah dites lewat loadSource().
 //
 // DATA MODEL
 // ----------
@@ -37,24 +26,11 @@
 // tambah/ubah/hapus transaksi — bukan ditulis manual — supaya konsisten &
 // tidak pernah "nyasar" walau transaksi diedit/dihapus belakangan.
 //
-// AUD-008 (Sesi 462) — MULTI-OWNER TITIPAN: `fundSource`/`titipanOwner` di
-// atas cuma "1 flag + 1 nama" — tidak bisa merepresentasikan 1 holding yang
-// dititipkan >1 orang sekaligus (mis. 60% Ayah + 40% Budi). Ditambah opsional
-// `h.owners` (array `{ownerId,porsi,ownerName,isSelf}`, format & validasi
-// PERSIS sama dgn `a.owners` di aset.js) lewat MultiOwnerEngine (SUDAH ADA,
-// modules/shared/multi-owner-engine.js, Sesi 390/406b/masih dipakai aset.js
-// — 0 engine baru). `fundSource`/`titipanOwner` TETAP ada & tetap jadi jalur
-// single-owner default (backward compatible, addHolding/updateHolding tidak
-// berubah) — `h.owners` murni ADITIF, cuma diisi kalau user eksplisit pakai
-// Investment.setOwners() (>1 baris pemilik). Investment.getOwners(h) adalah
-// SATU titik baca yang tahu prioritas: h.owners valid (multi-owner) > sintesis
-// dari fundSource/titipanOwner (single-owner legacy) > default 100% SELF —
-// dipakai _syncTitipanDebt() supaya 1 holding titipan bisa menghasilkan LEBIH
-// DARI 1 entry Buku Utang (1 per owner non-SELF, ditandai
-// `linkedInvestmentId`+`linkedOwnerId` di object utangnya sendiri, pola SAMA
-// PERSIS Aset._syncOwnerDebts()/`linkedAssetId`+`linkedOwnerId`), TANPA
-// mengubah perilaku holding single-owner yang sudah ada (tetap 1 entry utang,
-// 0 regresi).
+// AUD-008 (Sesi 462) — MULTI-OWNER TITIPAN: `fundSource`/`titipanOwner` hanya "1 flag + 1 nama". Ditambah opsional `h.owners`
+// (array `{ownerId,porsi,ownerName,isSelf}`, format sama dgn `a.owners` di aset.js) lewat MultiOwnerEngine; murni ADITIF,
+// diisi hanya lewat Investment.setOwners(). Investment.getOwners(h) = SATU titik baca: h.owners valid > sintesis dari
+// fundSource/titipanOwner (legacy) > default 100% SELF. _syncTitipanDebt() membuat 1 entri Buku Utang per owner non-SELF
+// (`linkedInvestmentId`+`linkedOwnerId`, pola sama Aset._syncOwnerDebts()); holding single-owner tetap 1 entri (0 regresi).
 
 const INVESTMENT_TYPES = ['Saham', 'Reksa Dana', 'Obligasi', 'Deposito', 'Kripto', 'Emas', 'Lainnya'];
 // S3134: subjenis Reksa Dana (menentukan kelas aset di selisih target alokasi).
@@ -420,23 +396,72 @@ const Investment = {
     return deleted;
   },
 
-  // getOwners(h) — AUD-008 (Sesi 462): SATU titik baca daftar pemilik EFEKTIF
-  // sebuah holding, prioritas sama persis MultiOwnerEngine.getOwners() (aset.js):
-  //   1. h.owners (array) valid lewat MultiOwnerEngine.validateOwners() -> dipakai
-  //      apa adanya (multi-owner, hasil Investment.setOwners()).
-  //   2. h.fundSource==='titipan' (single-owner legacy, field lama) -> disintesis
-  //      1 baris owner non-SELF porsi 100%, nama dari h.titipanOwner.
-  //   3. Selain itu -> default 1 baris SELF porsi 100% (selaras OwnershipEngine/
-  //      MultiOwnerEngine default).
-  // MultiOwnerEngine TIDAK bisa dipakai langsung buat cabang 2 (beda nama field
-  // dari titipanAmount/nilai yang dibaca _synthesizeFromTitipan() punya aset.js —
-  // lihat komentar di file itu), jadi disintesis manual di sini; cabang 1 & 3
-  // tetap delegasi penuh ke MultiOwnerEngine (0 duplikasi validasi/porsi).
+  // S3189 — KUNCI NOMINAL POKOK: h.ownerLock = { [ownerId]: Rp } mengunci pokok owner pada nominal tetap (biaya berubah
+  // pun tidak bergeser); porsi terkunci = nominal / biaya x 100, sisanya dibagi ke owner bebas sesuai rasio porsi tersimpan.
+  // PURE (tidak menulis h). Tanpa ownerLock / kunci tak berlaku => porsi tersimpan apa adanya.
+  _applyOwnerLock(h, owners) {
+    const lock = h && h.ownerLock && typeof h.ownerLock === 'object' ? h.ownerLock : null;
+    if (!lock || !Array.isArray(owners) || owners.length < 2) return owners;
+    const cost = Investment.holdingCost(h);
+    if (!(cost > 0)) return owners;
+    const locked = owners.filter((o) => Number(lock[o.ownerId]) > 0);
+    const free = owners.filter((o) => !(Number(lock[o.ownerId]) > 0));
+    if (!locked.length || !free.length) return owners;
+    const porsiOf = new Map();
+    let lockedSum = 0;
+    locked.forEach((o) => { const p = Math.min(100, (Number(lock[o.ownerId]) / cost) * 100); porsiOf.set(o, p); lockedSum += p; });
+    if (lockedSum >= 100) return owners;
+    const freeOld = free.reduce((a, o) => a + (Number(o.porsi) || 0), 0);
+    free.forEach((o) => {
+      porsiOf.set(o, freeOld > 0 ? ((100 - lockedSum) * (Number(o.porsi) || 0)) / freeOld : (100 - lockedSum) / free.length);
+    });
+    return owners.map((o) => ({ ...o, porsi: Number(porsiOf.get(o).toFixed(10)) }));
+  },
+
+  // ownerLockStatus(h) — S3191, PURE: apakah kunci berlaku? {hasLock, active, reason, cost, lockedTotal}; reason: ''
+  // | 'melebihi-biaya' | 'tanpa-owner-bebas' | 'owner-kurang' | 'biaya-nol'. Hanya agar UI jujur; porsi tidak diubah.
+  ownerLockStatus(h) {
+    const lock = h && h.ownerLock && typeof h.ownerLock === 'object' ? h.ownerLock : null;
+    const out = { hasLock: !!lock && Object.keys(lock).some((k) => Number(lock[k]) > 0), active: false, reason: '', cost: 0, lockedTotal: 0 };
+    if (!out.hasLock) return out;
+    const owners = Investment.getOwners(h);
+    const locked = owners.filter((o) => Number(lock[o.ownerId]) > 0);
+    out.cost = Number(Investment.holdingCost(h)) || 0;
+    out.lockedTotal = locked.reduce((a, o) => a + Number(lock[o.ownerId]), 0);
+    if (owners.length < 2 || !locked.length) out.reason = 'owner-kurang';
+    else if (!(out.cost > 0)) out.reason = 'biaya-nol';
+    else if (locked.length === owners.length) out.reason = 'tanpa-owner-bebas';
+    else if (out.lockedTotal >= out.cost) out.reason = 'melebihi-biaya';
+    else out.active = true;
+    return out;
+  },
+
+  // setOwnerLock(id, lock) — S3189: simpan kunci nominal pokok per owner non-SELF ({ownerId: Rp}); kosong = hapus kunci.
+  setOwnerLock(id, lock) {
+    const h = Investment.getHolding(id);
+    if (!h) throw new Error('Holding tidak ditemukan');
+    Investment._stampTitipanTargets(h);
+    const owners = Investment.getOwners(h);
+    const clean = {};
+    Object.keys(lock || {}).forEach((k) => {
+      const n = Math.round(Number(lock[k]));
+      if (n > 0 && owners.some((o) => String(o.ownerId) === String(k) && !o.isSelf)) clean[k] = n;
+    });
+    if (Object.keys(clean).length) h.ownerLock = clean; else delete h.ownerLock;
+    Investment._syncTitipanDebt(h);
+    _invSave();
+    return h;
+  },
+
+  // getOwners(h) — AUD-008 (Sesi 462): SATU titik baca pemilik EFEKTIF holding, prioritas = MultiOwnerEngine.getOwners():
+  //   1. h.owners valid (MultiOwnerEngine.validateOwners) dipakai apa adanya; 2. fundSource==='titipan' (legacy) disintesis
+  //   1 baris non-SELF 100% dari h.titipanOwner (dibuat manual: nama field beda dgn aset.js); 3. selain itu default 100% SELF.
+  // Cabang 1 & 3 delegasi penuh ke MultiOwnerEngine (0 duplikasi validasi/porsi).
   getOwners(h) {
     if (!h) return [];
     if (Array.isArray(h.owners) && typeof MultiOwnerEngine !== 'undefined') {
       const res = MultiOwnerEngine.getOwners(h);
-      if (res && res.ok && !res.isSynthesized) return res.owners;
+      if (res && res.ok && !res.isSynthesized) return Investment._applyOwnerLock(h, res.owners);
     }
     if (h.fundSource === 'titipan') {
       const ownerName = (h.titipanOwner && String(h.titipanOwner).trim()) || 'Pemilik dana titipan';
@@ -611,6 +636,7 @@ const Investment = {
 
   _syncTitipanDebt(h) {
     if (!h || typeof D === 'undefined' || !D.debts) return;
+    if (h.ownerLock && Array.isArray(h.owners)) h.owners = Investment._applyOwnerLock(h, h.owners); // S3189: porsi tersimpan ikut kunci nominal
     // S660: owner non-SELF dgn settlement==='milik' (pemilik sungguhan, mis.
     // emas istri sendiri -- BUKAN dana dititipkan) sengaja DIKECUALIKAN dari
     // sinkronisasi Buku Utang di bawah -- lihat komentar getOwnerSettlement()

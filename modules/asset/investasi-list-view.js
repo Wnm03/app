@@ -494,6 +494,17 @@ const InvestmentListUI = {
           ownersLine = '<div class="u-fs10 u-t2">👥 ' + ownerShareLine(ow, value) + '</div>';
         }
       } catch (err) { ownersLine = ''; }
+      // S3192: lencana kunci pokok (S3189) — "🔒 pokok terkunci" bila berlaku; peringatan merah bila tersimpan tapi tidak berlaku.
+      try {
+        if (ownersLine && typeof Investment.ownerLockStatus === 'function') {
+          const lk = Investment.ownerLockStatus(h);
+          if (lk.hasLock) {
+            ownersLine += lk.active
+              ? '<div class="u-fs10 u-t2">🔒 Pokok terkunci Rp ' + Math.round(lk.lockedTotal).toLocaleString('id-ID') + '</div>'
+              : '<div class="u-fs10 red">⚠️ Kunci pokok tidak berlaku (buka Atur Porsi)</div>';
+          }
+        }
+      } catch (err) { void err; }
       let weightTxt = '';
       try {
         const w = Investment.holdingWeightPct(h, totalSelf);

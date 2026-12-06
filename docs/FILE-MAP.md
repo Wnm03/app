@@ -11,8 +11,8 @@
 > file tapi lupa `node build.js`), jalankan ulang generatornya, JANGAN diedit
 > tangan — editan manual bakal ketimpa lagi di build berikutnya.
 
-Terakhir digenerate: 2026-12-06T00:16:31.947Z
-Total file source: 503 · Total identifier global: 20681
+Terakhir digenerate: 2026-12-06T02:44:48.325Z
+Total file source: 503 · Total identifier global: 20698
 
 ## 1. Urutan load & ringkasan tiap file
 
@@ -343,9 +343,9 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 320 | `modules/self-reward/self-reward-engine.js` | 218 | Domain Self Reward Engine: cek kelayakan self reward Dipindah ke modules/self-reward/self-reward-engine.js (Sesi 12 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
 | 321 | `modules/self-reward/self-reward-view.js` | 221 | UI layer untuk Self Reward Engine. Memisahkan render/DOM Dipindah ke modules/self-reward/self-reward-view.js (Sesi 12 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, … |
 | 322 | `modules/self-reward/self-reward-ai-widget.js` | 236 | Widget Rekomendasi AI di dalam modal Self Reward. Dipindah ke modules/self-reward/self-reward-ai-widget.js (Sesi 12 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
-| 323 | `modules/asset/investasi.js` | 1570 | Domain Investment: Portfolio, Dividend, Capital Gain/Loss, ROI, Dipindah ke modules/asset/investasi.js (Sesi 9 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
-| 324 | `modules/asset/investasi-view.js` | 1130 | InvestmentUI: modal "⚖️ Atur Porsi Kepemilikan" untuk holding investasi (S464, lanjutan AUD-008/S462). File BARU, terpisah dari investasi.js (logika murni, 0 DOM) — pola sama persis dashboard-hub-favorit.js vs … |
-| 325 | `modules/asset/investasi-list-view.js` | 1327 | InvestmentListUI: halaman/tab "💹 Investasi" di bawah #page-aset (Fase 1, implementasi BUG-INV-001 Opsi 3 — lihat AUDIT-BUILD-UI-INVESTASI-OPSI3.md & docs/BUG_REGISTRY.md §0a-8). File BARU, terpisah dari investasi.js … |
+| 323 | `modules/asset/investasi.js` | 1596 | Domain Investment: Portfolio, Dividend, Capital Gain/Loss, ROI, Asset Allocation, Watchlist, Riwayat Transaksi (modules/asset/, Sesi 9; lihat docs/FILE-MAP.md). MODUL ADITIF: hanya membaca/menulis D.investments/ … |
+| 324 | `modules/asset/investasi-view.js` | 1192 | InvestmentUI: modal "⚖️ Atur Porsi Kepemilikan" untuk holding investasi (S464, lanjutan AUD-008/S462). File BARU, terpisah dari investasi.js (logika murni, 0 DOM) — pola sama persis dashboard-hub-favorit.js vs … |
+| 325 | `modules/asset/investasi-list-view.js` | 1338 | InvestmentListUI: halaman/tab "💹 Investasi" di bawah #page-aset (Fase 1, implementasi BUG-INV-001 Opsi 3 — lihat AUDIT-BUILD-UI-INVESTASI-OPSI3.md & docs/BUG_REGISTRY.md §0a-8). File BARU, terpisah dari investasi.js … |
 | 326 | `modules/asset/investasi-tx-view.js` | 270 | InvestmentTxUI: UI riwayat transaksi Beli/Jual/Dividen per holding investasi (Fase 2, implementasi BUG-INV-001 Opsi 3 -- lihat AUDIT-BUILD-UI-INVESTASI-OPSI3.md §3.3 "UI Transaksi Beli/Jual/Dividen"). Backend 100% … |
 | 327 | `modules/asset/investasi-watch-view.js` | 169 | InvestmentWatchUI: UI Watchlist instrumen investasi (Fase 3, implementasi BUG-INV-001 Opsi 3 -- lihat AUDIT-BUILD-UI-INVESTASI-OPSI3.md §3.5 "UI Watchlist"). Backend 100% reuse: … |
 | 328 | `modules/asset/asset-portfolio-api.js` | 210 | modules/asset/asset-portfolio-api.js — Asset Portfolio API (S101, Batch 10). Target sesi: Asset Portfolio Foundation. PRINSIP (RULE #1 sesi ini): 100% REUSE modul Asset/Finance yang SUDAH ADA — TIDAK ada rumus keuangan … |
@@ -3518,6 +3518,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `baseStr` | `modules/business/sewakios.js` |
 | `baseUnit` | `modules/shop/purchase-compare-engine.js` |
 | `baseUnits` | `modules/shop/purchase-compare-engine.js` |
+| `basisBeda` | `modules/asset/investasi-view.js` |
 | `basisCampur` | `modules/shared/modules-calc.js` |
 | `basisCampur` | `modules/finance/cash-projection.js` |
 | `batas` | `modules/vehicle/sparepart-servis-b.js` |
@@ -5567,6 +5568,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `cost` | `modules/vehicle/servis.js` |
 | `cost` | `modules/vehicle/servis-b.js` |
 | `cost` | `modules/asset/investasi.js` |
+| `cost` | `modules/asset/investasi-view.js` |
 | `cost` | `modules/shop/purchase-engine.js` |
 | `cost` | `modules/shop/profit-engine.js` |
 | `cost` | `modules/shop/generic/pricing-service.js` |
@@ -6636,6 +6638,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `dpTx` | `modules/shop/cobek-order.js` |
 | `dpTxs` | `modules/home/renovasi.js` |
 | `dpVal` | `modules/business/kasir.js` |
+| `dr` | `modules/asset/investasi-view.js` |
 | `draft` | `modules/business/kasir.js` |
 | `draft` | `modules/asset/aset-owners.js` |
 | `draft` | `modules/finance/akun.js` |
@@ -7982,6 +7985,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `frame` | `modules/vehicle/vehicle-scanner.js` |
 | `frame` | `modules/vehicle/sparepart-scanner.js` |
 | `free` | `modules/finance/financial-risk-dashboard-api.js` |
+| `free` | `modules/asset/investasi.js` |
+| `freeOld` | `modules/asset/investasi.js` |
 | `freq` | `modules/finance/transaksi-b.js` |
 | `freq` | `modules/finance/polis-proteksi.js` |
 | `fresh` | `modules/finance/renov-modal-flow.js` |
@@ -8812,6 +8817,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `hint` | `modules/vehicle/servis.js` |
 | `hint` | `gdrive-backup.js` |
 | `hint` | `modules/vehicle/fuel-card.js` |
+| `hint` | `modules/asset/investasi-view.js` |
 | `hint` | `modules/asset/investasi-tx-view.js` |
 | `hint` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `hint` | `modules/dashboard-hub/dashboard-hub-overview.js` |
@@ -10207,6 +10213,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `kebutuhanDasar` | `modules/home/renovasi.js` |
 | `kebutuhanFinal` | `modules/home/renovasi.js` |
 | `kebutuhanText` | `modules/home/renovasi.js` |
+| `keep` | `modules/asset/investasi-view.js` |
 | `keep` | `modules/vehicle/part-crud-s2041.js` |
 | `keep` | `modules/shop/purchase-reassign-ui.js` |
 | `KEEPALIVE_LIMIT` | `gdrive-backup.js` |
@@ -11150,6 +11157,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `literUsed` | `car-notes.js` |
 | `live` | `modules/vehicle/fuel-intelligence-ui.js` |
 | `liveIds` | `modules/shared/features-helpers-global-security.js` |
+| `lk` | `modules/asset/investasi-list-view.js` |
 | `lm` | `modules/asset/aset.js` |
 | `lo` | `modules/asset/investasi.js` |
 | `load` | `modules/shared/pwa-ux-performance.js` |
@@ -11175,8 +11183,12 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `localIds` | `sheets-sync.js` |
 | `localISO` | `modules/shared/features-helpers-global-security.js` |
 | `localTxIds` | `data-health-check.js` |
+| `lock` | `modules/asset/investasi.js` |
+| `lock` | `modules/asset/investasi-view.js` |
 | `locked` | `modules/finance/tagihan-kalender.js` |
 | `locked` | `modules/business/tukang-absensi.js` |
+| `locked` | `modules/asset/investasi.js` |
+| `lockedSum` | `modules/asset/investasi.js` |
 | `lockIds` | `modules/finance/transaksi.js` |
 | `lockNote` | `modules/business/tukang-absensi.js` |
 | `log` | `modules/finance/pajak-pbb-zakat.js` |
@@ -14288,6 +14300,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `porsiNum` | `modules/finance/akun.js` |
 | `porsiNum` | `modules/asset/investasi-view.js` |
 | `porsiOf` | `modules/shared/modules-calc.js` |
+| `porsiOf` | `modules/asset/investasi.js` |
 | `porsiSaatIni` | `modules/asset/aset-owners.js` |
 | `porsiTxt` | `modules/shared/modules-render.js` |
 | `porsiTxt` | `modules/asset/aset-owners.js` |
@@ -16779,6 +16792,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `savedCtx` | `modules/finance/linktx.js` |
 | `savedDana` | `modules/asset/aset-misc.js` |
 | `saveDebt` | `pajak-aset-ui-wrappers.js` |
+| `savedLock` | `modules/asset/investasi-view.js` |
 | `savedLog` | `modules/finance/tx-bbm.js` |
 | `savedManual` | `modules/finance/tx-bbm.js` |
 | `savedProjectId` | `modules/home/renovasi.js` |
@@ -18045,6 +18059,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `st` | `modules/shared/self-test-cases-a.js` |
 | `st` | `modules/finance/financial-risk-dashboard-api.js` |
 | `st` | `modules/asset/investasi.js` |
+| `st` | `modules/asset/investasi-view.js` |
 | `st` | `modules/finance/dana-titipan-owner-movement-ui.js` |
 | `stable` | `modules/vehicle/service-history-integrity-audit.js` |
 | `stableId` | `modules/finance/finance-event-outbox.js` |
@@ -18187,6 +18202,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `sTipeGajiEl` | `modules/shared/modules-render-b.js` |
 | `sTipeGajiEl` | `modules/shared/profil-pengaturan.js` |
 | `stitched` | `modules/vehicle/vehicle-catalog-import.js` |
+| `stLock` | `modules/asset/investasi-view.js` |
 | `stock` | `modules/shop/cobek-etalase.js` |
 | `stock` | `modules/shop/cobek-pricing.js` |
 | `stock` | `modules/shop/cobek-tx-cart.js` |
@@ -20982,6 +20998,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `whThisMonth` | `ai-chat.js` |
 | `whThisWeek` | `ai-chat.js` |
 | `why` | `chat-action-handlers.js` |
+| `why` | `modules/asset/investasi-view.js` |
 | `width` | `modules/shared/select-search.js` |
 | `willOpen` | `modules/shop/cobek-pricing.js` |
 | `willOpen` | `modules/shared/action-wrappers.js` |

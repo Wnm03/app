@@ -80,6 +80,9 @@ const InvestmentUI = {
       ownerName: o.ownerName,
       porsi: o.porsi,
       isSelf: !!o.isSelf,
+      locked: !!(h && h.ownerLock && Number(h.ownerLock[o.ownerId]) > 0), // S3189
+      lockNominal0: (h && h.ownerLock && Number(h.ownerLock[o.ownerId]) > 0) ? Number(h.ownerLock[o.ownerId]) : 0, // S3191: nominal kunci tersimpan
+      porsi0: o.porsi, // S3191: porsi saat modal dibuka (untuk tahu apakah user mengubahnya)
       // settlement (S661, lanjutan fondasi S660 Investment.getOwnerSettlement()):
       // 'titipan' (default) | 'milik' — dibaca per-baris SEKARANG saat modal dibuka,
       // bukan disintesis ulang, supaya toggle di bawah selalu mencerminkan status
@@ -587,6 +590,7 @@ const InvestmentUI = {
         + '<label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);margin-top:4px;cursor:pointer">'
         + '<input type="checkbox" style="width:14px;height:14px"' + (o.isSelf ? ' checked' : '') + ' data-onchange="InvestmentUI.onOwnerIsSelfToggle" data-onchange-args=\'[' + i + ',"$checked"]\'> 👤 Ini saya (porsi ini dihitung ke Zakat/Pajak milikmu)'
         + '</label>'
+        + (o.isSelf ? '' : InvestmentUI._ownerLockFieldHtml(o, i))
         + (o.isSelf ? '' : InvestmentUI._ownerSettlementFieldHtml(o, i))
         + (o.isSelf ? '' : ('<div id="investOwnerKuota' + i + '">' + InvestmentUI._ownerQuotaText(o, i) + '</div>'))
         + '</div>';
@@ -596,6 +600,41 @@ const InvestmentUI = {
     // kali list ini di-render ulang penuh — lihat _renderRebalancePanel(). Sama pola persis
     // Aset._renderOwnersList()/AccOwners._renderList().
     InvestmentUI._renderRebalancePanel();
+  },
+
+  // _ownerLockFieldHtml(o,i) — S3189: checkbox "Kunci pokok" (nominal pokok owner tetap walau biaya holding berubah;
+  // laba/rugi hanya catatan per porsi). Nominal kunci = biaya beli x porsi saat disimpan.
+  _ownerLockFieldHtml(o, i) {
+    const h = InvestmentUI._ownersModalHolding;
+    const cost = (h && typeof Investment !== 'undefined' && typeof Investment.holdingCost === 'function') ? (Investment.holdingCost(h) || 0) : 0;
+    const porsiNum = typeof o.porsi === 'number' && isFinite(o.porsi) ? o.porsi : 0;
+    const nominal = Math.round(cost * (porsiNum / 100));
+    const money = (n) => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+    // S3191 #2: label memakai BASIS BIAYA; kolom Nominal memakai basis NILAI. Bila beda, jelaskan di bawah label.
+    const value = InvestmentUI._ownersHoldingValue();
+    const basisBeda = Math.abs(Math.round(value) - Math.round(cost)) > 1;
+    let hint = '';
+    if (basisBeda) hint += '<div style="font-size:10.5px;color:var(--text2);opacity:.8;margin-top:2px">Basis biaya (kolom Nominal di atas memakai basis nilai: ' + money(InvestmentUI._ownerNominalValue(o)) + ')</div>';
+    // S3191 #1: kunci tersimpan yang tidak berlaku (mis. biaya turun di bawah nominal kunci) tidak boleh diam-diam.
+    const savedLock = !!(h && h.ownerLock && Number(h.ownerLock[o.ownerId]) > 0);
+    if (savedLock && typeof Investment !== 'undefined' && typeof Investment.ownerLockStatus === 'function') {
+      const st = Investment.ownerLockStatus(h);
+      if (st.hasLock && !st.active) {
+        const why = st.reason === 'melebihi-biaya' ? ('total kunci ' + money(st.lockedTotal) + ' melebihi biaya holding ' + money(st.cost))
+          : st.reason === 'tanpa-owner-bebas' ? 'semua pemilik terkunci, tidak ada sisa porsi'
+          : st.reason === 'biaya-nol' ? 'biaya holding 0' : 'perlu minimal 2 pemilik';
+        hint += '<div class="red" style="font-size:10.5px;margin-top:2px">⚠️ Kunci tersimpan TIDAK berlaku: ' + why + '. Porsi memakai angka tersimpan.</div>';
+      }
+    }
+    return '<div><label style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text2);margin-top:4px;cursor:pointer">'
+      + '<input type="checkbox" style="width:14px;height:14px"' + (o.locked ? ' checked' : '') + ' data-onchange="InvestmentUI.onOwnerLockToggle" data-onchange-args=\'[' + i + ',"$checked"]\'> '
+      + '🔒 Kunci pokok (biaya) tetap ' + money(nominal) + ' (laba hanya catatan)'
+      + '</label>' + hint + '</div>';
+  },
+
+  onOwnerLockToggle(i, checked) {
+    if (!Array.isArray(InvestmentUI._ownersDraft) || !InvestmentUI._ownersDraft[i]) return;
+    InvestmentUI._ownersDraft[i].locked = !!checked;
   },
 
   // _ownerSettlementFieldHtml(o,i) — S661 (wiring UI dari fondasi S660
@@ -886,6 +925,26 @@ const InvestmentUI = {
       });
       h = Investment.getHolding(h.id);
     }
+    // S3189: kunci nominal pokok per owner (biaya beli x porsi draft), disimpan SETELAH porsi final tersimpan.
+    if (typeof Investment.setOwnerLock === 'function') {
+      const cost = typeof Investment.holdingCost === 'function' ? (Investment.holdingCost(h) || 0) : 0;
+      const lock = {};
+      owners.forEach((o) => {
+        if (o.isSelf) return;
+        const dr = draft.find((d) => (d.ownerId && String(d.ownerId).trim() === o.ownerId) || d.ownerName.trim() === o.ownerName);
+        if (!(dr && dr.locked && cost > 0)) return;
+        // S3191: porsi tidak diubah user & kunci sudah tersimpan -> pertahankan nominal kunci (jangan hitung ulang dari biaya terkini).
+        const keep = dr.lockNominal0 > 0 && Math.abs(Number(dr.porsi) - Number(dr.porsi0)) < 1e-6;
+        lock[o.ownerId] = keep ? dr.lockNominal0 : Math.round(cost * (Number(o.porsi) / 100));
+      });
+      Investment.setOwnerLock(h.id, lock);
+      h = Investment.getHolding(h.id);
+      // S3191: kunci yang baru disimpan tapi tidak berlaku (biaya <= total kunci) harus diberi tahu, bukan diam-diam.
+      if (Object.keys(lock).length && typeof Investment.ownerLockStatus === 'function') {
+        const stLock = Investment.ownerLockStatus(h);
+        if (stLock.hasLock && !stLock.active) toast('⚠️ Kunci pokok tersimpan tapi belum berlaku (' + (stLock.reason === 'melebihi-biaya' ? 'total kunci melebihi biaya holding' : 'tidak ada pemilik bebas / biaya 0') + ')');
+      }
+    }
     // S19-E #66a: tautan Aset yang ditunda dari "Samakan Porsi" baru ditulis di sini, SETELAH porsi
     // berhasil disimpan, dan SEBELUM render ulang di bawah supaya Kekayaan Bersih ikut benar.
     const linkResult = InvestmentUI._commitPendingLink(h);
@@ -895,6 +954,9 @@ const InvestmentUI = {
       ownerName: o.ownerName,
       porsi: o.porsi,
       isSelf: !!o.isSelf,
+      locked: !!(h.ownerLock && Number(h.ownerLock[o.ownerId]) > 0), // S3189
+      lockNominal0: (h.ownerLock && Number(h.ownerLock[o.ownerId]) > 0) ? Number(h.ownerLock[o.ownerId]) : 0, // S3191
+      porsi0: o.porsi, // S3191
       settlement: (typeof Investment.getOwnerSettlement === 'function') ? Investment.getOwnerSettlement(h, o.ownerId) : 'titipan',
     }));
     InvestmentUI._renderOwnersList();
