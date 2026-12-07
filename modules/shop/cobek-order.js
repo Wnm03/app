@@ -87,6 +87,7 @@ if(!el)return;
 if(!D.produsen.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏭</div><div class="empty-text">Belum ada produsen</div></div>';return;}
 el.innerHTML=D.produsen.map(pr=>{
 const products=D.products.filter(p=>p.hargaByProdusen&&p.hargaByProdusen[pr.id]!==undefined);
+const _q=(document.getElementById('produsenSearch')?.value||'').trim().toLowerCase();if(_q&&![pr.name,pr.contact,pr.note,...products.map(p=>p.name)].filter(Boolean).join(' ').toLowerCase().includes(_q))return ''; 
 // AUDIT-UIUX-VISUAL-2026-08 TEMUAN 2: dulu SEMUA harga produk digabung 1
 // string panjang (join(', ')) lalu dirender sbg .tx-meta (teks 1
 // paragraf) — utk produsen dgn 9+ item hasilnya blok teks 6-7 baris tanpa
@@ -751,7 +752,7 @@ Etalase.renderModalStat();
 },
 render(){
 const {from,to}=this.getRange();
-const inRange=D.cobek.filter(t=>{const d=new Date(t.date);return d>=from&&d<=to;});
+const _q=(document.getElementById('shopHistorySearch')?.value||'').trim().toLowerCase();const inRange=D.cobek.filter(t=>{const d=new Date(t.date);if(!(d>=from&&d<=to))return false;if(!_q)return true;const acc=(D.accounts||[]).find(a=>String(a.id)===String(t.accountId));const customer=t.customer||{};const items=Array.isArray(t.items)?t.items.map(i=>i&&i.name).filter(Boolean).join(' '):'';const method=t.payMethod||t.paymentMethod||t.method||'';return [t.date,customer.name,customer.phone,customer.address,acc&&acc.name,method,items,t.note].filter(Boolean).join(' ').toLowerCase().includes(_q);});
 // Sesi 194 (Ownership Sync Shop): kartu ringkasan (cTrip/cSet/cUntung) HANYA
 // hitung transaksi ownership SELF — shopList di bawah TETAP tampilkan semua
 // transaksi di periode ini apa adanya (pola sama Aset.renderList()/Buku Aset).
@@ -824,13 +825,80 @@ else if(this.periodeLap==='tahun'){from=new Date(now.getFullYear(),0,1);}
 else{const elFrom=document.getElementById('lapFrom'),elTo=document.getElementById('lapTo');const f=elFrom?elFrom.value:'',t2=elTo?elTo.value:'';return{from:f?new Date(f):new Date(0),to:t2?new Date(t2+'T23:59:59'):now};}
 return{from,to:now};
 },
+// S3208 (B2): filter Pelanggan / Produk / Kategori produk untuk tab Laporan Shop (state runtime saja, tidak disimpan).
+// Pelanggan = filter tingkat transaksi (angka tetap persis). Produk/Kategori = tingkat ITEM: transaksi yang memuat item
+// cocok dipakai sbg salinan "view" (items=hanya item cocok, ongkir=0, total=Σ lineTotal item, profit=Σ(lineTotal-cogs);
+// item lama tanpa cogs memakai alokasi proporsional profit transaksi). Data sumber tidak diubah; seluruh hitungan
+// Transaksi/Omzet/Untung/Margin/Top Produk/Top Pelanggan/grafik otomatis memakai view ini.
+lapFilter:{customer:'',produk:'',kategori:''},
+lapFilterActive(){const f=this.lapFilter;return !!(f.customer||f.produk||f.kategori);},
+_lapProdKey(it){return it&&it.productId?String(it.productId):(it&&it.name?'n:'+String(it.name).trim().toLowerCase():'');},
+_lapItemMatches(it){
+const f=this.lapFilter;
+if(f.produk&&this._lapProdKey(it)!==f.produk)return false;
+if(f.kategori){const p=(D.products||[]).find(x=>x&&it&&String(x.id)===String(it.productId));if(!p||String(p.kategoriId||'')!==f.kategori)return false;}
+return true;
+},
+lapView(list){
+const f=this.lapFilter;
+if(!this.lapFilterActive())return{txs:list,estimated:0};
+let estimated=0;
+const out=[];
+for(const t of list){
+if(f.customer&&Pelanggan.key(t.customer)!==f.customer)continue;
+if(!f.produk&&!f.kategori){out.push(t);continue;}
+const matched=(Array.isArray(t.items)?t.items:[]).filter(it=>this._lapItemMatches(it));
+if(!matched.length)continue;
+const sub=(Array.isArray(t.items)?t.items:[]).reduce((s,it)=>s+(Number(it.lineTotal)||((Number(it.harga)||0)*(Number(it.qty)||0))),0);
+let omzet=0,profit=0;
+for(const it of matched){
+const lt=Number(it.lineTotal)||((Number(it.harga)||0)*(Number(it.qty)||0));
+omzet+=lt;
+if(it.cogs!==undefined&&it.cogs!==null&&it.cogs!==''&&Number.isFinite(Number(it.cogs)))profit+=lt-Number(it.cogs);
+else{estimated++;profit+=sub>0?(Number(t.profit)||0)*(lt/sub):0;}
+}
+out.push(Object.assign({},t,{items:matched,total:omzet,ongkir:0,profit}));
+}
+return{txs:out,estimated};
+},
+populateLapFilters(){
+const mk=(id,placeholder,opts,cur)=>{
+const el=document.getElementById(id);if(!el)return;
+const html='<option value="">'+placeholder+'</option>'+opts.map(o=>'<option value="'+escapeHtml(o[0])+'">'+escapeHtml(o[1])+'</option>').join('');
+if(el.__lapSig!==html){el.innerHTML=html;el.__lapSig=html;}
+el.value=opts.some(o=>o[0]===cur)?cur:'';
+};
+const cobek=(D.cobek||[]).filter(isCobekOwnershipSelf);
+const cust=new Map();
+cobek.forEach(t=>{const k=Pelanggan.key(t.customer);if(k&&!cust.has(k))cust.set(k,(t.customer&&t.customer.name)||'(Tanpa nama)');});
+const prod=new Map();
+(D.products||[]).forEach(p=>{if(p&&p.id!=null)prod.set(String(p.id),p.name||'(Tanpa nama)');});
+cobek.forEach(t=>(t.items||[]).forEach(it=>{const k=this._lapProdKey(it);if(k&&!prod.has(k))prod.set(k,it.name||'(Tanpa nama)');}));
+const byName=(a,b)=>String(a[1]).localeCompare(String(b[1]),'id');
+mk('lapFilterCustomer','Semua pelanggan',[...cust].sort(byName),this.lapFilter.customer);
+mk('lapFilterProduk','Semua produk',[...prod].sort(byName),this.lapFilter.produk);
+mk('lapFilterKategori','Semua kategori produk',(D.cobekKategori||[]).filter(k=>k&&k.id!=null).map(k=>[String(k.id),k.name||'(Tanpa nama)']).sort(byName),this.lapFilter.kategori);
+},
+readLapFilters(){
+const v=id=>{const e=document.getElementById(id);return e?e.value||'':'';};
+this.lapFilter={customer:v('lapFilterCustomer'),produk:v('lapFilterProduk'),kategori:v('lapFilterKategori')};
+},
+resetLapFilters(){this.lapFilter={customer:'',produk:'',kategori:''};['lapFilterCustomer','lapFilterProduk','lapFilterKategori'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});this.renderTab();},
 renderTab(){
 const {from,to}=this.getRangeLap();
 const inRange=(D.cobek||[]).filter(t=>{const d=new Date(t.date);return d>=from&&d<=to;});
 // Sesi 194 (Ownership Sync Shop): tab Laporan (ringkasan lapTrip/lapOmzet/
 // lapUntung/lapMargin) & Statistik (Top Produk/Top Pelanggan) HANYA hitung
 // transaksi ownership SELF.
-const inRangeSelf=inRange.filter(isCobekOwnershipSelf);
+this.readLapFilters();this.populateLapFilters();
+const _lapV=this.lapView(inRange.filter(isCobekOwnershipSelf));
+const inRangeSelf=_lapV.txs;
+const _lapNote=document.getElementById('lapFilterNote');
+if(_lapNote){
+const f=this.lapFilter;
+_lapNote.style.display=this.lapFilterActive()?'block':'none';
+_lapNote.textContent=this.lapFilterActive()?(((f.produk||f.kategori)?'Filter produk/kategori: angka dihitung per item terjual (tanpa ongkir/diskon)'+(_lapV.estimated?'; '+_lapV.estimated+' item lama tanpa modal memakai alokasi proporsional (estimasi)':'')+'. ':'')+'Berlaku untuk ringkasan, Top Produk, Top Pelanggan & grafik; kartu Business Engine/Pengiriman/Alur tidak ikut difilter.'):'';
+}
 const missingOngkir=inRangeSelf.filter(t=>t.ongkir===undefined||t.ongkir===null||t.ongkir==='').length;
 const revenueNote=document.getElementById('shopRevenueModeNote');
 if(revenueNote){
@@ -943,7 +1011,8 @@ const now=new Date();const bars=[];
 for(let i=5;i>=0;i--){
 const m=(now.getMonth()-i+12)%12,y=now.getFullYear()+(now.getMonth()-i<0?-1:0);
 // Sesi 194 (Ownership Sync Shop): Grafik (bar bulanan) HANYA hitung transaksi ownership SELF.
-const cobM=D.cobek.filter(c=>{const d=new Date(c.date);return d.getMonth()===m&&d.getFullYear()===y;}).filter(isCobekOwnershipSelf);
+let cobM=D.cobek.filter(c=>{const d=new Date(c.date);return d.getMonth()===m&&d.getFullYear()===y;}).filter(isCobekOwnershipSelf);
+if(elId==='lapGrafikBars')cobM=this.lapView(cobM).txs;
 const setQty=cobM.reduce((s,c)=>s+(c.items?c.items.reduce((s2,i)=>s2+i.qty,0):(c.sets||0)),0);
 const omzet=cobM.reduce((s,c)=>s+(c.total||0),0);
 const profit=cobM.reduce((s,c)=>s+(c.profit||0),0);
@@ -1003,7 +1072,7 @@ hintEl.innerHTML=`👤 Pelanggan lama${isLangganan?' <span class="langganan-badg
 renderList(){
 const el=document.getElementById('customerList');
 if(!el) return;
-const list=this.aggregate();
+const _q=(document.getElementById('customerSearch')?.value||'').trim().toLowerCase();const list=this.aggregate().filter(c=>!_q||[c.name,c.phone,c.address].filter(Boolean).join(' ').toLowerCase().includes(_q));
 if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">Belum ada data pelanggan</div></div>';return;}
 const CUSTOMER_SHOW_LIMIT=40;
 const visible=list.slice(0,CUSTOMER_SHOW_LIMIT);

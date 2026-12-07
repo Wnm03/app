@@ -610,12 +610,17 @@ renderKeuangan();
 function changeTxListMonth(dir){return changeMonth(dir);}
 let txListPeriode='bulan';
 function setTxListPeriode(p,el){
-txListPeriode=p;
+txListPeriode=p;if(p==='tahun')txListYearOffset=0;
 document.querySelectorAll('#txListPeriodeChips .chip-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');
 document.getElementById('txListCustomRange').classList.toggle('u-dnone', p!=='custom');
 document.getElementById('txListCustomRange').style.display='';
+const yNav=document.getElementById('txListYearNav');if(yNav)yNav.classList.toggle('u-dnone',p!=='tahun');
 resetTxPageAndRender();
 }
+let txListYearOffset=0;
+let lapYearOffset=0;
+function changeTxListYear(dir){txListYearOffset+=Number(dir)||0;resetTxPageAndRender();}
+function changeLapYear(dir){lapYearOffset+=Number(dir)||0;renderLaporan();}
 function getTxListRange(){
 if(txListPeriode==='selamanya')return{from:new Date(0),to:new Date(8640000000000000)};
 const now=new Date();now.setHours(23,59,59,999);let from;
@@ -630,12 +635,12 @@ const now=new Date();now.setHours(23,59,59,999);let from;
 if(txListPeriode==='hari'){from=new Date();from.setHours(0,0,0,0);const to2=new Date();to2.setHours(23,59,59,999);return{from,to:to2};}
 else if(txListPeriode==='minggu'){from=new Date();from.setDate(from.getDate()-from.getDay());from.setHours(0,0,0,0);const to2=new Date(from);to2.setDate(to2.getDate()+6);to2.setHours(23,59,59,999);return{from,to:to2};}
 else if(txListPeriode==='bulan'){from=new Date(curYear,curMonth,1);const to2=new Date(curYear,curMonth+1,0);to2.setHours(23,59,59,999);return{from,to:to2};}
-else if(txListPeriode==='tahun'){from=new Date(now.getFullYear(),0,1);const to2=new Date(now.getFullYear(),11,31);to2.setHours(23,59,59,999);return{from,to:to2};}
+else if(txListPeriode==='tahun'){from=new Date(now.getFullYear()+(typeof txListYearOffset==='number'?txListYearOffset:0),0,1);const to2=new Date(now.getFullYear()+(typeof txListYearOffset==='number'?txListYearOffset:0),11,31);to2.setHours(23,59,59,999);return{from,to:to2};}
 // S3090 FIX: new Date('YYYY-MM-DD') dibaca UTC (bukan lokal); di zona waktu di depan UTC (Jakarta UTC+7) transaksi pada tanggal 'dari' (00:00 lokal) jatuh sebelum from dan terbuang. Pakai T00:00:00 (lokal) agar simetris dgn 'to' dan getCachedTxDateMs.
 else{const f=document.getElementById('txListFrom').value,t2=document.getElementById('txListTo').value;return{from:f?new Date(f+'T00:00:00'):new Date(0),to:t2?new Date(t2+'T23:59:59'):new Date(8640000000000000)};}
 }
 function setPeriode(p,el){
-filterPeriode=p;
+filterPeriode=p;if(p==='tahun')lapYearOffset=0;
 // Fix (permintaan user: "slide bulan sebelum/sesudah di filter Laporan") —
 // reset lapMonthOffset tiap chip "Bulan Ini" di-tap (termasuk RE-tap chip
 // yang sama), supaya user yang sudah geser ‹ › ke bulan lampau lalu tap
@@ -653,6 +658,7 @@ document.getElementById('customRange').style.display='';
 // menyesatkan user (pola sama toggle #customRange di atas).
 const lapMonthNavEl=document.getElementById('lapMonthNav');
 if(lapMonthNavEl)lapMonthNavEl.classList.toggle('u-dnone', p!=='bulan');
+const lapYearNavEl=document.getElementById('lapYearNav');if(lapYearNavEl)lapYearNavEl.classList.toggle('u-dnone',p!=='tahun');
 renderLaporan();
 }
 // changeLapMonth(dir) — tombol ‹ › panel filter Laporan (pola sama
@@ -687,7 +693,7 @@ const base=new Date(now.getFullYear(),now.getMonth()+lapMonthOffset,1);
 const to2=new Date(base.getFullYear(),base.getMonth()+1,0);to2.setHours(23,59,59,999);
 return{from:base,to:to2};
 }
-else if(filterPeriode==='tahun'){from=new Date(now.getFullYear(),0,1);const to2=new Date(now.getFullYear(),11,31);to2.setHours(23,59,59,999);return{from,to:to2};}
+else if(filterPeriode==='tahun'){from=new Date(now.getFullYear()+(typeof lapYearOffset==='number'?lapYearOffset:0),0,1);const to2=new Date(now.getFullYear()+(typeof lapYearOffset==='number'?lapYearOffset:0),11,31);to2.setHours(23,59,59,999);return{from,to:to2};}
 else{const f=document.getElementById('fFrom').value,t2=document.getElementById('fTo').value;return{from:f?new Date(f+'T00:00:00'):new Date(0),to:t2?new Date(t2+'T23:59:59'):new Date(8640000000000000)};}
 }
 // KW perf fix lanjutan: computeCashflowForecast() dipanggil berulang di siklus render yang

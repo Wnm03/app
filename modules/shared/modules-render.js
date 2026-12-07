@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3199';
+const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3213';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -206,7 +206,7 @@ return s;
 // Lencana kartu akun hanya bila masih ada dana klien tertahan (> 0); setelah laba dicairkan penuh lencana hilang.
 const _klienRingkas=(typeof saldoKlienRingkasSafe==='function')?saldoKlienRingkasSafe():null;
 const _klienAccIds=(_klienRingkas&&_klienRingkas.tertahan>0&&typeof akunAliranKlienSetSafe==='function')?akunAliranKlienSetSafe():new Set();
-el.innerHTML=accGridList.map((a)=>{
+el.innerHTML=(!accGridList.length&&D.accounts.length>0)?'<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada akun dengan kepemilikan ini</div></div>':accGridList.map((a)=>{
 const i=D.accounts.indexOf(a);
 const bal=recalcAccBalance(a.id);
 const off=a.includeInBalance===false;
@@ -434,9 +434,13 @@ function renderCatList(){
 const el=document.getElementById('catList');if(!el)return;
 let types=curCatFilter==='semua'?['income','expense']:[curCatFilter];
 let html='';
+const _catQ=String((document.getElementById('catSearchInput')||{}).value||'').trim().toLocaleLowerCase('id');
 types.forEach(type=>{
-D.categories[type].forEach((c,idx)=>{
-const hasSubs=c.subs&&c.subs.length>0;
+D.categories[type].forEach((c,idx0)=>{
+const idx=idx0;
+let _catSubs=c.subs||[];
+if(_catQ){const _selfHit=String(c.name||'').toLocaleLowerCase('id').includes(_catQ);const _subHits=_catSubs.filter(s=>String(s.name||'').toLocaleLowerCase('id').includes(_catQ));if(!_selfHit&&!_subHits.length)return;if(!_selfHit)_catSubs=_subHits;}
+const hasSubs=_catSubs.length>0;
 html+=`<div class="cat-group">
         <div class="cat-group-head">
           ${hasSubs?`<span class="cat-group-toggle" id="arrow_${c.id}" data-action="toggleCatGroup" data-args="${escapeHtml(JSON.stringify([c.id]))}" role="button" tabindex="0" aria-label="Tampilkan/sembunyikan subkategori ${escapeHtml(c.name)}">▶</span>`:'<span style="width:11px;display:inline-block"></span>'}
@@ -446,12 +450,13 @@ html+=`<div class="cat-group">
           <button class="tx-del" data-action="openSubCatModal" data-args="${escapeHtml(JSON.stringify([c.id, type]))}" title="Tambah subkategori" aria-label="Tambah subkategori">➕</button>
           <button class="tx-del" data-action="delCat" data-args="${escapeHtml(JSON.stringify([c.id, type]))}" aria-label="Hapus">🗑</button>
         </div>
-        ${hasSubs?`<div class="cat-sub-list" id="subs_${c.id}">${c.subs.map(s=>`<div class="cat-sub-item"><span class="u-fs12 u-ctext3">↳</span><div class="cat-sub-name u-pointer" data-action="openSubCatModal" data-args="${escapeHtml(JSON.stringify([c.id, type, s.id]))}" title="Edit subkategori" aria-label="Edit subkategori ${escapeHtml(s.name)}">${escapeHtml(s.name)}</div><button class="tx-del" data-action="delSubCat" data-args="${escapeHtml(JSON.stringify([c.id, type, s.id]))}" aria-label="Hapus">🗑</button></div>`).join('')}</div>`:''}
+        ${hasSubs?`<div class="cat-sub-list${_catQ?' open':''}" id="subs_${c.id}">${_catSubs.map(s=>`<div class="cat-sub-item"><span class="u-fs12 u-ctext3">↳</span><div class="cat-sub-name u-pointer" data-action="openSubCatModal" data-args="${escapeHtml(JSON.stringify([c.id, type, s.id]))}" title="Edit subkategori" aria-label="Edit subkategori ${escapeHtml(s.name)}">${escapeHtml(s.name)}</div><button class="tx-del" data-action="delSubCat" data-args="${escapeHtml(JSON.stringify([c.id, type, s.id]))}" aria-label="Hapus">🗑</button></div>`).join('')}</div>`:''}
       </div>`;
 });
 });
-el.innerHTML=html||'<div class="empty"><div class="empty-text">Belum ada kategori</div></div>';
+el.innerHTML=html||(_catQ?'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada kategori/subkategori yang cocok</div></div>':'<div class="empty"><div class="empty-text">Belum ada kategori</div></div>');
 }
+function onCatSearchInput(){clearTimeout(window._catSearchTimer);window._catSearchTimer=setTimeout(renderCatList,150);}
 
 // findFallbackBillPaymentTxIdsForActiveBill(bill, transactions) -- FIX ringkas
 // (audit s306 saran #1, dikerjakan s310): findFallbackBillPaymentTxId()
@@ -580,7 +585,9 @@ const totalCount=combined.length;
 combined=combined.filter(b=>{
 if(billFilterStatus==='aktif'&&b._lunas)return false;
 if(billFilterStatus==='lunas'&&!b._lunas)return false;
-if(billFilterKategori!=='all'&&b.category!==billFilterKategori)return false;
+if(billFilterKategori!=='all'&&(billFilterKategori==='__none'?!!b.category:b.category!==billFilterKategori))return false;
+if(typeof billFilterKind!=='undefined'&&billFilterKind!=='all'&&b.kind!==billFilterKind)return false;
+if(typeof billFilterSearch!=='undefined'&&billFilterSearch){const q=billFilterSearch,hay=[b.name,b.category,b.note,b.description].filter(Boolean).join(' ').toLowerCase();if(!hay.includes(q))return false;}
 // BUGFIX (cicilan/tagihan berulang "hilang" pas geser ‹bulan berikutnya› di kartu Tagihan,
 // Cicilan & Langganan / changeBillStatMonth) — lihat komentar lengkap di
 // getBillActiveDateForFilter() (tagihan-kalender.js). Tagihan yg sudah Lunas/diarsip (_lunas)
@@ -608,7 +615,7 @@ return true;
 // billFilterBulan/Tahun cuma dihitung sbg filter aktif kalau BUKAN hasil browsing nav besar
 // (billStatNavActive, lihat komentar di tagihan-kalender.js) -- kategori & pilihan "Semua Status"
 // eksplisit via dropdown tetap dihitung filter seperti biasa.
-const isFiltering=billFilterStatus==='all'||billFilterKategori!=='all'||(!billStatNavActive&&(billFilterBulan!=='all'||billFilterTahun!=='all'));
+const isFiltering=billFilterStatus==='all'||billFilterKategori!=='all'||(typeof billFilterKind!=='undefined'&&billFilterKind!=='all')||(typeof billFilterSearch!=='undefined'&&!!billFilterSearch)||(!billStatNavActive&&(billFilterBulan!=='all'||billFilterTahun!=='all'));
 const countEl=document.getElementById('billFilterCount');
 const resetBtn=document.getElementById('billFilterResetBtn');
 if(countEl)countEl.textContent=isFiltering?`Menampilkan ${combined.length} dari ${totalCount} tagihan`:'';

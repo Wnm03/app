@@ -739,6 +739,8 @@ migrateAssetInvestmentsToHoldings();
 const assetOwnFilterEl=document.getElementById('assetOwnFilter');
 const assetOwnFilterVal=assetOwnFilterEl?assetOwnFilterEl.value:'ALL';
 let list=D.assets||[];
+// S3203 (R4): jumlah aset (non-migrasi) SEBELUM filter tipe kepemilikan, untuk membedakan "belum ada aset" vs "filter tidak cocok".
+const _assetCountBeforeOwnFilter=list.filter(a=>!a._migratedToInvestmentId).length;
 if(assetOwnFilterVal&&assetOwnFilterVal!=='ALL'&&typeof OwnershipEngine!=='undefined'){
 const assetOwnFiltered=OwnershipEngine.filterByType(list,assetOwnFilterVal);
 if(assetOwnFiltered.ok)list=assetOwnFiltered.items;
@@ -771,8 +773,11 @@ const migratedBanner=migratedCount?`<div class="tx-item u-pointer" data-action="
 // pilihan sah tidak terhapus hanya karena user mengganti filter tipe kepemilikan.
 Aset._pruneStaleFilter((D.assets||[]).filter(a=>!a._migratedToInvestmentId));
 const ownerFilterBar=Aset._renderFilterBar(list);
+// S3208: pencarian nama/jenis/lokasi/catatan (input #assetSearch), digabung (AND) dgn filter owner+status; hanya tampilan.
+const _assetQ=((document.getElementById('assetSearch')||{}).value||'').trim().toLowerCase();
 const filteredList=list.filter(Aset._assetMatchesFilter);
-if(!list.length){el.innerHTML=ownerFilterBar+(migratedBanner||'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada aset tercatat</div></div>');Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
+if(_assetQ){for(let i=filteredList.length-1;i>=0;i--){const a=filteredList[i];if(![a.name,a.jenis,a.lokasi,a.note,a.catatan].filter(Boolean).join(' ').toLowerCase().includes(_assetQ))filteredList.splice(i,1);}}
+if(!list.length){el.innerHTML=ownerFilterBar+(migratedBanner||(_assetCountBeforeOwnFilter>0?'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada aset dengan kepemilikan ini</div></div>':'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada aset tercatat</div></div>'));Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
 // filteredList kosong TAPI list (sebelum filter owner+status) tidak -- beda
 // pesan kosong drpd "belum ada aset tercatat" di atas, pola sama persis
 // InvestmentListUI._renderList() ("🔍 Tidak ada holding yang cocok").
@@ -1561,3 +1566,4 @@ return`<tr class="tx-tbl-row u-pointer" data-action="openAssetModal" data-args="
 function assetTableHTML(list){
 return`<div class="tx-tbl-wrap"><table class="tx-tbl"><thead><tr><th>Aset</th><th class="num">Pemilik</th><th class="num">Nilai</th><th></th></tr></thead><tbody>${list.map(assetTableRowHTML).join('')}</tbody></table></div>`;
 }
+function onAsetSearchInput(){return Aset.renderList();}

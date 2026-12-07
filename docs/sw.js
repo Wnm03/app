@@ -1,9 +1,11 @@
 // Service Worker - Keluarga W
 // S1818: cache only static app assets; keep navigations fresh when online.
-const CACHE_NAME = 'kw-cache-v3195';
+const CACHE_NAME = 'kw-cache-v3213';
 const CACHE_PREFIX = 'kw-cache-';
 // P1 (S3086): versi build dibaca dari CACHE_NAME; aset JS/CSS ber-?v=<versi aktif> bersifat immutable per build.
 const BUILD_VERSION = CACHE_NAME.replace(CACHE_PREFIX + 'v', '');
+// S3196: batas tunggu jaringan untuk navigasi sebelum shell cache ditampilkan lebih dulu.
+const NAV_NETWORK_TIMEOUT_MS = 3000;
 const PRECACHE_URLS = [
   './index.html',
   './app_production.html',
@@ -62,6 +64,37 @@ self.addEventListener('install', (event) => {
   );
 });
 
+// S3198: hangatkan cache SW untuk modul Shop (lazy, bukan PRECACHE). Muat pertama kali SEBELUM SW mengontrol halaman
+// (instal pertama / sesudah hapus data situs) tidak lewat fetch handler di bawah, jadi 22 file Shop tidak masuk cache dan
+// Shop gagal saat offline sampai dimuat ulang online. Halaman mengirim daftar URL setelah Shop termuat; SW hanya menerima
+// URL same-origin /modules/shop/*.js ber-?v= PERSIS build aktif (immutable per build), satu per satu, yang belum ada di cache.
+const WARM_MAX_URLS = 40;
+function isWarmableShopUrl(url) {
+  if (url.origin !== self.location.origin) return false;
+  if (url.search !== '?v=' + BUILD_VERSION) return false;
+  return /\/modules\/shop\/[A-Za-z0-9_\-./]+\.js$/.test(url.pathname) && url.pathname.indexOf('..') === -1;
+}
+async function warmShopCache(urls) {
+  try {
+    const cache = await caches.open(CACHE_NAME);
+    for (const raw of urls.slice(0, WARM_MAX_URLS)) {
+      let url;
+      try { url = new URL(String(raw), self.location.href); } catch (_e) { continue; }
+      if (!isWarmableShopUrl(url)) continue;
+      try {
+        if (await caches.match(url.href)) continue;
+        const response = await fetch(url.href);
+        if (response && response.ok) await cache.put(url.href, response);
+      } catch (_e) { /* offline/gagal: lewati, dicoba lagi pada pemuatan Shop berikutnya */ }
+    }
+  } catch (_e) { /* cache tidak tersedia: abaikan */ }
+}
+self.addEventListener('message', (event) => {
+  const data = event && event.data;
+  if (!data || data.type !== 'KW_WARM_SHOP' || !Array.isArray(data.urls)) return;
+  event.waitUntil(warmShopCache(data.urls));
+});
+
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then(async (keys) => {
@@ -81,34 +114,49 @@ self.addEventListener('fetch', (event) => {
 
   // HTML navigations should prefer the newest deployed shell while online.
   if (isNavigation(request)) {
-    event.respondWith(
-      fetch(request).then(async (response) => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
-          return response;
-        }
-        // SPA deep-link/reload hardening: a hosting layer may answer an app
-        // route with HTTP 404/5xx even though the cached shell is valid.
-        if (response.status >= 400) {
-          const shell = await caches.match('./index.html');
-          if (shell) return shell;
-        }
+    // S3196 (audit buka-pertama): tetap network-first (versi baru tetap diprioritaskan), tetapi kalau jaringan
+    // belum menjawab dalam NAV_NETWORK_TIMEOUT_MS dan shell sudah ada di cache, tampilkan cache DULU. Dulu di sinyal
+    // lemah app menunggu fetch sampai habis sebelum layar apa pun muncul. Fetch tetap jalan dan mengisi cache,
+    // jadi buka berikutnya sudah versi terbaru. Tanpa cache (instal pertama) tetap menunggu jaringan.
+    const networkNav = fetch(request).then(async (response) => {
+      if (response.ok) {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)).catch(() => {});
         return response;
-      }).catch(async () => {
-        const cached = await caches.match(event.request);
-        if (cached) return cached;
-        // S2897: precache tanpa ?v=, halaman meminta ?v=<build>; cadangan abaikan query.
-        const loose = await caches.match(event.request, { ignoreSearch: true });
-        if (loose) return loose;
+      }
+      // SPA deep-link/reload hardening: a hosting layer may answer an app
+      // route with HTTP 404/5xx even though the cached shell is valid.
+      if (response.status >= 400) {
         const shell = await caches.match('./index.html');
         if (shell) return shell;
-        return new Response('Offline atau resource tidak tersedia', {
-          status: 503,
-          statusText: 'Service Unavailable'
-        });
-      })
-    );
+      }
+      return response;
+    });
+    const cachedNav = async () => {
+      const cached = await caches.match(event.request);
+      if (cached) return cached;
+      // S2897: precache tanpa ?v=, halaman meminta ?v=<build>; cadangan abaikan query.
+      const loose = await caches.match(event.request, { ignoreSearch: true });
+      if (loose) return loose;
+      return caches.match('./index.html');
+    };
+    const offlineResponse = () => {
+      return new Response('Offline atau resource tidak tersedia', {
+        status: 503,
+        statusText: 'Service Unavailable'
+      });
+    };
+    event.respondWith(new Promise((resolve) => {
+      let settled = false;
+      const done = (r) => { if (settled) return; settled = true; clearTimeout(timer); resolve(r); };
+      const timer = setTimeout(() => {
+        cachedNav().then((c) => { if (c) done(c); }).catch(() => {});
+      }, NAV_NETWORK_TIMEOUT_MS);
+      networkNav.then(done).catch(async () => {
+        const c = await cachedNav().catch(() => undefined);
+        done(c || offlineResponse());
+      });
+    }));
     return;
   }
 

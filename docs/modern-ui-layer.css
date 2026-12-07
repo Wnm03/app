@@ -2035,6 +2035,27 @@ html body .u-cacc.u-bgaccsoft { color: color-mix(in srgb, var(--accent) 80%, var
 /* (5) Shop > Kasir AI: nama produk satu kata sangat panjang (tanpa spasi/tanda hubung) terpotong keras di tepi kartu tanpa elipsis; boleh patah di mana saja agar line-clamp 2 baris + elipsis bekerja. */
 .kasir-tile-name { overflow-wrap: anywhere; }
 
+/* S3200 — Audit UI browser 2026-12-07 (temuan 1 dan 3). Hanya tampilan; tidak menyentuh data/logika; tema-netral.
+   Rollback: hapus blok ini sampai sebelum blok M32 (dan tests/audit-ui-browser-2026-12-07-polish.test.js).
+   1) Input/select 14px -> 16px di layar sentuh: mencegah zoom otomatis iOS Safari saat fokus.
+   2) Tab Advisor "Insight Cepat" tidak lagi terpotong; nama fitur Beranda boleh 3 baris di layar sempit. */
+@media (max-width: 1023px) {
+  #kasirSearch, #kasirAcc, #cnPeriodeSelect { font-size: 16px !important; }
+}
+html body[data-theme] button[id^="advisorTabBtn-"] { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; line-height: 1.25; }
+@media (max-width: 380px) {
+  html body[data-theme] .dashhub-feature-name { -webkit-line-clamp: 3; }
+}
+
+/* S3201 — Lanjutan audit UI browser 2026-12-07 (akumulatif di atas S3200). Hanya tampilan; tema-netral.
+   Rollback: hapus blok ini sampai sebelum blok M32 (dan tests/audit-ui-browser-2026-12-07-lanjutan.test.js).
+   Input/select 14px -> 16px di layar sentuh (<=1023px) untuk SEMUA kolom isian .fi/.fs dan #chatInput:
+   filter Laporan Keuangan (#fTipe/#fClass/#fKat/#fSub/#fAcc/#laporanPeriodeSelect), form PO Shop (#po*), chat AI.
+   Mencegah zoom otomatis iOS Safari. Target sentuh kecil (gauge BBM, tautan "Lihat detail") sudah dilebarkan ::after -> tidak diubah. */
+@media (max-width: 1023px) {
+  html body .fi:not([type="checkbox"]):not([type="radio"]):not([type="range"]), html body .fs, html body textarea.fi, html body #chatInput, html body #laporanPeriodeSelect { font-size: 16px; }
+}
+
 /* M32 (audit UI lanjutan 5 2026-12-02, area ketuk ukuran 600-1279px): hapus blok ini (dan file tests/ui-minimal-polish-m32-2026-12-02.test.js) untuk rollback M32. */
 /* (1) Shop > Laporan > kartu "Alur Bisnis": 10 baris ber-aksi (Purchase/Trip/Stock/Sale/KPI/Cost/Load/Keputusan/Finance/Inventory Transfer) 18px pada lebar >=600px (36px di 390px karena teks membungkus). Tinggi minimal 32px. */
 #businessFlowBody .u-pointer { min-height: 32px; display: flex; align-items: center; }

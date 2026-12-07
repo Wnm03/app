@@ -542,9 +542,10 @@ document.getElementById('bbmTotalL').textContent=totalL.toFixed(1)+' L';
 document.getElementById('bbmTotalCost').textContent=fmt(totalCost);
 if(typeof renderBbmDataTools==='function')renderBbmDataTools();// S2922: badge jumlah di tombol perawatan data BBM
 BBM.renderTrend(logs);
-const sorted=[...logs].sort((a,b)=>b.km-a.km);
+const _jenisFilter=document.getElementById('bbmHistoryJenis')?.value||'all';const _searchFilter=(document.getElementById('bbmHistorySearch')?.value||'').trim().toLowerCase();const _listLogs=logs.filter(b=>(_jenisFilter==='all'||(_jenisFilter==='unknown'?(!b.jenis||b.jenis==='unknown'):String(b.jenis||'').toLowerCase()===_jenisFilter))&&(!_searchFilter||[b.date,b.spbu,b.note,b.jenis,b.km,b.liter].filter(Boolean).join(' ').toLowerCase().includes(_searchFilter)));
+const sorted=[..._listLogs].sort((a,b)=>b.km-a.km);
 const el=document.getElementById('bbmList');
-if(!sorted.length){el.innerHTML='<div class="empty"><div class="empty-icon">⛽</div><div class="empty-text">Belum ada catatan BBM</div></div>';return;}
+if(!sorted.length){const _bbmFiltered=logs.length>0&&(_jenisFilter!=='all'||!!_searchFilter);el.innerHTML='<div class="empty"><div class="empty-icon">'+(_bbmFiltered?'🔍':'⛽')+'</div><div class="empty-text">'+(_bbmFiltered?'Tidak ada catatan BBM yang cocok dengan filter/pencarian':'Belum ada catatan BBM')+'</div></div>';return;}
 // Konsumsi per pengisian hanya valid pada titik FULL TANK dan harus
 // dihitung dari FULL TANK sebelumnya, bukan dari catatan tepat sebelumnya.
 // Gunakan seluruh histori kendaraan sebagai anchor agar filter periode UI tidak

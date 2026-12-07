@@ -325,6 +325,7 @@ document.getElementById('monthLabel').textContent=MONTHS_FULL[curMonth]+' '+curY
 // yang mungkin belum pernah dirender di beberapa test harness/halaman lain.
 const txListMonthLabelEl=document.getElementById('txListMonthLabel');
 if(txListMonthLabelEl)txListMonthLabelEl.textContent=MONTHS_FULL[curMonth]+' '+curYear;
+const txListYearLabel=document.getElementById('txListYearLabel');if(txListYearLabel)txListYearLabel.textContent=(new Date().getFullYear()+(typeof txListYearOffset==='number'?txListYearOffset:0));
 renderKeuAbsensiGajiCard();
 // S1843 PERF: one pass for month filtering + all four totals. This preserves the exact
 // semantic split between transfer-inclusive inc/exp and real income/expense totals.
@@ -355,6 +356,7 @@ const isCurMonth=curMonth===now.getMonth()&&curYear===now.getFullYear();
 KeuanganInsight.render(isCurMonth?{now,m:curMonth,y:curYear,txM,inc:incReal,exp:expReal}:undefined);
 }
 document.getElementById('mIncome').textContent=fmtFull(incReal);
+const _summaryFilterNote=document.getElementById('keuSummaryFilterNote');if(_summaryFilterNote){const _active=Object.values(getKeuFilters()).some(v=>v&&v!=='semua'&&v!=='');_summaryFilterNote.style.display=_active?'block':'none';}
 document.getElementById('mExpense').textContent=fmtFull(expReal);
 const nEl=document.getElementById('mNet');nEl.textContent=(net<0?'-':'')+fmtFull(net);nEl.className='stat-val '+(typeof moneyTone==='function'?moneyTone(net):(net<0?'red':(net>0?'green':'')));
 // GAP FIX Kekayaan Bersih: kartu "📊 Kekayaan Bersih" (#kbSaldoAkun/
@@ -552,7 +554,9 @@ const _now=new Date();
 const _base=new Date(_now.getFullYear(),_now.getMonth()+lapMonthOffset,1);
 lapMonthLabelEl.textContent=MONTHS_FULL[_base.getMonth()]+' '+_base.getFullYear();
 }
+const lapYearLabel=document.getElementById('lapYearLabel');if(lapYearLabel)lapYearLabel.textContent=(new Date().getFullYear()+(typeof lapYearOffset==='number'?lapYearOffset:0));
 const {from,to}=getRange();
+populateLaporanServiceFilters();
 const f=getLaporanFilters();
 const filterSig=JSON.stringify({from:+from,to:+to,f});
 if(filterSig!==_lapLastFilterSig){lapTxPage=1;_lapLastFilterSig=filterSig;}
@@ -561,6 +565,7 @@ const d=new Date((typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new
 if(d<from||d>to)return false;
 if(t.type==='transfer_in'||t.type==='transfer_out')return false;
 if(!txMatchesFilters(t,f))return false;
+if(typeof txMatchesSearch==='function'&&!txMatchesSearch(t,f.search))return false;
 return true;
 });
 // Langkah 3: total Laporan per basis (default pribadi; toggle Pribadi/Fisik hanya muncul bila ada proyek klien). Tanpa proyek klien = angka lama.
@@ -600,9 +605,11 @@ document.getElementById('lapIncExpBarInc').style.width=Math.round((inc/lapTotal)
 document.getElementById('lapIncExpBarExp').style.width=Math.round((exp/lapTotal)*100)+'%';
 }
 }
-document.getElementById('lapCount').textContent=txs.length;
-document.getElementById('lapAvg').textContent=txs.length?fmt(_lapIncExpAvg/txs.length):'Rp 0';
-document.getElementById('lapTxN').textContent='('+txs.length+')';
+const _lapCountBasis=(typeof getLapBasis==='function'&&getLapBasis()==='pribadi'&&typeof isAliranKlienSafe==='function')?txs.filter(t=>!isAliranKlienSafe(t)):txs;
+const _lapExcluded=txs.length-_lapCountBasis.length;
+document.getElementById('lapCount').textContent=_lapCountBasis.length;
+document.getElementById('lapAvg').textContent=_lapCountBasis.length?fmt((inc+exp)/_lapCountBasis.length):'Rp 0';
+document.getElementById('lapTxN').textContent='('+_lapCountBasis.length+')'+(_lapExcluded?' · '+_lapExcluded+' aliran klien tidak dihitung di basis Pribadi':'');
 const nActive=Object.values(f).filter(v=>v&&v!=='semua').length;
 const cntEl=document.getElementById('lapFilterCount');
 if(cntEl)cntEl.textContent=nActive?`${nActive} filter aktif`:'';
@@ -699,7 +706,7 @@ if(!D.targets.length){el.innerHTML='<div class="empty"><div class="empty-icon">�
 el.innerHTML=D.targets.map((t,i)=>{
 const acc=t.accountId?D.accounts.find(a=>a.id===t.accountId):null;
 const saved=acc?recalcAccBalance(acc.id):t.saved;
-const pct=Math.min(100,Math.round((saved/t.amount)*100));
+const pct=t.amount>0&&Number.isFinite(saved)?Math.min(100,Math.round((saved/t.amount)*100)):0;
 const col=pct>=100?'green':pct>=50?'orange':'purple';
 const linkTag=acc?`<span class="u-fs11 u-r99 u-cacc u-ml4" style="background:var(--surface);border:1px solid var(--border2);padding:2px 7px">🔗 ${escapeHtml(acc.name)}</span>`:'';
 const daruratTag=t.isDanaDarurat?`<span class="u-fs10 u-fw700 u-cacc2 u-r99 u-ml4" style="background:var(--accent2-soft);padding:2px 7px">🚨 DARURAT</span>`:'';
@@ -975,6 +982,8 @@ if(typeof window!=='undefined'&&typeof window.renderCnTab==='function'&&!window.
   window.renderCnTab.__kwScoped=true;
 }
 
+function onBbmHistoryFilterInput(){clearTimeout(window._bbmHistoryFilterTimer);window._bbmHistoryFilterTimer=setTimeout(renderCnTab,180);}
+function onServisHistorySearchInput(){clearTimeout(window._servisHistorySearchTimer);window._servisHistorySearchTimer=setTimeout(()=>{if(typeof Servis!=='undefined'&&typeof Servis.renderList==='function')Servis.renderList();},180);}
 function renderBbmList(){return BBM.renderList();}
 
 function renderSparepartCatList(){return Sparepart.renderCatList();}

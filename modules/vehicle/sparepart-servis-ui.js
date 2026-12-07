@@ -490,9 +490,10 @@ let chartHtml='';
 if(chartData.length){
 const W=280,H=70,pad=6,barGap=6;
 const barW=(W-2*pad-(chartData.length-1)*barGap)/chartData.length;
-const maxVal=Math.max(...chartData.map(c=>c.value))||1;
+const _cv=c=>Number.isFinite(c.value)?c.value:0;
+const maxVal=Math.max(...chartData.map(_cv))||1;
 const bars=chartData.map((c,i)=>{
-const bh=Math.max(2,(c.value/maxVal)*(H-2*pad));
+const bh=Math.max(2,(_cv(c)/maxVal)*(H-2*pad));
 const x=pad+i*(barW+barGap);
 const y=H-pad-bh;
 return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="var(--accent3)"><title>${escapeHtml(c.name)}: ${fmtFull(c.value)}</title></rect>`;

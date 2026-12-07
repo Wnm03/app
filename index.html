@@ -55,7 +55,7 @@
 
   Rincian 105 blok yang dipindah, jadi 2 file baru:
     - 101 blok `<script>document.write(MODAL_HTML[N]);</script>` (N=0..100)
-      -> `<script src="modules/shared/modal-write.js?v=3199"
+      -> `<script src="modules/shared/modal-write.js?v=3213"
          data-modal-index="N"></script>`. modal-write.js baca
       data-modal-index via document.currentScript, lalu document.write()
       MODAL_HTML[N] yang sama seperti sebelumnya -- posisi insert di DOM
@@ -67,7 +67,7 @@
     - 4 blok boot-time (debug console Eruda, _loadScriptOnce()+ensure*()
       lazy-load helper, __moduleLoadFail + global runtime error banner,
       anti-flash reload saat Service Worker controllerchange) -> digabung
-      1 file `modules/shared/boot-early.js?v=3199`, dipanggil lewat SATU
+      1 file `modules/shared/boot-early.js?v=3213`, dipanggil lewat SATU
       `<script src="...">` (tanpa defer/async) persis di posisi blok
       pertama; urutan relatif ke bundle-load-guard.js (harus tetap SEBELUM)
       tidak berubah.
@@ -180,20 +180,20 @@
 <!-- S3196: preconnect/dns-prefetch ke accounts.google.com dibuang -- skrip Google dimuat lazy (ensureGoogleGSI) hanya saat Drive/Sheets dipakai; di buka-pertama itu handshake sia-sia. -->
 <title>Keluarga W</title>
 <!-- S3084 PERF: bundle A dimuat lewat document.write (bundle-load-guard) sehingga tak terlihat preload scanner; preload dengan URL identik. Bundle B sengaja TIDAK di-preload (dilarang tests/dashboard-slim-performance-regression.test.js). -->
-<link rel="preload" as="script" href="app-bundle-a.min.js?v=3199">
-<link rel="stylesheet" href="styles.css?v=3199">
-<link rel="stylesheet" href="modern-ui-layer.css?v=3199">
-<link rel="stylesheet" href="minimal-ui-theme.css?v=3199">
-<link rel="stylesheet" href="pwa-ui-layer.css?v=3199">
-<link rel="stylesheet" href="tokens.css?v=3199">
-<script src="nav-scroll.js?v=3199" defer></script>
-<script src="modules/shared/boot-early.js?v=3199"></script>
+<link rel="preload" as="script" href="app-bundle-a.min.js?v=3213">
+<link rel="stylesheet" href="styles.css?v=3213">
+<link rel="stylesheet" href="modern-ui-layer.css?v=3213">
+<link rel="stylesheet" href="minimal-ui-theme.css?v=3213">
+<link rel="stylesheet" href="pwa-ui-layer.css?v=3213">
+<link rel="stylesheet" href="tokens.css?v=3213">
+<script src="nav-scroll.js?v=3213" defer></script>
+<script src="modules/shared/boot-early.js?v=3213"></script>
 
 
 
-<script src="modules/shared/segmented-control.js?v=3199"></script>
-<script src="modules/shared/list-clamp.js?v=3199" defer></script>
-<script src="modules/shared/bundle-load-guard.js?v=3199" data-guard-src="app-bundle-a.min.js?v=3199" data-guard-id="appBundleAScript"></script>
+<script src="modules/shared/segmented-control.js?v=3213"></script>
+<script src="modules/shared/list-clamp.js?v=3213" defer></script>
+<script src="modules/shared/bundle-load-guard.js?v=3213" data-guard-src="app-bundle-a.min.js?v=3213" data-guard-id="appBundleAScript"></script>
 <link rel="icon" type="image/svg+xml" href="icon-192.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" id="pwaManifestLink" href="manifest.json">
@@ -332,14 +332,15 @@
     </div>
     <button class="qs-btn" style="margin-left:10px" data-action="openQS" data-args='["qsKeuangan"]' aria-label="Buka menu cepat"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
+  <div class="u-fs11 u-t2 u-mb6" id="keuSummaryFilterNote" style="display:none">Ringkasan bulan ini tidak terpengaruh filter daftar transaksi.</div>
   <div class="grid2 u-mb8">
-    <div class="stat-box clickable" data-action="showFilteredTx" data-args='["keuangan", "income", "\ud83d\udc9a Pemasukan"]'><div class="stat-label">💚 Pemasukan</div><div class="stat-val green" id="mIncome">Rp 0</div></div>
-    <div class="stat-box clickable" data-action="showFilteredTx" data-args='["keuangan", "expense", "\ud83d\udd34 Pengeluaran"]'><div class="stat-label">🔴 Pengeluaran</div><div class="stat-val red" id="mExpense">Rp 0</div></div>
+    <div class="stat-box clickable" data-action="showFilteredTx" data-args='["keuangan-summary", "income", "\ud83d\udc9a Pemasukan"]'><div class="stat-label">💚 Pemasukan</div><div class="stat-val green" id="mIncome">Rp 0</div></div>
+    <div class="stat-box clickable" data-action="showFilteredTx" data-args='["keuangan-summary", "expense", "\ud83d\udd34 Pengeluaran"]'><div class="stat-label">🔴 Pengeluaran</div><div class="stat-val red" id="mExpense">Rp 0</div></div>
   </div>
   <div class="card u-mb12" style="margin-top:-4px;padding:12px 14px">
     <div class="u-flex u-jcb u-aic">
       <span class="u-fs12t2">Saldo bersih</span>
-      <span class="stat-val u-pointer" id="mNet" style="font-size:20px" data-action="showFilteredTx" data-args='["keuangan", "all", "\ud83d\udcb0 Saldo Bersih"]' aria-label="Lihat detail transaksi Saldo Bersih">Rp 0</span>
+      <span class="stat-val u-pointer" id="mNet" style="font-size:20px" data-action="showFilteredTx" data-args='["keuangan-summary", "all", "\ud83d\udcb0 Saldo Bersih"]' aria-label="Lihat detail transaksi Saldo Bersih">Rp 0</span>
     </div>
   </div>
   <div class="card u-mb12 u-dnone" id="keuAbsensiGajiCard" style="padding:12px 14px">
@@ -394,6 +395,7 @@
       <div class="month-nav-label" id="txListMonthLabel"></div>
       <button class="month-nav-btn" data-action="changeTxListMonth" data-args='[1]' aria-label="Bulan berikutnya">›</button>
     </div>
+    <div class="month-nav u-mb10 u-dnone" id="txListYearNav"><button class="month-nav-btn" data-action="changeTxListYear" data-args='[-1]' aria-label="Tahun sebelumnya">‹</button><div class="month-nav-label" id="txListYearLabel"></div><button class="month-nav-btn" data-action="changeTxListYear" data-args='[1]' aria-label="Tahun berikutnya">›</button></div>
     <div class="filter-scroll u-mb10" id="txListPeriodeChips">
       <button class="chip-btn" data-action="setTxListPeriode" data-args='["hari", "$el"]'>Hari Ini</button>
       <button class="chip-btn" data-action="setTxListPeriode" data-args='["minggu", "$el"]'>Minggu Ini</button>
@@ -432,7 +434,7 @@
       <div class="u-tar"><span class="u-fs12 u-cacc u-pointer" data-action="resetKeuFilter">↺ Reset Filter</span></div>
     </div>
     <div class="fg u-mb10">
-      <input type="text" class="fi" id="kfSearch" placeholder="🔎 Cari catatan/keterangan transaksi..." data-oninput="onKfSearchInput">
+      <input type="text" class="fi" id="kfSearch" placeholder="🔎 Cari catatan, kategori/sub, akun, nominal…" data-oninput="onKfSearchInput">
     </div>
     <div id="allTxVirtualBills"></div>
     <div id="allTx"><div class="empty"><div class="empty-icon">💸</div><div class="empty-text">Belum ada transaksi</div></div></div>
@@ -452,6 +454,7 @@
         <button class="chip-btn" data-action="filterCat" data-args='["income", "$el"]'>Pemasukan</button>
         <button class="chip-btn" data-action="filterCat" data-args='["expense", "$el"]'>Pengeluaran</button>
       </div>
+      <input type="text" class="fi u-mb8" id="catSearchInput" placeholder="🔍 Cari kategori / subkategori…" data-oninput="onCatSearchInput" autocomplete="off" aria-label="Cari kategori atau subkategori">
       <div id="catList"></div>
       <div class="div"></div>
       <button class="btn btn-primary btn-full btn-sm" data-action="openCatModalQuick">+ Tambah Kategori</button>
@@ -520,6 +523,8 @@
         <select class="fs" id="billFilterKategori" data-onchange="applyBillFilter">
           <option value="all">Semua Kategori</option>
         </select>
+        <select class="fs" id="billFilterKind" data-onchange="applyBillFilter"><option value="all">Semua Jenis</option><option value="tagihan">Tagihan</option><option value="cicilan">Cicilan</option><option value="langganan">Langganan</option></select>
+        <input class="fi" id="billFilterSearch" placeholder="Cari nama tagihan..." data-oninput="applyBillFilter" autocomplete="off">
         <div class="month-nav u-mb0" style="grid-column:1/-1">
           <button class="month-nav-btn" data-action="navBillFilterMonth" data-args='[-1]' aria-label="Bulan sebelumnya">‹</button>
           <div class="month-nav-label">Geser Bulan/Tahun Filter</div>
@@ -612,7 +617,7 @@
       <div class="card-title">🤝 Piutang <span class="u-flexc8"><span class="card-setting-btn u-pointer" data-action="openPiutangModal">＋ Tambah Piutang</span><span class="card-collapse-toggle" id="pzPiutangCard-chev" data-action="toggleCardCollapse" data-args='["pzPiutangCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div>
       <div class="card-collapse-body" id="pzPiutangCard-cbody">
       <div class="u-hint10">Catat uang yang dipinjamkan ke orang lain di sini. Piutang yang diyakini akan kembali dihitung sebagai penambah Kekayaan Bersih & bisa diikutkan Zakat Maal. Tandai "Lunas" kalau sudah dibayar supaya tidak lagi dihitung.</div>
-      <div id="piutangList"><div class="empty"><div class="empty-icon">🤝</div><div class="empty-text">Belum ada piutang tercatat</div></div></div>
+      <div class="u-gap8 u-mb8 u-grid2-nogap"><select class="fs" id="piutangFilterStatus" data-onchange="renderPiutangUtangFiltered"><option value="all">Semua Status</option><option value="aktif">Belum Lunas</option><option value="lunas">Lunas</option></select><select class="fs" id="piutangFilterOwner" data-onchange="renderPiutangUtangFiltered"><option value="all">Semua Pemilik</option></select><input class="fi" id="piutangFilterSearch" placeholder="Cari nama/catatan..." data-oninput="onPiutangUtangFilterInput" autocomplete="off"></div><div id="piutangList"><div class="empty"><div class="empty-icon">🤝</div><div class="empty-text">Belum ada piutang tercatat</div></div></div>
       </div>
     </div>
 
@@ -624,7 +629,7 @@
         <div class="stat-box"><div class="stat-label">Total Sisa Utang</div><div class="stat-val red u-fs14" id="debtTotalVal">Rp 0</div></div>
         <div class="stat-box"><div class="stat-label">Cicilan/Bulan (semua utang)</div><div class="stat-val red u-fs14" id="debtCicilanVal">Rp 0</div></div>
       </div>
-      <div id="debtList"><div class="empty"><div class="empty-icon">📕</div><div class="empty-text">Belum ada utang tercatat</div></div></div>
+      <div class="u-gap8 u-mb8 u-grid2-nogap"><select class="fs" id="debtFilterStatus" data-onchange="renderPiutangUtangFiltered"><option value="all">Semua Status</option><option value="aktif">Belum Lunas</option><option value="lunas">Lunas</option></select><select class="fs" id="debtFilterOwner" data-onchange="renderPiutangUtangFiltered"><option value="all">Semua Pemilik</option></select><input class="fi" id="debtFilterSearch" placeholder="Cari nama/catatan..." data-oninput="onPiutangUtangFilterInput" autocomplete="off"></div><div id="debtList"><div class="empty"><div class="empty-icon">📕</div><div class="empty-text">Belum ada utang tercatat</div></div></div>
       </div>
     </div>
 
@@ -958,6 +963,7 @@
     <div class="month-nav-label" id="lapMonthLabel"></div>
     <button class="month-nav-btn" data-action="changeLapMonth" data-args='[1]' aria-label="Bulan berikutnya">›</button>
   </div>
+  <div class="month-nav u-mb10 u-dnone" id="lapYearNav"><button class="month-nav-btn" data-action="changeLapYear" data-args='[-1]' aria-label="Tahun sebelumnya">‹</button><div class="month-nav-label" id="lapYearLabel"></div><button class="month-nav-btn" data-action="changeLapYear" data-args='[1]' aria-label="Tahun berikutnya">›</button></div>
   <div class="filter-scroll" id="periodeChips">
     <button class="chip-btn" data-action="setPeriode" data-args='["hari", "$el"]'>Hari Ini</button>
     <button class="chip-btn" data-action="setPeriode" data-args='["minggu", "$el"]'>Minggu Ini</button>
@@ -981,6 +987,8 @@
     <div><label class="fl" for="fSub">Sub Kategori</label><select class="fs" id="fSub" data-onchange="renderLaporan"><option value="semua">Semua</option></select></div>
     <div><label class="fl" for="fAcc">Akun</label><select class="fs" id="fAcc" data-onchange="renderLaporan"><option value="semua">Semua Akun</option></select></div>
   </div>
+  <div class="u-gap8 u-mb8 u-grid2-nogap"><div><label class="fl" for="fPenanggung">Penanggung</label><select class="fs" id="fPenanggung" data-onchange="renderLaporan"><option value="semua">Semua Penanggung</option><option value="self">Milik Sendiri</option><option value="titipan">Dana Titipan</option><option value="milik_lain">Milik Pemilik Lain</option></select></div><div><label class="fl" for="fServiceCategory">Kategori Servis</label><select class="fs" id="fServiceCategory" data-onchange="onFLapServiceCategoryChange"><option value="semua">Semua Kategori Servis</option></select></div><div><label class="fl" for="fServiceComponent">Komponen Servis</label><select class="fs" id="fServiceComponent" data-onchange="renderLaporan"><option value="semua">Semua Komponen Servis</option></select></div></div>
+  <div class="fg u-mb8"><label class="fl" for="fSearch">Cari transaksi</label><input class="fi" id="fSearch" placeholder="Cari catatan, kategori, akun, tanggal, proyek, pemilik..." data-oninput="onFLapSearchInput" autocomplete="off"></div>
   <div class="fg u-mb8"><label class="fl" for="fMethod">Metode (Cicilan/Tagihan)</label><select class="fs" id="fMethod" data-onchange="renderLaporan">
     <option value="semua">Semua Metode</option>
     <option value="tunai">💵 Tunai</option>
@@ -1008,7 +1016,7 @@
   <div class="card u-mb12" id="lapAccCard">
     <div class="card-title">🏦 Saldo Akun <span class="u-flexc8"><span class="u-fw400 u-fs12 u-cacc u-pointer" style="text-transform:none;letter-spacing:0" data-action="showPage" data-args='["settings", "$nav:6"]'>Kelola →</span><span class="card-collapse-toggle" id="lapAccCard-chev" data-action="toggleCardCollapse" data-args='["lapAccCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div>
     <div class="card-collapse-body" id="lapAccCard-cbody">
-    <div id="lapAccList"></div>
+    <div class="u-fs11 u-t2 u-mb6">Saldo akun saat ini; tidak terpengaruh filter/periode laporan.</div><div id="lapAccList"></div>
     <div class="u-flex u-jcb u-aic u-mt10 divider-top">
       <span class="u-fs12t2">Total Saldo (akun aktif)</span>
       <span class="stat-val u-fs16 u-pointer" id="lapAccTotal" data-action="goToList" data-args='["lapAccList"]' aria-label="Lihat daftar akun & saldo">Rp 0</span>
@@ -1085,7 +1093,7 @@
   <div class="card u-mb12">
     <div class="card-title">📊 Grafik 6 Bulan <span class="card-collapse-toggle" id="lapGrafikCard-chev" data-action="toggleCardCollapse" data-args='["lapGrafikCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
     <div class="card-collapse-body" id="lapGrafikCard-cbody">
-    <div class="grafik-bar-wrap" id="grafikBars"></div>
+    <div class="u-fs11 u-t2 u-mb6">Tren 6 bulan terakhir; mengikuti basis Pribadi/Fisik, bukan filter/periode laporan.</div><div class="grafik-bar-wrap" id="grafikBars"></div>
     <div class="u-flex u-mt8 u-fs12" style="gap:12px">
       <span class="u-flex u-aic u-gap4 u-t2"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent3);display:inline-block"></span>Masuk</span>
       <span class="u-flex u-aic u-gap4 u-t2"><span style="width:10px;height:10px;border-radius:2px;background:var(--accent2);display:inline-block"></span>Keluar</span>
@@ -1098,7 +1106,7 @@
   <div class="card u-mb12">
     <div class="card-title">📅 Proyeksi Arus Kas 30 Hari <span class="card-collapse-toggle" id="lapArusKasCard-chev" data-action="toggleCardCollapse" data-args='["lapArusKasCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
     <div class="card-collapse-body" id="lapArusKasCard-cbody">
-    <div class="u-hint10">Perkiraan kondisi kas 30 hari ke depan, dihitung dari rata-rata pemasukan/pengeluaran histori + tagihan/cicilan yang sudah dijadwalkan. Bukan jaminan, cuma perkiraan berbasis pola transaksi sejauh ini.</div>
+    <div class="u-fs11 u-t2 u-mb6">Proyeksi global 30 hari; tidak terpengaruh filter/periode laporan.</div><div class="u-hint10">Perkiraan kondisi kas 30 hari ke depan, dihitung dari rata-rata pemasukan/pengeluaran histori + tagihan/cicilan yang sudah dijadwalkan. Bukan jaminan, cuma perkiraan berbasis pola transaksi sejauh ini.</div>
     <div id="cfEmpty" class="empty u-dnone"><div class="empty-icon">📅</div><div class="empty-text">Belum ada data transaksi. Catat pemasukan & pengeluaran dulu supaya proyeksi arus kas bisa dihitung.</div></div>
     <div id="cfBody">
     <div class="grid2 u-mb10">
@@ -1318,23 +1326,23 @@
   <div id="shopTab-produsen" class="u-dnone">
 <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control prime-chips" role="group" aria-label="Produk dan supplier"><button type="button" class="chip-btn" data-action="setShopTab" data-args='["etalase"]'>📦 Produk</button><button type="button" class="chip-btn active" data-action="setShopTab" data-args='["produsen"]'>🏭 Produsen &amp; Supplier</button></div>
 
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Produsen & Supplier</h2><p>Kelola sumber pembelian dan harga per supplier.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><button class="btn btn-primary btn-full" style="padding:14px;margin:12px 0" data-action="openProdusenModal" aria-label="Edit/Buka">+ Tambah Produsen</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="exportShopProdusenXLSX">📤 Export Excel (Produsen)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportShopExcelModal" data-args='["produsen"]'>📥 Import Excel (Produsen)</button><div class="u-fs12 u-t2 u-mb8">💡 Harga beli tiap produsen bisa beda-beda untuk produk yang sama. Atur harga per produsen lewat tombol "💰 Atur Harga".</div><div class="card"><div class="card-title">🏭 Daftar Produsen / Supplier</div><div id="produsenList" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon">🏭</div><div class="empty-text">Belum ada produsen</div></div></div></div>
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Produsen & Supplier</h2><p>Kelola sumber pembelian dan harga per supplier.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><button class="btn btn-primary btn-full" style="padding:14px;margin:12px 0" data-action="openProdusenModal" aria-label="Edit/Buka">+ Tambah Produsen</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="exportShopProdusenXLSX">📤 Export Excel (Produsen)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportShopExcelModal" data-args='["produsen"]'>📥 Import Excel (Produsen)</button><div class="u-fs12 u-t2 u-mb8">💡 Harga beli tiap produsen bisa beda-beda untuk produk yang sama. Atur harga per produsen lewat tombol "💰 Atur Harga".</div><div class="card"><div class="card-title">🏭 Daftar Produsen / Supplier</div><div class="u-mb8"><input class="fi" id="produsenSearch" placeholder="Cari nama, kontak, catatan, produk..." data-oninput="onShopDirectorySearchInput" data-oninput-args='["produsen"]' autocomplete="off"></div><div id="produsenList" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon">🏭</div><div class="empty-text">Belum ada produsen</div></div></div></div>
   </div>
 
   <!-- RIWAYAT -->
   <div id="shopTab-riwayat" class="u-dnone">
 <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control prime-chips" role="group" aria-label="Penjualan dan pelanggan"><button type="button" class="chip-btn active" data-action="setShopTab" data-args='["riwayat"]'>📋 Penjualan</button><button type="button" class="chip-btn" data-action="setShopTab" data-args='["pelanggan"]'>👤 Pelanggan</button></div>
 
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Riwayat Penjualan</h2><p>Telusuri transaksi berdasarkan periode dan tren.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="filter-scroll u-mt12" id="shopPeriodeChips"><button class="chip-btn" data-action="setShopPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setShopPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setShopPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setShopPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setShopPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setShopPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="shopCustomRange"><div class="u-grid2"><div><label class="fl" for="shopFrom">Dari</label><input type="date" class="fi" id="shopFrom" data-onchange="renderShop"></div><div><label class="fl" for="shopTo">Sampai</label><input type="date" class="fi" id="shopTo" data-onchange="renderShop"></div></div></div><div class="card u-mt12"><div class="card-title">📈 Tren Penjualan 6 Bulan</div><div class="grafik-bar-wrap" id="shopGrafikBars"></div><div class="u-fs12 u-t2 u-mt6">Jumlah set terjual per bulan & estimasi margin keuntungan (%)</div></div><div class="card u-mt12"><div class="card-title">📋 Riwayat Transaksi <button class="card-setting-btn" data-action="exportShopRiwayatXLSX">📤 Excel</button><button class="card-setting-btn" data-action="openQS" data-args='["qsShop"]'><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg> Atur</button></div><div id="shopList" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon">🪨</div><div class="empty-text">Belum ada transaksi</div></div></div></div>
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Riwayat Penjualan</h2><p>Telusuri transaksi berdasarkan periode dan tren.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="filter-scroll u-mt12" id="shopPeriodeChips"><button class="chip-btn" data-action="setShopPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setShopPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setShopPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setShopPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setShopPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setShopPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="shopCustomRange"><div class="u-grid2"><div><label class="fl" for="shopFrom">Dari</label><input type="date" class="fi" id="shopFrom" data-onchange="renderShop"></div><div><label class="fl" for="shopTo">Sampai</label><input type="date" class="fi" id="shopTo" data-onchange="renderShop"></div></div></div><div class="card u-mt12"><div class="card-title">📈 Tren Penjualan 6 Bulan</div><div class="grafik-bar-wrap" id="shopGrafikBars"></div><div class="u-fs12 u-t2 u-mt6">Jumlah set terjual per bulan & estimasi margin keuntungan (%)</div></div><div class="card u-mt12"><div class="card-title">📋 Riwayat Transaksi <button class="card-setting-btn" data-action="exportShopRiwayatXLSX">📤 Excel</button><button class="card-setting-btn" data-action="openQS" data-args='["qsShop"]'><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg> Atur</button></div><div class="u-mb8"><input class="fi" id="shopHistorySearch" placeholder="Cari pelanggan, produk, akun, metode pembayaran..." data-oninput="onShopHistorySearchInput" autocomplete="off"></div><div id="shopList" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon">🪨</div><div class="empty-text">Belum ada transaksi</div></div></div></div>
   </div>
 
   <!-- PELANGGAN -->
   <div id="shopTab-pelanggan" class="u-dnone">
 <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control prime-chips" role="group" aria-label="Penjualan dan pelanggan"><button type="button" class="chip-btn" data-action="setShopTab" data-args='["riwayat"]'>📋 Penjualan</button><button type="button" class="chip-btn active" data-action="setShopTab" data-args='["pelanggan"]'>👤 Pelanggan</button></div>
 
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Pelanggan</h2><p>Ringkasan pelanggan dan riwayat pembelian.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mt12"><div class="card-title">👤 Daftar Pelanggan <button class="card-setting-btn" data-action="exportShopPelangganXLSX">📤 Excel</button></div><div class="u-hint10">Pelanggan dengan 3x order atau lebih otomatis ditandai 🌟 Langganan. Tap untuk lihat riwayat harga per produk.</div><div id="customerList" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div></div></div><!-- LAPORAN (kw-shop-laporan-tab): tab & UI-nya sebelumnya belum pernah dibangun walau logic-nya (Laporan.renderTab()/topProdukAgg()/ renderTopProduk()/renderTopPelanggan()/setPeriodeLap()/getRangeLap() di cobek-order.js, exportLaporanShopXLSX() di cobek-io.js) sudah ada sejak lama — setShopTab() (cobek-io.js, tidak disentuh) sudah memanggil Laporan.renderTab() saat t==='laporan', hanya markup-nya yang baru ditambahkan di sini. Filter periode (lapPeriodeChips/ lapCustomRange) TERPISAH dari filter periode tab Riwayat (shopPeriodeChips/shopCustomRange) — lihat catatan Laporan.periodeLap di cobek-order.js. Kartu stat pakai reuse .grid2/.stat-box/.stat-val/ .stat-label yang sudah ada (pola sama dgn cfIncAvg/cfExpAvg di tab Laporan Keuangan) supaya bisa 4 kartu tanpa bikin class grid-4 baru (.shop-grid yang ada cuma utk 3 kolom). Grafik pakai .grafik-bar-wrap yang sama dgn tab Riwayat (Laporan.renderGrafik() generik, sudah menerima elId). --><div id="shopTab-laporan" class="u-dnone">
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Pelanggan</h2><p>Ringkasan pelanggan dan riwayat pembelian.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mt12"><div class="card-title">👤 Daftar Pelanggan <button class="card-setting-btn" data-action="exportShopPelangganXLSX">📤 Excel</button></div><div class="u-hint10">Pelanggan dengan 3x order atau lebih otomatis ditandai 🌟 Langganan. Tap untuk lihat riwayat harga per produk.</div><div class="u-mb8"><input class="fi" id="customerSearch" placeholder="Cari nama, nomor HP, alamat..." data-oninput="onShopDirectorySearchInput" data-oninput-args='["customer"]' autocomplete="off"></div><div id="customerList" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div></div></div><!-- LAPORAN (kw-shop-laporan-tab): tab & UI-nya sebelumnya belum pernah dibangun walau logic-nya (Laporan.renderTab()/topProdukAgg()/ renderTopProduk()/renderTopPelanggan()/setPeriodeLap()/getRangeLap() di cobek-order.js, exportLaporanShopXLSX() di cobek-io.js) sudah ada sejak lama — setShopTab() (cobek-io.js, tidak disentuh) sudah memanggil Laporan.renderTab() saat t==='laporan', hanya markup-nya yang baru ditambahkan di sini. Filter periode (lapPeriodeChips/ lapCustomRange) TERPISAH dari filter periode tab Riwayat (shopPeriodeChips/shopCustomRange) — lihat catatan Laporan.periodeLap di cobek-order.js. Kartu stat pakai reuse .grid2/.stat-box/.stat-val/ .stat-label yang sudah ada (pola sama dgn cfIncAvg/cfExpAvg di tab Laporan Keuangan) supaya bisa 4 kartu tanpa bikin class grid-4 baru (.shop-grid yang ada cuma utk 3 kolom). Grafik pakai .grafik-bar-wrap yang sama dgn tab Riwayat (Laporan.renderGrafik() generik, sudah menerima elId). --><div id="shopTab-laporan" class="u-dnone">
 <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control prime-chips" role="group" aria-label="Laporan dan intelijen bisnis"><button type="button" class="chip-btn active" data-action="setShopTab" data-args='["laporan"]'>📊 Laporan</button><button type="button" class="chip-btn" data-action="setShopTab" data-args='["bi"]'>🧠 Intelijen Bisnis</button></div>
-<div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Laporan Shop</h2><p>Ringkasan performa penjualan dan pelanggan.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mt12"><div class="card-title">Basis penghitungan omzet <button class="card-setting-btn" data-action="exportLaporanShopXLSX">📤 Excel</button></div><div class="u-fs12 u-t2 u-mb8" id="shopRevenueModeNote">Pilihan ini hanya mengubah laporan; transaksi tersimpan tidak diubah. Transaksi lama tanpa data ongkir ditandai agar hasil tidak dianggap pasti.</div><div class="filter-scroll segmented-control" id="shopRevenueModeToggle" data-segmented-control="shop-revenue-mode"><button type="button" class="chip-btn active" data-shop-revenue-mode="include-shipping" data-action="setShopRevenueMode" data-args='["include-shipping", "$el"]' aria-pressed="true">Termasuk ongkir</button><button type="button" class="chip-btn" data-shop-revenue-mode="exclude-shipping" data-action="setShopRevenueMode" data-args='["exclude-shipping", "$el"]' aria-pressed="false">Tanpa ongkir</button></div></div><!-- FAB Laporan Shop: kontekstual, ditaruh DI DALAM #shopTab-laporan (pola sama dgn #laporanFab di #keuanganTab-laporan, REPORTS-2.0.md) supaya hanya tampil saat tab Laporan aktif, otomatis ikut ter- toggle 'u-dnone' oleh setShopTab() yang sudah ada tanpa JS baru. #shopFab (Sprint 2 Tahap 2) tidak diubah — tetap tampil di semua tab Shop termasuk tab ini. 100% reuse class CSS `.keu-fab*` & fungsi export yang sudah ada (exportLaporanShopXLSX()/ exportShopSemuaXLSX(), cobek-io.js, tidak diubah). --><div class="keu-fab u-dnone" id="shopLaporanFab" aria-hidden="true" inert></div><div class="filter-scroll u-mt12" id="lapPeriodeChips"><button class="chip-btn" data-action="setLaporanPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setLaporanPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="lapCustomRange"><div class="u-grid2"><div><label class="fl" for="lapFrom">Dari</label><input type="date" class="fi" id="lapFrom" data-onchange="renderShopLaporan"></div><div><label class="fl" for="lapTo">Sampai</label><input type="date" class="fi" id="lapTo" data-onchange="renderShopLaporan"></div></div></div><div class="grid2"><div class="stat-box u-tac"><div class="stat-val u-fs14" id="lapTrip">0</div><div class="stat-label">Transaksi</div></div>
+<div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Laporan Shop</h2><p>Ringkasan performa penjualan dan pelanggan.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mt12"><div class="card-title">Basis penghitungan omzet <button class="card-setting-btn" data-action="exportLaporanShopXLSX">📤 Excel</button></div><div class="u-fs12 u-t2 u-mb8" id="shopRevenueModeNote">Pilihan ini hanya mengubah laporan; transaksi tersimpan tidak diubah. Transaksi lama tanpa data ongkir ditandai agar hasil tidak dianggap pasti.</div><div class="filter-scroll segmented-control" id="shopRevenueModeToggle" data-segmented-control="shop-revenue-mode"><button type="button" class="chip-btn active" data-shop-revenue-mode="include-shipping" data-action="setShopRevenueMode" data-args='["include-shipping", "$el"]' aria-pressed="true">Termasuk ongkir</button><button type="button" class="chip-btn" data-shop-revenue-mode="exclude-shipping" data-action="setShopRevenueMode" data-args='["exclude-shipping", "$el"]' aria-pressed="false">Tanpa ongkir</button></div></div><!-- FAB Laporan Shop: kontekstual, ditaruh DI DALAM #shopTab-laporan (pola sama dgn #laporanFab di #keuanganTab-laporan, REPORTS-2.0.md) supaya hanya tampil saat tab Laporan aktif, otomatis ikut ter- toggle 'u-dnone' oleh setShopTab() yang sudah ada tanpa JS baru. #shopFab (Sprint 2 Tahap 2) tidak diubah — tetap tampil di semua tab Shop termasuk tab ini. 100% reuse class CSS `.keu-fab*` & fungsi export yang sudah ada (exportLaporanShopXLSX()/ exportShopSemuaXLSX(), cobek-io.js, tidak diubah). --><div class="keu-fab u-dnone" id="shopLaporanFab" aria-hidden="true" inert></div><div class="filter-scroll u-mt12" id="lapPeriodeChips"><button class="chip-btn" data-action="setLaporanPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setLaporanPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setLaporanPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="lapCustomRange"><div class="u-grid2"><div><label class="fl" for="lapFrom">Dari</label><input type="date" class="fi" id="lapFrom" data-onchange="renderShopLaporan"></div><div><label class="fl" for="lapTo">Sampai</label><input type="date" class="fi" id="lapTo" data-onchange="renderShopLaporan"></div></div></div><div class="card u-mt12" id="lapFilterCard"><div class="card-title">Filter Laporan <button class="card-setting-btn" data-action="resetLaporanShopFilter">Reset</button></div><label class="fl" for="lapFilterCustomer">Pelanggan</label><select class="fs" id="lapFilterCustomer" data-onchange="renderShopLaporan"><option value="">Semua pelanggan</option></select><label class="fl u-mt8" for="lapFilterProduk">Produk</label><select class="fs" id="lapFilterProduk" data-onchange="renderShopLaporan"><option value="">Semua produk</option></select><label class="fl u-mt8" for="lapFilterKategori">Kategori produk</label><select class="fs" id="lapFilterKategori" data-onchange="renderShopLaporan"><option value="">Semua kategori produk</option></select><div class="u-fs11 u-t2 u-mt8" id="lapFilterNote" style="display:none"></div></div><div class="grid2"><div class="stat-box u-tac"><div class="stat-val u-fs14" id="lapTrip">0</div><div class="stat-label">Transaksi</div></div>
       <div class="stat-box u-tac"><div class="stat-val u-fs14" id="lapOmzet">Rp 0</div><div class="stat-label">Omzet (termasuk ongkir)</div></div>
     </div>
     <div class="grid2">
@@ -1489,7 +1497,7 @@
       <button class="btn btn-ghost btn-sm btn-full u-mb8" data-action="bbmToolCleanup" aria-label="Rapikan data BBM">🧹 Rapikan data BBM <span id="bbmToolCleanupCount" class="u-t2"></span></button>
       <button class="btn btn-ghost btn-sm btn-full" data-action="bbmToolBackfillJenis" aria-label="Isi jenis BBM yang kosong">⛽ Isi jenis kosong <span id="bbmToolJenisCount" class="u-t2"></span></button>
     </div>
-    <div class="card"><div class="card-title">⛽ Riwayat Isi BBM <span class="card-collapse-toggle" id="cnBbmListCard-chev" data-action="toggleCardCollapse" data-args='["cnBbmListCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="cnBbmListCard-cbody"><div id="bbmList"><div class="empty"><div class="empty-icon">⛽</div><div class="empty-text">Belum ada catatan BBM</div></div></div></div></div>
+    <div class="card"><div class="card-title">⛽ Riwayat Isi BBM <span class="card-collapse-toggle" id="cnBbmListCard-chev" data-action="toggleCardCollapse" data-args='["cnBbmListCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="cnBbmListCard-cbody"><div class="u-gap8 u-mb8 u-grid2-nogap"><select class="fs" id="bbmHistoryJenis" data-onchange="renderCnTab"><option value="all">Semua Jenis BBM</option><option value="pertalite">Pertalite</option><option value="pertamax">Pertamax</option><option value="pertamaxTurbo">Pertamax Turbo</option><option value="solar">Solar</option><option value="dexlite">Dexlite</option><option value="pertaminaDex">Pertamina Dex</option><option value="unknown">Jenis lain/tidak diketahui</option></select><input class="fi" id="bbmHistorySearch" placeholder="Cari tanggal, SPBU, catatan..." data-oninput="onBbmHistoryFilterInput" autocomplete="off"></div><div id="bbmList"><div class="empty"><div class="empty-icon">⛽</div><div class="empty-text">Belum ada catatan BBM</div></div></div></div></div>
     </div>
     <!-- /Sesi 158: sub-tab "Ringkasan" (#cnbTab-ringkasan) selesai di sini. -->
 
@@ -1531,7 +1539,7 @@
     <button class="btn btn-primary btn-full cn-primary-action u-mb12" data-action="openServisModal" aria-label="Catat servis dan sparepart"><span>🔧</span> Catat Servis/Sparepart</button>
     <button class="btn btn-ghost btn-full btn-sm u-mb12" data-action="Torsi.open">🔩 Torsi Sparepart & Kalkulator Kunci</button>
     <div class="card u-mb12" id="serviceIntegrityCard"><div class="u-fs11 u-t2">Memeriksa integritas tautan servis dan keuangan…</div></div>
-    <div class="card"><div class="card-title">🔧 Riwayat Servis <span class="u-flexc8"><button class="card-setting-btn" data-action="openQS" data-args='["qsCarnotes"]'><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg> Atur</button><span class="card-collapse-toggle" id="cnServisListCard-chev" data-action="toggleCardCollapse" data-args='["cnServisListCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div><div class="card-collapse-body" id="cnServisListCard-cbody"><div id="servisList"><div class="empty"><div class="empty-icon">🔧</div><div class="empty-text">Belum ada catatan servis</div></div></div></div></div>
+    <div class="card"><div class="card-title">🔧 Riwayat Servis <span class="u-flexc8"><button class="card-setting-btn" data-action="openQS" data-args='["qsCarnotes"]'><svg class="ico" aria-hidden="true" focusable="false"><use href="#i-settings"/></svg> Atur</button><span class="card-collapse-toggle" id="cnServisListCard-chev" data-action="toggleCardCollapse" data-args='["cnServisListCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div><div class="card-collapse-body" id="cnServisListCard-cbody"><div class="u-mb8"><input class="fi" id="servisHistorySearch" placeholder="Cari tanggal, item, kategori, komponen, catatan..." data-oninput="onServisHistorySearchInput" autocomplete="off"></div><div id="servisList"><div class="empty"><div class="empty-icon">🔧</div><div class="empty-text">Belum ada catatan servis</div></div></div></div></div>
     <details class="card u-p0">
       <summary class="u-pointer u-flex u-aic u-jcb summary-toggle"><span class="card-title u-mb0">🛠️ Kelola Kategori Sparepart & Interval Servis</span></summary>
       <div class="summary-body-pad">
@@ -1668,7 +1676,7 @@
   </div>
 </div>
 
-<script src="modules/shared/modal-write.js?v=3199" data-modal-range="0-103"></script>
+<script src="modules/shared/modal-write.js?v=3213" data-modal-range="0-103"></script>
 <!-- MODAL: HASIL CEK REFERENSI VIA AI -->
 <!-- modal:refAiModal externalized to modals.js -->
 <!-- MODAL: RIWAYAT SKOR HIDUP SEIMBANG -->
@@ -1747,14 +1755,15 @@
       <div class="card-title">📋 Buku Aset <span class="u-flexc8"><span class="card-setting-btn u-pointer" data-action="openAssetModal">＋ Tambah Aset</span><span class="card-collapse-toggle" id="pzAsetCard-chev" data-action="toggleCardCollapse" data-args='["pzAsetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div>
       <div class="card-collapse-body" id="pzAsetCard-cbody">
       <div class="u-hint10">Catat tanah, rumah, kendaraan, emas, saham, reksadana, kripto, atau investasi lain di sini. Tandai "Hitung ke Zakat Maal" hanya untuk aset produktif/dagang (emas, deposito, saham, tanah investasi) — bukan rumah tinggal atau kendaraan pakai sehari-hari.</div>
+      <div class="fg" style="margin-bottom:10px"><label class="fl" for="assetSearch">Cari Aset</label><input type="text" class="fi" id="assetSearch" placeholder="Cari nama, jenis, lokasi, catatan…" data-oninput="onAsetSearchInput"></div>
       <div class="fg" style="margin-bottom:10px"><label class="fl" for="assetOwnFilter">Filter Kepemilikan</label>
         <select class="fs" id="assetOwnFilter" data-onchange="Aset.renderList">
           <option value="ALL">Semua</option>
-          <option value="SELF">SELF</option>
-          <option value="INVESTOR">INVESTOR</option>
-          <option value="CUSTOMER">CUSTOMER</option>
-          <option value="FAMILY">FAMILY</option>
-          <option value="THIRD_PARTY">THIRD_PARTY</option>
+          <option value="SELF">Milik sendiri</option>
+          <option value="INVESTOR">Investor</option>
+          <option value="CUSTOMER">Pelanggan</option>
+          <option value="FAMILY">Keluarga</option>
+          <option value="THIRD_PARTY">Pihak ketiga</option>
         </select>
       </div>
       <div id="assetList"><div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada aset tercatat</div></div></div>
@@ -3712,7 +3721,7 @@
 <!-- modal:monthlyGajiModal (FIX: modal hilang dari HTML, MODAL_HTML index drift) -->
 <!-- modal:fuelRefModal (S751, sesi 2/3 dari fitur Referensi Harga BBM via AI) -->
 
-<script src="modules/shared/bundle-load-guard.js?v=3199" data-guard-src="app-bundle-b.min.js?v=3199" data-guard-id="appBundleBScript"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3213" data-guard-src="app-bundle-b.min.js?v=3213" data-guard-id="appBundleBScript"></script>
 <!-- S2015-S2030 historical runtime wrappers removed from HTML. Native APP MAIN SOT + compatibility layer own production runtime; historical files remain audit/test artifacts. -->
 </body>
 </html>

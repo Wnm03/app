@@ -272,6 +272,7 @@ function getShopRange(){return Laporan.getRange();}
 function delShop(id){return Laporan.delete(id);}
 /* moved to modules-render.js: renderShopGrafik */
 function renderShopLaporan(){return Laporan.renderTab();}
+function resetLaporanShopFilter(){return Laporan.resetLapFilters();}
 
 // S2754: tombol ✏️ per baris membuka panel edit (jumlah & harga) -- lihat cobek-tx-cart.js. Tombol hapus
 // (data-action remove...) TETAP ada di setiap baris karena dipakai penanda "keranjang berisi" di PWAUX.
@@ -358,6 +359,8 @@ function renderOrderItems(){return Order.renderItems();}
 
 function renderShopRecent(){return Order.renderRecent();}
 
+function onShopHistorySearchInput(){clearTimeout(window._shopHistorySearchTimer);window._shopHistorySearchTimer=setTimeout(()=>Laporan.render(),180);}
+function onShopDirectorySearchInput(which){clearTimeout(window._shopDirectorySearchTimer);window._shopDirectorySearchTimer=setTimeout(()=>{if(which==='produsen')Produsen.renderList();else if(which==='customer')Pelanggan.renderList();},180);}
 function renderShop(){return Laporan.render();}
 
 function renderShopGrafik(){return Laporan.renderGrafik();}

@@ -740,7 +740,8 @@ if(!_opts.skipReminder)Servis.renderReminder();
 Servis._loadMasterCategoryFilterPrefsOnce();
 const {from,to}=getCnRange();
 
-const filterSig=curVehicleId+'|'+(+from)+'|'+(+to)+'|'+Servis.activeActionTypeFilter+'|'+Servis.activeMasterCategoryFilter+'|'+Servis.activeServiceComponentFilter;
+const _historySearch=(document.getElementById('servisHistorySearch')?.value||'').trim().toLowerCase();
+const filterSig=curVehicleId+'|'+(+from)+'|'+(+to)+'|'+Servis.activeActionTypeFilter+'|'+Servis.activeMasterCategoryFilter+'|'+Servis.activeServiceComponentFilter+'|'+_historySearch;
 if(filterSig!==Servis.lastFilterSig){Servis.listPage=1;Servis.lastFilterSig=filterSig;}
 
 const isUncategorizedFilter=typeof UNCATEGORIZED_FILTER_ID!=='undefined'&&Servis.activeMasterCategoryFilter===UNCATEGORIZED_FILTER_ID;
@@ -751,7 +752,7 @@ if(_cacheKey&&Servis._renderListCache&&Servis._renderListCache.key===_cacheKey)l
 if(!logs){
   const fromDay=new Date(from.getFullYear(),from.getMonth(),from.getDate());
   const toDay=new Date(to.getFullYear(),to.getMonth(),to.getDate());
-  logs=((typeof ServiceRuntimeProjectionSOT!=='undefined'&&ServiceRuntimeProjectionSOT&&typeof ServiceRuntimeProjectionSOT.historyRows==='function')?ServiceRuntimeProjectionSOT.historyRows(D,curVehicleId):(Array.isArray(D.servisLogs)?D.servisLogs.filter(s=>s&&s.vehicleId===curVehicleId):[])).filter(s=>{const ds=typeof parseServiceDateOnly==='function'?parseServiceDateOnly(s.date):null;return s.vehicleId===curVehicleId&&ds&&ds>=fromDay&&ds<=toDay&&(!Servis.activeActionTypeFilter||Servis.effectiveHistoryActionType(s)===Servis.activeActionTypeFilter)&&(!Servis.activeMasterCategoryFilter||(isUncategorizedFilter?Servis.resolveLogMasterCategoryId(s)==null:Servis.resolveLogMasterCategoryId(s)===Servis.activeMasterCategoryFilter))&&(!Servis.activeServiceComponentFilter||Servis.resolveLogServiceComponentId(s)===Servis.activeServiceComponentFilter);}).sort(typeof compareServiceHistoryRecency==='function'?compareServiceHistoryRecency:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.km)-Number(a.km));
+  logs=((typeof ServiceRuntimeProjectionSOT!=='undefined'&&ServiceRuntimeProjectionSOT&&typeof ServiceRuntimeProjectionSOT.historyRows==='function')?ServiceRuntimeProjectionSOT.historyRows(D,curVehicleId):(Array.isArray(D.servisLogs)?D.servisLogs.filter(s=>s&&s.vehicleId===curVehicleId):[])).filter(s=>{const ds=typeof parseServiceDateOnly==='function'?parseServiceDateOnly(s.date):null;return s.vehicleId===curVehicleId&&ds&&ds>=fromDay&&ds<=toDay&&(!Servis.activeActionTypeFilter||Servis.effectiveHistoryActionType(s)===Servis.activeActionTypeFilter)&&(!Servis.activeMasterCategoryFilter||(isUncategorizedFilter?Servis.resolveLogMasterCategoryId(s)==null:Servis.resolveLogMasterCategoryId(s)===Servis.activeMasterCategoryFilter))&&(!Servis.activeServiceComponentFilter||Servis.resolveLogServiceComponentId(s)===Servis.activeServiceComponentFilter)&&(!_historySearch||[s.date,s.item,s.note,s.category,s.masterCategoryName,s.componentName,Array.isArray(s.checklist)?s.checklist.map(x=>x&&x.itemName).join(' '):''].filter(Boolean).join(' ').toLowerCase().includes(_historySearch));}).sort(typeof compareServiceHistoryRecency==='function'?compareServiceHistoryRecency:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.km)-Number(a.km));
   if(_cacheKey)Servis._renderListCache={key:_cacheKey,logs};
 }
 const totalCost=logs.reduce((s,x)=>s+(x.cost||0),0);
@@ -769,7 +770,7 @@ Servis.renderServiceComponentFilter(el);
 if(!logs.length){
 const oldToolbar=document.getElementById('servisHistoryAuditToolbar');if(oldToolbar)oldToolbar.style.display='none';
 const oldAudit=document.getElementById('servisHistoryAuditSelection');if(oldAudit){oldAudit.style.display='none';oldAudit.innerHTML='';}
-const emptyText=Servis.activeMasterCategoryFilter?'Tidak ada catatan servis utk kategori master ini':'Belum ada catatan servis';
+const emptyText=_historySearch?'Tidak ada catatan servis yang cocok dengan pencarian':(Servis.activeMasterCategoryFilter?'Tidak ada catatan servis utk kategori master ini':'Belum ada catatan servis');
 el.innerHTML=`<div class="empty"><div class="empty-icon">🔧</div><div class="empty-text">${escapeHtml(emptyText)}</div></div>`;
 return;
 }

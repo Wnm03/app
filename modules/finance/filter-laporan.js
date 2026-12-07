@@ -41,14 +41,19 @@ if(split.asset&&typeof Aset!=='undefined'&&typeof Aset.getOwnerSettlement==='fun
 }catch(e){void e;}
 return 'titipan';
 }
+// S3203 (R1): owners dari getAccOwnersEffective()/resolveTxOwnerSplitForAccount() TIDAK membawa
+// flag isSelf (hanya {ownerId,porsi,ownerName}), jadi `o.isSelf` selalu undefined. Pemilik sendiri
+// dikenali lewat ownerId==='SELF' (sama dgn txPenanggungOwnerId & filter 'o:SELF'); isSelf tetap
+// dihormati bila suatu sumber membawanya.
+function _penOwnerIsSelf(o){return !!o&&(o.isSelf===true||o.ownerId==='SELF');}
 function txPenanggungKind(t){
 if(!t||t.type!=='expense')return null;
 const split=_penanggungSplit(t.accountId);
-if(!split||!Array.isArray(split.owners)||!split.owners.some(o=>o&&!o.isSelf))return 'self';
+if(!split||!Array.isArray(split.owners)||!split.owners.some(o=>o&&!_penOwnerIsSelf(o)))return 'self';
 const oid=resolveTxOwnerAssignment(t,split.owners);
-if(!oid)return 'self';
+if(!oid||oid==='SELF')return 'self';
 const o=split.owners.find(x=>x&&x.ownerId===oid);
-if(!o||o.isSelf)return 'self';
+if(!o||_penOwnerIsSelf(o))return 'self';
 return _splitOwnerSettlement(split,oid)==='milik'?'milik_lain':'titipan';
 }
 // S3121 — filter per pemilik tertentu: nilai 'o:<ownerId>' di select kfPenanggung (opsi dinamis dari
@@ -57,11 +62,11 @@ return _splitOwnerSettlement(split,oid)==='milik'?'milik_lain':'titipan';
 function txPenanggungOwnerId(t){
 if(!t||t.type!=='expense')return null;
 const split=_penanggungSplit(t.accountId);
-if(!split||!Array.isArray(split.owners)||!split.owners.some(o=>o&&!o.isSelf))return 'SELF';
+if(!split||!Array.isArray(split.owners)||!split.owners.some(o=>o&&!_penOwnerIsSelf(o)))return 'SELF';
 const oid=resolveTxOwnerAssignment(t,split.owners);
 if(!oid)return 'SELF';
 const o=split.owners.find(x=>x&&x.ownerId===oid);
-return(!o||o.isSelf)?'SELF':oid;
+return(!o||_penOwnerIsSelf(o))?'SELF':oid;
 }
 // S3121 — chip penanggung di baris transaksi: HANYA bila pengeluaran ditanggung pemilik lain
 // (titipan / milik); Milik Sendiri tidak diberi chip supaya daftar tidak berisik. Dipakai txHTML()
@@ -85,12 +90,40 @@ const arr=Array.isArray(list)?list:[];
 const total=arr.reduce((a,t)=>a+(Number(t&&t.amount)||0),0);
 return (label?label+': ':'')+arr.length+' pengeluaran · Total '+fmt(total);
 }
+// S3208 (B1) — ringkasan hasil untuk SEMUA filter daftar Keuangan (bukan hanya Penanggung).
+// Tampil bila minimal satu filter/pencarian aktif. Hanya Penanggung aktif -> teks lama (S3124) dipertahankan.
+// Angka = jumlah baris yang tampil di daftar (apa yang dilihat = apa yang dihitung): Masuk (income),
+// Keluar (expense), transfer dihitung terpisah & TIDAK masuk selisih. Tidak menyentuh kartu ringkasan bulan.
+function _keuFilterActive(f){
+if(!f)return false;
+return Object.keys(f).some(k=>f[k]&&f[k]!=='semua'&&f[k]!=='');
+}
+function keuFilterSummaryText(list,f,label){
+if(!_keuFilterActive(f))return '';
+const onlyPen=Object.keys(f).every(k=>k==='penanggung'||!f[k]||f[k]==='semua');
+if(onlyPen)return penanggungSummaryText(list,f,label);
+const arr=Array.isArray(list)?list:[];
+let inc=0,exp=0,nInc=0,nExp=0,nTr=0;
+for(const t of arr){
+const a=Number(t&&t.amount)||0;
+if(t&&t.type==='income'){inc+=a;nInc++;}
+else if(t&&t.type==='expense'){exp+=a;nExp++;}
+else nTr++;
+}
+if(!arr.length)return '0 transaksi cocok dengan filter';
+const parts=[arr.length+' transaksi'];
+if(nInc)parts.push('Masuk '+fmt(inc)+(nExp?'':' ('+nInc+')'));
+if(nExp)parts.push('Keluar '+fmt(exp)+(nInc?'':' ('+nExp+')'));
+if(nInc&&nExp)parts.push('Selisih '+(inc-exp<0?'-':'')+fmt(Math.abs(inc-exp)));
+if(nTr)parts.push(nTr+' transfer (tidak dihitung)');
+return parts.join(' · ');
+}
 function updatePenanggungSummary(list,f){
 const listEl=document.getElementById('allTx');if(!listEl)return;
 let el=document.getElementById('allTxPenanggungSummary');
 const sel=document.getElementById('kfPenanggung');
 const label=(sel&&sel.selectedIndex>=0&&sel.options[sel.selectedIndex])?String(sel.options[sel.selectedIndex].text||'').replace(/^[^\p{L}\p{N}]+/u,'').trim():'';
-const txt=penanggungSummaryText(list,f,label);
+const txt=keuFilterSummaryText(list,f,label);
 if(!el){
 if(!txt)return;
 el=document.createElement('div');el.id='allTxPenanggungSummary';el.className='u-fs12 u-fw600 u-mb8';
@@ -169,11 +202,14 @@ populateSubSelect('fSub','fKat');
 renderLaporan();
 }
 function resetLaporanFilter(){
-['fTipe','fClass','fKat','fSub','fAcc','fMethod','fProyek','fSumber'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='semua';});
+['fTipe','fClass','fKat','fSub','fAcc','fMethod','fProyek','fSumber','fPenanggung','fServiceCategory','fServiceComponent'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='semua';});
 populateSubSelect('fSub','fKat');
 renderLaporan();
 toast('↺ Filter laporan direset');
 }
+function populateLaporanServiceFilters(){const ownerEl=document.getElementById('fPenanggung');if(ownerEl){let reg=[];try{reg=typeof OwnerRegistry!=='undefined'&&OwnerRegistry&&typeof OwnerRegistry.listAll==='function'?OwnerRegistry.listAll():[];}catch(e){reg=[];}const ownerHtml=reg.filter(o=>o&&o.id!=null&&o.id!==''&&String(o.id)!=='SELF'&&!o.isSelf).map(o=>`<option value="o:${escapeHtml(String(o.id))}">👥 ${escapeHtml(o.name||'Pemilik')}</option>`).join('');if(ownerEl.__ownerHtml!==ownerHtml){if(ownerEl.querySelectorAll)[...ownerEl.querySelectorAll('optgroup')].forEach(g=>g.remove());if(ownerHtml&&ownerEl.insertAdjacentHTML)ownerEl.insertAdjacentHTML('beforeend','<optgroup label="Per pemilik">'+ownerHtml+'</optgroup>');ownerEl.__ownerHtml=ownerHtml;}}const c=document.getElementById('fServiceCategory'),x=document.getElementById('fServiceComponent');if(!c||!x||typeof ServiceInputCatalog==='undefined')return;const cats=ServiceInputCatalog.groups()||[],cv=c.value||'semua',xv=x.value||'semua';const ch='<option value="semua">Semua Kategori Servis</option>'+cats.map(v=>`<option value="${escapeHtml(v.masterCategoryId)}">${escapeHtml(v.group||v.label||v.name||v.masterCategoryId)}</option>`).join('');if(c.__filterHtml!==ch){c.__filterHtml=ch;c.innerHTML=ch;}c.value=cats.some(v=>v.masterCategoryId===cv)?cv:'semua';const g=c.value==='semua'?null:ServiceInputCatalog.groupById(c.value),items=c.value==='semua'?[]:((g&&g.items)||[]);const xh='<option value="semua">Semua Komponen Servis</option>'+items.map(v=>`<option value="${escapeHtml(v.id||v.itemId)}">${escapeHtml(v.name||v.label||v.itemId)}</option>`).join('');if(x.__filterHtml!==xh){x.__filterHtml=xh;x.innerHTML=xh;}x.value=items.some(v=>(v.id||v.itemId)===xv)?xv:'semua';}
+function onFLapServiceCategoryChange(){populateLaporanServiceFilters();renderLaporan();}
+function onFLapSearchInput(){clearTimeout(window._fLapSearchDebounce);window._fLapSearchDebounce=setTimeout(renderLaporan,250);}
 function getLaporanFilters(){
 return{
 tipe:document.getElementById('fTipe')?.value||'semua',
@@ -183,6 +219,10 @@ acc:document.getElementById('fAcc')?.value||'semua',
 method:document.getElementById('fMethod')?.value||'semua',
 proyek:document.getElementById('fProyek')?.value||'semua',
 sumber:document.getElementById('fSumber')?.value||'semua',
+penanggung:document.getElementById('fPenanggung')?.value||'semua',
+serviceCategory:document.getElementById('fServiceCategory')?.value||'semua',
+serviceComponent:document.getElementById('fServiceComponent')?.value||'semua',
+search:(document.getElementById('fSearch')?.value||'').trim().toLowerCase(),
 classification:document.getElementById('fClass')?.value||'semua'
 };
 }
@@ -229,11 +269,14 @@ function populateServiceFilterSelects(){
   if(!catEl||!compEl||typeof ServiceInputCatalog==='undefined')return;
   const cats=ServiceInputCatalog.groups()||[]; const curCat=catEl.value||'semua'; const curComp=compEl.value||'semua';
   // S2741: lewati pengisian ulang bila daftar opsi identik (nilai terpilih tetap dijaga di bawah).
-  const catHtml='<option value="semua">Semua Kategori Servis</option>'+cats.map(c=>`<option value="${escapeHtml(c.masterCategoryId)}">${escapeHtml(c.label||c.name||c.masterCategoryId)}</option>`).join('');
+  const catHtml='<option value="semua">Semua Kategori Servis</option>'+cats.map(c=>`<option value="${escapeHtml(c.masterCategoryId)}">${escapeHtml(c.group||c.label||c.name||c.masterCategoryId)}</option>`).join('');
   if(catEl.__optHtml!==catHtml||!catEl.options.length){catEl.__optHtml=catHtml;catEl.innerHTML=catHtml;}
   catEl.value=cats.some(c=>c.masterCategoryId===curCat)?curCat:'semua';
-  const comps=catEl.value==='semua'?[]:(ServiceInputCatalog.itemsForCategory?ServiceInputCatalog.itemsForCategory(catEl.value):[]);
-  const compHtml='<option value="semua">'+(catEl.value==='semua'?'Pilih kategori dulu':'Semua Komponen Servis')+'</option>'+comps.map(c=>`<option value="${escapeHtml(c.id||c.itemId)}">${escapeHtml(c.label||c.name||c.itemId)}</option>`).join('');
+  // S3203 (R5): katalog SOT (service-input-catalog.js) TIDAK punya itemsForCategory(); komponen diambil dari
+  // groupById(kategori).items ({id,name}), label ramah = name (sama dgn dropdown komponen form Servis/Car Notes).
+  const _grp=catEl.value==='semua'?null:(typeof ServiceInputCatalog.groupById==='function'?ServiceInputCatalog.groupById(catEl.value):null);
+  const comps=catEl.value==='semua'?[]:(ServiceInputCatalog.itemsForCategory?ServiceInputCatalog.itemsForCategory(catEl.value):((_grp&&_grp.items)||[]));
+  const compHtml='<option value="semua">'+(catEl.value==='semua'?'Pilih kategori dulu':'Semua Komponen Servis')+'</option>'+comps.map(c=>`<option value="${escapeHtml(c.id||c.itemId)}">${escapeHtml(c.name||c.label||c.itemId)}</option>`).join('');
   if(compEl.__optHtml!==compHtml||!compEl.options.length){compEl.__optHtml=compHtml;compEl.innerHTML=compHtml;}
   compEl.value=comps.some(c=>(c.id||c.itemId)===curComp)?curComp:'semua';
 }
@@ -257,7 +300,9 @@ search:(document.getElementById('kfSearch')?.value||'').trim().toLowerCase()
 function txMatchesSearch(t,q){
 if(!q)return true;
 const acc=D.accounts.find(a=>a.id===t.accountId);
-const hay=[t.category,t.subcategory,t.note,acc?acc.name:''].filter(Boolean).join(' ').toLowerCase();
+const projectId=_txProjectIdForFilter(t);const project=projectId&&(D.renovProjects||[]).find(p=>String(p.id)===String(projectId));
+let ownerNames='';try{const split=_penanggungSplit(t.accountId);ownerNames=(split&&Array.isArray(split.owners)?split.owners.map(o=>o&&o.ownerName).filter(Boolean):[]).join(' ');}catch(e){ownerNames='';}
+const hay=[t.category,t.subcategory,t.note,acc?acc.name:'',t.date,project&&project.name,ownerNames].filter(Boolean).join(' ').toLowerCase();
 if(hay.includes(q))return true;
 // S3091: cari nominal. Kata kunci angka (>=3 digit, boleh berformat '50.000'/'Rp 50,000') dicocokkan ke digit nominal transaksi.
 const qd=q.replace(/rp|[.,\s]/g,'');
@@ -567,6 +612,9 @@ txs=D.transactions.filter(t=>{const d=new Date(_lapTxDateMs(t));return d.getMont
 // scope 'dashboard' yang sudah ada (semua manggil tanpa argumen ke-5,
 // tetap jalan apa adanya krn kat default undefined -> guard ini skip).
 if(kat)txs=txs.filter(t=>t.category===kat);
+} else if(scope==='keuangan-summary'){
+const pribadi=typeof getLapBasis==='function'&&getLapBasis()==='pribadi';
+txs=D.transactions.filter(t=>{const d=new Date(_lapTxDateMs(t));return d.getMonth()===curMonth&&d.getFullYear()===curYear&&(!pribadi||typeof isAliranKlienSafe!=='function'||!isAliranKlienSafe(t));});
 } else if(scope==='keuangan'){
 const kf=getKeuFilters();
 // FIX (BUG-010, audit 2026-08): scope 'keuangan' di sini dulu cuma pakai

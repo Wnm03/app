@@ -1200,7 +1200,7 @@ return samePeriod?{tx:t,date:d}:null;
 // nav ini murni shortcut yang menulis ke 2 dropdown itu lalu reuse applyBillFilter() yang
 // sudah ada, supaya user tetap bisa reset ke "Semua" lewat dropdown kalau perlu.
 function navBillFilterMonth(dir){
-const elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun');
+const elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun'), elKind=document.getElementById('billFilterKind'), elSearch=document.getElementById('billFilterSearch');
 if(!elB||!elT)return;
 const now=new Date();
 let m=billFilterBulan==='all'?now.getMonth():parseInt(billFilterBulan);
@@ -1241,7 +1241,7 @@ renderBillList();
 }
 // Default 'aktif' (bukan 'all') supaya konsisten dgn tab "💳 Bayar" yang aktif duluan saat
 // halaman pertama dibuka (lihat setBillListTab & sinkronisasi UI tab di renderBillList).
-let billFilterStatus='aktif', billFilterKategori='all', billFilterBulan='all', billFilterTahun='all';
+let billFilterStatus='aktif', billFilterKategori='all', billFilterBulan='all', billFilterTahun='all', billFilterKind='all', billFilterSearch='';
 function toggleBillFilterPanel(){
 const panel=document.getElementById('billFilterPanel');
 if(!panel)return;
@@ -1252,11 +1252,11 @@ if(btn)btn.classList.toggle('active',willOpen);
 }
 function applyBillFilter(){
 const elS=document.getElementById('billFilterStatus'), elK=document.getElementById('billFilterKategori'),
-elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun');
+elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun'), elKind=document.getElementById('billFilterKind'), elSearch=document.getElementById('billFilterSearch');
 if(elS)billFilterStatus=elS.value;
 if(elK)billFilterKategori=elK.value;
 if(elB)billFilterBulan=elB.value;
-if(elT)billFilterTahun=elT.value;
+if(elT)billFilterTahun=elT.value;if(elKind)billFilterKind=elKind.value;if(elSearch)billFilterSearch=(elSearch.value||'').trim().toLowerCase();
 // Aksi filter eksplisit (dropdown/nav dalam panel Filter) -- bukan lagi sekadar browsing lewat
 // nav besar ‹bulan› di atas, lihat komentar billStatNavActive.
 billStatNavActive=false;
@@ -1269,14 +1269,14 @@ if(btnLunas)btnLunas.className='type-btn'+(billFilterStatus==='lunas'?' ai':'');
 renderBillList();
 }
 function resetBillFilter(){
-billFilterStatus='aktif';billFilterKategori='all';billFilterBulan='all';billFilterTahun='all';
+billFilterStatus='aktif';billFilterKategori='all';billFilterBulan='all';billFilterTahun='all';billFilterKind='all';billFilterSearch='';
 billListTab='aktif';billStatNavActive=false;
 const elS=document.getElementById('billFilterStatus'), elK=document.getElementById('billFilterKategori'),
-elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun');
+elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun'), elKind=document.getElementById('billFilterKind'), elSearch=document.getElementById('billFilterSearch');
 if(elS)elS.value='aktif';
 if(elK)elK.value='all';
 if(elB)elB.value='all';
-if(elT)elT.value='all';
+if(elT)elT.value='all';if(elKind)elKind.value='all';if(elSearch)elSearch.value='';
 const btnBayar=document.getElementById('billTabBayarBtn'), btnLunas=document.getElementById('billTabLunasBtn');
 if(btnBayar)btnBayar.className='type-btn at';
 if(btnLunas)btnLunas.className='type-btn';
@@ -1288,8 +1288,8 @@ if(!elK||!elT)return;
 const all=[...D.bills,...(D.billsArchive||[])];
 const kategoris=[...new Set(all.map(b=>b.category).filter(Boolean))].sort();
 const prevK=elK.value;
-elK.innerHTML='<option value="all">Semua Kategori</option>'+kategoris.map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
-elK.value=kategoris.includes(prevK)?prevK:'all';
+elK.innerHTML='<option value="all">Semua Kategori</option>'+kategoris.map(k=>`<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('')+(all.some(b=>!b.category)?'<option value="__none">Tanpa kategori</option>':'');/* S3203 R8: "Tanpa kategori" hanya bila ada tagihan/arsip berkategori kosong; baris sama (gerbang ukuran 1599) */
+elK.value=(kategoris.includes(prevK)||(prevK==='__none'&&all.some(b=>!b.category)))?prevK:'all';
 billFilterKategori=elK.value;
 const prevT=elT.value;
 const tahuns=[...new Set([...all.map(b=>{const d=new Date(b.kind==='cicilan'&&b.completedAt?b.completedAt:b.nextDue);return isNaN(d)?null:d.getFullYear();}),prevT!=='all'&&!isNaN(parseInt(prevT))?parseInt(prevT):null].filter(Boolean))].sort((a,b)=>b-a);
@@ -1519,7 +1519,7 @@ const now=new Date();
 billStatMonth=now.getMonth();billStatYear=now.getFullYear();
 billFilterBulan=String(billStatMonth);billFilterTahun=String(billStatYear);
 billStatNavActive=true;
-const elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun');
+const elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun'), elKind=document.getElementById('billFilterKind'), elSearch=document.getElementById('billFilterSearch');
 if(elB)elB.value=String(billStatMonth);
 if(elT){
 if(![...elT.options].some(o=>o.value===String(billStatYear))){
@@ -1546,7 +1546,7 @@ billFilterBulan=String(billStatMonth);
 billFilterTahun=String(billStatYear);
 // Ini browsing lewat nav besar, BUKAN aksi filter eksplisit -- lihat komentar billStatNavActive.
 billStatNavActive=true;
-const elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun');
+const elB=document.getElementById('billFilterBulan'), elT=document.getElementById('billFilterTahun'), elKind=document.getElementById('billFilterKind'), elSearch=document.getElementById('billFilterSearch');
 if(elB)elB.value=String(billStatMonth);
 if(elT){
 if(![...elT.options].some(o=>o.value===String(billStatYear))){

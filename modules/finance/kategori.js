@@ -27,11 +27,23 @@ if(katName==='semua'||c.name===katName){(c.subs||[]).forEach(s=>{if(s.name)seen.
 });
 return[...seen].sort((a,b)=>a.localeCompare(b,'id'));
 }
+// S3203 (R7): kategori yang dipakai transaksi tetapi TIDAK ada di D.categories (mis. 'Transfer' dari
+// transfer antar-akun, atau kategori yang sudah dihapus) tetap harus bisa difilter. Hanya dipakai
+// dropdown FILTER (populateCatSelect); form input kategori tidak berubah.
+const _CAT_EXTRA_EMOJI={'Transfer':'🔁'};
+function extraTxCategoriesForFilter(known){
+const out=[];const seen=new Set(known);
+const txs=(typeof D!=='undefined'&&Array.isArray(D.transactions))?D.transactions:[];
+for(let i=0;i<txs.length;i++){const c=txs[i]&&txs[i].category;if(c&&typeof c==='string'&&!seen.has(c)){seen.add(c);out.push([c,_CAT_EXTRA_EMOJI[c]||'📦']);}}
+return out.sort((a,b)=>a[0].localeCompare(b[0],'id'));
+}
 function populateCatSelect(id){
 const sel=document.getElementById(id);
 if(!sel)return;
 const cur=sel.value;
-const _optHtml='<option value="semua">Semua</option>'+uniqueCatList().map(([name,emoji])=>`<option value="${escapeHtml(name)}">${escapeHtml(emoji)} ${escapeHtml(name)}</option>`).join('');
+const _catList=uniqueCatList();
+const _catAll=_catList.concat(extraTxCategoriesForFilter(_catList.map(c=>c[0])));
+const _optHtml='<option value="semua">Semua</option>'+_catAll.map(([name,emoji])=>`<option value="${escapeHtml(name)}">${escapeHtml(emoji)} ${escapeHtml(name)}</option>`).join('');
 // S2741: lewati pengisian ulang bila daftar opsi identik (nilai terpilih tetap dijaga di bawah).
 if(sel.__optHtml!==_optHtml||!sel.options.length){sel.__optHtml=_optHtml;sel.innerHTML=_optHtml;}
 sel.value=[...sel.options].some(o=>o.value===cur)?cur:'semua';

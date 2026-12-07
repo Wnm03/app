@@ -451,6 +451,10 @@ const tx={id:uid(),type,amount,category,subcategory:'',accountId,payMethod:'tuna
 FinanceTxSOT.create(tx);
 return tx.id;
 }
+function populatePiutangUtangOwnerFilter(kind){const el=document.getElementById(kind+'FilterOwner');if(!el)return;let owners=[];try{owners=typeof OwnerRegistry!=='undefined'&&OwnerRegistry&&typeof OwnerRegistry.listAll==='function'?OwnerRegistry.listAll():[];}catch(e){owners=[];}const cur=el.value||'all';const html='<option value="all">Semua Pemilik</option>'+owners.filter(o=>o&&o.id!=null&&o.id!==''&&String(o.id)!=='SELF').map(o=>`<option value="${escapeHtml(String(o.id))}">${escapeHtml(o.name||'Pemilik')}</option>`).join('')+'<option value="__none">Tanpa pemilik terkait</option>';if(el.__ownerHtml!==html){el.__ownerHtml=html;el.innerHTML=html;}el.value=Array.from(el.options||[]).some(o=>o.value===cur)?cur:'all';}
+function filterPiutangUtangRows(kind,rows){populatePiutangUtangOwnerFilter(kind);const status=document.getElementById(kind+'FilterStatus')?.value||'all',owner=document.getElementById(kind+'FilterOwner')?.value||'all',q=(document.getElementById(kind+'FilterSearch')?.value||'').trim().toLowerCase();return (Array.isArray(rows)?rows:[]).filter(x=>{if(status==='aktif'&&x.lunas)return false;if(status==='lunas'&&!x.lunas)return false;const oid=x.autoTitipanOwnerId||x.linkedOwnerId||x.ownerId||'';if(owner==='__none'&&oid)return false;if(owner!=='all'&&owner!=='__none'&&String(oid)!==owner)return false;return !q||[x.name,x.catatan,x.jenis].filter(Boolean).join(' ').toLowerCase().includes(q);});}
+function renderPiutangUtangFiltered(){if(typeof Piutang!=='undefined')Piutang.renderList();if(typeof Debt!=='undefined')Debt.renderList();}
+function onPiutangUtangFilterInput(){clearTimeout(window._piutangUtangFilterTimer);window._piutangUtangFilterTimer=setTimeout(renderPiutangUtangFiltered,180);}
 const Piutang={
 editId:null,
 _lunasState:false,
@@ -652,10 +656,10 @@ renderList(){
 if(typeof PiutangUtangInsight!=='undefined')PiutangUtangInsight.render();
 const el=document.getElementById('piutangList');
 if(!el)return;
-const list=D.piutang||[];
+const list=filterPiutangUtangRows('piutang',D.piutang||[]);
 if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">🤝</div><div class="empty-text">Belum ada piutang tercatat</div></div>';return;}
 const today=(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})());
-const active=Piutang.sortedActive();
+const active=Piutang.sortedActive().filter(p=>list.some(x=>sameId(x.id,p.id)));
 const lunas=list.filter(p=>p.lunas);
 const topOverdueDays=active.length?Piutang.overdueDays(active[0]):0;
 let summaryHtml='';
@@ -1005,7 +1009,7 @@ renderList(){
 if(typeof PiutangUtangInsight!=='undefined')PiutangUtangInsight.render();
 const el=document.getElementById('debtList');
 if(!el)return;
-const list=D.debts||[];
+const list=filterPiutangUtangRows('debt',D.debts||[]);
 // S583 sesi-11 (Rekomendasi #4): badge read-only "⚠️ nama belum sinkron" utk
 // baris utang yang linkedOwnerId-nya sudah di-rename lewat OwnerRegistry
 // tapi d.name (snapshot lama) belum ikut ter-update -- reuse PENUH

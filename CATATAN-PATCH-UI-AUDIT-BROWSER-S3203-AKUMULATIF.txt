@@ -1,0 +1,32 @@
+PATCH AKUMULATIF S3200 + S3201 + S3203 (build 3204) — dari baseline v3199 — audit UI/filter browser 2026-12-07
+Terapkan: salin semua file ke root app-main (menimpa). Sudah ter-build; tidak perlu build ulang. Nomor build 3204 (3203 terpakai build antara yang tidak dikirim).
+Isi zip = hanya file yang berbeda dari baseline v3199 (S3200 + S3201 + S3203).
+
+S3200 (sudah ada): input Kasir/Mobil 16px, tab Advisor membungkus, nama fitur Beranda 3 baris di <=380px, pengaman NaN.
+S3201 (sudah ada): semua .fi/.fs, textarea.fi, #chatInput, #laporanPeriodeSelect 16px di <=1023px (cegah zoom iOS).
+
+S3203 (baru) — temuan RINGAN audit filter R1..R8:
+R1  modules/finance/filter-laporan.js  txPenanggungKind()/txPenanggungOwnerId(): owners dari getAccOwnersEffective() tidak membawa isSelf,
+    jadi penanggung eksplisit 'SELF' dulu masuk "Dana Titipan". Sekarang ownerId==='SELF' = Milik Sendiri (helper _penOwnerIsSelf; isSelf lama tetap dihormati).
+    Hasil pada backup 6 Des 2026: Milik Sendiri 1.030 (dulu 1.010), Dana Titipan 8 (dulu 28).
+R2  modules/dashboard-hub/dashboard-hub-registry.js  entri baru aset-investasi (page aset, tab investasi, goTo investmentHoldingList). Cari "investasi" di Hub kini ada hasil.
+R3  index.html (+ app_production.html hasil build)  label assetOwnFilter: Milik sendiri/Investor/Pelanggan/Keluarga/Pihak ketiga (value tidak berubah).
+R4  modules/asset/aset.js  filter kepemilikan tanpa hasil -> "🔍 Tidak ada aset dengan kepemilikan ini"; pesan "Belum ada aset tercatat" hanya bila memang tidak ada aset.
+R5  modules/finance/filter-laporan.js  populateServiceFilterSelects(): label = nama grup (g.group) & nama komponen (name). ItemsForCategory tidak ada di katalog -> komponen kini diambil dari groupById().items.
+R6  index.html  placeholder kfSearch: "Cari catatan, kategori/sub, akun, nominal…".
+R7  modules/finance/kategori.js  populateCatSelect() (dipakai filter kfKat/fKat saja): kategori yang dipakai transaksi tapi tidak ada di D.categories (mis. Transfer) ikut tampil.
+R8  modules/finance/tagihan-kalender.js + modules/shared/modules-render.js  opsi "Tanpa kategori" (value __none) di filter kategori Tagihan, hanya muncul bila ada tagihan/arsip tanpa kategori. Jumlah baris tagihan-kalender.js tetap 1599 (gerbang ukuran).
+Perilaku lain TIDAK diubah. Berkas lain di zip: hasil build (bundle, index/app_production, sw.js, FILE-MAP, COVERAGE-PER-MODULE), FILE-HASHES-SHA256.txt (dibuat ulang), konstanta versi di file source (chat-action-handlers.js, features-helpers-global-security.js, modals.js, modules-calc.js, modules-render.js).
+
+Tes baru: tests/s3203-ringan-r1-r8-filter-audit.test.js (12 tes; 11 gagal di baseline, semua lulus sekarang).
+E2E backup asli (opt-in): BACKUP=/path/backup.json python3 e2e/s3203_filter_ringan.py  (28 pemeriksaan vs hitungan independen dari JSON).
+
+ROLLBACK
+- Cepat: kembalikan semua file ke zip patch S3202 sebelumnya (app-main baseline + patch S3202); tidak ada perubahan data/skema, jadi aman dua arah.
+- Per item: R1 hapus helper _penOwnerIsSelf & kembalikan 3 kondisi `o.isSelf`; R2 hapus 1 baris aset-investasi; R3/R6 kembalikan teks di index.html; R4 hapus
+  _assetCountBeforeOwnFilter; R5 kembalikan 2 ekspresi label; R7 hapus extraTxCategoriesForFilter; R8 hapus opsi __none & cabang `__none` di renderBillList.
+  Lalu `node scripts/build.js --require-minify` dan `python3 scripts/refresh-file-hashes.py --write`.
+- Setelah rollback, hapus tests/s3203-ringan-r1-r8-filter-audit.test.js dan e2e/s3203_filter_ringan.py.
+
+CATATAN gerbang: `node scripts/verify-release-ready.js` memblokir pada docs-sync (docs/index.html, app_production.html, sw.js, modern-ui-layer.css tidak sama dengan salinan di root).
+Ini SUDAH gagal di baseline v3199 (bukan akibat patch ini); jalankan `node scripts/sync-docs.js` saat rilis bila ingin menutupnya.
