@@ -3491,3 +3491,20 @@ font-size: 15px; line-height: 1;
 .titipan-owner-tbl thead{display:none}
 .titipan-owner-tbl .titipan-tbl-owner-cell{padding:0;border:0}
 }
+
+/* S3272: dialog kustom di atas onboarding (z 950) & PIN (900), di bawah scanner (970)/toast (999). */
+#infoModalOverlay,#confirmModalOverlay,#promptModalOverlay,#choiceModalOverlay,#pinPromptModalOverlay{z-index:960 !important;}
+
+/* S3274: target sentuh >=40px (Stok, Riwayat Servis, alur Shop); aturan dasar 36px dikunci tes lama. */
+#stockList .tx-item > .tx-del{width:40px;height:40px;min-width:40px;min-height:40px;}
+#servisList .servis-history-item > .servis-history-delete,#servisList .servis-history-item > .servis-history-edit,#servisList .servis-history-item > .servis-history-edit-session,#servisList .servis-history-session-summary > .servis-history-delete,#servisList .servis-history-session-summary > .servis-history-edit-session{min-width:40px;min-height:40px;}
+#servisList .servis-history-item > .servis-history-delete,#servisList .servis-history-session-summary > .servis-history-delete{width:40px;height:40px;}
+.servis-history-month-head{min-height:40px;}
+#page-shop #businessFlowBody > .bf-row{min-height:40px;display:flex;align-items:center;}
+
+/* S3275: kontras tile stok-habis & label .fl; area tap toggle/checkbox >=40px */
+.kasir-tile.kasir-tile-disabled{opacity:.78;}
+html body[data-theme][data-theme][data-theme] .fl{opacity:1;}
+.tgl-switch::after{content:'';position:absolute;inset:-8px -6px;}
+label:not(.tgl-switch):has(> input[type="checkbox"]){min-height:40px;display:flex;align-items:center;gap:8px;}
+input[type="checkbox"] + label[for]{display:inline-flex;align-items:center;min-height:40px;}

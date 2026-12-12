@@ -1,0 +1,321 @@
+{
+ "debts": [
+  {
+   "id": 1786279125156,
+   "name": "Keluarga",
+   "nilai": 9000000,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-08-09",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan aset: Vario 110",
+   "lunas": false,
+   "linkedAssetId": 1786279125155,
+   "linkedOwnerId": "FAMILY",
+   "billId": null
+  },
+  {
+   "id": 1787957104054,
+   "name": "istri",
+   "jenis": "lainnya",
+   "nilai": 350000,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-08-29",
+   "jatuhTempo": "",
+   "catatan": "",
+   "assetId": "",
+   "lunas": false,
+   "billId": null
+  },
+  {
+   "id": 1788171479637,
+   "name": "renov",
+   "nilai": 200000,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-08-31",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan investasi: Sucorinvest",
+   "lunas": false,
+   "linkedInvestmentId": 1786153518867,
+   "linkedOwnerId": "1786280552108",
+   "billId": null,
+   "titipanTargetNilai": 200000
+  },
+  {
+   "id": 1788171497886,
+   "name": "renov",
+   "nilai": 170000,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-08-31",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan investasi: Schorder",
+   "lunas": false,
+   "linkedInvestmentId": 1786153518844,
+   "linkedOwnerId": "1786280552108",
+   "billId": null,
+   "titipanTargetNilai": 170000
+  },
+  {
+   "id": 1788171518515,
+   "name": "renov",
+   "nilai": 100580,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-08-31",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan investasi: Bni am",
+   "lunas": false,
+   "linkedInvestmentId": 1786153518848,
+   "linkedOwnerId": "1786280552108",
+   "billId": null,
+   "titipanTargetNilai": 100580
+  },
+  {
+   "id": 1788340130377,
+   "name": "Pinjam Dana Titipan: renov",
+   "jenis": "lainnya",
+   "nilai": 377247,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-09-02",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari transaksi pinjam Dana Titipan ()",
+   "lunas": false,
+   "autoTxId": 1788340130360,
+   "autoTitipanOwnerId": "1786280552108",
+   "billId": null,
+   "assetId": ""
+  },
+  {
+   "id": 1788868356700,
+   "name": "Pinjam Dana Titipan: renov",
+   "jenis": "lainnya",
+   "nilai": 50000,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-09-08",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari transaksi pinjam Dana Titipan ()",
+   "lunas": false,
+   "autoTxId": 1788868356679,
+   "autoTitipanOwnerId": "1786280552108",
+   "billId": null,
+   "assetId": ""
+  },
+  {
+   "id": 1795163081817,
+   "name": "renov",
+   "nilai": 8535910,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-11-20",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan investasi: Majoris",
+   "lunas": false,
+   "linkedInvestmentId": 1795163081772,
+   "linkedOwnerId": "1786280552108",
+   "billId": null,
+   "titipanTargetNilai": 8535910
+  },
+  {
+   "id": 1795163081818,
+   "name": "mas sihab",
+   "nilai": 1700000,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-11-20",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan investasi: Majoris",
+   "lunas": false,
+   "linkedInvestmentId": 1795163081772,
+   "linkedOwnerId": "1786237630950",
+   "billId": null,
+   "titipanTargetNilai": 1700000
+  },
+  {
+   "id": 1795223416813,
+   "name": "home in",
+   "jenis": "lainnya",
+   "nilai": 1563100,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-11-21",
+   "jatuhTempo": "",
+   "catatan": "Bagi hasil proyek: wallpanel. Dana tertahan, bukan utang kas. Dibayar lewat pencairan ke penerima.",
+   "lunas": true,
+   "billId": null,
+   "linkedOwnerId": "1794734731912",
+   "renovBagiProjectId": 1794663148350,
+   "renovBagiOwnerId": "1794734731912",
+   "tglLunas": "2026-11-21"
+  },
+  {
+   "id": 1795233100004,
+   "name": "home in",
+   "nilai": 787,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-11-21",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan akun: Rekening home in",
+   "lunas": false,
+   "linkedAccountId": "acc_homein_148350",
+   "linkedOwnerId": "1794734731912",
+   "billId": null
+  },
+  {
+   "id": 1799000000003,
+   "name": "home in",
+   "nilai": 1562313,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-12-06",
+   "jatuhTempo": "",
+   "catatan": "Dana titipan investasi: Bahana Likuid Plus",
+   "lunas": false,
+   "titipanTargetNilai": 1562313,
+   "linkedInvestmentId": 1799000000001,
+   "linkedOwnerId": "1794734731912",
+   "billId": null
+  },
+  {
+   "id": 1796520700001,
+   "name": "Pinjam Dana Titipan: renov",
+   "jenis": "lainnya",
+   "nilai": 271326,
+   "bunga": 0,
+   "cicilanBulanan": 0,
+   "tanggal": "2026-12-06",
+   "jatuhTempo": "",
+   "lunas": false,
+   "billId": null,
+   "assetId": "",
+   "autoTitipanOwnerId": "1786280552108",
+   "catatan": "Selisih dana renov vs Bibit 06-12-2026: hak Rp11.693.585 - (Majoris+Sucorinvest+Schorder+Bni am Rp10.995.012) - pinjaman lama Rp427.247. Utang SELF ke renov."
+  }
+ ],
+ "piutang": [
+  {
+   "id": 1785417641201,
+   "name": "istri",
+   "nilai": 100000,
+   "tanggal": "2026-07-30",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari pembayaran \"Septictank\" (Ditanggung Bersama)",
+   "lunas": true,
+   "autoBillId": 1782920488666,
+   "autoTxId": 1785330902900
+  },
+  {
+   "id": 1788213562914,
+   "name": "istri",
+   "nilai": 100000,
+   "tanggal": "2026-09-01",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari pembayaran \"Septictank\" (Ditanggung Bersama)",
+   "lunas": true,
+   "autoBillId": 1782920488666,
+   "autoTxId": 1788213562872,
+   "assetId": ""
+  },
+  {
+   "id": 1790975580299,
+   "name": "istri",
+   "nilai": 100000,
+   "tanggal": "2026-10-03",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari pembayaran \"Septictank\" (Ditanggung Bersama)",
+   "lunas": true,
+   "autoBillId": 1782920488666,
+   "autoTxId": 1790975580293,
+   "assetId": ""
+  },
+  {
+   "id": 1793407613895,
+   "name": "istri",
+   "nilai": 100000,
+   "tanggal": "2026-10-31",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari pembayaran \"Septictank\" (Ditanggung Bersama)",
+   "lunas": true,
+   "autoBillId": 1782920488666,
+   "autoTxId": 1793407613879,
+   "assetId": "",
+   "linkedPayoffTxId": 1796247026305
+  },
+  {
+   "id": 1795246136396,
+   "name": "istri",
+   "nilai": 50000,
+   "tanggal": "2026-11-21",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari pembayaran \"Septictank\" (Ditanggung Bersama)",
+   "lunas": false,
+   "autoBillId": 1782920488666,
+   "autoTxId": 1795246136381,
+   "assetId": ""
+  },
+  {
+   "id": 1796642118325,
+   "name": "Talangan Dana Titipan: home in",
+   "nilai": 212000,
+   "tanggal": "2026-12-03",
+   "jatuhTempo": "",
+   "catatan": "Otomatis dari transaksi talangan Dana Titipan (Bayar: RAB wallpanel - Lem Kuning Taco Active Serbaguna 2,5 Kg)",
+   "lunas": false,
+   "autoTxId": 1796253642740,
+   "autoTitipanOwnerId": "1794734731912"
+  }
+ ],
+ "ownerRegistry": [
+  {
+   "id": "1786237524271",
+   "name": "Aku"
+  },
+  {
+   "id": "1786237630950",
+   "name": "mas sihab"
+  },
+  {
+   "id": "1786280552108",
+   "name": "renov"
+  },
+  {
+   "id": "1786526070706",
+   "name": "Investor"
+  },
+  {
+   "id": "1788068254744",
+   "name": "istri"
+  },
+  {
+   "id": "1794734731912",
+   "name": "home in"
+  }
+ ],
+ "titipanCommitments": [
+  {
+   "id": 1786619520868,
+   "ownerId": "1786280552108",
+   "ownerName": "renov",
+   "principalAmount": 11000000,
+   "committedDate": "",
+   "notes": "",
+   "createdAt": 1786619520868,
+   "updatedAt": 1786619520868
+  },
+  {
+   "id": 1786754489906,
+   "ownerId": "1786237630950",
+   "ownerName": "mas sihab",
+   "principalAmount": 1700000,
+   "committedDate": "",
+   "notes": "",
+   "createdAt": 1786754489905,
+   "updatedAt": 1788171804493
+  }
+ ]
+}

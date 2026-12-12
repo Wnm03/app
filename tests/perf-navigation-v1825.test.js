@@ -13,7 +13,7 @@ test('Keuangan page navigation is top-tab scoped',()=>{
   const j=a.indexOf("if(name==='shop')",i);
   const body=a.slice(i,j);
   assert.match(body,/const tab=getActivePageTab\('page-keuangan','kelola'\)/);
-  assert.match(body,/if\(tab==='kelola'\)/);
+  assert.match(body,/if\(tab==='kelola'(\|\|tab==='ringkasan')?\)/);
   assert.match(body,/else if\(tab==='tagihan'\)/);
   assert.match(body,/else if\(tab==='budget'\)/);
   assert.match(body,/else if\(tab==='laporan'\)/);

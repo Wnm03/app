@@ -8,7 +8,7 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 test('S2311 #2: nav plus has useful fallback actions instead of a dead-end toast', () => {
   const html = read('index.html');
   const actions = read('modules/shared/action-wrappers.js');
-  assert.match(html, /id="navFabFallbackMenu"[\s\S]*?navQuickOpenIncome[\s\S]*?navQuickOpenExpense[\s\S]*?navQuickOpenBbm[\s\S]*?navQuickOpenServis/);
+  assert.match(html, /id="navFabFallbackMenu"[\s\S]*?navQuickOpenExpense[\s\S]*?navQuickOpenIncome[\s\S]*?navQuickOpenBbm[\s\S]*?navQuickOpenServis/);
   assert.match(actions, /function navFabToggle\(el\)[\s\S]*?navFabFallbackMenu/);
   assert.match(actions, /function navQuickOpenIncome\(\)[\s\S]*?openTxModal\('income'\)/);
   assert.match(actions, /function navQuickOpenBbm\(\)[\s\S]*?openBbmModal\(\)/);

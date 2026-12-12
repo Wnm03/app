@@ -122,7 +122,7 @@ const DashboardHubOverview = {
       const _d = (typeof D !== 'undefined' && D) ? D : {};
       const _noTx = !Array.isArray(_d.transactions) || !_d.transactions.length;
       if (_noTx) {
-        const hasAcc = Array.isArray(_d.accounts) && _d.accounts.length > 0;
+        const hasAcc = Array.isArray(_d.accounts) && _d.accounts.some((a) => a && (!['acc_cash', 'acc_bri', 'acc_gopay', 'acc_seabank'].includes(a.id) || Number(a.balance) !== 0)); // S3273: akun bawaan tidak dihitung 'sudah ditambah'
         const hasBud = Array.isArray(_d.budgets) && _d.budgets.length > 0;
         const step = (n, ico, title, sub, done, action, args) => `
           <button type="button" class="dhb-ov-att dhb-ov-info${done ? ' dhb-ov-start-done' : ''}" data-action="${action}"${args ? ` data-args='${_dhoEsc(JSON.stringify(args))}'` : ''}>

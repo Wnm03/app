@@ -38,7 +38,8 @@ test('S2610: finance-scoped refresh renders only the visible finance/dashboard s
   const fn = between(helpers, 'function refreshAfterMutation(opts)', 'function save(opts)');
   assert.match(fn, /if\(opts\.domain==='finance'\)/);
   assert.match(fn, /if\(isVisible\('page-keuangan'\)\)/);
-  assert.match(fn, /else if\(isVisible\('page-dashboard'\)\)/);
+  assert.match(fn, /else if\(dashVisible\(\)\)/);
+  assert.match(fn, /isVisible\('page-dashboard-hub'\)/); // S3272: id Beranda sebenarnya page-dashboard-hub
   assert.match(fn, /renderKeuangan/);
   assert.match(fn, /renderDashboard/);
 });

@@ -1028,9 +1028,9 @@ toast('❌ File backup tidak dapat dibaca. Silakan pilih file lain.');
 _finishRestoreInput();
 }
 }
-let _autoBackupTriggered=false;
+let _autoBackupTriggered=false; function _hasBackupWorthyData(){try{return ['transactions','assets','bills','debts','piutang','targets','reminders','products','cobek','renovProjects','bbmLogs','servisLogs','workDays','tukangWorkers'].some(k=>Array.isArray(D&&D[k])&&D[k].length>0);}catch(e){void e;return true;}} // S3272: profil baru (tanpa data) tidak di-backup otomatis
 function _autoBackupIfOverdue(){
-if(_autoBackupTriggered)return;
+if(_autoBackupTriggered||!_hasBackupWorthyData())return;
 _autoBackupTriggered=true;
 setTimeout(()=>{
 // S18-Obs6: tanpa toast "dijalankan" di depan; hasil sebenarnya ditampilkan runFullBackup() sendiri. Penolakan promise ditangkap.

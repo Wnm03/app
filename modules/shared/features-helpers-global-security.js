@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3131-transfer-engine-single-source-3271';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3131-transfer-engine-single-source-3271';
+const APP_BUILD_VERSION = 's3131-transfer-engine-single-source-3286';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3131-transfer-engine-single-source-3286';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -660,10 +660,10 @@ function clearPerfIndexes(){_perfAccountIndex={src:null,len:-1,map:null};_perfCa
     if(!el)return false;
     if(el.hidden)return false;
     if(el.style&&el.style.display==='none')return false;
-    if(el.classList&&el.classList.contains('u-dnone'))return false;
+    if(el.classList&&(el.classList.contains('u-dnone')||(el.classList.contains('page')&&!el.classList.contains('active'))))return false; // S3272: .page tanpa .active = tersembunyi (dulu dianggap terlihat -> Beranda tak di-render ulang)
     return true;
   };
-  const safe=(name,fn)=>{
+  const dashVisible=()=>isVisible('page-dashboard')||isVisible('page-dashboard-hub'); const safe=(name,fn)=>{
     const t0=(typeof performance!=='undefined'&&performance.now)?performance.now():0;
     try{if(typeof fn==='function')fn();}
     catch(e){console.error('S1841 scoped mutation refresh failed: '+name,e);}
@@ -680,7 +680,7 @@ function clearPerfIndexes(){_perfAccountIndex={src:null,len:-1,map:null};_perfCa
       if(opts.bills!==false)safe('renderBillList',typeof renderBillList==='function'?renderBillList:null);
       if(opts.bills!==false)safe('checkBills',typeof checkBills==='function'?checkBills:null);
       if(opts.debt)safe('renderDebtList',typeof renderDebtList==='function'?renderDebtList:null);
-    }else if(isVisible('page-dashboard')){
+    }else if(dashVisible()){
       // A finance mutation made while the dashboard is the visible page only needs
       // the dashboard refresh; renderKeuangan() would be completely hidden work.
       safe('renderDashboard',typeof renderDashboard==='function'?renderDashboard:null);
@@ -694,11 +694,11 @@ function clearPerfIndexes(){_perfAccountIndex={src:null,len:-1,map:null};_perfCa
   // Investment, Renovasi, etc. from synchronously repainting hidden Dashboard/Finance.
   // Callers that explicitly need a second visible domain can still request it via a
   // domain-specific branch above.
-  if(opts.dashboard&&isVisible('page-dashboard'))
+  if(opts.dashboard&&dashVisible())
     safe('renderDashboard',typeof renderDashboard==='function'?renderDashboard:null);
-  if(opts.finance&&isVisible('page-keuangan')&&!isVisible('page-dashboard'))
+  if(opts.finance&&isVisible('page-keuangan')&&!dashVisible())
     safe('renderKeuangan',typeof renderKeuangan==='function'?renderKeuangan:null);
-  if(opts.carNotes&&isVisible('page-carnotes')&&!isVisible('page-dashboard')&&!isVisible('page-keuangan'))
+  if(opts.carNotes&&isVisible('page-carnotes')&&!dashVisible()&&!isVisible('page-keuangan'))
     safe('renderCnTab',typeof renderCnTab==='function'?renderCnTab:null);
 }function save(opts){
 if(typeof kwScopeInvalidate==='function')kwScopeInvalidate();
@@ -729,7 +729,7 @@ const _tTitipan=(typeof performance!=='undefined'&&performance.now)?performance.
 TitipanSync.reconcileAccounts({accountIds:_saveAccountIds});
 if(_tTitipan)_perfMark('save:TitipanSync',_tTitipan);
 }
-if(_saveFinanceMutation&&typeof syncLinkedAssetNilaiFromAkun==='function')syncLinkedAssetNilaiFromAkun({accountIds:_saveAccountIds});
+if(_saveFinanceMutation&&typeof syncLinkedAssetNilaiFromAkun==='function')syncLinkedAssetNilaiFromAkun({accountIds:_saveAccountIds}); if(typeof DebtLedger!=='undefined'&&DebtLedger&&typeof DebtLedger.sync==='function'){try{DebtLedger.sync();}catch(_dlErr){console.warn('DebtLedger.sync gagal',_dlErr);}} // S3279: riwayat utang/piutang di gerbang save() tunggal
 if(_saveFinanceMutation&&typeof invalidateCashflowForecastCache==='function')invalidateCashflowForecastCache();
 if(_saveFinanceMutation&&typeof FinanceIntelligence!=='undefined'&&typeof FinanceIntelligence.invalidateCache==='function')FinanceIntelligence.invalidateCache();
 // S1752: one mutation clock for Car Notes caches/audits. All feature engines remain the SoT.

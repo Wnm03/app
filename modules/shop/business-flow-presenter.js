@@ -367,7 +367,7 @@ const BusinessFlowPresenter = {
       const clickAttrs = card.onClick
         ? ` data-action="${escapeHtml(card.onClick.action)}" data-args="${escapeHtml(JSON.stringify(card.onClick.args))}"`
         : '';
-      return `<div class="u-fs12 u-lh15${card.onClick ? ' u-pointer' : ''}"${clickAttrs}>${escapeHtml(`${icon} ${prefix}: ${card.value}`)}</div>`;
+      return `<div class="u-fs12 u-lh15 bf-row${card.onClick ? ' u-pointer' : ''}"${card.onClick ? ' role="button" tabindex="0"' : ''}${clickAttrs}>${escapeHtml(`${icon} ${prefix}: ${card.value}`)}</div>`;
     }).join('');
   },
 

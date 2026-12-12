@@ -27,14 +27,23 @@ var BillDebtPiutangCanonicalWriter = (function(){
     if(typeof mutator==='function')mutator(row,idx);
     return row;
   }
+  // S3279: jejak baris utang/piutang yang dihapus dititipkan ke baris saudara (DebtLedger) agar riwayat kelompok utuh.
+  function noteGone(key,gone){
+    if((key!=='debts'&&key!=='piutang')||!gone.length)return;
+    try{if(typeof DebtLedger!=='undefined'&&DebtLedger&&typeof DebtLedger.noteRemoved==='function')DebtLedger.noteRemoved(key,gone);}catch(e){void e;}
+  }
   function removeById(key,id){
     const list=arr(key), before=list.length;
+    const gone=list.filter(x=>x&&same(x.id,id));
     D[key]=list.filter(x=>!(x&&same(x.id,id)));
+    noteGone(key,gone);
     return before-D[key].length;
   }
   function removeByPredicate(key,predicate){
     const list=arr(key), before=list.length;
+    const gone=list.filter((x,i)=>predicate(x,i));
     D[key]=list.filter((x,i)=>!predicate(x,i));
+    noteGone(key,gone);
     return before-D[key].length;
   }
   function replace(key,next){

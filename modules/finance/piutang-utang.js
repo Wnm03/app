@@ -667,7 +667,7 @@ if(topOverdueDays>0){
 summaryHtml=`<div class="u-fs12 u-cacc2 u-r10 u-mb10 u-lh15" style="padding:9px 11px;background:var(--accent2-soft)">🔥 <b>Prioritas tagih: ${escapeHtml(active[0].name)}</b> — ${fmt(active[0].nilai)}, sudah lewat jatuh tempo ${topOverdueDays} hari. Piutang yang telat lama & nominalnya besar makin berisiko jadi macet, tagih ini duluan.</div>`;
 }
 const ordered=[...active,...lunas];
-el.innerHTML=summaryHtml+ordered.map((p,idx)=>{
+const _pRowsArr=ordered.map((p,idx)=>{
 // BUGFIX (audit pola sama S601 InvestmentListUI._renderList "0 reaksi"): baris ini
 // panggil resolveEntryAssetSelfPorsi()/overdueDays() per-piutang TANPA try/catch --
 // 1 piutang error bikin SELURUH .map() throw sebelum el.innerHTML ke-assign, daftar
@@ -715,7 +715,10 @@ return `<div class="tx-item u-pointer" data-action="openPiutangModal" data-args=
 if(typeof console!=='undefined'&&console.error)console.error('[Piutang.renderList] gagal render piutang',p&&p.id,err);
 return `<div class="tx-item u-pointer" data-action="openPiutangModal" data-args="${escapeHtml(JSON.stringify([p.id]))}"><div class="tx-icon u-bgaccsoft">🤝</div><div class="tx-info"><div class="tx-name">${escapeHtml(p.name||'(tanpa nama)')} <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="Gagal menghitung data piutang ini — tap untuk buka & cek">⚠️</span></div></div><div class="tx-amount">⚠️</div></div>`;
 }
-}).join('');
+});
+let _pHtml=_pRowsArr.join('');
+if(typeof DebtLedger!=='undefined'&&DebtLedger&&typeof DebtLedger.compose==='function'){try{_pHtml=DebtLedger.compose('piutang',ordered,_pRowsArr,{valueOf:(p0)=>Number(p0.nilai)||0});}catch(err){if(typeof console!=='undefined'&&console.error)console.error('[Piutang.renderList] gagal mengelompokkan, pakai daftar datar',err);}}
+el.innerHTML=summaryHtml+_pHtml;
 }
 };
 // isDebtOwnershipSelf(d) — helper REUSE dari OwnershipEngine (Sesi 255,
@@ -1005,6 +1008,18 @@ totalCicilanBulanan(){return(D.debts||[]).filter(isDebtOwnershipSelf).filter(d=>
 billCicilanAktif(){
 return(D.bills||[]).filter(b=>b.kind==='cicilan'&&b.sisaTenor!=null&&b.sisaTenor>0);
 },
+// S3279: susun daftar jadi seksi (Wajib dibayar / Titipan / Bagi hasil) + kartu kelompok per kreditur dgn riwayat lengkap.
+// Murni tampilan: total & rumus utang tidak berubah. DebtLedger belum dimuat -> daftar datar seperti sebelumnya.
+_composeRows(list,rowsArr,billRowsHtml,billOutstanding,billCount){
+const flat=()=>rowsArr.join('')+billRowsHtml;
+if(typeof DebtLedger==='undefined'||!DebtLedger||typeof DebtLedger.compose!=='function')return flat();
+try{
+return DebtLedger.compose('debt',list,rowsArr,{
+valueOf:(d,sec)=>sec==='wajib'?(isDebtOwnershipSelf(d)?(d.nilai||0)*(resolveEntryAssetSelfPorsi(d)/100):0):(Number(d.nilai)||0),
+extra:{wajib:{html:billRowsHtml,total:billOutstanding||0,count:billCount||0}}
+});
+}catch(err){if(typeof console!=='undefined'&&console.error)console.error('[Debt._composeRows] gagal mengelompokkan, pakai daftar datar',err);return flat();}
+},
 renderList(){
 if(typeof PiutangUtangInsight!=='undefined')PiutangUtangInsight.render();
 const el=document.getElementById('debtList');
@@ -1030,7 +1045,7 @@ document.getElementById('debtTotalVal').textContent=fmtFull(Debt.totalValue()+bi
 document.getElementById('debtCicilanVal').textContent=fmtFull(Debt.totalCicilanBulanan()+billBulanan);
 if(!list.length&&!billCicilan.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></div><div class="empty-text">Belum ada utang tercatat</div><button class="btn btn-ghost btn-sm empty-cta" type="button" data-action="openDebtModal">Catat utang</button></div>';return;}
 const today=(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})());
-const debtRowsHtml=list.map(d=>{
+const debtRowsArr=list.map(d=>{
 // BUGFIX (audit pola sama S601 "0 reaksi"): try/catch per-utang, 1 baris error
 // tidak lagi menjatuhkan seluruh Buku Utang.
 try{
@@ -1087,7 +1102,7 @@ return `<div class="tx-item u-pointer" data-action="openDebtModal" data-args="${
 if(typeof console!=='undefined'&&console.error)console.error('[Debt.renderList] gagal render utang',d&&d.id,err);
 return `<div class="tx-item u-pointer" data-action="openDebtModal" data-args="${escapeHtml(JSON.stringify([d.id]))}"><div class="tx-icon" style="background:var(--accent2-soft)">📕</div><div class="tx-info"><div class="tx-name">${escapeHtml(d.name||'(tanpa nama)')} <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="Gagal menghitung data utang ini — tap untuk buka & cek">⚠️</span></div></div><div class="tx-amount">⚠️</div></div>`;
 }
-}).join('');
+});
 // KW-170: baris cicilan barang — read-only dari sini (edit/hapus/riwayat
 // pembayaran tetap lewat alur Tagihan yang sudah ada, krn datanya D.bills
 // bukan D.debts). Klik baris -> Riwayat Pembayaran (openBillHistory, sama
@@ -1105,7 +1120,7 @@ if(typeof console!=='undefined'&&console.error)console.error('[Debt.renderList] 
 return `<div class="tx-item u-pointer" data-action="openBillHistory" data-args="${escapeHtml(JSON.stringify([b.id]))}"><div class="tx-icon" style="background:var(--accent2-soft)">🛒</div><div class="tx-info"><div class="tx-name">${escapeHtml(b.name||'(tanpa nama)')} <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="Gagal menghitung data cicilan ini">⚠️</span></div></div><div class="tx-amount">⚠️</div></div>`;
 }
 }).join('');
-el.innerHTML=debtRowsHtml+billRowsHtml;
+el.innerHTML=Debt._composeRows(list,debtRowsArr,billRowsHtml,billOutstanding,billCicilan.length);
 if(typeof DebtStrategy!=='undefined')DebtStrategy.render();
 }
 };

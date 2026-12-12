@@ -12,6 +12,7 @@ const GROUP_A = [
   'modules/finance/finance-event-outbox.js',
   'modules/finance/finance-cross-entity-atomic.js',
   'modules/finance/bill-debt-piutang-canonical-writer.js',
+  'modules/finance/debt-ledger.js',
   'modules/finance/bill-debt-piutang-reconciler.js',
   'modules/shared/pwa-ux-performance.js',
   'modules/shared/a11y-action-controls.js',

@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3271';
+const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3286';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -58,7 +58,7 @@ if(name==='dashboard')renderDashboard();
 if(name==='dashboard-hub'&&typeof DashboardHub!=='undefined')DashboardHub.render();
 if(name==='keuangan'){
   const tab=getActivePageTab('page-keuangan','kelola');
-  if(tab==='kelola'){
+  if(tab==='kelola'||tab==='ringkasan'){ /* S3273: tab default 'ringkasan' dulu tak punya cabang -> label bulan kosong di kunjungan pertama */
     populateKeuFilters();loadKeuFilterPrefsIntoDOM();renderKeuangan();
   }else if(tab==='tagihan'){
     renderBillList();

@@ -64,6 +64,8 @@ ScannerSession.isActive();
 // permanen" (lihat komentar lengkap di openModal()). Titik tunggal ini dipakai
 // supaya fix-nya otomatis cover semua 5 dialog sekaligus.
 function _openDialogOverlay(el){
+// S3272: overlay dialog ada di dalam #mainApp yang masih display:none selama onboarding/PIN -> dialog (mis. "PIN harus 4 digit") tidak pernah terlihat. Pindahkan ke <body> bila induknya tersembunyi.
+try{const _par=el.parentElement;if(_par&&_par!==document.body&&_par.getClientRects&&!_par.getClientRects().length)document.body.appendChild(el);}catch(e){void e;}
 el.classList.add('open');
 void el.offsetWidth;
 // FIX (audit UI/UX aksesibilitas keyboard, lanjutan sesi focus-trap
@@ -234,7 +236,15 @@ try{
 if(el && typeof el.scrollIntoView==='function'){
 const run=()=>{
 // S2313 U-04: 'start' menggulung halaman ~539px saat render awal Mobil; 'nearest' hanya menggulung bila tab di luar layar.
+// S3272: kalau tab berada di luar layar SECARA VERTIKAL (render awal di HP pendek, mis. 360x640), jangan gulung halaman --
+// itu membuat #scrollRoot ikut turun ~233px dan nav-scroll.js menyembunyikan nav bawah. Cukup gulung bar tab secara horizontal.
+let _vertOff=false;
+try{const _r=el.getBoundingClientRect();const _vh=(typeof window!=='undefined'&&window.innerHeight)||0;_vertOff=!!(_vh&&(_r.bottom<0||_r.top>_vh));}catch(e){void e;}
+if(_vertOff){
+try{const _bar=el.parentElement;if(_bar&&_bar.scrollWidth>_bar.clientWidth){_bar.scrollLeft=Math.max(0,el.offsetLeft-(_bar.clientWidth-el.offsetWidth)/2);}}catch(e){void e;}
+}else{
 try{ el.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'}); }catch(e){void e;}
+}
 try{
 if(el.classList && typeof el.classList.add==='function'){
 el.classList.remove('flash-highlight');
