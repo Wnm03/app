@@ -836,7 +836,7 @@ if(!list.length){el.innerHTML='<div class="empty"><div class="empty-text">Belum 
 const sorted=list.slice().sort(function(a,b){return (b.date||'').localeCompare(a.date||'');});
 el.innerHTML=sorted.map(function(entry){
 return '<div class="reminder-item"><div class="u-flex1"><div class="u-fs12t2">'+escapeHtml(entry.date||'')+'</div><div class="u-fs13">'+escapeHtml(entry.text||'')+'</div></div>'
-+'<button class="card-setting-btn" data-action="openCatatan" data-args="'+escapeHtml(JSON.stringify([curCatatan,entry.id]))+'" aria-label="Edit">✏️</button>'
++'<button class="card-setting-btn" data-action="openCatatan" data-args="'+escapeHtml(JSON.stringify([curCatatan,entry.id]))+'" aria-label="Edit"></button>'
 +'<button class="tx-del" data-action="deleteCatatanAnak" data-args="'+escapeHtml(JSON.stringify([entry.id]))+'" aria-label="Hapus">🗑</button></div>';
 }).join('');
 }

@@ -62,26 +62,26 @@ const provider=D.profile.apiProvider||'claude';
 if(!apiKey){toast('⚠️ Belum ada API Key. Isi dulu di Pengaturan → AI Asisten.');return;}
 FuelPriceRef._draft=null;
 const applyBtn=document.getElementById('fuelRefApplyBtn'); if(applyBtn)applyBtn.disabled=true;
-document.getElementById('fuelRefBody').innerHTML='<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Mencari harga BBM terbaru via web search... (bisa 10-30 detik)</div></div>';
+document.getElementById('fuelRefBody').innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Mencari harga BBM terbaru via web search... (bisa 10-30 detik)</div></div>';
 openModal('fuelRefModal');
 if(btn){btn.disabled=true;btn.textContent='🔍 Mencari...';}
 try{
 const r=await callAIProviderRaw(FuelPriceRef.systemPrompt(),[{role:'user',content:'Cari & kasih harga BBM Pertamina terbaru (6 jenis) sesuai format JSON yang diminta.'}],{maxTokens:2048,webSearch:true});
 if(!r.ok){
 const label=provider==='gemini'?'Gemini':'Claude';
-document.getElementById('fuelRefBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div></div>`;
+document.getElementById('fuelRefBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div></div>`;
 return;
 }
 const textOut=r.text;
 const parsed=RefAI._parseJSON(textOut);
 if(!parsed){
-document.getElementById('fuelRefBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Balasan AI tidak bisa dibaca sebagai data harga BBM. Coba lagi.</div></div>`;
+document.getElementById('fuelRefBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Balasan AI tidak bisa dibaca sebagai data harga BBM. Coba lagi.</div></div>`;
 return;
 }
 FuelPriceRef._draft=parsed;
 FuelPriceRef.renderDraft();
 }catch(e){
-document.getElementById('fuelRefBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal cek: ${escapeHtml(e.message||String(e))}</div></div>`;
+document.getElementById('fuelRefBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal cek: ${escapeHtml(e.message||String(e))}</div></div>`;
 }finally{
 if(btn){btn.disabled=false;btn.textContent='🔄 Cek Update Harga BBM via AI';}
 FuelPriceRef._ensureStore();

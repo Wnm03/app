@@ -434,7 +434,7 @@ const InvestmentListUI = {
     // -> tanpa checkbox tapi tetap menyaring ("0 dari 13 holding"). Bersihkan dulu.
     InvestmentListUI._pruneStaleFilter(allHoldings);
     if (!allHoldings.length) {
-      el.innerHTML = ghostBanner + '<div class="empty"><div class="empty-icon">💹</div><div class="empty-text">Belum ada holding investasi tercatat</div></div>';
+      el.innerHTML = ghostBanner + '<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></div><div class="empty-text">Belum ada holding investasi tercatat</div></div>';
       return;
     }
     // filterBar (S662) — dibangun dari allHoldings (SEBELUM difilter) supaya opsi
@@ -447,7 +447,7 @@ const InvestmentListUI = {
     const filterBar = InvestmentListUI._renderTypeBar(allHoldings) + InvestmentListUI._renderSortBar(allHoldings) + InvestmentListUI._renderFilterBar(allHoldings);
     const holdings = InvestmentListUI._sortHoldings(allHoldings.filter(InvestmentListUI._holdingMatchesFilter));
     if (!holdings.length) {
-      el.innerHTML = filterBar + ghostBanner + '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada holding yang cocok dengan filter ini</div>'
+      el.innerHTML = filterBar + ghostBanner + '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada holding yang cocok dengan filter ini</div>'
         + '<button type="button" class="btn btn-primary btn-sm u-mt8" data-action="InvestmentListUI.onFilterResetAll">✖ Hapus Semua Filter</button></div>';
       return;
     }

@@ -1,5 +1,5 @@
 // E2E permanen (opt-in) — S2930: audit UI + fungsi memakai BACKUP ASLI, semua pemeriksaan INVARIAN (tanpa angka tetap).
-// Cakupan: A halaman (render, NaN/undefined, overflow), B klik semua tombol aman, C Pembanding Kulak (quote/compare/PO tidak ubah stok/kas),
+// Cakupan: A halaman (render, NaN/undefined, overflow), B klik semua tombol aman, C Pembanding Kulak (banding/papan harga baca-saja, tidak ubah stok/kas),
 //          D simpan pemasukan/pengeluaran/BBM (saldo berubah tepat), E hapus transaksi (saldo kembali tepat), F restore backup (jumlah data sama).
 // Data pribadi TIDAK ikut repo: backup dibaca dari env dan hanya dimuat ke browser (salinan di memori), tidak ditulis ke mana pun.
 //
@@ -73,37 +73,22 @@ const NOISE = /ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|Failed to load re
     if (await ev(() => typeof ShopPurchaseCompare !== 'undefined' && (D.products || []).length > 0)) {
       const e0 = errs.length;
       await ev(() => { showPage('shop'); setShopTab('kulak'); }); await sleep(900);
+      // S3211: alur quote/PO dihapus sejak S2924; Pembanding Kulak kini hanya papan harga + banding (baca-saja).
       const r = await ev(async () => {
-        const pr = D.products.find((x) => (x.ownership || 'SELF') === 'SELF') || D.products[0]; if (!pr.satuan) pr.satuan = 'pcs';
-        let su = (D.produsen || [])[0]; if (!su) { D.produsen = D.produsen || []; su = { id: 's_audit', name: 'Supplier Audit' }; D.produsen.push(su); }
+        const pr = D.products.find((x) => (x.ownership || 'SELF') === 'SELF') || D.products[0];
+        const snap = () => JSON.stringify([pr.hargaBeli, pr.stock, D.transactions.length, (D.purchaseOrders || []).length, D.accounts.map((a) => recalcAccBalance(a.id))]);
+        const b = snap();
         ShopPurchaseCompare.render();
-        const s = (k, v) => { const e = document.getElementById(k); if (e) e.value = v; };
-        [['pcProduct', pr.id], ['pcSupplier', su.id], ['pcBaseUnit', pr.satuan], ['pcPurchaseUnit', 'dus'], ['pcFactor', '10'], ['pcUnitPrice', '100000'], ['pcShipping', '5000'], ['pcFeeType', 'PER_ORDER'], ['pcFeeAmount', '0'], ['pcFeePercent', '0'], ['pcDiscount', '0'], ['pcMoq', '1'], ['pcMultiple', '1'], ['pcCompareProduct', pr.id], ['pcNeedQty', '20'], ['pcCompareBaseUnit', pr.satuan]].forEach(([k, v]) => s(k, v));
-        const snap = () => JSON.stringify([pr.hargaBeli, pr.stock, D.transactions.length, D.accounts.map((a) => recalcAccBalance(a.id))]);
-        const b = snap(); const sv = ShopPurchaseCompare.saveQuote(); ShopPurchaseCompare.compare();
-        const q = D.purchaseQuotes[D.purchaseQuotes.length - 1]; const po0 = (D.purchaseOrders || []).length;
-        const po = ShopPurchaseCompare.createPOFromQuote(q && q.id);
-        return { sv: sv && sv.ok, same: b === snap(), cmp: (document.getElementById('pcCompareResult') || {}).innerText || '', po: po && po.ok, poN: (D.purchaseOrders || []).length - po0 };
+        const sel = document.getElementById('pcCompareProduct'); if (sel) sel.value = pr.id;
+        ShopPurchaseCompare.compare();
+        const board = ShopPurchaseCompare.boardHtml(ShopPurchaseCompare._data());
+        ShopPurchaseCompare.setBoardMode('supplier'); ShopPurchaseCompare.setBoardMode('barang'); ShopPurchaseCompare.showMoreBoard();
+        return { same: b === snap(), cmp: (document.getElementById('pcCompareResult') || {}).innerText || '', board: typeof board === 'string' && board.length > 0 && !/NaN|undefined/.test(board), bad: /NaN|undefined/.test((document.getElementById('pcCompareResult') || {}).innerText || '') };
       });
-      ck('C1 Quote tersimpan; compare menampilkan pemenang', r.sv === true && /Pemenang/.test(r.cmp), { sv: r.sv });
-      ck('C2 Quote + PO tidak mengubah harga beli, stok, transaksi, saldo', r.same);
-      ck('C3 PO dibuat dari quote (1 PO baru)', r.po === true && r.poN === 1, { po: r.po, n: r.poN });
+      ck('C1 Banding harga tampil tanpa NaN/undefined', r.cmp.length > 0 && r.bad === false, { cmp: r.cmp.slice(0, 80) });
+      ck('C2 Render/banding/papan tidak mengubah harga beli, stok, transaksi, PO, saldo', r.same);
+      ck('C3 Papan harga (boardHtml) terbentuk bersih', r.board === true);
       ck('C4 Tanpa error JS', E(e0).length === 0, E(e0)); await shot('kulak');
-      // C5 penerimaan PO: sebagian, tolak berlebih, penuh, idempoten (invarian dihitung dari total quote)
-      const g = await ev(async () => {
-        const po = D.purchaseOrders.slice(-1)[0]; const pr = D.products.find((x) => x.id === po.productId); const acc = BusinessFlowPresenter.eligiblePurchaseAccounts()[0];
-        const total = po.orderedTotalCost, qty = po.qty, st0 = pr.stock, b0 = recalcAccBalance(acc.id);
-        const r1 = BusinessFlowPresenter.receivePurchaseOrder(po.id, 5, acc.id); const part = { ok: r1.ok, status: po.status, dStok: pr.stock - st0, dSaldo: recalcAccBalance(acc.id) - b0 };
-        const over = BusinessFlowPresenter.receivePurchaseOrder(po.id, qty * 50, acc.id);
-        const r3 = BusinessFlowPresenter.receivePurchaseOrder(po.id, undefined, acc.id); const full = { ok: r3.ok, status: po.status, dStok: pr.stock - st0, dSaldo: recalcAccBalance(acc.id) - b0, hb: pr.hargaBeli };
-        const snap = () => JSON.stringify([pr.stock, D.transactions.length, recalcAccBalance(acc.id)]); const s0 = snap(); const r4 = BusinessFlowPresenter.receivePurchaseOrder(po.id, undefined, acc.id);
-        return { total, qty, part, over: over.ok, full, again: r4.alreadyReceived === true && s0 === snap() };
-      });
-      ck('C5a Terima sebagian: PARTIAL, stok +5, saldo turun proporsional', g.part.ok && g.part.status === 'PARTIAL' && g.part.dStok === 5 && g.part.dSaldo === -Math.round(g.total * 5 / g.qty), g.part);
-      ck('C5b Terima melebihi sisa ditolak', g.over === false);
-      ck('C5c Terima penuh: RECEIVED, stok +qty, saldo turun tepat total quote, harga beli = total/qty', g.full.ok && g.full.status === 'RECEIVED' && g.full.dStok === g.qty && g.full.dSaldo === -g.total && Math.abs(g.full.hb - g.total / g.qty) < 1, g.full);
-      ck('C5d Terima ulang PO selesai tidak mengubah stok/transaksi/saldo (idempoten)', g.again === true);
-      ck('C5e Tanpa error JS pada penerimaan', E(e0).length === 0, E(e0));
       await boot();
     } else console.log('· C dilewati: tanpa fitur Pembanding Kulak atau tanpa produk');
 
@@ -119,9 +104,10 @@ const NOISE = /ERR_NAME_NOT_RESOLVED|ERR_INTERNET_DISCONNECTED|Failed to load re
     }
     ck('D3 Validasi: nominal kosong ditolak (tidak menambah transaksi)', await (async () => { const n0 = await ev(() => D.transactions.length); await ev(() => openTxModal('expense')); await sleep(400); await ev(() => { const b = document.querySelector('button[data-action=saveTx]'); if (b) b.click(); }); await sleep(500); const ok = (await ev(() => D.transactions.length)) === n0; await ev(() => { try { closeModal(); } catch (e) { void e; } }); return ok; })());
     { const e0 = errs.length; const n0 = await ev(() => D.transactions.length); await ev(() => { window._t = []; openBbmModal(); }); await sleep(600);
+      await ev(() => { const k = document.getElementById('bbmKm'); if (k) k.value = String((parseFloat(k.value) || 0) + 50); const f = document.getElementById('bbmFull'); if (f) f.checked = false; }); // S3211: KM harus maju; bukan tangki penuh agar dialog anomali konsumsi (UI konfirmasi sendiri) tidak menahan simpan
       await set('bbmLiter', '3'); await set('bbmHarga', '10000'); await set('bbmSpbu', 'SPBU Audit');
       await ev(() => document.querySelector('button[data-action=saveBbm]').click()); await sleep(900);
-      ck('D4 BBM 3 L x 10.000: tersimpan, biaya 30.000, masuk Keuangan', (await ev(() => D.transactions.length)) === n0 + 1 && (await ev(() => document.getElementById('bbmCost') && document.getElementById('bbmCost').value)) == 30000 && E(e0).length === 0); }
+      ck('D4 BBM 3 L x 10.000: tersimpan, biaya 30.000, masuk Keuangan', (await ev(() => D.transactions.length)) === n0 + 1 && (await ev(() => { const t = D.transactions[D.transactions.length - 1]; return t && t.amount; })) === 30000 && E(e0).length === 0); }
     await boot();
 
     // === E. hapus transaksi

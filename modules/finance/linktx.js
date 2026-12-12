@@ -114,7 +114,7 @@ const el=document.getElementById('linkTxList');
 if(!el)return;
 const list=LinkTx._getFiltered(q);
 if(!list.length){
-el.innerHTML='<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada transaksi cocok</div></div>';
+el.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada transaksi cocok</div></div>';
 } else {
 el.innerHTML=list.map(t=>{
 const acc=D.accounts.find(a=>a.id===t.accountId);

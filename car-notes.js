@@ -492,12 +492,14 @@ return `<div class="chart-scroll" style="overflow-x:auto"><svg class="u-w100" vi
 renderTrend(logs){
 const box=document.getElementById('bbmTrendCard');
 if(!box)return;
+// S3218: formatter Intl dibuat sekali, tidak per baris
+const _fMon=BBM._fMon||(BBM._fMon=new Intl.DateTimeFormat('id-ID',{month:'short',year:'2-digit'})),_fDay=BBM._fDay||(BBM._fDay=new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short'}));
 const byMonth={};
 logs.forEach(b=>{
 const d=new Date(b.date);
 if(isNaN(d))return;
 const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-if(!byMonth[key])byMonth[key]={cost:0,label:d.toLocaleDateString('id-ID',{month:'short',year:'2-digit'})};
+if(!byMonth[key])byMonth[key]={cost:0,label:_fMon.format(d)};
 byMonth[key].cost+=b.cost;
 });
 const months=Object.keys(byMonth).sort().slice(-6);
@@ -508,10 +510,10 @@ for(let n=0;n<fullIdx.length-1;n++){
 const i=fullIdx[n],j=fullIdx[n+1];
 const kmDist=sortedByKm[j].km-sortedByKm[i].km;
 const literUsed=sortedByKm.slice(i+1,j+1).reduce((s,x)=>s+x.liter,0);
-if(kmDist>0&&literUsed>0)effPoints.push({kml:kmDist/literUsed,label:new Date(sortedByKm[j].date).toLocaleDateString('id-ID',{day:'2-digit',month:'short'})});
+if(kmDist>0&&literUsed>0)effPoints.push({kml:kmDist/literUsed,label:_fDay.format(new Date(sortedByKm[j].date))});
 }
 const lastEff=effPoints.slice(-8);
-box.innerHTML=`<div class="card-title">📈 Tren BBM</div>
+box.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg> Tren BBM</div>
       <div class="u-fs11 u-t2 u-fw700 u-mb6">💸 Biaya per Bulan (${months.length?'6 bulan terakhir':'-'})</div>
       ${BBM.svgCostBar(months,byMonth)}
       <div style="height:1px;background:var(--border);margin:14px 0"></div>
@@ -990,7 +992,7 @@ html+=`<div class="card" style="padding:8px 12px">
         </div>
       </div>`;
 });
-if(totalShown===0)html=`<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Part tidak ditemukan. Coba kata kunci lain.</div></div>`;
+if(totalShown===0)html=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Part tidak ditemukan. Coba kata kunci lain.</div></div>`;
 document.getElementById('trsCatList').innerHTML=html;
 },
 toggleCatCard(headEl){

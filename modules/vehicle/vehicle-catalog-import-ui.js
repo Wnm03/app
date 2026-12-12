@@ -111,7 +111,7 @@ function catalogImportUiRenderPreview() {
   const commitBtn = document.getElementById('vehCatImportCommitBtn');
   if (!el) return;
   if (!_vehImportRows.length) {
-    el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada baris terbaca. Pilih file PDF katalog dulu.</div></div>';
+    el.innerHTML = '<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada baris terbaca. Pilih file PDF katalog dulu.</div></div>';
     if (commitBtn) commitBtn.disabled = true;
     return;
   }

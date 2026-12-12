@@ -4,11 +4,17 @@
   "description": "Aplikasi manajemen keuangan, zakat, bisnis, dan kendaraan keluarga",
   "start_url": "./app_production.html",
   "scope": "./",
+  "id": "./app_production.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#14161b",
   "theme_color": "#14161b",
   "lang": "id",
+  "categories": [
+    "finance",
+    "productivity",
+    "business"
+  ],
   "icons": [
     {
       "src": "icon-192.svg",
@@ -51,6 +57,44 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catat pengeluaran",
+      "short_name": "Pengeluaran",
+      "url": "./app_production.html?aksi=pengeluaran",
+      "icons": [
+        {
+          "src": "icon-192.svg",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Catat pemasukan",
+      "short_name": "Pemasukan",
+      "url": "./app_production.html?aksi=pemasukan",
+      "icons": [
+        {
+          "src": "icon-192.svg",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Kasir Shop",
+      "short_name": "Kasir",
+      "url": "./app_production.html?aksi=kasir",
+      "icons": [
+        {
+          "src": "icon-192.svg",
+          "sizes": "192x192",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ]
 }

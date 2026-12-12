@@ -113,6 +113,14 @@ function _categoryNameExists(type,name,excludeId){
 const n=String(name||'').trim().toLocaleLowerCase();
 return (D.categories[type]||[]).some(c=>c.id!==excludeId&&String(c.name||'').trim().toLocaleLowerCase()===n);
 }
+// S3211: nama subkategori seragam huruf besar/kecil lintas kategori (Aksesoris vs aksesoris memecah laporan).
+function _canonSubName(name){
+const n=String(name||'').trim(),k=n.toLocaleLowerCase();if(!k)return n;
+const cnt={};
+['income','expense'].forEach(t=>((D.categories&&D.categories[t])||[]).forEach(c=>(c.subs||[]).forEach(s=>{const v=String(s.name||'').trim();if(v&&v.toLocaleLowerCase()===k)cnt[v]=(cnt[v]||0)+1;})));
+let best=n,max=0;Object.keys(cnt).forEach(v=>{if(cnt[v]>max){max=cnt[v];best=v;}});
+return max?best:n;
+}
 function _subCategoryNameExists(cat,name,excludeId){
 const n=String(name||'').trim().toLocaleLowerCase();
 return (cat.subs||[]).some(s=>s.id!==excludeId&&String(s.name||'').trim().toLocaleLowerCase()===n);
@@ -184,7 +192,7 @@ openModal('subCatModal');
 }
 function saveSubCat(){
 if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;
-const name=document.getElementById('subCatName').value.trim();
+const name=_canonSubName(document.getElementById('subCatName').value.trim());
 if(!name){toast('⚠️ Isi nama subkategori');return false;}
 const cat=D.categories[subCatParentType].find(c=>c.id===subCatParentId);
 if(!cat){toast('⚠️ Kategori tidak ditemukan');return false;}

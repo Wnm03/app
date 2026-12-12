@@ -57,14 +57,17 @@ const njopBangunan=parsePzNum(document.getElementById('pbbNjopBangunan').value);
 const njoptkp=Math.max(0,parsePzNum(document.getElementById('pbbNjoptkp').value)||0); // S19-D #53: NJOPTKP >= 0
 const tarif=Math.min(100,Math.max(0,parseFloat((document.getElementById('pbbTarif').value||'0').replace(',','.'))||0)); // S19-D #53: tarif 0..100
 const asset=PBB.currentAsset();
+let _pbbUbah;
 if(asset){
+_pbbUbah=asset.pbbNjoptkp!==njoptkp||asset.pbbTarif!==tarif;
 asset.pbbNjoptkp=njoptkp;
 asset.pbbTarif=tarif;
 } else {
+_pbbUbah=D.pajakZakat.pbb.njoptkp!==njoptkp||D.pajakZakat.pbb.tarifPersen!==tarif;
 D.pajakZakat.pbb.njoptkp=njoptkp;
 D.pajakZakat.pbb.tarifPersen=tarif;
 }
-save();
+if(_pbbUbah)save();// S3220: tidak menulis ulang seluruh data bila nilai sama
 const njopTotal=njopBumi+njopBangunan;
 const njopKenaPajak=Math.max(0,njopTotal-njoptkp);
 const terutang=Math.round(njopKenaPajak*(tarif/100));
@@ -143,7 +146,7 @@ const asetZakatable=(D.assets||[]).filter(a=>a.zakatable&&!a._migratedToInvestme
 const piutangZakatable=totalPiutangValue();
 const utangInput=document.getElementById('zmUtang');
 const utangManual=parsePzNum(utangInput?utangInput.value:0);
-pz.utangJT=utangManual; save();
+const _utangUbah=pz.utangJT!==utangManual; pz.utangJT=utangManual; if(_utangUbah)save();// S3220
 renderKekayaanBersih();
 const utang=(typeof FI!=='undefined')?FI.totalDebt():(utangManual+totalDebtValue()+totalCicilanOutstanding());
 const totalHarta=Math.max(0,saldoAkun+asetZakatable+piutangZakatable-utang);
@@ -199,7 +202,7 @@ renderLog(){
 const el=document.getElementById('zakatLogList');
 if(!el)return;
 const log=D.pajakZakat.zakatLog||[];
-if(!log.length){el.innerHTML='<div class="empty"><div class="empty-icon">🕌</div><div class="empty-text">Belum ada riwayat</div></div>';return;}
+if(!log.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></div><div class="empty-text">Belum ada riwayat</div></div>';return;}
 el.innerHTML=log.slice(0,20).map(l=>`<div class="tx-item"><div class="tx-icon" style="background:var(--accent3-soft)">🕌</div><div class="tx-info"><div class="tx-name">Zakat ${l.jenis==='penghasilan'?'Penghasilan':'Maal'}</div><div class="tx-meta">${escapeHtml(l.tanggal)}</div></div><div class="tx-amount green">${fmtFull(l.jumlah)}</div><button class="tx-del" data-action="delZakatLog" data-args="${escapeHtml(JSON.stringify([l.id]))}" aria-label="Hapus">🗑</button></div>`).join('');
 },
 async delLog(id){
@@ -244,26 +247,26 @@ const provider=D.profile.apiProvider||'claude';
 if(!apiKey){toast('⚠️ Belum ada API Key. Isi dulu di Pengaturan → AI Asisten.');return;}
 RefAI._draft=null;
 const applyBtn=document.getElementById('refAiApplyBtn'); if(applyBtn)applyBtn.disabled=true;
-document.getElementById('refAiBody').innerHTML='<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Mencari info terbaru via web search... (bisa 10-30 detik)</div></div>';
+document.getElementById('refAiBody').innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Mencari info terbaru via web search... (bisa 10-30 detik)</div></div>';
 openModal('refAiModal');
 if(btn){btn.disabled=true;btn.textContent='🔍 Mencari...';}
 try{
 const r=await callAIProviderRaw(RefAI.systemPrompt(),[{role:'user',content:'Cari & kasih 3 angka referensi zakat/emas terbaru sesuai format JSON yang diminta.'}],{maxTokens:2048,webSearch:true});
 if(!r.ok){
 const label=provider==='gemini'?'Gemini':'Claude';
-document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div></div>`;
+document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div></div>`;
 return;
 }
 const textOut=r.text;
 const parsed=RefAI._parseJSON(textOut);
 if(!parsed){
-document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Balasan AI tidak bisa dibaca sebagai data referensi. Coba lagi.</div></div>`;
+document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Balasan AI tidak bisa dibaca sebagai data referensi. Coba lagi.</div></div>`;
 return;
 }
 RefAI._draft=parsed;
 RefAI.renderDraft();
 }catch(e){
-document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal cek: ${escapeHtml(e.message||String(e))}</div></div>`;
+document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal cek: ${escapeHtml(e.message||String(e))}</div></div>`;
 }finally{
 if(btn){btn.disabled=false;btn.textContent='🔍 Cek Update via AI';}
 D.pajakZakat.refCheckedAt=todayStr();
@@ -386,9 +389,11 @@ if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBloc
 const brutoBulan=parsePzNum(document.getElementById('pphBruto').value);
 const status=document.getElementById('pphStatus').value;
 const iuranBulan=parsePzNum(document.getElementById('pphIuran').value);
+// S3220: simpan hanya bila input berubah (membuka halaman Pajak tidak lagi menulis seluruh data)
+const _pphUbah=D.pajakZakat.pphBrutoBulan!==brutoBulan||D.pajakZakat.pphIuranBulan!==iuranBulan;
 D.pajakZakat.pphBrutoBulan=brutoBulan;
 D.pajakZakat.pphIuranBulan=iuranBulan;
-save();
+if(_pphUbah)save();
 const brutoSetahun=brutoBulan*12;
 const biayaJabatan=Math.min(brutoSetahun*0.05,6000000);
 const iuranSetahun=iuranBulan*12;

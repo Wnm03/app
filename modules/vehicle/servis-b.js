@@ -567,7 +567,7 @@ const filteredConditionCats=conditionCats.filter(c=>{
 });
 if(!filteredRemindableCats.length&&!filteredConditionCats.length){
 const hiddenCount=reminderCategoryPool.length-remindableCats.length;
-card.innerHTML='<div class="card-title">🔔 Pengingat Servis</div><div class="empty"><div class="empty-text">'+(hiddenCount?'Belum ada kategori dgn interval servis aktif. '+hiddenCount+' kategori lain disembunyikan/belum diatur intervalnya — atur di 🔧 Kelola Kategori Sparepart.':'Belum ada kategori sparepart. Atur di Pengaturan.')+'</div></div>';
+card.innerHTML='<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Pengingat Servis</div><div class="empty"><div class="empty-text">'+(hiddenCount?'Belum ada kategori dgn interval servis aktif. '+hiddenCount+' kategori lain disembunyikan/belum diatur intervalnya — atur di 🔧 Kelola Kategori Sparepart.':'Belum ada kategori sparepart. Atur di Pengaturan.')+'</div></div>';
 Servis.renderReminderFilters(card);
 Servis.renderReminderPackages(card);
 return;
@@ -655,7 +655,7 @@ const reminderBadgeParts=[];
 if(reminderSeverityCounts.lewat)reminderBadgeParts.push(`${reminderSeverityCounts.lewat} Terlewat`);
 if(reminderSeverityCounts.segera)reminderBadgeParts.push(`${reminderSeverityCounts.segera} Segera`);
 const reminderBadgeHtml=reminderBadgeParts.length?` <span class="red u-fw700 u-fs11" title="Jumlah part berstatus Terlewat/Jatuh tempo & Segera">(${reminderBadgeParts.join(' · ')})</span>`:'';
-card.innerHTML=`<div class="card-title">🔔 Pengingat Servis per Part${reminderBadgeHtml} <span class="card-collapse-toggle" id="servisReminderCard-chev" data-action="toggleCardCollapse" data-args='["servisReminderCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="servisReminderCard-cbody">`+(kmPerDay?`<div class="u-fs11 u-t2 u-mb10">📊 Estimasi tanggal dihitung dari rata-rata pemakaian ~${kmPerDay.toFixed(1)} km/hari (histori Catatan KM & BBM).</div>`:'')+(rows.length?Servis.reminderSeverityChipsHtml(reminderSeverityCounts):'')+(rfSeverity&&!displayRows.length&&rows.length?`<div class="u-fs12 u-t2" style="padding:8px 0">Tidak ada part dengan status ini pada kategori yang dipilih.</div>`:'')+`<div class="servis-reminder-list">`+displayRows.map(r=>`
+card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Pengingat Servis per Part${reminderBadgeHtml} <span class="card-collapse-toggle" id="servisReminderCard-chev" data-action="toggleCardCollapse" data-args='["servisReminderCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="servisReminderCard-cbody">`+(kmPerDay?`<div class="u-fs11 u-t2 u-mb10">📊 Estimasi tanggal dihitung dari rata-rata pemakaian ~${kmPerDay.toFixed(1)} km/hari (histori Catatan KM & BBM).</div>`:'')+(rows.length?Servis.reminderSeverityChipsHtml(reminderSeverityCounts):'')+(rfSeverity&&!displayRows.length&&rows.length?`<div class="u-fs12 u-t2" style="padding:8px 0">Tidak ada part dengan status ini pada kategori yang dipilih.</div>`:'')+`<div class="servis-reminder-list">`+displayRows.map(r=>`
       <div class="u-mb12">
         <div class="u-flex u-jcb u-aic u-fs12 u-mb4 u-pointer sv-tap" data-action="editSparepartFromReminder" data-args="${escapeHtml(JSON.stringify([r.cat.id]))}" title="Tap untuk edit kategori (berlaku semua kendaraan)">
           <span class="u-fw700">${escapeHtml(r.canonicalCategoryName||'Kategori Servis')} · ${escapeHtml(r.canonicalComponentName||r.cat.name)} </span>
@@ -771,7 +771,7 @@ if(!logs.length){
 const oldToolbar=document.getElementById('servisHistoryAuditToolbar');if(oldToolbar)oldToolbar.style.display='none';
 const oldAudit=document.getElementById('servisHistoryAuditSelection');if(oldAudit){oldAudit.style.display='none';oldAudit.innerHTML='';}
 const emptyText=_historySearch?'Tidak ada catatan servis yang cocok dengan pencarian':(Servis.activeMasterCategoryFilter?'Tidak ada catatan servis utk kategori master ini':'Belum ada catatan servis');
-el.innerHTML=`<div class="empty"><div class="empty-icon">🔧</div><div class="empty-text">${escapeHtml(emptyText)}</div></div>`;
+el.innerHTML=`<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg></div><div class="empty-text">${escapeHtml(emptyText)}</div></div>`;
 return;
 }
 if(Servis.activeHistoryViewMode==='component'&&typeof Servis.renderComponentExplorer==='function'){Servis.renderComponentExplorer(logs,el);const auditToolbar=document.getElementById('servisHistoryAuditToolbar');if(auditToolbar)auditToolbar.style.display='none';return;}

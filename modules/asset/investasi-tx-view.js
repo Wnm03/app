@@ -105,7 +105,7 @@ const InvestmentTxUI = {
     if (typeof Investment === 'undefined' || !InvestmentTxUI.holdingId) { el.innerHTML = ''; return; }
     const list = Investment.getTransactions({ investmentId: InvestmentTxUI.holdingId });
     if (!list.length) {
-      el.innerHTML = '<div class="empty"><div class="empty-icon">💱</div><div class="empty-text">Belum ada transaksi tercatat</div></div>';
+      el.innerHTML = '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada transaksi tercatat</div></div>';
       return;
     }
     const iconOf = { beli: '🟢', jual: '🔴', dividen: '💰' };
@@ -133,7 +133,7 @@ const InvestmentTxUI = {
         + '<div class="tx-meta">' + escapeHtml(t.notes || '') + '</div>'
         + '</div>'
         + '<div class="tx-amount"><div>' + amountText + '</div>' + gainText + allocationSummary + allocationButton + '</div>'
-        + '<button type="button" class="card-setting-btn" data-action="InvestmentTxUI.deleteTx" data-args="' + escapeHtml(JSON.stringify([t.id])) + '" aria-label="Hapus transaksi">🗑️</button>'
+        + '<button type="button" class="card-setting-btn" data-action="InvestmentTxUI.deleteTx" data-args="' + escapeHtml(JSON.stringify([t.id])) + '" aria-label="Hapus transaksi"></button>'
         + '</div>';
     }).join('');
   },

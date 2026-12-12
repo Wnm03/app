@@ -1,7 +1,7 @@
 // filter-laporan.js — Filter transaksi/keuangan (panel filter Keuangan & Laporan), pencarian, paginasi list transaksi, navigasi antar-list (goToList/showFilteredTx)
 
 // S1845 PERF: centralized transaction-date parsing for report filters/sorts.
-function _lapTxDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime();}
+function _lapTxDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(/^\d{4}-\d{2}-\d{2}$/.test(t&&t.date)?t.date+'T00:00:00':t&&t.date).getTime();}
 // Dipindah ke modules/finance/filter-laporan.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
 // PENTING: file ini HARUS dimuat sesuai urutan build.js (GROUP_A/GROUP_B) karena beberapa modul saling referensi. Urutan grup ini: data-default.js, features-helpers-global-security.js, diagnostik-versi.js, format-tema.js, error-handler.js, helper-teks.js, keamanan-pin.js, modal-navigasi.js, reset-gaji-mingguan.js, debug-console.js, pengaturan-search.js, onboarding.js, kalkulator-input.js, scan-ocr.js, filter-laporan.js, akun.js, gaji-calc.js, transaksi.js, profil-pengaturan.js, kategori.js, tagihan-kalender.js, backup-restore.js, payroll-absensi.js, tukang-absensi.js
 
@@ -765,7 +765,7 @@ const visible=sorted.slice(0,visibleCount);
 // (lihat showSaldo di tx-list-cashflow.js), jadi tinggal pakai
 // `scope==='account'?accId:null` -- 0 percabangan tambahan di sini. 10
 // tema lama 0 dampak, tetap jalur txHTML() kartu apa adanya di else.
-const ftxEmpty='<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">Tidak ada transaksi</div></div>';
+const ftxEmpty='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></div><div class="empty-text">Tidak ada transaksi</div></div>';
 // S1844 PERF: reuse category/account indexes across every visible batch in this render.
 const _ftxCats=typeof getAllCats==='function'?getAllCats():[];
 const _ftxRenderCtx={cats:_ftxCats,catsByName:new Map(_ftxCats.map(c=>[c.name,c])),accounts:new Map((D.accounts||[]).map(a=>[a.id,a]))};

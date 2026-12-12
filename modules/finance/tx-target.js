@@ -1,7 +1,7 @@
 // tx-target.js — domain "Target Tabungan" (modal tambah target, deteksi Dana
 
 // S1845 PERF: reuse the shared transaction-date cache for target history sorting.
-function _targetTxDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime();}
+function _targetTxDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(/^\d{4}-\d{2}-\d{2}$/.test(t&&t.date)?t.date+'T00:00:00':t&&t.date).getTime();}
 // Dipindah ke modules/finance/tx-target.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
 // Darurat, simpan, lihat transaksi akun terkait, tambah/hapus progres).
 // Dipindah dari transaksi.js (lihat CLAUDE.md catatan kerja "split
@@ -144,7 +144,7 @@ document.getElementById('filterTxTitle').textContent=`${t.emoji} ${t.name} (${ac
 document.getElementById('filterTxSummary').textContent=`${txs.length} transaksi · Saldo saat ini ${fmtFull(bal)} dari target ${fmtFull(t.amount)}`;
 const _targetCats=getAllCats();
 const _targetRenderCtx={cats:_targetCats,catsByName:new Map(_targetCats.map(c=>[c.name,c])),accounts:new Map((D.accounts||[]).map(a=>[a.id,a]))};
-document.getElementById('filterTxList').innerHTML=txs.length?txs.slice(0,100).map(t=>txHTML(t,_targetRenderCtx)).join(''):'<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">Belum ada transaksi di akun ini</div></div>';
+document.getElementById('filterTxList').innerHTML=txs.length?txs.slice(0,100).map(t=>txHTML(t,_targetRenderCtx)).join(''):'<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></div><div class="empty-text">Belum ada transaksi di akun ini</div></div>';
 openModal('filterTxModal');
 }
 async function addTarget(i){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;const addStr=await showPromptModal({title:'Tambah Tabungan',message:'Tambah berapa? (Rp)',icon:'🎯',inputType:'number'});if(addStr===null)return;const add=parseFloat(addStr);if(!Number.isFinite(add)||add<=0){toast('⚠️ Jumlah tabungan harus lebih dari 0');return;}if(!D.targets[i])return;D.targets[i].saved+=add;save();renderSettings();toast('✅ Target diperbarui');}

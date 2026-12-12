@@ -777,11 +777,11 @@ const ownerFilterBar=Aset._renderFilterBar(list);
 const _assetQ=((document.getElementById('assetSearch')||{}).value||'').trim().toLowerCase();
 const filteredList=list.filter(Aset._assetMatchesFilter);
 if(_assetQ){for(let i=filteredList.length-1;i>=0;i--){const a=filteredList[i];if(![a.name,a.jenis,a.lokasi,a.note,a.catatan].filter(Boolean).join(' ').toLowerCase().includes(_assetQ))filteredList.splice(i,1);}}
-if(!list.length){el.innerHTML=ownerFilterBar+(migratedBanner||(_assetCountBeforeOwnFilter>0?'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada aset dengan kepemilikan ini</div></div>':'<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada aset tercatat</div></div>'));Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
+if(!list.length){el.innerHTML=ownerFilterBar+(migratedBanner||(_assetCountBeforeOwnFilter>0?'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada aset dengan kepemilikan ini</div></div>':'<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada aset tercatat</div></div>'));Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
 // filteredList kosong TAPI list (sebelum filter owner+status) tidak -- beda
 // pesan kosong drpd "belum ada aset tercatat" di atas, pola sama persis
 // InvestmentListUI._renderList() ("🔍 Tidak ada holding yang cocok").
-if(!filteredList.length){el.innerHTML=ownerFilterBar+migratedBanner+'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada aset yang cocok dengan filter ini</div></div>';Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
+if(!filteredList.length){el.innerHTML=ownerFilterBar+migratedBanner+'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada aset yang cocok dengan filter ini</div></div>';Aset.renderDashboard();Aset.renderInvestasi();Aset._safeRenderReports();AssetInsight.render();return;}
 // S639 (RENCANA-MODERNISASI-UI.md): tema "modern" pakai jalur tabel list
 // padat (assetTableHTML, lanjutan pola s637 Ledger Pro/tabel Uang & s638
 // class .money Dana Titipan) utk #assetList, GANTIKAN grid kartu `.tx-item`

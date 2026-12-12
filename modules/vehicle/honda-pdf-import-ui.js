@@ -60,7 +60,7 @@ async function hondaPdfImportUiRenderList() {
   if (!el) return;
   const list = await HondaPdfImport.list();
   if (!list.length) {
-    el.innerHTML = '<div class="empty"><div class="empty-icon">📄</div><div class="empty-text">Belum ada PDF Honda dipilih</div></div>';
+    el.innerHTML = '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada PDF Honda dipilih</div></div>';
     return;
   }
   el.innerHTML = list.map((rec) => {

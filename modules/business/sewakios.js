@@ -113,7 +113,7 @@ if(typeof SewaKiosRenovInsight!=='undefined')SewaKiosRenovInsight.render();
 const el=document.getElementById('sewaKiosList');
 if(!el)return;
 if(!D.sewaKios.units.length){
-el.innerHTML='<div class="empty"><div class="empty-icon">🏠</div><div class="empty-text">Belum ada unit kios</div></div>';
+el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></div><div class="empty-text">Belum ada unit kios</div></div>';
 return;
 }
 el.innerHTML=D.sewaKios.units.map(u=>{
@@ -151,7 +151,7 @@ return `<div class="card u-mb8" style="padding:12px">
           <div><div class="u-fw700">${escapeHtml(u.name)}</div>
           <div class="u-fs11 u-mt2"><span class="u-r12 u-fw700" style="padding:2px 8px">${statusBadge}</span></div></div>
           <div class="u-flex u-gap6">
-            <button class="card-setting-btn" data-action="SewaKios.openUnitModal" data-args="${escapeHtml(JSON.stringify([u.id]))}" aria-label="Edit">✏️</button>
+            <button class="card-setting-btn" data-action="SewaKios.openUnitModal" data-args="${escapeHtml(JSON.stringify([u.id]))}" aria-label="Edit"></button>
           </div>
         </div>
         <div class="u-fs12 u-t2 u-mt8">Sewa: ${fmt(u.hargaSewaBulanan)}/bulan</div>

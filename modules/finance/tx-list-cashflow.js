@@ -49,7 +49,7 @@ const mi=parseInt(m[2],10)-1;
 if(mi<0||mi>11)return escapeHtml(ds);
 return parseInt(m[3],10)+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][mi]+' '+m[1];
 }
-function _txPerfDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime();}
+function _txPerfDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(/^\d{4}-\d{2}-\d{2}$/.test(t&&t.date)?t.date+'T00:00:00':t&&t.date).getTime();}
 function txHTML(t,renderCtx){
 try{
 return _txHTMLInner(t,renderCtx);

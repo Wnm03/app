@@ -697,10 +697,18 @@ if(!b||!p||p.dana==='klien'||b.renovModalInvest===true)return null;/* S3180: inv
 return billTalanganPayMeta(b);
 }
 // Buat piutang talangan untuk transaksi pembayaran yang sudah dibuat. Idempotent (autoTxId). Return baris piutang atau null.
+// S3209: pembayaran yang tertaut proyek dana==='klien' = DANA PROYEK (biaya sudah/akan dipotong dari laba proyek lewat bagi hasil/pencairan final),
+// BUKAN uang pemilik app yang menalangi owner titipan -> tidak boleh membuat piutang talangan (tagihan ganda ke owner, sudah menanggung lewat laba lebih kecil).
+function renovKlienFundTx(tx){
+if(!tx||!tx.renovProjectLinkId||!Array.isArray(D.renovProjects))return false;
+const p=D.renovProjects.find(x=>x&&sameId(x.id,tx.renovProjectLinkId));
+return !!(p&&p.dana==='klien');
+}
 function billEnsureTalanganPiutang(txId){
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT||typeof maybeCreateTitipanTalanganPiutang!=='function')return null;
 const tx=FinanceTxSOT.findById(txId);
 if(!tx||tx.titipanTalangan!==true||!tx.titipanLinkId)return null;
+if(renovKlienFundTx(tx))return null;
 maybeCreateTitipanTalanganPiutang(tx);
 return (D.piutang||[]).find(p=>p&&p.autoTxId===tx.id)||null;
 }
@@ -802,7 +810,7 @@ return 'toPorsi';
 if(!tx.billLinkId)return null;
 const own=(tx.deductionOwnerId||oldOwner)?String(tx.deductionOwnerId||oldOwner):'';// form edit bisa menghapus deductionOwnerId lebih dulu -> pakai nilai sebelum edit
 if(!own||own==='SELF'||tx.titipanLinkId||typeof resolveTxTitipanOwner!=='function'||!resolveTxTitipanOwner(own))return null;
-if(talanganOwnerHasShare(own,tx.accountId))return null;
+if(talanganOwnerHasShare(own,tx.accountId)||renovKlienFundTx(tx))return null;// S3209: dana proyek klien bukan talangan
 FinanceTxSOT.patchMetaById(tx.id,{titipanLinkId:own,titipanTalangan:true,deductionOwnerId:own});
 billEnsureTalanganPiutang(tx.id);
 if(typeof toast==='function')toast('ℹ️ Akun baru tanpa porsi pemilik: dicatat sebagai talangan'+billTalanganNote(tx.id),5000);

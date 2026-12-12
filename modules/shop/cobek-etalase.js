@@ -791,7 +791,7 @@ if(typeof AIBus!=="undefined")AIBus.emit("product.updated",{kind:"kategori",acti
 renderKategoriList(){
 const el=document.getElementById('cobekKategoriList');
 if(!el)return;
-if(!D.cobekKategori||!D.cobekKategori.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏷️</div><div class="empty-text">Belum ada kategori</div></div>';return;}
+if(!D.cobekKategori||!D.cobekKategori.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg></div><div class="empty-text">Belum ada kategori</div></div>';return;}
 el.innerHTML=D.cobekKategori.map(k=>{
 const prodInKat=D.products.map((p,i)=>({p,i})).filter(x=>x.p.kategoriId===k.id);
 const n=prodInKat.length;
@@ -875,7 +875,7 @@ renderList(){
 if(typeof ShopInsight!=='undefined')ShopInsight.render();
 const el=document.getElementById('productList');
 if(!el)return;
-if(!D.products.length){this.renderFilterToolbar(0,0);if(typeof Preorder!=='undefined'&&Preorder.render)Preorder.render();el.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada produk</div></div>';return;}
+if(!D.products.length){this.renderFilterToolbar(0,0);if(typeof Preorder!=='undefined'&&Preorder.render)Preorder.render();el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produk</div></div>';return;}
 let entries=D.products.map((p,i)=>({p,i}));
 const f=this.filterState||{};const q=String(f.search||'').trim().toLocaleLowerCase('id');
 entries=entries.filter(({p})=>{const cat=p&&p.kategoriId!=null&&p.kategoriId!==''?String(p.kategoriId):'__none';if(f.category&&f.category!=='*'&&cat!==f.category)return false;if(f.stock&&f.stock!=='*'&&this.stockFilterStatus(p)!==f.stock)return false;if(f.weight==='missing'&&!this.weightMissing(p))return false;if(q&&!String(p&&p.name||'').toLocaleLowerCase('id').includes(q))return false;return true;});
@@ -883,7 +883,7 @@ const num=(v)=>{const n=Number(v);return Number.isFinite(n)?n:0;};
 if(f.sort&&f.sort!=='saved'){const cmpName=(a,b)=>String(a.p&&a.p.name||'').trim().localeCompare(String(b.p&&b.p.name||'').trim(),'id',{sensitivity:'base'});entries=entries.map((x,j)=>({...x,_j:j})).sort((a,b)=>{let c=0;switch(f.sort){case 'az':c=cmpName(a,b);break;case 'za':c=-cmpName(a,b);break;case 'stockAsc':c=num(a.p&&a.p.stock)-num(b.p&&b.p.stock);break;case 'stockDesc':c=num(b.p&&b.p.stock)-num(a.p&&a.p.stock);break;case 'priceAsc':c=num(a.p&&a.p.hargaJual)-num(b.p&&b.p.hargaJual);break;case 'priceDesc':c=num(b.p&&b.p.hargaJual)-num(a.p&&a.p.hargaJual);break;}return c||a._j-b._j;});}
 this.renderFilterToolbar(D.products.length,entries.length);
 if(typeof Preorder!=='undefined'&&Preorder.render)Preorder.render();
-if(!entries.length){el.innerHTML='<div class="empty"><div class="empty-icon">🔎</div><div class="empty-text">Tidak ada produk yang cocok dengan filter.</div></div>';return;}
+if(!entries.length){el.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada produk yang cocok dengan filter.</div></div>';return;}
 // S2774: >=1024px semua tema = tabel padat; jalur kartu di bawah tidak diubah.
 if(typeof kwWideTxTable==='function'&&kwWideTxTable()){el.innerHTML=this.productTableHTML(entries);return;}
 el.innerHTML=entries.map(({p,i})=>{

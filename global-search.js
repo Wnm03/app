@@ -45,7 +45,7 @@ const eduFundHits=(D.eduFunds||[]).filter(f=>(f.name||'').toLowerCase().includes
 if(eduFundHits.length)groups.push({title:'🎓 Dana Pendidikan',page:'settings',items:eduFundHits.map(f=>{const c=EduFund.calc(f);return{label:f.name,sub:`Target ${f.tahunTarget} · nabung ~${fmt(c.pmtBulanan)}/bln`,amount:fmt(c.fv)};})});
 const sewaKiosHits=((D.sewaKios&&D.sewaKios.units)||[]).filter(u=>(u.name||'').toLowerCase().includes(q)||(u.penyewa||'').toLowerCase().includes(q)).slice(0,8);
 if(sewaKiosHits.length)groups.push({title:'🏪 Sewa Kios',page:'keuangan',items:sewaKiosHits.map(u=>({label:u.name,sub:u.status==='disewa'?('Disewa: '+(u.penyewa||'-')):'Kosong',amount:fmt(u.hargaSewaBulanan||0)}))});
-if(!groups.length){resEl.innerHTML='<div class="empty" style="padding:16px 0"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada hasil untuk "'+escapeHtml(q)+'"</div></div>';return;}
+if(!groups.length){resEl.innerHTML='<div class="empty" style="padding:16px 0"><div class="empty-icon"></div><div class="empty-text">Tidak ada hasil untuk "'+escapeHtml(q)+'"</div></div>';return;}
 resEl.innerHTML=groups.map(g=>`
     <div class="u-fs12 u-fw700 u-t2 u-pointer" style="margin:10px 0 6px" data-action="goToPageAndClose" data-args="${escapeHtml(JSON.stringify([g.page]))}">${g.title}</div>
     ${g.items.map(it=>`<div class="tx-item u-pointer" data-action="goToPageAndClose" data-args="${escapeHtml(JSON.stringify([g.page]))}">

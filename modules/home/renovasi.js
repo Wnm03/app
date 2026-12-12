@@ -133,7 +133,7 @@ function renovAlasanPembayaranTitipan(p,tx,pay){const it=((p&&p.items)||[]).find
 function renovItemBelumTerbayar(p){const out=[];((p&&p.items)||[]).forEach(it=>{if(!it)return;const sisa=Math.round(Math.max(0,(Number(it.harga)||0)-(Number(_renovItemPaidAmount(it))||0)));if(sisa>0)out.push({id:it.id,name:String(it.name||''),sisa,tagihan:it.billLinkId!=null&&it.billLinkId!==''});});return out;}
 // R7 #92: satu sumber pemasukan proyek agar Catatan saja tidak ikut panel maupun ekspor.
 function renovIncoming(p){return (D.transactions||[]).filter(tx=>tx&&tx.type==='income'&&_renovSameId(tx.renovDpProjectId,p&&p.id)&&tx.hitungKas!==false);}
-function renovClientFundState(p){if(!p||p.dana!=='klien')return{status:'ABU',reason:'Belum diklasifikasi'};const txs=D.transactions||[],dp=txs.filter(t=>t&&t.type==='income'&&String(t.renovDpProjectId)===String(p.id)),refunds=txs.filter(t=>t&&t.type==='expense'&&String(t.renovRefundProjectId)===String(p.id));let incoming=0,returned=0,cost=0,diLuarSaldo=0,diNonSelf=0,issues=[];dp.forEach(t=>{if(t.hitungKas===false){issues.push('DP bertanda Catatan saja');return;}const _n=Math.max(0,Number(t.amount)||0);incoming+=_n;const _o=_renovDpOutside(t.accountId);if(_o.luarSaldo)diLuarSaldo+=_n;if(_o.nonSelf)diNonSelf+=_n;if(!renovClientAccountEligible(t.accountId))issues.push('DP di luar cakupan saldo pribadi');});refunds.forEach(t=>returned+=Math.max(0,Number(t.amount)||0));(p.items||[]).forEach(it=>(Array.isArray(it.payments)?it.payments:(it.paid?[{txId:it.txId,amount:it.harga}]:[])).forEach(pay=>{const n=Math.max(0,Number(pay&&pay.amount)||0);if(!n)return;const tx=txs.find(t=>t&&sameId(t.id,pay.txId));if(!tx){issues.push('Pembayaran tanpa transaksi');return;}if(renovAkunTitipan(tx.accountId)||(tx.deductionOwnerId&&!_renovIdSelf(tx.deductionOwnerId))){issues.push(renovAlasanPembayaranTitipan(p,tx,pay));return;}if(pay.sumberDana==='proyek'||(pay.sumberDana==null&&_renovClientProjectAccounts(p.id).has(String(tx.accountId))))cost+=n;else if(pay.sumberDana!=='talangan-pribadi'&&pay.sumberDana!=='talangan-tagih')issues.push('Sumber dana pembayaran belum dikonfirmasi');}));if(txs.some(t=>t&&t.type==='income'&&t.renovDpProjectId!=null&&!D.renovProjects.some(x=>sameId(x.id,t.renovDpProjectId))))issues.push('DP proyek yatim');const pencairan=renovPencairanValid(p),pencairanLain=renovPencairanLain(p);return{status:issues.length?'KUNING':'HIJAU',reason:issues.join('; '),incoming,returned,cost,pencairan,pencairanLain,diLuarSaldo,diNonSelf,danaTertahan:incoming-returned-cost-pencairan-pencairanLain};}
+function renovClientFundState(p){if(!p||p.dana!=='klien')return{status:'ABU',reason:'Belum diklasifikasi'};const txs=D.transactions||[],_pid=String(p.id),dp=[],refunds=[];for(let _i=0;_i<txs.length;_i++){const t=txs[_i];if(!t)continue;if(t.type==='income'){if(String(t.renovDpProjectId)===_pid)dp.push(t);}else if(t.type==='expense'&&String(t.renovRefundProjectId)===_pid)refunds.push(t);}/* S3214: indeks id->transaksi (pertama menang, sama dgn find) + himpunan akun DP dihitung sekali per panggilan, bukan per pembayaran. */const _txById=new Map();txs.forEach(t=>{if(t&&!_txById.has(String(t.id)))_txById.set(String(t.id),t);});let _pa=null;const _projAcc=()=>_pa||(_pa=_renovClientProjectAccounts(p.id));let incoming=0,returned=0,cost=0,diLuarSaldo=0,diNonSelf=0,issues=[];dp.forEach(t=>{if(t.hitungKas===false){issues.push('DP bertanda Catatan saja');return;}const _n=Math.max(0,Number(t.amount)||0);incoming+=_n;const _o=_renovDpOutside(t.accountId);if(_o.luarSaldo)diLuarSaldo+=_n;if(_o.nonSelf)diNonSelf+=_n;if(!renovClientAccountEligible(t.accountId))issues.push('DP di luar cakupan saldo pribadi');});refunds.forEach(t=>returned+=Math.max(0,Number(t.amount)||0));(p.items||[]).forEach(it=>(Array.isArray(it.payments)?it.payments:(it.paid?[{txId:it.txId,amount:it.harga}]:[])).forEach(pay=>{const n=Math.max(0,Number(pay&&pay.amount)||0);if(!n)return;const tx=_txById.get(String(pay.txId));if(!tx){issues.push('Pembayaran tanpa transaksi');return;}if(renovAkunTitipan(tx.accountId)||(tx.deductionOwnerId&&!_renovIdSelf(tx.deductionOwnerId))){issues.push(renovAlasanPembayaranTitipan(p,tx,pay));return;}if(pay.sumberDana==='proyek'||(pay.sumberDana==null&&_projAcc().has(String(tx.accountId))))cost+=n;else if(pay.sumberDana!=='talangan-pribadi'&&pay.sumberDana!=='talangan-tagih')issues.push('Sumber dana pembayaran belum dikonfirmasi');}));const _pids=new Set(D.renovProjects.map(x=>String(x.id)));if(txs.some(t=>t&&t.type==='income'&&t.renovDpProjectId!=null&&!_pids.has(String(t.renovDpProjectId))))issues.push('DP proyek yatim');const pencairan=renovPencairanValid(p),pencairanLain=renovPencairanLain(p);return{status:issues.length?'KUNING':'HIJAU',reason:issues.join('; '),incoming,returned,cost,pencairan,pencairanLain,diLuarSaldo,diNonSelf,danaTertahan:incoming-returned-cost-pencairan-pencairanLain};}
 function renovDanaTertahan(p){const x=renovClientFundState(p);return p&&p.dana==='klien'&&x.status!=='ABU'?Math.max(0,x.danaTertahan||0):0;}
 // S2841: DP di akun yang TIDAK ada di totalSaldoAkun() tidak boleh dikurangkan dari saldo pribadi (kurang-ganda), dan DP di akun non-SELF sudah dihitung di DanaKelolaan.byType() (hitung-ganda).
 // PENGECUALIAN SENGAJA: akun TERTAUT aset/investasi -> dana klien ikut nilai Aset (Kekayaan Bersih = saldo pribadi + nilai aset), jadi pengurangan lewat saldo pribadi
@@ -209,7 +209,7 @@ if(typeof SewaKiosRenovInsight!=='undefined')SewaKiosRenovInsight.render();
 const el=document.getElementById('renovList');
 if(!el)return;
 if(!D.renovProjects||!D.renovProjects.length){
-el.innerHTML='<div class="empty"><div class="empty-icon">🛠️</div><div class="empty-text">Belum ada proyek renovasi</div></div>';
+el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg></div><div class="empty-text">Belum ada proyek renovasi</div></div>';
 return;
 }
 el.innerHTML=D.renovProjects.filter(p=>p&&p.status!=='arsip').map(p=>{
@@ -654,7 +654,7 @@ document.getElementById('renovDetCount').textContent=`${t.paidCount}/${t.count} 
 const listEl=document.getElementById('renovItemList');
 Renov.renderFundPanel(p);
 if(!t.count){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada item biaya</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada item biaya</div></div>';
 return;
 }
 const renderRow=(it)=>{
@@ -1100,24 +1100,24 @@ if(!p){toast('⚠️ Proyek tidak ditemukan');return;}
 const apiKey=D.profile.apiKey;
 const provider=D.profile.apiProvider||'claude';
 if(!apiKey){toast('⚠️ Belum ada API Key. Isi dulu di Pengaturan → AI Asisten.');return;}
-document.getElementById('renovAiBody').innerHTML='<div class="empty"><div class="empty-icon">🤖</div><div class="empty-text">Menyusun saran... (bisa beberapa detik)</div></div>';
+document.getElementById('renovAiBody').innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg></div><div class="empty-text">Menyusun saran... (bisa beberapa detik)</div></div>';
 openModal('renovAiModal');
 try{
 const r=await callAIProviderRaw(RenovAI.systemPrompt(),[{role:'user',content:RenovAI.buildUserPrompt(p)}],{maxTokens:1200});
 if(!r.ok){
 const label=provider==='gemini'?'Gemini':'Claude';
-document.getElementById('renovAiBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div></div>`;
+document.getElementById('renovAiBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div></div>`;
 return;
 }
 const textOut=r.text;
 if(!textOut){
-document.getElementById('renovAiBody').innerHTML='<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">AI tidak memberi balasan teks. Coba lagi.</div></div>';
+document.getElementById('renovAiBody').innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">AI tidak memberi balasan teks. Coba lagi.</div></div>';
 return;
 }
 const htmlOut=escapeHtml(textOut).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 document.getElementById('renovAiBody').innerHTML=`<div class="u-fs13 u-lh16">${htmlOut}</div>`;
 }catch(e){
-document.getElementById('renovAiBody').innerHTML=`<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal ambil saran: ${escapeHtml(e.message||String(e))}</div></div>`;
+document.getElementById('renovAiBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal ambil saran: ${escapeHtml(e.message||String(e))}</div></div>`;
 }
 }
 };

@@ -74,6 +74,8 @@ const GROUP_B = [
   'modules/shared/custodian-registry.js',
   'modules/asset/asset-ownership-split-presenter.js',
   'modules/shared/features-helpers-global-security.js',
+  'modules/shared/a11y-enhancer.js',
+  'modules/shared/local-snapshots.js',
   'modules/shared/feature-lazy-loader.js',
   'modules/shared/action-wrappers.js',
   'diagnostik-versi.js',
@@ -94,6 +96,7 @@ const GROUP_B = [
   'modules/finance/filter-laporan.js',
   'modules/shared/link-registry.js', // S3129: registri tautan (dipakai delAcc S3130 & Data Health); WAJIB sebelum akun.js
   'modules/finance/akun.js',
+  'modules/finance/saldo-negatif-alert.js',
   'modules/business/gaji-calc.js',
   'modules/business/gaji-bulanan.js',
   'modules/finance/cicilan.js',

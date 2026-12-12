@@ -468,7 +468,7 @@ document.getElementById('tkBorHistTotal').textContent=fmtFull(total);
 document.getElementById('tkBorHistSub').textContent=entries.length+' entri · '+hariSet.size+' hari kerja borongan';
 const listEl=document.getElementById('tkBorHistList');
 if(!entries.length){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada absensi borongan di bulan ini.</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada absensi borongan di bulan ini.</div></div>';
 return;
 }
 listEl.innerHTML=entries.map(a=>{
@@ -619,7 +619,7 @@ const days=[];for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDa
 const dowShort=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const listEl=document.getElementById('tkWorkerList');
 if(!listEl)return;
-if(!D.tukangWorkers.length){listEl.innerHTML='<div class="empty"><div class="empty-icon">👷</div><div class="empty-text">Belum ada pekerja. Tambah dulu di atas.</div></div>';return;}
+if(!D.tukangWorkers.length){listEl.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg></div><div class="empty-text">Belum ada pekerja. Tambah dulu di atas.</div></div>';return;}
 listEl.innerHTML=D.tukangWorkers.map(w=>{
 let weekTotal=0;
 const chips=days.map(d=>{

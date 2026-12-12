@@ -562,8 +562,8 @@ return hay.includes(q);
 }
 if(!list.length){
 el.innerHTML=q
-? '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada stok sparepart yang cocok dengan pencarian "'+escapeHtml(Sparepart._stockSearchQuery.trim())+'"</div></div>'
-: '<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada stok sparepart untuk kendaraan ini</div></div>';
+? '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada stok sparepart yang cocok dengan pencarian "'+escapeHtml(Sparepart._stockSearchQuery.trim())+'"</div></div>'
+: '<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada stok sparepart untuk kendaraan ini</div></div>';
 return;
 }
 // M23: tampil bertahap (20 baris, +20 per ketukan) -- 342 stok sebelumnya membuat tab setinggi ±62.000px. Reset saat pencarian/filter/kendaraan berubah.

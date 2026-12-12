@@ -675,7 +675,7 @@ body+=`<div class="u-flex u-gap10 u-pointer" data-action="Pensiun.openSettings">
 } else if(!rows.length){
 card.style.display='none';return;
 }
-card.innerHTML=`<div class="card-title">🗺️ Linimasa Tujuan Finansial <span class="card-collapse-toggle" id="timelineWCard-chev" data-action="toggleCardCollapse" data-args='["timelineWCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="timelineWCard-cbody">`+body+`</div>`;
+card.innerHTML=`<div class="card-title">Linimasa Tujuan Finansial <span class="card-collapse-toggle" id="timelineWCard-chev" data-action="toggleCardCollapse" data-args='["timelineWCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="timelineWCard-cbody">`+body+`</div>`;
 applyOneCardCollapsePref('timelineWCard');
 }
 };

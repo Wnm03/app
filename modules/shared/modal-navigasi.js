@@ -442,7 +442,7 @@ const _renderNow=()=>{
       box=document.createElement('div');
       box.className='page-render-error card';
       box.setAttribute('role','status');
-      box.innerHTML='<div class="card-title">⚠️ Halaman belum selesai dimuat</div><div class="u-fs12 u-t2">Coba buka halaman ini lagi. Data lokal tidak dihapus.</div>';
+      box.innerHTML='<div class="card-title">Halaman belum selesai dimuat</div><div class="u-fs12 u-t2">Coba buka halaman ini lagi. Data lokal tidak dihapus.</div>';
       pageEl.insertBefore(box,pageEl.firstChild||null);
     }
     return;
@@ -664,6 +664,8 @@ if(!root||typeof root.querySelectorAll!=='function')return;
 root.querySelectorAll('details[data-fold-auto]').forEach(d=>{
 let filled=false;
 d.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea').forEach(f=>{if(!filled&&String(f.value==null?'':f.value).trim()!=='')filled=true;});
+// S3223: <details data-fold-select> juga dianggap terisi bila ada <select> bernilai bukan kosong (mis. akun/kustodian tertaut)
+if(!filled&&d.hasAttribute('data-fold-select')){d.querySelectorAll('select').forEach(f=>{if(!filled&&String(f.value==null?'':f.value).trim()!=='')filled=true;});}
 if(filled)d.open=true;else if(reset)d.open=false;
 });
 }

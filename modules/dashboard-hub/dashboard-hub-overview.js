@@ -19,19 +19,20 @@
 //      disembunyikan (bukan menampilkan "0" yang tidak informatif).
 
 const DASHHUB_OVERVIEW_DOMAINS = {
-  tagihan:      { label: 'Tagihan & Cicilan', icon: '🧾', target: { page: 'keuangan', tab: 'tagihan' } },
-  piutangUtang: { label: 'Utang & Piutang',   icon: '🤝', target: { page: 'keuangan', tab: 'utangpiutang' } },
-  finance:      { label: 'Anggaran',          icon: '🎯', target: { page: 'keuangan', tab: 'budget' } },
-  vehicle:      { label: 'Kendaraan',         icon: '🏍️', target: { page: 'carnotes', tab: 'insight' } },
-  shopRestock:  { label: 'Stok Shop',         icon: '📦', target: { page: 'shop', tab: 'etalase' } },
-  danaTitipan:  { label: 'Dana Titipan',      icon: '💼', target: { page: 'keuangan', tab: 'laporan', subtab: 'titipan' } },
-  financialRisk:{ label: 'Risiko Keuangan',   icon: '🩺', target: { page: 'keuangan', tab: 'laporan', subtab: 'ringkasan' } },
-  zakat:        { label: 'Zakat',             icon: '🕌', target: { page: 'pajak', tab: 'zakat' } },
+  tagihan:      { label: 'Tagihan & Cicilan', icon: _dhoIco('receipt'), target: { page: 'keuangan', tab: 'tagihan' } },
+  piutangUtang: { label: 'Utang & Piutang',   icon: _dhoIco('people'), target: { page: 'keuangan', tab: 'utangpiutang' } },
+  finance:      { label: 'Anggaran',          icon: _dhoIco('target'), target: { page: 'keuangan', tab: 'budget' } },
+  vehicle:      { label: 'Kendaraan',         icon: _dhoIco('fuel'), target: { page: 'carnotes', tab: 'insight' } },
+  shopRestock:  { label: 'Stok Shop',         icon: _dhoIco('box'), target: { page: 'shop', tab: 'etalase' } },
+  danaTitipan:  { label: 'Dana Titipan',      icon: _dhoIco('wallet'), target: { page: 'keuangan', tab: 'laporan', subtab: 'titipan' } },
+  financialRisk:{ label: 'Risiko Keuangan',   icon: _dhoIco('pulse'), target: { page: 'keuangan', tab: 'laporan', subtab: 'ringkasan' } },
+  zakat:        { label: 'Zakat',             icon: _dhoIco('moon'), target: { page: 'pajak', tab: 'zakat' } },
 };
 // Urutan tampil grup = urutan kepentingan operasional (jatuh tempo dulu, lalu risiko).
 const DASHHUB_OVERVIEW_ORDER = ['tagihan', 'piutangUtang', 'finance', 'vehicle', 'shopRestock', 'danaTitipan', 'zakat', 'financialRisk'];
 const DASHHUB_OVERVIEW_SEV_RANK = { overdue: 0, over: 0, 'due-soon': 1, warning: 2 };
 
+function _dhoIco(n) { return '<svg class="ico" aria-hidden="true" focusable="false"><use href="#i-' + n + '"/></svg>'; }
 function _dhoEsc(s) { return (typeof escapeHtml === 'function') ? escapeHtml(s) : String(s == null ? '' : s); }
 function _dhoMoney(n) { return (typeof fmt === 'function') ? fmt(n) : ('Rp ' + Math.round(Math.abs(n || 0)).toLocaleString('id-ID')); }
 function _dhoMoneySigned(n) { return (Number(n) < 0 ? '-' : '') + _dhoMoney(n); }
@@ -97,12 +98,12 @@ const DashboardHubOverview = {
     // Backup terakhir gagal (sebelumnya satu-satunya sumber non-domain di kartu lama).
     const hist = (typeof D !== 'undefined' && Array.isArray(D.backupHistory)) ? D.backupHistory : [];
     if (hist[0] && hist[0].status !== 'success') {
-      groups.push({ key: 'backup', label: 'Backup', icon: '💾', count: 1, worst: 'warn', message: 'Backup terakhir tidak berhasil: ' + hist[0].status, target: { action: 'openBackupModal' } });
+      groups.push({ key: 'backup', label: 'Backup', icon: _dhoIco('download'), count: 1, worst: 'warn', message: 'Backup terakhir tidak berhasil: ' + hist[0].status, target: { action: 'openBackupModal' } });
     } else if (typeof D !== 'undefined' && D.lastBackup) {
       const days = Math.floor((Date.now() - new Date(D.lastBackup).getTime()) / 86400000);
-      if (days >= 14) groups.push({ key: 'backup', label: 'Backup', icon: '💾', count: 1, worst: 'info', message: `Terakhir backup ${days} hari lalu.`, target: { action: 'openBackupModal' } });
+      if (days >= 14) groups.push({ key: 'backup', label: 'Backup', icon: _dhoIco('download'), count: 1, worst: 'info', message: `Terakhir backup ${days} hari lalu.`, target: { action: 'openBackupModal' } });
     } else if (typeof D !== 'undefined' && !D.lastBackup && Array.isArray(D.transactions) && D.transactions.length >= 20) {
-      groups.push({ key: 'backup', label: 'Backup', icon: '💾', count: 1, worst: 'info', message: 'Belum pernah backup padahal data sudah banyak.', target: { action: 'openBackupModal' } });
+      groups.push({ key: 'backup', label: 'Backup', icon: _dhoIco('download'), count: 1, worst: 'info', message: 'Belum pernah backup padahal data sudah banyak.', target: { action: 'openBackupModal' } });
     }
     return groups;
   },
@@ -125,17 +126,17 @@ const DashboardHubOverview = {
         const hasBud = Array.isArray(_d.budgets) && _d.budgets.length > 0;
         const step = (n, ico, title, sub, done, action, args) => `
           <button type="button" class="dhb-ov-att dhb-ov-info${done ? ' dhb-ov-start-done' : ''}" data-action="${action}"${args ? ` data-args='${_dhoEsc(JSON.stringify(args))}'` : ''}>
-            <span class="dhb-ov-att-ico">${done ? '✅' : ico}</span>
+            <span class="dhb-ov-att-ico">${done ? _dhoIco('check') : ico}</span>
             <span class="dhb-ov-att-txt"><b>${n}. ${_dhoEsc(title)}</b><span>${_dhoEsc(sub)}</span></span>
           </button>`;
         el.innerHTML = `<div class="dhb-ov-start">
           <div class="dhb-ov-start-head"><b>Belum ada data</b><span>Mulai di sini, 3 langkah singkat</span></div>
-          ${step(1, '🏦', 'Tambah akun', 'Rekening, dompet, atau uang tunai.', hasAcc, 'openAccModal')}
-          ${step(2, '✍️', 'Catat transaksi pertama', 'Pengeluaran atau pemasukan hari ini.', false, 'openTxModal', ['expense'])}
-          ${step(3, '🎯', 'Atur anggaran', 'Batas belanja per kategori.', hasBud, 'DashboardHubOverview.goTarget', ['keuangan', 'budget'])}
+          ${step(1, _dhoIco('bank'), 'Tambah akun', 'Rekening, dompet, atau uang tunai.', hasAcc, 'openAccModal')}
+          ${step(2, _dhoIco('doc'), 'Catat transaksi pertama', 'Pengeluaran atau pemasukan hari ini.', false, 'openTxModal', ['expense'])}
+          ${step(3, _dhoIco('target'), 'Atur anggaran', 'Batas belanja per kategori.', hasBud, 'DashboardHubOverview.goTarget', ['keuangan', 'budget'])}
         </div>`;
       } else {
-        el.innerHTML = '<div class="dhb-ov-ok">✅ Semua domain aman — tidak ada tagihan jatuh tempo, anggaran jebol, servis, atau kewajiban zakat yang menunggu.</div>';
+        el.innerHTML = '<div class="dhb-ov-ok">'+_dhoIco('check')+' Semua domain aman — tidak ada tagihan jatuh tempo, anggaran jebol, servis, atau kewajiban zakat yang menunggu.</div>';
       }
     } else {
       const card = (g) => `
@@ -194,7 +195,7 @@ const DashboardHubOverview = {
       let hint = '';
       if (cur.exp > cur.inc && cur.inc > 0) hint = 'Pengeluaran sudah melebihi pemasukan bulan ini.';
       else if (rate !== null && rate < 10 && rate >= 0) hint = 'Tingkat tabungan di bawah 10% — cek pos pengeluaran terbesar.';
-      return { icon: '💰', title: 'Arus Kas Bulan Ini', main: _dhoMoneySigned(net), mainCls: net < 0 ? 'neg' : 'pos', mainSub: 'bersih', rows, hint, target: { page: 'keuangan', tab: 'laporan', subtab: 'aruskas' } };
+      return { icon: _dhoIco('wallet'), title: 'Arus Kas Bulan Ini', main: _dhoMoneySigned(net), mainCls: net < 0 ? 'neg' : 'pos', mainSub: 'bersih', rows, hint, target: { page: 'keuangan', tab: 'laporan', subtab: 'aruskas' } };
     }, null));
 
     // Kekayaan bersih & komposisi.
@@ -221,7 +222,7 @@ const DashboardHubOverview = {
       const gross = parts.reduce((t, x) => t + (x[1] > 0 ? x[1] : 0), 0);
       const top = gross > 0 ? parts.slice().sort((x, y) => y[1] - x[1])[0] : null;
       if (top && (top[1] / gross) * 100 >= 70) hint = `${Math.round((top[1] / gross) * 100)}% kekayaan ada di "${top[0]}" — pertimbangkan diversifikasi.`;
-      return { icon: '🏛️', title: 'Kekayaan Bersih', main: _dhoMoneySigned(s.netWorth.netWorth), mainCls: s.netWorth.netWorth < 0 ? 'neg' : '', rows, hint, target: { page: 'aset', tab: 'ringkasan' } };
+      return { icon: _dhoIco('bank'), title: 'Kekayaan Bersih', main: _dhoMoneySigned(s.netWorth.netWorth), mainCls: s.netWorth.netWorth < 0 ? 'neg' : '', rows, hint, target: { page: 'aset', tab: 'ringkasan' } };
     }, null));
 
     // Tagihan & cicilan.
@@ -234,7 +235,7 @@ const DashboardHubOverview = {
       if (b.outstanding) rows.push(['Sisa cicilan', _dhoMoney(b.outstanding)]);
       const nx = (b.nearest || []).find((x) => x.diff >= 0);
       const hint = nx ? `Terdekat: ${nx.b.name} (${nx.diff === 0 ? 'hari ini' : 'H-' + nx.diff}) ${_dhoMoney(nx.b.amount)}` : '';
-      return { icon: '🧾', title: 'Tagihan & Cicilan', main: _dhoMoney(b.monthTotal), mainSub: 'bulan ini', mainCls: b.overdueCount ? 'neg' : '', rows, hint, target: { page: 'keuangan', tab: 'tagihan' } };
+      return { icon: _dhoIco('receipt'), title: 'Tagihan & Cicilan', main: _dhoMoney(b.monthTotal), mainSub: 'bulan ini', mainCls: b.overdueCount ? 'neg' : '', rows, hint, target: { page: 'keuangan', tab: 'tagihan' } };
     }, null));
 
     // Anggaran.
@@ -246,7 +247,7 @@ const DashboardHubOverview = {
       const worst = bs.items.filter((x) => x.limit > 0).sort((a, b) => b.pct - a.pct).slice(0, 2);
       const rows = [['Terpakai', _dhoMoney(bs.totalUsed) + ' / ' + _dhoMoney(bs.totalLimit)], ['Sisa', _dhoMoneySigned(bs.totalSisa), bs.totalSisa < 0 ? 'neg' : 'pos']];
       worst.forEach((w) => rows.push([w.name, Math.round(w.pct * 100) + '%', w.over ? 'neg' : (w.pct >= 0.8 ? 'warn' : '')]));
-      return { icon: '🎯', title: 'Anggaran', main: pct + '%', mainSub: 'terpakai', mainCls: bs.overCount ? 'neg' : (pct >= 80 ? 'warn' : 'pos'), rows, hint: bs.overCount ? `${bs.overCount} anggaran melebihi limit.` : '', target: { page: 'keuangan', tab: 'budget' } };
+      return { icon: _dhoIco('target'), title: 'Anggaran', main: pct + '%', mainSub: 'terpakai', mainCls: bs.overCount ? 'neg' : (pct >= 80 ? 'warn' : 'pos'), rows, hint: bs.overCount ? `${bs.overCount} anggaran melebihi limit.` : '', target: { page: 'keuangan', tab: 'budget' } };
     }, null));
 
     // Kesehatan finansial.
@@ -258,7 +259,7 @@ const DashboardHubOverview = {
       const comps = (s.componentBreakdown && Array.isArray(s.componentBreakdown.items)) ? s.componentBreakdown.items : [];
       const rows = comps.slice(0, 4).map((c) => [(c.label || c.key) + ' (skor)', Math.round((c.pct || 0) * 100) + '%', (c.pct || 0) < 0.5 ? 'warn' : 'pos']);
       const rec = (s.recommendation && s.recommendation[0]) ? (s.recommendation[0].message || s.recommendation[0].text || s.recommendation[0]) : '';
-      return { icon: '🩺', title: 'Kesehatan Finansial', main: String(o.score), mainSub: '/100 · ' + o.label, mainCls: o.score >= 60 ? 'pos' : (o.score >= 40 ? 'warn' : 'neg'), rows, hint: typeof rec === 'string' ? rec : '', target: { page: 'keuangan', tab: 'laporan', subtab: 'ringkasan' } };
+      return { icon: _dhoIco('pulse'), title: 'Kesehatan Finansial', main: String(o.score), mainSub: '/100 · ' + o.label, mainCls: o.score >= 60 ? 'pos' : (o.score >= 40 ? 'warn' : 'neg'), rows, hint: typeof rec === 'string' ? rec : '', target: { page: 'keuangan', tab: 'laporan', subtab: 'ringkasan' } };
     }, null));
 
     // Kendaraan.
@@ -274,7 +275,7 @@ const DashboardHubOverview = {
       const logs = (D.bbmLogs || []).filter((l) => l && l.liter > 0).slice(-6);
       if (logs.length >= 3) { const kms = logs.map((l) => Number(l.km)).filter((k) => k > 0); const lit = logs.slice(1).reduce((a, l) => a + Number(l.liter), 0); if (kms.length >= 3 && lit > 0) { const kmpl = (Math.max(...kms) - Math.min(...kms)) / lit; if (isFinite(kmpl) && kmpl > 0) rows.push(['Konsumsi BBM', kmpl.toFixed(1) + ' km/L']); } }
       const bad = s.overdueCount + s.dueSoonCount;
-      return { icon: '🏍️', title: 'Kendaraan', main: bad ? String(bad) : 'Aman', mainSub: bad ? 'item perlu perhatian' : '', mainCls: s.overdueCount ? 'neg' : (bad ? 'warn' : 'pos'), rows, hint: '', target: { page: 'carnotes', tab: 'insight' } };
+      return { icon: _dhoIco('fuel'), title: 'Kendaraan', main: bad ? String(bad) : 'Aman', mainSub: bad ? 'item perlu perhatian' : '', mainCls: s.overdueCount ? 'neg' : (bad ? 'warn' : 'pos'), rows, hint: '', target: { page: 'carnotes', tab: 'insight' } };
     }, null));
 
     // Shop — hanya jika ada aktivitas/stok.
@@ -287,7 +288,7 @@ const DashboardHubOverview = {
       const rows = [];
       if (p) { rows.push(['Omzet', _dhoMoney(p.omzet)]); rows.push(['Margin', (p.marginPct || 0).toFixed(1) + '%', p.marginPct < 10 ? 'warn' : 'pos']); }
       if (inv) { rows.push(['Modal stok', _dhoMoney(inv.totalModal)]); rows.push(['Nilai jual stok', _dhoMoney(inv.totalNilaiJual)]); }
-      return { icon: '🏪', title: 'Shop / Bisnis', main: _dhoMoneySigned(p ? p.untung : 0), mainSub: 'untung', mainCls: p && p.untung < 0 ? 'neg' : 'pos', rows, hint: '', target: { page: 'shop', tab: 'laporan' } };
+      return { icon: _dhoIco('cart'), title: 'Shop / Bisnis', main: _dhoMoneySigned(p ? p.untung : 0), mainSub: 'untung', mainCls: p && p.untung < 0 ? 'neg' : 'pos', rows, hint: '', target: { page: 'shop', tab: 'laporan' } };
     }, null));
 
     // Zakat.
@@ -296,7 +297,7 @@ const DashboardHubOverview = {
       const z = ZakatReminder.summary();
       if (!z || !z.total) return null;
       const rows = (z.all || []).slice(0, 3).map((r) => [r.type === 'zakatMaal' ? 'Zakat Maal' : 'Zakat Penghasilan', r.jumlah ? _dhoMoney(r.jumlah) : 'wajib', 'warn']);
-      return { icon: '🕌', title: 'Zakat', main: String(z.total), mainSub: 'kewajiban belum dicatat', mainCls: 'warn', rows, hint: 'Catat pembayaran di menu Pajak & Zakat setelah ditunaikan.', target: { page: 'pajak', tab: 'zakat' } };
+      return { icon: _dhoIco('moon'), title: 'Zakat', main: String(z.total), mainSub: 'kewajiban belum dicatat', mainCls: 'warn', rows, hint: 'Catat pembayaran di menu Pajak & Zakat setelah ditunaikan.', target: { page: 'pajak', tab: 'zakat' } };
     }, null));
 
     return tiles;
@@ -315,7 +316,7 @@ const DashboardHubOverview = {
         <div class="dhb-ov-tile-h"><span>${t.icon}</span><b>${_dhoEsc(t.title)}</b><span>›</span></div>
         <div class="dhb-ov-main ${t.mainCls || ''}">${_dhoEsc(t.main)}<small>${_dhoEsc(t.mainSub || '')}</small></div>
         ${t.rows.map((r) => `<div class="dhb-ov-row"><span>${_dhoEsc(r[0])}</span><span class="${r[2] || ''}">${_dhoEsc(r[1])}</span></div>`).join('')}
-        ${t.hint ? `<div class="dhb-ov-hint">💡 ${_dhoEsc(t.hint)}</div>` : ''}
+        ${t.hint ? `<div class="dhb-ov-hint">${_dhoEsc(t.hint)}</div>` : ''}
       </div>`).join('');
     this._lastTiles = tiles;
   },

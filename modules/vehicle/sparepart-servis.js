@@ -524,6 +524,8 @@ function resolveServiceEventIntervalSnapshotValue(vehicleId,cat,master,axis){
   const categoryValue=months?(cat&&cat.intervalBulan):(cat&&cat.intervalKm);
   return Number.isFinite(Number(categoryValue))&&Number(categoryValue)>0?Number(categoryValue):null;
 }
+// S3219: elemen terbaru tanpa sort penuh (stabil: yang pertama menang saat setara, identik dgn sort(...)[0]).
+function _firstByServiceRecency(rows,cmp){let best=null;for(let i=0;i<rows.length;i++){const r=rows[i];if(best===null||cmp(r,best)<0)best=r;}return best;}
 // P24 canonical part-history contract: getPartUsageHistory, getPartPriceHistoryHtml, compareServiceHistoryRecency.
 function compareServiceHistoryRecencyLocal(a,b){
   if(typeof window!=='undefined'&&typeof window.compareServiceHistoryRecency==='function'&&window.compareServiceHistoryRecency!==compareServiceHistoryRecencyLocal)return window.compareServiceHistoryRecency(a,b);
@@ -730,11 +732,10 @@ function buildServiceNextDueSnapshot({vehicleId,cat,serviceKm,serviceDate,action
     // Use the same component identity matcher and reset-family semantics as
     // computeServiceUrgency(), not a raw action-string equality check.
     const axisAction=baselineAxis==='inspect'?inspectAction:replaceAction;
-    const prior=(Array.isArray(D.servisLogs)?D.servisLogs:[])
+    const prior=_firstByServiceRecency((Array.isArray(D.servisLogs)?D.servisLogs:[])
       .filter(s=>s&&_spVidEq(s.vehicleId,vehicleId)&&servisLogMatchesCat(s,cat)&&(
         baselineAxis==='replace' ? isServiceIntervalResetAction(s.actionType) : normalizeServiceActionType(s.actionType)===axisAction
-      ))
-      .slice().sort(compareServiceHistoryRecencyLocal)[0]||null;
+      )),compareServiceHistoryRecencyLocal);
     if(prior){
       baseKm=prior.km!=null&&Number.isFinite(Number(prior.km))?Number(prior.km):NaN;
       baseDate=parseServiceDateOnly(prior.date);
@@ -803,7 +804,7 @@ const resetFilter=resolveResetActionTypeFilter(cat);
 const conditionOnly=!!(cat&&(cat.conditionBased===true||cat.reminderMode==='condition'||cat.maintenanceMode==='condition')||schedule&&(schedule.maintenanceType==='condition'||schedule.rule&&schedule.rule.conditionBased===true));
 if(conditionOnly){
   const rows=Array.isArray(historyRows)?historyRows:(Array.isArray(D.servisLogs)?D.servisLogs:[]);
-  const latest=rows.filter(s=>s&&_spVidEq(s.vehicleId,vehicleId)&&servisLogMatchesCat(s,cat)).slice().sort(compareServiceHistoryRecencyLocal)[0]||null;
+  const latest=_firstByServiceRecency(rows.filter(s=>s&&_spVidEq(s.vehicleId,vehicleId)&&servisLogMatchesCat(s,cat)),compareServiceHistoryRecencyLocal);
   // S2177: saved multi-component sessions put condition results on each
   // checklist row, while the legacy root conditionResult is only projected
   // from the first row. Prefer the target component/category's own evidence;
@@ -1011,8 +1012,8 @@ if(result&&result.ok){
 }
 function getLastServiceKm(vehicleId){
 const logs=D.servisLogs.filter(s=>_spVidEq(s.vehicleId,vehicleId)&&Number.isFinite(Number(s.km)));
-logs.sort(typeof compareServiceHistoryRecency==='function'?compareServiceHistoryRecency:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.km)-Number(a.km));
-return logs.length?Number(logs[0].km):0;
+const _top=_firstByServiceRecency(logs,typeof compareServiceHistoryRecency==='function'?compareServiceHistoryRecency:(a,b)=>String(b.date||'').localeCompare(String(a.date||''))||Number(b.km)-Number(a.km));
+return _top?Number(_top.km):0;
 }
 function matchingVehicleName(name){
 if(!name)return null;

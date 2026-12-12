@@ -216,7 +216,7 @@ if(!el)return;
 el.classList.toggle('kasir-grid-list',Kasir.viewMode==='list');
 document.querySelectorAll('#kasirViewToggle .chip-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===Kasir.viewMode));
 if(!D.products.length){
-el.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada produk — tambah dulu di tab 📦 Etalase</div></div>';
+el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produk — tambah dulu di tab 📦 Etalase</div></div>';
 return;
 }
 // M24 (audit UI 2026-12-02): produk bisa dijual tampil duluan, lalu preorder aktif, terakhir stok habis —
@@ -391,7 +391,7 @@ return`
         <button class="tx-del" data-action="Kasir.removeItem" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Hapus">🗑</button>
       </div>${editing?Kasir._priceEditPanelHtml(l,i):''}
       </div>`;
-}).join(''):'<div class="empty"><div class="empty-icon">🛒</div><div class="empty-text">Keranjang kosong — tap produk di atas ⤴️</div></div>';
+}).join(''):'<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></div><div class="empty-text">Keranjang kosong — tap produk di atas ⤴️</div></div>';
 }
 // S2795: saran cepat lokal (tanpa AI/API key) — harga di bawah modal, margin tipis, diskon besar, stok tipis.
 let advEl=document.getElementById('kasirSaranBox');
@@ -510,7 +510,7 @@ if(!Kasir.cart.length){toast('⚠️ Tambah produk ke keranjang dulu');return;}
 const card=document.getElementById('kasirAiCard');
 const body=document.getElementById('kasirAiBody');
 if(card)card.style.display='block';
-if(body)body.innerHTML='<div class="empty"><div class="empty-icon">🤖</div><div class="empty-text">Menyiapkan...</div></div>';
+if(body)body.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg></div><div class="empty-text">Menyiapkan...</div></div>';
 const{lines,total}=Kasir.computeTotals();
 const cartSummary=lines.map(l=>{const ed=l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault);return `${l.product.name} x${l.qty} @${l.harga}${ed?' (harga diedit kasir, normal '+Math.round(l.hargaDefault)+')':''}${l.product.hargaBeli>0?' (modal '+l.product.hargaBeli+'/pcs)':''} (sisa stok setelah ini: ${Math.max(0,l.product.stock-l.qty)})`;}).join(', ');
 const catalog=D.products.map(p=>`${p.name} (stok ${p.stock}, harga jual ${p.hargaJual})`).join('; ')||'Tidak ada produk lain';

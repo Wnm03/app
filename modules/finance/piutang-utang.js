@@ -657,7 +657,7 @@ if(typeof PiutangUtangInsight!=='undefined')PiutangUtangInsight.render();
 const el=document.getElementById('piutangList');
 if(!el)return;
 const list=filterPiutangUtangRows('piutang',D.piutang||[]);
-if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">🤝</div><div class="empty-text">Belum ada piutang tercatat</div></div>';return;}
+if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg></div><div class="empty-text">Belum ada piutang tercatat</div><button class="btn btn-ghost btn-sm empty-cta" type="button" data-action="openPiutangModal">Catat piutang</button></div>';return;}
 const today=(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})());
 const active=Piutang.sortedActive().filter(p=>list.some(x=>sameId(x.id,p.id)));
 const lunas=list.filter(p=>p.lunas);
@@ -1028,7 +1028,7 @@ const billOutstanding=billCicilan.reduce((s,b)=>s+(b.amount||0)*(b.sisaTenor||0)
 const billBulanan=billCicilan.reduce((s,b)=>s+(b.amount||0),0);
 document.getElementById('debtTotalVal').textContent=fmtFull(Debt.totalValue()+billOutstanding);
 document.getElementById('debtCicilanVal').textContent=fmtFull(Debt.totalCicilanBulanan()+billBulanan);
-if(!list.length&&!billCicilan.length){el.innerHTML='<div class="empty"><div class="empty-icon">📕</div><div class="empty-text">Belum ada utang tercatat</div></div>';return;}
+if(!list.length&&!billCicilan.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></div><div class="empty-text">Belum ada utang tercatat</div><button class="btn btn-ghost btn-sm empty-cta" type="button" data-action="openDebtModal">Catat utang</button></div>';return;}
 const today=(typeof todayStr==='function'?todayStr():(()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');})());
 const debtRowsHtml=list.map(d=>{
 // BUGFIX (audit pola sama S601 "0 reaksi"): try/catch per-utang, 1 baris error
@@ -1233,7 +1233,7 @@ const extraEl=document.getElementById('dsExtra');
 if(extraEl&&!extraEl.matches(':focus'))extraEl.value=D.debtStrategy.extra||'';
 const active=DebtStrategy.activeDebts();
 if(!active.length){
-box.innerHTML='<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">Belum ada utang aktif buat disusun strategi pelunasannya</div></div>';
+box.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></div><div class="empty-text">Belum ada utang aktif buat disusun strategi pelunasannya</div></div>';
 return;
 }
 const dsr=DebtStrategy.computeDSR();

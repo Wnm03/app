@@ -225,25 +225,32 @@ if(reminders.length>_CHAT_REMINDER_MAX)list+=`<br>• <i>+${reminders.length-_CH
 html+=`<div class="chat-bubble ai">📋 <b>Sebelum lanjut, ada yang perlu diperhatikan nih:</b><br>${list}</div>`;
 }
 }catch(e){console.error('Gagal cek reminder proaktif:',e);}
+// S3218: tiga konteks berat (briefing/rekomendasi/antrean ~50 ms) diisi saat idle lewat placeholder agar halaman AI langsung tampil; urutan bubble tetap.
+let extra='';
+const _fillExtra=function(){
 try{
 const briefingText=unifiedBriefingChatContext();
 if(briefingText){
-html+=`<div class="chat-bubble ai">📋 <b>Ringkasan Harian Finance & Vehicle:</b><br>${escapeHtml(briefingText)}</div>`;
+extra+=`<div class="chat-bubble ai">📋 <b>Ringkasan Harian Finance & Vehicle:</b><br>${escapeHtml(briefingText)}</div>`;
 }
 }catch(e){console.error('Gagal ambil Unified AI Briefing:',e);}
 try{
 const recoText=recommendationPanelChatContext();
 if(recoText){
-html+=`<div class="chat-bubble ai">💡 <b>Rekomendasi utk Anda:</b><br>${escapeHtml(recoText).replace(/\n/g,'<br>')}</div>`;
+extra+=`<div class="chat-bubble ai">💡 <b>Rekomendasi utk Anda:</b><br>${escapeHtml(recoText).replace(/\n/g,'<br>')}</div>`;
 }
 }catch(e){console.error('Gagal ambil Recommendation Panel:',e);}
 try{
 const queueText=actionQueueChatContext();
 if(queueText){
-html+=`<div class="chat-bubble ai">🗂️ <b>Antrean Tindakan:</b><br>${escapeHtml(queueText).replace(/\n/g,'<br>')}</div>`;
+extra+=`<div class="chat-bubble ai">🗂️ <b>Antrean Tindakan:</b><br>${escapeHtml(queueText).replace(/\n/g,'<br>')}</div>`;
 }
 }catch(e){console.error('Gagal ambil Action Queue:',e);}
+const ph=document.getElementById('chatInitExtra');if(ph){if(extra)ph.outerHTML=extra;else ph.remove();}
+};
+html+='<span id="chatInitExtra" hidden></span>';
 document.getElementById('chatBox').innerHTML=html;
+if(typeof requestIdleCallback==='function')requestIdleCallback(_fillExtra,{timeout:1200});else setTimeout(_fillExtra,30);
 }
 // SA1-REKONSTRUKSI (sesi lanjutan): pengganti inline
 // `onkeydown="if(event.key==='Enter')sendChat()"` di #chatInput (index.html)
@@ -1290,13 +1297,13 @@ if(!box)return;
 const btn=document.getElementById('aiWidgetGenBtn');
 if(AIWidget.generating){
 if(btn){btn.disabled=true;btn.textContent='⏳ Menganalisa...';}
-box.innerHTML='<div class="empty"><div class="empty-icon">🧭</div><div class="empty-text">⏳ AI sedang menganalisa semua data kamu, tunggu sebentar...</div></div>';
+box.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">⏳ AI sedang menganalisa semua data kamu, tunggu sebentar...</div></div>';
 return;
 }
 if(btn){btn.disabled=false;btn.textContent='🔍 Buat/Perbarui Analisis';}
 const r=D.aiWidgetReport;
 if(!r||!r.text){
-box.innerHTML='<div class="empty"><div class="empty-icon">🧭</div><div class="empty-text">Belum ada analisis. Tap "Buat/Perbarui Analisis" untuk laporan penasihat keuangan, bisnis &amp; investasi, dan pola hidup-kerja dari semua data kamu.</div></div>';
+box.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada analisis. Tap "Buat/Perbarui Analisis" untuk laporan penasihat keuangan, bisnis &amp; investasi, dan pola hidup-kerja dari semua data kamu.</div></div>';
 return;
 }
 const genDate=new Date(r.generatedAt);

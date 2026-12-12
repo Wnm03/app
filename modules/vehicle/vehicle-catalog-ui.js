@@ -112,7 +112,7 @@ async function catalogUiRenderList() {
   if (!items.length) {
     _catSelectMode = false;
     _catSelectedIds.clear();
-    el.innerHTML = '<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada part di katalog untuk kendaraan ini</div></div>';
+    el.innerHTML = '<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada part di katalog untuk kendaraan ini</div></div>';
     return;
   }
   // Buang id terpilih yang part-nya sudah tidak ada lagi (mis. terhapus dari

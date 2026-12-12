@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3213';
+const MODULE_RENDER_VERSION='s3131-transfer-engine-single-source-3271';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -139,6 +139,7 @@ if(name==='settings'){renderSettings();renderBillList();}
 function renderAccGrid(){
 const el=document.getElementById('accGrid');
 if(!el)return;
+if(typeof renderSaldoNegatifAlertSafe==='function')renderSaldoNegatifAlertSafe();/* S3210 */
 // BARU (permintaan user): tampilkan ringkasan Total Saldo Akun di kartu "🏦 Akun & Metode
 // Pembayaran" pada Pengaturan > Keuangan -- sebelumnya kartu ini cuma daftar per-akun tanpa
 // total, padahal total-nya sudah dihitung di tempat lain (Dashboard/Laporan) lewat
@@ -206,7 +207,7 @@ return s;
 // Lencana kartu akun hanya bila masih ada dana klien tertahan (> 0); setelah laba dicairkan penuh lencana hilang.
 const _klienRingkas=(typeof saldoKlienRingkasSafe==='function')?saldoKlienRingkasSafe():null;
 const _klienAccIds=(_klienRingkas&&_klienRingkas.tertahan>0&&typeof akunAliranKlienSetSafe==='function')?akunAliranKlienSetSafe():new Set();
-el.innerHTML=(!accGridList.length&&D.accounts.length>0)?'<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada akun dengan kepemilikan ini</div></div>':accGridList.map((a)=>{
+el.innerHTML=(!accGridList.length&&D.accounts.length>0)?'<div class="empty" style="grid-column:1/-1"><div class="empty-icon"></div><div class="empty-text">Tidak ada akun dengan kepemilikan ini</div></div>':accGridList.map((a)=>{
 const i=D.accounts.indexOf(a);
 const bal=recalcAccBalance(a.id);
 const off=a.includeInBalance===false;
@@ -340,6 +341,7 @@ return`<div class="acc-card" style="${off?'opacity:.55':''}" data-action="openAc
 function renderDashAccList(){
 const el=document.getElementById('dashAccList');
 if(!el)return;
+if(typeof renderSaldoNegatifAlertSafe==='function')renderSaldoNegatifAlertSafe();/* S3210 */
 if(!D.accounts.length){el.innerHTML='<div class="empty"><div class="empty-text">Belum ada akun</div></div>';return;}
 const visible=D.accounts.filter(a=>a.includeInBalance!==false);
 el.innerHTML=(visible.length?visible:D.accounts).map(a=>{
@@ -454,7 +456,7 @@ html+=`<div class="cat-group">
       </div>`;
 });
 });
-el.innerHTML=html||(_catQ?'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada kategori/subkategori yang cocok</div></div>':'<div class="empty"><div class="empty-text">Belum ada kategori</div></div>');
+el.innerHTML=html||(_catQ?'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada kategori/subkategori yang cocok</div></div>':'<div class="empty"><div class="empty-text">Belum ada kategori</div></div>');
 }
 function onCatSearchInput(){clearTimeout(window._catSearchTimer);window._catSearchTimer=setTimeout(renderCatList,150);}
 
@@ -496,7 +498,7 @@ const lunasTag=activeBill?'':' · ✅ Lunas';
 const healedTag=fallbackIds.length?` · ℹ️ ${fallbackIds.length} transaksi lama cocok berdasarkan nama/nominal`:'';
 if(subEl)subEl.textContent=b?`${b.name} · ${rows.length}x pembayaran tercatat${lunasTag}${healedTag}`:`${rows.length}x pembayaran tercatat${healedTag}`;
 if(!rows.length){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada riwayat pembayaran</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada riwayat pembayaran</div></div>';
 return;
 }
 listEl.innerHTML=rows.map(t=>{
@@ -534,7 +536,7 @@ if(!listEl)return;
 const rows=[...(D.billsArchive||[])].sort((a,b)=>new Date(b.completedAt||0)-new Date(a.completedAt||0));
 const icons={tagihan:'🧾',cicilan:'💳',langganan:'🔁'};
 if(!rows.length){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Belum ada cicilan/tagihan yang lunas</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada cicilan/tagihan yang lunas</div></div>';
 return;
 }
 listEl.innerHTML=rows.map(b=>`<div class="bill-item">
@@ -643,7 +645,7 @@ nextHtml=step===1?`<button class="btn btn-ghost btn-sm u-mt10" data-action="chan
 }
 }
 }
-targets.forEach(el=>el.innerHTML=`<div class="empty"><div class="empty-icon">🔔</div><div class="empty-text">${msg}</div>${nextHtml}${resetHtml}</div>`);
+targets.forEach(el=>el.innerHTML=`<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></div><div class="empty-text">${msg}</div>${nextHtml}${resetHtml}${(isFiltering||navBrowsing)?'':'<button class="btn btn-ghost btn-sm empty-cta" type="button" data-action="openBillModal">Tambah tagihan</button>'}</div>`);
 updateBillStatGrid('keuBill');
 return;
 }
@@ -816,7 +818,7 @@ if(!billCalSelectedDate){
 dayListEl.innerHTML='';
 } else if(!selList.length){
 const dLabel=new Date(billCalSelectedDate).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
-dayListEl.innerHTML=`<div class="u-fs12 u-t2 u-mb8">${dLabel}</div><div class="empty" style="padding:16px 0"><div class="empty-icon">📭</div><div class="empty-text">Tidak ada tagihan jatuh tempo</div></div>`;
+dayListEl.innerHTML=`<div class="u-fs12 u-t2 u-mb8">${dLabel}</div><div class="empty" style="padding:16px 0"><div class="empty-icon"></div><div class="empty-text">Tidak ada tagihan jatuh tempo</div></div>`;
 } else {
 const icons={tagihan:'🧾',cicilan:'💳',langganan:'🔁'};
 const dLabel=new Date(billCalSelectedDate).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});
@@ -891,7 +893,7 @@ if(!rows.length){card.style.display='none';return;}
 rows.sort((a,b)=>a.nt.diffDays-b.nt.diffDays);
 const top=rows.slice(0,3);
 card.classList.remove('u-dnone');card.style.display='block';
-card.innerHTML=`<div class="card-title">🏠 Pengingat Tagih Sewa <span class="acc-chip u-cacc2" style="border-color:var(--accent2)">${rows.length}</span> <span class="card-collapse-toggle" id="dashSewaKiosReminderCard-chev" data-action="toggleCardCollapse" data-args='["dashSewaKiosReminderCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="dashSewaKiosReminderCard-cbody">`
+card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg> Pengingat Tagih Sewa <span class="acc-chip u-cacc2" style="border-color:var(--accent2)">${rows.length}</span> <span class="card-collapse-toggle" id="dashSewaKiosReminderCard-chev" data-action="toggleCardCollapse" data-args='["dashSewaKiosReminderCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="dashSewaKiosReminderCard-cbody">`
 +top.map(r=>{
 const col=r.nt.diffDays<0?'red':'orange';
 const dueLabel=r.nt.due.toLocaleDateString('id-ID',{day:'numeric',month:'short'});

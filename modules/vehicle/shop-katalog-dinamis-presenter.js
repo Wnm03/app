@@ -29,7 +29,7 @@ const ShopKatalogDinamisPresenter = {
     const dk = ShopKatalogDinamisAPI.daftarKendaraan();
     if (!dk.ok || dk.count === 0) {
       sel.innerHTML = '<option value="">— Belum ada kendaraan —</option>';
-      list.innerHTML = '<div class="empty"><div class="empty-icon">🏍️</div><div class="empty-text">Tambahkan kendaraan dulu lewat Car Notes</div></div>';
+      list.innerHTML = '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tambahkan kendaraan dulu lewat Car Notes</div></div>';
       return;
     }
 

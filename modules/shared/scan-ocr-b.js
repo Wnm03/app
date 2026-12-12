@@ -511,7 +511,7 @@ render(){
 const box=document.getElementById('universalOcrBody');
 if(!box)return;
 if(!this.items.length){
-box.innerHTML='<div class="empty"><div class="empty-icon">📷</div><div class="empty-text">Belum ada akun terbaca. Scan foto layar Bank/E-Wallet/Bibit/Jago dulu.</div></div>';
+box.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada akun terbaca. Scan foto layar Bank/E-Wallet/Bibit/Jago dulu.</div></div>';
 return;
 }
 const emoji=_universalScanEmoji(this.screenType);

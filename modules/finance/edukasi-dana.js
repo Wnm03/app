@@ -108,7 +108,7 @@ render(){
 if(typeof EduFundInsight!=='undefined')EduFundInsight.render();
 const el=document.getElementById('eduFundList');
 if(!el)return;
-if(!D.eduFunds.length){el.innerHTML='<div class="empty"><div class="empty-icon">🎓</div><div class="empty-text">Belum ada rencana dana pendidikan</div></div>';return;}
+if(!D.eduFunds.length){el.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada rencana dana pendidikan</div></div>';return;}
 el.innerHTML=D.eduFunds.map(f=>{
 const c=EduFund.calc(f);
 const pct=c.fv>0?Math.min(100,Math.round((c.terkumpul/c.fv)*100)):0;

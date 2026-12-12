@@ -829,3 +829,40 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
   window.addEventListener('load',init);
 })();
+
+// S3232: pintasan ikon aplikasi (?aksi=...) dan getaran halus saat simpan berhasil.
+(function(){
+  'use strict';
+  var AKSI={
+    pengeluaran:function(){if(typeof openTxModal==='function')openTxModal('expense');},
+    pemasukan:function(){if(typeof openTxModal==='function')openTxModal('income');},
+    kasir:function(){if(typeof showPage==='function')showPage('shop');if(typeof openOrderModal==='function')openOrderModal();}
+  };
+  function param(){
+    try{return new URLSearchParams(location.search).get('aksi')||'';}catch(e){void e;return '';}
+  }
+  function bersihkanUrl(){
+    try{var u=new URL(location.href);u.searchParams.delete('aksi');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash);}catch(e){void e;}
+  }
+  function jalankan(){
+    var a=param();if(!a||!AKSI[a])return;
+    var tries=0;
+    (function tunggu(){
+      var app=document.getElementById('mainApp');
+      var siap=app&&getComputedStyle(app).display!=='none'&&typeof D!=='undefined'&&D&&D.profile;
+      if(siap){bersihkanUrl();try{AKSI[a]();}catch(e){window.__aksiLastError=e;}return;}
+      if(++tries<40)setTimeout(tunggu,500);
+    })();
+  }
+  window.PwaAksi={jalankan:jalankan,_aksi:AKSI};
+  if(document.readyState==='complete')jalankan();else window.addEventListener('load',jalankan);
+  var OK=/^(✅|Tersimpan|Berhasil|Transaksi (tersimpan|disimpan)|Tersimpan)/i;
+  window.kwHapticOk=function(msg){
+    try{
+      if(!navigator.vibrate||!OK.test(String(msg||'')))return;
+      if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+      if(typeof D!=='undefined'&&D&&D.profile&&D.profile.haptic===false)return;
+      navigator.vibrate(12);
+    }catch(e){void e;}
+  };
+})();

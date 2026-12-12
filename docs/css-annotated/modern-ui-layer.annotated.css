@@ -1,0 +1,2632 @@
+
+
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+
+#mainHeader.header,
+nav.nav#mainNav {
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  background-color: var(--header-bg);
+}
+
+
+.card {
+  will-change: transform;
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-elevated, var(--shadow-card));
+    border-color: var(--accent-soft, var(--border));
+  }
+}
+.card:active {
+  transform: translateY(0) scale(0.995);
+  transition-duration: var(--dur-fast);
+}
+
+
+@media (hover: hover) {
+  .btn-primary:hover {
+    box-shadow: 0 8px 26px var(--accent-soft);
+    transform: translateY(-1px);
+  }
+  .qs-btn:hover,
+  .btn-ghost:hover {
+    border-color: var(--accent-soft, var(--border2));
+  }
+}
+
+
+.nav-item {
+  border-radius: var(--r-md);
+}
+.nav-item.active {
+  text-shadow: 0 0 18px var(--accent-soft, transparent);
+}
+
+
+button:focus-visible,
+.nav-item:focus-visible,
+.btn:focus-visible,
+.qs-btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+
+
+ :root {
+  --accent2-onlight: color-mix(in srgb, var(--accent2) 55%, black);
+  --accent3-onlight: color-mix(in srgb, var(--accent3) 55%, black);
+  --accent4-onlight: color-mix(in srgb, var(--accent4) 55%, black);
+}
+[data-theme="light"] .shop-stock-pill.ok, [data-theme="light"] .trs-tag-btn.stok-ok,
+[data-theme="modern"] .shop-stock-pill.ok, [data-theme="modern"] .trs-tag-btn.stok-ok {
+  color: var(--accent3-onlight);
+}
+[data-theme="light"] .shop-stock-pill.mid,
+[data-theme="modern"] .shop-stock-pill.mid,
+[data-theme="light"] .kasir-tile.stock-low .kasir-tile-stock,
+[data-theme="modern"] .kasir-tile.stock-low .kasir-tile-stock {
+  color: var(--accent4-onlight);
+}
+[data-theme="light"] .shop-stock-pill.low, [data-theme="light"] .trs-tag-btn.stok-low,
+[data-theme="modern"] .shop-stock-pill.low, [data-theme="modern"] .trs-tag-btn.stok-low,
+[data-theme="light"] .kasir-tile.stock-out .kasir-tile-stock,
+[data-theme="modern"] .kasir-tile.stock-out .kasir-tile-stock {
+  color: var(--accent2-onlight);
+}
+
+@media (max-width: 899px) {
+  .nav {
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: var(--r-2xl, 20px);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-elevated-hi, var(--shadow-panel-down));
+    padding: 6px 4px;
+    transition: transform var(--dur-moderate) var(--ease-standard);
+  }
+  .nav.nav-hidden {
+    transform: translateY(calc(100% + 24px + env(safe-area-inset-bottom, 0px)));
+  }
+  
+  #scrollRoot {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav { transition: none; }
+  .nav.nav-hidden { transform: none; }
+}
+
+
+@media (min-width: 900px) {
+  #scrollRoot::-webkit-scrollbar,
+  #mainApp::-webkit-scrollbar {
+    width: 8px;
+  }
+  #scrollRoot::-webkit-scrollbar-thumb,
+  #mainApp::-webkit-scrollbar-thumb {
+    background: var(--border2, rgba(128,128,128,.35));
+    border-radius: var(--r-full);
+  }
+  #scrollRoot::-webkit-scrollbar-track,
+  #mainApp::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .btn-primary, .nav-item, .nav-item svg {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* S2103 — neutral UI design system primitives.
+   Presentation-only: reuses existing theme tokens and existing DOM/icon assets.
+   No new dependency, JS, render cycle, or palette. */
+:root {
+  --ui-icon-size: 40px;
+  --ui-icon-radius: 12px;
+  --ui-control-min: 44px;
+  --ui-card-gap: 12px;
+}
+.ui-icon,
+.dashhub-cat-icon,
+.qs-action-icon,
+.keu-fab-action-icon,
+.nav-fab-icon,
+.empty-icon {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--ui-icon-size);
+  height: var(--ui-icon-size);
+  min-width: var(--ui-icon-size);
+  min-height: var(--ui-icon-size);
+  border-radius: var(--ui-icon-radius);
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  line-height: 1;
+  text-align: center;
+  overflow: hidden;
+}
+.dashhub-cat-icon,
+.qs-action-icon,
+.keu-fab-action-icon { font-size: 20px; }
+.nav-fab-icon { font-size: 20px; }
+.empty-icon { font-size: 20px; }
+.ui-icon > svg,
+.dashhub-cat-icon > svg,
+.qs-action-icon > svg,
+.keu-fab-action-icon > svg,
+.nav-fab-icon > svg { width: 20px; height: 20px; max-width: 100%; }
+
+
+.ui-actions,
+.btn-row,
+.btn-row3 { min-width: 0; }
+.ui-actions > .btn,
+.btn-row > .btn,
+.btn-row3 > .btn { min-width: 0; }
+.btn { min-height: var(--ui-control-min); box-sizing: border-box; }
+.chip-btn,
+.kel-subtab,
+.lap-subtab,
+.pjk-subtab,
+.cni-subtab,
+.cnb-subtab,
+.budget-tab-btn { min-height: 40px; box-sizing: border-box; }
+
+
+.ui-card-header,
+.dashhub-cat-head { min-width: 0; }
+.ui-card-header > :first-child,
+.dashhub-cat-head > :nth-child(2) { min-width: 0; }
+.dashhub-cat-label,
+.dashhub-cat-desc,
+.card-title { overflow-wrap: anywhere; }
+
+
+@media (max-width: 600px) {
+  .ui-icon,
+  .dashhub-cat-icon,
+  .qs-action-icon,
+  .keu-fab-action-icon,
+  .nav-fab-icon,
+  .empty-icon {
+    --ui-icon-size: 36px;
+    width: var(--ui-icon-size);
+    height: var(--ui-icon-size);
+    min-width: var(--ui-icon-size);
+    min-height: var(--ui-icon-size);
+  }
+  .card { min-width: 0; }
+  .card > * { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .btn-row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .ui-icon,
+  .dashhub-cat-icon,
+  .qs-action-icon,
+  .keu-fab-action-icon,
+  .nav-fab-icon,
+  .empty-icon {
+    --ui-icon-size: 32px;
+  }
+  .card { padding-left: 14px; padding-right: 14px; }
+  .btn-row,
+  .btn-row3 { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-icon,
+  .dashhub-cat-icon,
+  .qs-action-icon,
+  .keu-fab-action-icon,
+  .nav-fab-icon,
+  .empty-icon { transition: none !important; }
+}
+
+
+[data-theme="graphite"] {
+  --ui-card-radius: 16px;
+  --ui-control-radius: 12px;
+  --ui-card-pad: 14px;
+  --ui-gap: 10px;
+  --ui-divider: rgba(255,255,255,.075);
+  --ui-muted-bg: color-mix(in srgb, var(--surface) 72%, var(--bg));
+}
+
+
+[data-theme="graphite"] body,
+[data-theme="graphite"] #scrollRoot { background: var(--bg); }
+[data-theme="graphite"] .header,
+[data-theme="graphite"] .nav {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+[data-theme="graphite"] .header {
+  padding: 11px 14px 9px;
+  min-height: 58px;
+}
+[data-theme="graphite"] .header-brand { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 20px; letter-spacing: -.35px; }
+[data-theme="graphite"] .header-sub { font-size: 12px; }
+
+
+[data-theme="graphite"] .page { padding: 10px 12px 88px; animation: none; }
+[data-theme="graphite"] .page-settings-btn { margin-bottom: 9px; }
+[data-theme="graphite"] .page-title { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 17px; letter-spacing: -.2px; }
+[data-theme="graphite"] .page-breadcrumb { margin: -2px 0 8px; font-size:12px; }
+
+
+[data-theme="graphite"] .card,
+[data-theme="graphite"] .stg-group,
+[data-theme="graphite"] .ldr-card,
+[data-theme="graphite"] .dashhub-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--ui-card-radius);
+  box-shadow: none;
+}
+[data-theme="graphite"] .card { padding: var(--ui-card-pad); margin-bottom: 10px; }
+[data-theme="graphite"] .card:hover { transform: none; border-color: var(--border2); box-shadow: none; }
+[data-theme="graphite"] .card:active { transform: none; }
+[data-theme="graphite"] .card-title {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+[data-theme="graphite"] .card-title .card-setting-btn { font-size:12px; }
+
+/* Archetype 1 — HERO metric: one dominant value. */
+[data-theme="graphite"] .dashhub-hero,
+[data-theme="graphite"] #findashWrap .dashhub-hero,
+[data-theme="graphite"] #forecastWrap .dashhub-hero {
+  padding: 15px;
+  border-radius: var(--ui-card-radius);
+  background: var(--surface);
+}
+[data-theme="graphite"] .dashhub-hero-greet { font-family: inherit; font-size: 16px; }
+[data-theme="graphite"] .dashhub-hero-balance { margin-top: 14px; }
+[data-theme="graphite"] .dashhub-hero-balance-label { font-size:12px; letter-spacing: .04em; }
+[data-theme="graphite"] .dashhub-hero-balance-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 27px;
+  letter-spacing: -.7px;
+  background: none;
+  -webkit-text-fill-color: initial;
+  color: var(--text);
+}
+
+/* Archetype 2 — METRIC pair/grid: compact secondary figures. */
+[data-theme="graphite"] .stat-box,
+[data-theme="graphite"] .shop-stat,
+[data-theme="graphite"] .bbm-stat,
+[data-theme="graphite"] .budget-sum-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: none;
+  padding: 11px 10px;
+}
+[data-theme="graphite"] .stat-label,
+[data-theme="graphite"] .shop-label { font-size:12px; color: var(--text2); }
+[data-theme="graphite"] .stat-val,
+[data-theme="graphite"] .shop-val,
+[data-theme="graphite"] .money,
+[data-theme="graphite"] .card-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -.25px;
+  color: var(--text);
+}
+[data-theme="graphite"] .stat-box .green,
+[data-theme="graphite"] .stat-box .purple,
+[data-theme="graphite"] .shop-stat:nth-child(2) .shop-val,
+[data-theme="graphite"] .shop-stat:nth-child(3) .shop-val { color: var(--text); }
+[data-theme="graphite"] .stat-box .red,
+[data-theme="graphite"] .money-neg { color: var(--accent2); }
+[data-theme="graphite"] .money-pos { color: var(--accent); }
+
+/* Archetype 3 — LIST: rows instead of miniature cards. */
+[data-theme="graphite"] .tx-item,
+[data-theme="graphite"] .tx-tbl td,
+[data-theme="graphite"] .bill-item,
+[data-theme="graphite"] .shop-product-card,
+[data-theme="graphite"] .dashhub-search-item {
+  background: transparent;
+}
+[data-theme="graphite"] .tx-item { gap: 9px; padding: 9px 2px; border-bottom-color: var(--ui-divider); }
+[data-theme="graphite"] .tx-icon { width: 30px; height: 30px; border-radius: 9px; font-size: 14px; background: var(--surface2) !important; }
+[data-theme="graphite"] .tx-name { font-size: 12px; font-weight: 650; }
+[data-theme="graphite"] .tx-meta { font-size:12px; color: var(--text3); }
+[data-theme="graphite"] .tx-amount { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 650; }
+[data-theme="graphite"] .shop-product-card { border-radius: 12px; padding: 10px 11px 10px 13px; }
+[data-theme="graphite"] .shop-product-card::before { width: 2px; background: var(--border2); }
+[data-theme="graphite"] .shop-product-card.stock-mid::before,
+[data-theme="graphite"] .shop-product-card.stock-low::before { background: var(--border2); }
+
+/* Archetype 4 — INSIGHT: quiet informational panel, not a colorful alert. */
+[data-theme="graphite"] .insight,
+[data-theme="graphite"] [class*="insight"] .card,
+[data-theme="graphite"] .dashhub-feature-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+[data-theme="graphite"] .dashhub-feature-grid { gap: 8px; }
+[data-theme="graphite"] .dashhub-feature-card { border-radius: 12px; padding: 11px; }
+[data-theme="graphite"] .dashhub-feature-icon,
+[data-theme="graphite"] .dashhub-cat-icon { background: var(--surface3); }
+
+
+[data-theme="graphite"] .chip-btn,
+[data-theme="graphite"] .kel-subtab,
+[data-theme="graphite"] .lap-subtab,
+[data-theme="graphite"] .budget-tab-btn,
+[data-theme="graphite"] .tab-btn,
+[data-theme="graphite"] .nav-tab,
+[data-theme="graphite"] .qs-btn {
+  border-radius: var(--ui-control-radius);
+  box-shadow: none;
+}
+[data-theme="graphite"] .chip-btn { padding: 8px 11px; font-size:12px; background: var(--surface2); border-color: var(--border); }
+[data-theme="graphite"] .chip-btn.active,
+[data-theme="graphite"] .kel-subtab.active,
+[data-theme="graphite"] .lap-subtab.active { background: var(--surface4); color: var(--text) !important; border-color: var(--border2); box-shadow: none; } /* M21: !important melawan `.chip-btn.active{color:var(--on-accent)!important}` di styles.css (teks gelap di atas abu = 1,6:1) */
+[data-theme="graphite"] .kel-subtab,
+[data-theme="graphite"] .lap-subtab { min-height: 34px; padding: 7px 11px; font-size:12px; }
+
+
+[data-theme="graphite"] .btn-primary {
+  background: var(--surface4);
+  color: var(--text) !important; /* M21: melawan `.btn-primary{color:var(--on-accent)!important}` (teks gelap di atas abu = 1,6:1) */
+  border: 1px solid var(--border2);
+  box-shadow: none;
+}
+[data-theme="graphite"] .btn-primary:hover,
+[data-theme="graphite"] .btn-primary:active { transform: none; box-shadow: none; }
+[data-theme="graphite"] .btn-ghost,
+[data-theme="graphite"] .qs-btn,
+[data-theme="graphite"] .card-setting-btn { background: var(--surface2); border-color: var(--border); color: var(--text2); }
+[data-theme="graphite"] .card-setting-btn { border-radius: 9px; }
+
+
+[data-theme="graphite"] input,
+[data-theme="graphite"] select,
+[data-theme="graphite"] textarea {
+  border-radius: 11px;
+  border-color: var(--border2);
+  background: var(--surface2);
+  color: var(--text);
+}
+
+
+[data-theme="graphite"] .overlay { background: rgba(0,0,0,.62); backdrop-filter: none; }
+[data-theme="graphite"] .modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -12px 32px rgba(0,0,0,.30);
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom,0px));
+}
+[data-theme="graphite"] .modal-title { font-family: inherit; font-size: 16px; margin-bottom: 13px; }
+[data-theme="graphite"] .modal-close { width: 44px; min-width: 44px; height: 44px; min-height: 44px; background: radial-gradient(circle 14px at center, var(--surface2) 0 100%, transparent 100%); }
+[data-theme="graphite"] .modal-handle { width: 32px; height: 3px; margin-bottom: 14px; background: var(--surface4); }
+
+
+[data-theme="graphite"] .empty { padding: 24px 10px; color: var(--text2); }
+[data-theme="graphite"] .empty-icon { width: 46px; height: 46px; margin: 0 auto 9px; border-radius: 50%; background: var(--surface2); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+[data-theme="graphite"] .empty-text { font-size: 12px; line-height: 1.5; color: var(--text2); }
+
+
+[data-theme="graphite"] .nav {
+  left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom,0px));
+  padding: 5px 3px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  border-color: var(--border2);
+  box-shadow: 0 8px 24px rgba(0,0,0,.30);
+}
+[data-theme="graphite"] .nav-item { min-width: 44px; gap: 2px; padding: 5px 1px; color: var(--text3); border-radius: 10px; }
+[data-theme="graphite"] .nav-item.active { color: var(--text); background: var(--surface3); text-shadow: none; }
+[data-theme="graphite"] .nav-item.active svg { transform: none; }
+[data-theme="graphite"] .nav-item svg { width: 18px; height: 18px; }
+[data-theme="graphite"] .nav-dot { display: none !important; }
+[data-theme="graphite"] .nav-fab-icon { width: 36px; height: 36px; margin-top: -17px; background: var(--surface4); color: var(--text); border: 2px solid var(--surface); box-shadow: 0 5px 14px rgba(0,0,0,.28); }
+
+
+[data-theme="graphite"] .tx-tbl { font-size:12px; }
+[data-theme="graphite"] .tx-tbl th { padding: 6px; font-size:12px; color: var(--text3); }
+[data-theme="graphite"] .tx-tbl td { padding: 7px 6px; border-bottom-color: var(--ui-divider); }
+[data-theme="graphite"] .tx-tbl .tx-amount { font-size:12px; }
+
+
+@media (min-width: 900px) {
+  [data-theme="graphite"] .page { max-width: 980px; margin-inline: auto; }
+  [data-theme="graphite"] .card { margin-bottom: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="graphite"] * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
+
+/* Dashboard Aset: nilai rupiah miliaran tidak muat 3 kolom di 390px (digit terpecah); kolom otomatis turun bila sempit.
+   Dipasang di sini (bukan styles.css) karena styles.css terikat batas 180000 byte. */
+#assetDashboard .budget-summary-grid,#assetInvestasiDashboard .budget-summary-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));}
+#assetDashboard .budget-sum-val,#assetInvestasiDashboard .budget-sum-val{overflow-wrap:normal;word-break:normal;}
+/* Tombol di judul kartu (mis. "Catat Sekarang") tidak boleh terpecah di tengah kata oleh .card-title{overflow-wrap:anywhere}; tetap boleh pindah baris di spasi. */
+.card-title .card-setting-btn{overflow-wrap:normal;word-break:normal;}
+/* MOCKUP LAYOUT V2 compatibility markers retained for the cumulative proof gate. */
+@media (max-width: 899px) {
+  [data-theme="graphite"] #assetDashboard .budget-summary-grid { gap: 8px; }
+  [data-theme="graphite"] #page-dashboard-hub .dashhub-hero-stats { gap: 8px; }
+  [data-theme="graphite"] #page-dashboard-hub .dashhub-search-wrap { margin-bottom: 10px; }
+}
+
+
+:root {
+  --mockup-page-max: 1180px;
+  --mockup-radius-card: 18px;
+  --mockup-radius-control: 13px;
+  --mockup-space: 12px;
+}
+
+
+[data-theme] body {
+  background: var(--bg);
+  color: var(--text);
+}
+[data-theme] #scrollRoot {
+  width: 100%;
+  max-width: var(--mockup-page-max);
+  margin: 0 auto;
+  background: var(--bg);
+}
+[data-theme] .header {
+  min-height: 68px;
+  padding: 14px clamp(16px, 3vw, 28px) 12px;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
+}
+[data-theme] .header-brand {
+  font-size: clamp(18px, 2.2vw, 22px);
+  letter-spacing: -.55px;
+}
+[data-theme] .header-sub {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+
+[data-theme] .page {
+  width: 100%;
+  max-width: var(--mockup-page-max);
+  margin: 0 auto;
+  padding: 18px clamp(14px, 3vw, 28px) 112px;
+  box-sizing: border-box;
+}
+[data-theme] .page-title {
+  font-size: clamp(18px, 2.4vw, 24px);
+  font-weight: 750;
+  letter-spacing: -.45px;
+}
+[data-theme] .page-breadcrumb {
+  margin: 4px 0 14px;
+  font-size: 12px;
+}
+[data-theme] .page-settings-btn {
+  margin-bottom: 12px;
+}
+
+
+[data-theme] .card,
+[data-theme] .stg-group,
+[data-theme] .ldr-card,
+[data-theme] .dashhub-wrap {
+  border-radius: var(--mockup-radius-card);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-card, none);
+}
+[data-theme] .card {
+  padding: clamp(14px, 2vw, 20px);
+  margin-bottom: var(--mockup-space);
+}
+[data-theme] .card-title {
+  margin-bottom: 12px;
+  font-size: 13px;
+  letter-spacing: .02em;
+  line-height: 1.3;
+}
+[data-theme] .stat-box,
+[data-theme] .shop-stat,
+[data-theme] .bbm-stat,
+[data-theme] .budget-sum-box {
+  min-width: 0;
+  border-radius: var(--r-md);
+  padding: 13px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+[data-theme] .stat-label,
+[data-theme] .shop-label {
+  font-size: 12px;
+  line-height: 1.35;
+}
+[data-theme] .stat-val,
+[data-theme] .shop-val,
+[data-theme] .money,
+[data-theme] .card-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.25px;
+}
+
+
+[data-theme] .chip-btn,
+[data-theme] .kel-subtab,
+[data-theme] .lap-subtab,
+[data-theme] .budget-tab-btn,
+[data-theme] .tab-btn,
+[data-theme] .nav-tab,
+[data-theme] .qs-btn {
+  border-radius: var(--mockup-radius-control);
+  min-height: 36px;
+  padding: 8px 13px;
+}
+[data-theme] .btn-primary,
+[data-theme] .btn-ghost,
+[data-theme] .card-setting-btn,
+[data-theme] input,
+[data-theme] select,
+[data-theme] textarea {
+  border-radius: var(--mockup-radius-control);
+}
+[data-theme] input,
+[data-theme] select,
+[data-theme] textarea {
+  min-height: 42px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+}
+
+
+[data-theme] .tx-item,
+[data-theme] .bill-item,
+[data-theme] .dashhub-search-item {
+  min-width: 0;
+  padding: 11px 2px;
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+[data-theme] .tx-name { font-size: 12px; font-weight: 700; }
+[data-theme] .tx-meta { font-size:12px; }
+[data-theme] .tx-amount { font-size: 12px; font-variant-numeric: tabular-nums; }
+[data-theme] .tx-icon { width: 32px; height: 32px; border-radius: 10px; }
+
+
+[data-theme] .dashhub-hero,
+[data-theme] #findashWrap .dashhub-hero,
+[data-theme] #forecastWrap .dashhub-hero {
+  border-radius: var(--mockup-radius-card);
+  padding: clamp(16px, 2.5vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+[data-theme] .dashhub-hero-balance-val {
+  font-size: clamp(27px, 4vw, 42px);
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme] .dashhub-feature-grid {
+  gap: var(--mockup-space);
+}
+[data-theme] .dashhub-feature-card {
+  border-radius: var(--r-md);
+  padding: 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+
+
+[data-theme] .nav {
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  max-width: min(760px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 6px 8px;
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  background: var(--header-bg);
+  box-shadow: var(--shadow-panel-down, 0 8px 24px rgba(0,0,0,.12));
+}
+[data-theme] .nav-item {
+  min-width: 56px;
+  padding: 7px 5px;
+  gap: 4px;
+  border-radius: var(--r-md);
+  font-size: 12px;
+}
+[data-theme] .nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+[data-theme] .nav-item.active svg { transform: none; }
+[data-theme] .nav-dot { display: none !important; }
+
+@media (min-width: 900px) {
+  [data-theme] #scrollRoot { max-width: 1440px; }
+  [data-theme] .page { padding-left: 36px; padding-right: 36px; }
+  [data-theme] .nav {
+    left: auto;
+    right: 24px;
+    bottom: 20px;
+    max-width: 680px;
+  }
+}
+
+@media (max-width: 480px) {
+  [data-theme] .header { min-height: 62px; }
+  [data-theme] .page { padding-top: 12px; padding-bottom: 104px; }
+  [data-theme] .card { padding: 13px; border-radius: 16px; }
+  [data-theme] .nav { left: 8px; right: 8px; max-width: none; border-radius: var(--r-xl); }
+  [data-theme] .nav-item { min-width: 44px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme] *, [data-theme] *::before, [data-theme] *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+
+
+:root {
+  --mockup-space-1: 4px;
+  --mockup-space-2: 8px;
+  --mockup-space-3: 12px;
+  --mockup-space-4: 16px;
+  --mockup-space-5: 20px;
+  --mockup-space-6: 24px;
+  --mockup-control-h: 42px;
+  --mockup-card-radius: 18px;
+}
+
+html, body { min-width: 0; }
+#scrollRoot { padding-bottom: 104px; }
+.page {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 18px 16px 28px;
+}
+.page > * { min-width: 0; }
+
+
+.header {
+  min-height: 70px;
+  box-sizing: border-box;
+  padding: 14px 18px 12px;
+  gap: 12px;
+}
+.header-brand { font-size: clamp(18px, 4.8vw, 22px); letter-spacing: -0.65px; }
+.header-sub { font-size: 12px; line-height: 1.35; }
+.header-actions, .header-right, .header-tools { gap: 8px; }
+.header-badge, .header .btn, .header button { min-height: 36px; }
+
+
+.card {
+  border-radius: var(--mockup-card-radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-card, 0 1px 2px rgba(0,0,0,.04));
+}
+.card-title {
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: .02em;
+}
+.card-subtitle, .card-desc, .u-hint10, .u-t2 { line-height: 1.45; }
+
+
+.stat-box, .stat-card, .metric-card, .dashhub-stat, .dashhub-hero-stat {
+  min-width: 0;
+  border-radius: 15px;
+}
+.stat-label { font-size: 12px; line-height: 1.35; }
+.stat-val { font-size: clamp(19px, 5vw, 27px); line-height: 1.15; letter-spacing: -.45px; }
+.stat-grid, .stats-grid, .metric-grid, .dashhub-hero-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+
+.chip-btn, .kel-subtab, .lap-subtab, .budget-tab-btn, .tab-btn, .nav-tab, .qs-btn,
+.btn, .header-badge {
+  min-height: var(--mockup-control-h);
+  box-sizing: border-box;
+  border-radius: 12px;
+  line-height: 1.2;
+}
+.chip-btn, .kel-subtab, .lap-subtab, .budget-tab-btn, .tab-btn, .nav-tab, .qs-btn {
+  padding: 10px 13px;
+  font-size: 12px;
+}
+.btn { padding: 10px 15px; }
+.btn-sm { min-height: 34px; padding: 8px 11px; font-size: 12px; }
+.btn-full { width: 100%; }
+
+
+input, select, textarea {
+  min-height: var(--mockup-control-h);
+  box-sizing: border-box;
+  border-radius: 12px;
+  font-size: 13px;
+  padding: 10px 12px;
+}
+textarea { min-height: 84px; }
+label { line-height: 1.35; }
+
+
+.tx-row, .transaction-row, .list-row, .asset-row, .shop-product-row,
+.dashhub-row, .setting-row {
+  min-width: 0;
+  gap: 12px;
+  padding: 12px 0;
+}
+.tx-row > *, .transaction-row > *, .list-row > *, .asset-row > *,
+.shop-product-row > *, .dashhub-row > *, .setting-row > * { min-width: 0; }
+.tx-amount, .money, .card-val { font-variant-numeric: tabular-nums; }
+
+
+.nav {
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 6px 5px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  gap: 2px;
+}
+.nav-item {
+  min-width: 0;
+  padding: 7px 2px;
+  border-radius: var(--r-md);
+  font-size: 12px;
+  gap: 4px;
+}
+.nav-item svg { width: 19px; height: 19px; }
+.nav-item.active { background: var(--surface3); color: var(--accent); }
+.nav-fab-icon { width: 38px; height: 38px; }
+
+
+.tabs, .subtabs, .chip-row, .nav-tabs, .horizontal-tabs {
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-width: none;
+}
+@media (max-width: 640px) {
+  .page { padding-inline: 12px; }
+  .card { padding: 14px; border-radius: 16px; }
+  .header { padding-inline: 14px; }
+  .stat-grid, .stats-grid, .metric-grid, .dashhub-hero-stats { gap: 8px; }
+  .stat-val { font-size: 20px; }
+  .nav { left: 8px; right: 8px; border-radius: 19px; }
+  .nav-item { font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .page { padding-inline: 10px; }
+  .card { padding: 12px; }
+  .nav-item { font-size: 12px; }
+  .nav-item svg { width: 17px; height: 17px; }
+}
+@media (min-width: 900px) {
+  .page { max-width: 1120px; margin-inline: auto; padding-inline: 24px; }
+  .card { padding: 20px; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* S256AB: compact domain hero (mobile). Presentation only: intro paragraph and status pills are
+   secondary/diagnostic; Update KM + Katalog already exist in .cn-vehicle-summary on the car page. */
+@media (max-width:768px){
+html body[data-theme] .pwa-domain-page .pwa-domain-hero{padding:12px;gap:10px}
+html body[data-theme] .pwa-domain-page .pwa-domain-hero h1{font-size:18px;line-height:1.25;margin:0}
+html body[data-theme] .pwa-domain-page .pwa-domain-hero-main>p,
+html body[data-theme] .pwa-domain-page .pwa-domain-status-row{display:none}
+html body[data-theme] .pwa-domain-car .pwa-domain-hero-actions .pwa-action-card:not(:first-child){display:none}
+html body[data-theme] .pwa-domain-car .pwa-domain-hero-actions{grid-template-columns:1fr}
+html body[data-theme] .pwa-domain-page .pwa-action-card{min-height:44px}
+html body[data-theme] .pwa-domain-page .pwa-action-card small{display:none}
+}
+
+
+.chip{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;padding:10px 13px;border-radius:var(--r-pill);border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+
+/* S256AC: touch targets >=44px on mobile (Settings audit). Presentation only; data-action names unchanged.
+   Hit area is grown with padding + equal negative margin where a layout shift would be unwanted
+   (header badges, collapsible card titles). */
+@media (max-width:768px){
+html body[data-theme] .chip-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box}
+html body[data-theme] .kasir-view-toggle .chip-btn{min-height:0}
+html body[data-theme] .header-badge{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;box-sizing:border-box;margin:-3px -2px}
+html body[data-theme] .card-collapse-head{min-height:44px;box-sizing:border-box;align-items:center}
+html body[data-theme] .setting-item>.u-flex>.btn-sm{min-width:44px}
+}
+
+/* S256AC: touch targets, other pages (tabs, quick-search, collapse toggle, AI quick prompts, vehicle chip). */
+@media (max-width:768px){
+html body[data-theme] .dhb-subtab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .cn-tab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .lap-subtab,
+html body[data-theme] .cn-summary-link,
+html body[data-theme] .cn-km-value,
+html body[data-theme] .tx-del,
+html body[data-theme] .ai-q,
+html body[data-theme] .vehicle-chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box}
+html body[data-theme] .qs-btn{min-width:44px;min-height:44px}
+html body[data-theme] .tx-del{min-width:44px}
+html body[data-theme] .card-collapse-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-6px}
+}
+
+
+@media (max-width:768px){
+html body[data-theme] #page-carnotes .qs-btn{min-width:44px;flex-shrink:0}
+html body[data-theme] #page-carnotes .cn-summary-link{min-height:44px}
+html body[data-theme] #page-carnotes .cn-vehicle-summary .vehicle-chip{min-height:44px}
+html body[data-theme] #page-carnotes .cni-subtab,
+html body[data-theme] #page-carnotes .cnb-subtab{min-height:44px}
+html body[data-theme] #page-carnotes .card-collapse-toggle{min-width:44px;min-height:44px}
+}
+
+
+@media (max-width:768px){
+html body[data-theme] #page-carnotes .btn-sm,
+html body[data-theme] .chip{min-height:44px}
+}
+
+/* S256AD: reminder/catalog tap rows and inline pills (Servis) get a 44px tap height. Class hook `sv-tap`. */
+@media (max-width:768px){
+html body[data-theme] .sv-tap{min-height:44px;box-sizing:border-box}
+html body[data-theme] span.sv-tap{display:inline-flex;align-items:center}
+}
+
+/* S256AG: visible keyboard focus for non-native action controls (role=button). */
+html body[data-theme] [role="button"][data-action]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+
+@media (max-width: 899px) {
+  .modal > .btn.btn-primary.btn-full {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    box-shadow: 0 0 0 8px var(--surface), 0 -6px 14px 6px var(--surface);
+  }
+}
+
+.stat-val, .card-val, .money, .tx-amount,
+.dashhub-analytics-val, .dashhub-hero-balance-val,
+.ldr-days, .ldr-val, .kb-val, .shop-stat-val {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+.stat-val, .card-val { font-size: clamp(13px, 4.2vw, var(--fs-stat, 20px)); }
+
+.dhb-subtab.active,
+.vehicle-chip.active,
+.chat-send,
+.kasir-floatbar { color: var(--on-accent, #fff); }
+body[data-theme] .pwa-domain-page .btn-primary,
+body[data-theme] .pwa-domain-page .pwa-action-card.pwa-action-primary { color: #fff !important; }
+body[data-theme] .pwa-domain-page.pwa-domain-shop { --domain-accent: #15803d; --domain-soft: rgba(21,128,61,.08); }
+html body[data-theme] .pwa-domain-page .pwa-domain-eyebrow,
+html body[data-theme] .pwa-domain-page .pwa-workspace-kicker {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--domain-accent) 45%, var(--text));
+}
+
+@media (min-width: 900px) {
+  body[data-theme] .nav-fab {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  body[data-theme] .nav-fab .nav-fab-icon { margin: 0; flex: 0 0 auto; }
+  body[data-theme] .nav-fab .nav-fab-label { display: block; margin: 0; line-height: 1; }
+}
+
+
+body.has-open-modal .toast { bottom: auto; top: calc(10px + env(safe-area-inset-top, 0px)); }
+
+.dashhub-qa-label { font-size: 12px; }
+body[data-theme] #page-dashboard-hub .dashhub-qa-label { font-size: 12px; }
+.kasir-view-toggle .chip-btn { min-width: 44px; min-height: 44px; }
+.tx-del { min-width: 44px; min-height: 44px; }
+.ai-q { min-height: 44px; }
+.bbm-lbl, .tx-meta { font-size: 12px; }
+
+#dashCashProjBody:empty::before { content: "Belum ada data cukup untuk proyeksi kas bulan ini."; display: block; padding: 8px 2px; font-size: 12px; color: var(--text2); }
+#dashPensiunBody:empty::before { content: "Belum ada data cukup untuk simulasi dana pensiun. Lengkapi Profil Pribadi."; display: block; padding: 8px 2px; font-size: 12px; color: var(--text2); }
+
+@media (max-width: 560px) {
+  #page-shop > .cn-tabs, #page-aset > .cn-tabs, #page-pajak > .cn-tabs, #page-settings > .cn-tabs {
+    display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+    padding: 2px 1px 6px;
+  }
+  #page-shop > .cn-tabs::-webkit-scrollbar, #page-aset > .cn-tabs::-webkit-scrollbar,
+  #page-pajak > .cn-tabs::-webkit-scrollbar, #page-settings > .cn-tabs::-webkit-scrollbar { display: none; }
+  #page-shop > .cn-tabs > .cn-tab, #page-aset > .cn-tabs > .cn-tab,
+  #page-pajak > .cn-tabs > .cn-tab, #page-settings > .cn-tabs > .cn-tab {
+    flex: 0 0 auto; width: auto; min-width: max-content; white-space: nowrap; scroll-snap-align: start;
+  }
+}
+
+body[data-theme] #page-dashboard-hub .dashhub-qa-btn .dashhub-qa-label { font-size: 12px; }
+
+@media (max-width: 560px) {
+  body[data-theme] #page-shop > .pwa-domain-page > .cn-tabs, body[data-theme] #page-pajak > .pwa-domain-page > .cn-tabs {
+    display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+  }
+  body[data-theme] #page-shop > .pwa-domain-page > .cn-tabs::-webkit-scrollbar, body[data-theme] #page-pajak > .pwa-domain-page > .cn-tabs::-webkit-scrollbar { display: none; }
+  body[data-theme] #page-shop > .pwa-domain-page > .cn-tabs > .cn-tab, body[data-theme] #page-pajak > .pwa-domain-page > .cn-tabs > .cn-tab {
+    flex: 0 0 auto; width: auto; min-width: max-content; white-space: nowrap; scroll-snap-align: start;
+  }
+}
+
+#page-carnotes .dashhub-cat-head > .dashhub-cat-icon { flex: 0 0 40px; width: 40px; height: 40px; }
+
+
+html body[data-theme] #page-dashboard-hub > .page-settings-btn > button.qs-btn { display: none; }
+
+html body[data-theme] #kbPiutang,
+html body[data-theme] #kbInventori { font-size: clamp(12px, 3.1vw, 14px); letter-spacing: -0.25px; white-space: nowrap; }
+html body[data-theme] #page-dashboard-hub .dashhub-analytics-card,
+html body[data-theme] #page-dashboard-hub .dashhub-analytics-val { min-width: 0; }
+html body[data-theme] #page-dashboard-hub .dashhub-analytics-val { font-size: clamp(11px, 1.1vw, 15px); }
+
+html body[data-theme] #page-dashboard-hub .dashhub-qa-btn { min-height: 62px; }
+html body[data-theme] .page-settings-btn .qs-btn,
+html body[data-theme] .card-setting-btn,
+html body[data-theme] .card-collapse-toggle { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+html body[data-theme] .card-setting-btn { padding-inline: 8px; }
+html body[data-theme] .card-collapse-toggle { flex: 0 0 44px; }
+
+.dhb-tr-chart{display:flex;gap:8px;height:120px;margin:4px 0 6px}
+.dhb-tr-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.dhb-tr-bars{flex:1;width:100%;display:flex;gap:3px;align-items:flex-end}
+.dhb-tr-bars i{flex:1;min-height:2px;border-radius:3px 3px 0 0}
+.dhb-tr-col span{font-size:12px;color:var(--text2)}
+.dhb-tr-bars .in{background:var(--money-pos)}
+.dhb-tr-bars .out{background:var(--money-neg)}
+#financialAuditInsightWrap button{white-space:nowrap}
+
+
+/* S2617 — audit Finance UI: FAB halaman Uang/Laporan tidak terjangkau; 
+   Aksi tambah transaksi tersedia melalui tombol ＋ bawah dan tombol Masuk/Keluar;
+   export laporan tersedia di sub-tab laporan. Elemen lama dipertahankan di DOM agar
+   dispatcher lama tetap kompatibel, tetapi tidak mengambil ruang atau klik. */
+#keuFab, #laporanFab { display: none !important; pointer-events: none !important; }
+
+/* S2617/S2618 compatibility styles relocated from styles.css to preserve the source-size budget. */
+.kasir-wrap{position:relative;padding-bottom:calc(88px + env(safe-area-inset-bottom, 0px));}
+#shopTab-bi #shopBusinessEngineWrap,#shopTab-bi #tripPresenterWrap,#shopTab-bi #businessFlowWrap{display:none!important;}
+.dashhub-cat-head>.dashhub-cat-icon{flex:0 0 40px}
+.dhb-ov-title{font-size:var(--fs-label);font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin:4px 2px 10px}
+.dhb-ov-grid{display:grid;gap:10px;margin-bottom:14px}
+@media(min-width:560px){.dhb-ov-grid{grid-template-columns:1fr 1fr}}
+.dhb-ov-tile{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r-xl);padding:14px;cursor:pointer;min-width:0}
+.dhb-ov-tile-h{display:flex;gap:8px;font-size:var(--fs-body)}
+.dhb-ov-tile-h b{flex:1}
+.dhb-ov-main{font:700 24px 'Space Grotesk',sans-serif;margin:8px 0 6px;overflow-wrap:anywhere}
+.dhb-ov-main small{font:500 var(--fs-caption) sans-serif;color:var(--text2);margin-left:6px}
+.dhb-ov-row{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-caption);padding:4px 0;border-top:1px solid var(--border);color:var(--text2)}
+.dhb-ov-row span:last-child{color:var(--text);font-weight:600;text-align:right;overflow-wrap:anywhere}
+.dhb-ov-tile .pos,#dashHubTrendBody .pos{color:var(--money-pos)!important}
+.dhb-ov-tile .neg,#dashHubTrendBody .neg{color:var(--money-neg)!important}
+.dhb-ov-tile .warn{color:#d97706!important}
+.dhb-ov-hint,.dhb-ov-empty,.dhb-ov-ok{margin-top:8px;font-size:var(--fs-caption);color:var(--text2);line-height:1.4}
+.dhb-ov-att{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface3);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--r-md);padding:9px 10px;margin-bottom:8px;color:var(--text);cursor:pointer;font:inherit}
+.dhb-ov-danger{border-left-color:var(--money-neg)}
+.dhb-ov-att.dhb-ov-warn{border-left-color:#d97706}
+.dhb-ov-att-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dhb-ov-att-txt span{font-size:var(--fs-caption);color:var(--text2);overflow-wrap:anywhere}
+.dhb-ov-att-n{min-width:22px;height:22px;border-radius:11px;background:var(--surface4);font-size:var(--fs-caption);font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 6px}
+
+/* S2638 -- Tagihan di layar sempit (390 px): tombol header tidak pecah di tengah kata, pil
+   ringkasan muat 3 kolom tanpa terpotong, nama kartu 2 baris, chip maks 2, tombol Bayar bertulisan.
+   Murni tampilan; tidak menyentuh data/SOT. */
+html body[data-theme] #keuanganTab-tagihan .card-setting-btn{white-space:nowrap;word-break:keep-all}
+@media (max-width:480px){
+  html body[data-theme] #keuanganTab-tagihan .card-title{flex-wrap:wrap;row-gap:6px}
+  html body[data-theme] #keuanganTab-tagihan .card-title > .u-flex{margin-left:auto;flex-wrap:nowrap}
+  html body[data-theme] #keuBillStatGrid.bill-stat-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}
+  html body[data-theme] #keuBillStatGrid .bill-stat-pill{flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:6px 8px;border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface2)}
+  html body[data-theme] #keuBillStatGrid .bill-stat-pill .stat-label{font-size:12px;white-space:nowrap}
+  html body[data-theme] #keuBillStatGrid .bill-stat-pill .stat-val{font-size:13px;white-space:nowrap}
+}
+html body[data-theme] .bill-item .tx-info{min-width:0}
+html body[data-theme] .bill-item .tx-name.bill-name{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html body[data-theme] .bill-item .bill-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+html body[data-theme] .bill-item .bill-chips .acc-chip{margin-left:0}
+html body[data-theme] .bill-item .tx-del.bill-pay-btn{width:auto;min-width:44px;min-height:44px;padding:0 14px;font-size:13px;font-weight:700;color:var(--accent3);background:var(--accent3-soft,var(--surface2));border-radius:var(--r-md)}
+
+
+/* ==== S2641 — P0-6..P0-9 (tampilan saja; id, data-action, fungsi & SOT tidak diubah) ==== */
+
+/* P0-6: field fokus tidak berhenti di bawah tombol Simpan sticky (tinggi tombol + halo ≈ 72px). */
+@media (max-width: 899px) {
+  .modal { scroll-padding-bottom: 96px; }
+}
+
+/* P0-7: --kb-h diisi PWAUX.installKeyboardInset() (visual viewport). 0px bila keyboard tertutup / mode resizes-content,
+   jadi min() di bawah sama dengan 90dvh bawaan dan tidak terjadi pengangkatan ganda. */
+.overlay.open { padding-bottom: var(--kb-h, 0px); box-sizing: border-box; }
+.overlay.open .modal { max-height: min(90dvh, calc(100dvh - var(--kb-h, 0px) - 8px)); }
+
+/* P0-8 (L7): kontrol bawaan peramban (pemilih tanggal, daftar select, scrollbar) mengikuti tema. */
+[data-theme="dark"], [data-theme="graphite"] { color-scheme: dark; }
+[data-theme="light"], [data-theme="modern"] { color-scheme: light; }
+
+/* P0-8 (L4): placeholder ≥ 4.5:1 di semua tema (bawaan peramban #757575 ≈ 4.0:1). */
+input::placeholder, textarea::placeholder {
+  color: color-mix(in srgb, var(--text) 62%, var(--surface2));
+  opacity: 1;
+}
+
+/* P0-8 (L1, L2, L3, L5): hanya Light & Modern. Dark/Graphite tidak berubah. */
+[data-theme="light"] .gaji-result-main,
+[data-theme="modern"] .gaji-result-main { color: var(--accent3-onlight); }
+
+[data-theme="light"] .btn-primary,
+[data-theme="modern"] .btn-primary {
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--accent) 78%, #1e3a8a) 0%,
+    color-mix(in srgb, color-mix(in srgb, var(--accent) 55%, var(--accent3)) 78%, #1e3a8a) 100%);
+}
+[data-theme="light"] .overlay .chip-btn.active,
+[data-theme="modern"] .overlay .chip-btn.active {
+  background: color-mix(in srgb, var(--accent) 78%, #1e3a8a);
+  color: #fff;
+}
+/* badge "(Nx)" pada chip PO memakai style inline color:var(--accent) -> perlu !important (hanya warna). */
+[data-theme="light"] #pobProductList .chip-btn b,
+[data-theme="modern"] #pobProductList .chip-btn b { color: color-mix(in srgb, var(--accent) 70%, black) !important; }
+
+/* P0-8 (L6): label kecil di kartu total Order (12px) — naikkan keterbacaan di Dark/Graphite. */
+#orderModal .gaji-result > div:not(.gaji-result-main) {
+  color: color-mix(in srgb, var(--text) 40%, var(--text2)) !important; /* hanya warna: teks asli memakai style inline */
+}
+
+/* P0-9: lipatan "Status & ringkasan untung" di modal Order (tertutup bawaan; dibuka otomatis saat edit). */
+.sheet-fold {
+  margin: 8px 0 0;
+  border: 1px solid var(--border2);
+  border-radius: var(--r-md, 12px);
+  background: var(--surface2);
+}
+.sheet-fold > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+.sheet-fold > summary::-webkit-details-marker { display: none; }
+.sheet-fold > summary::after {
+  content: "\25BE";
+  margin-left: auto;
+  transition: transform .2s;
+}
+.sheet-fold[open] > summary::after { transform: rotate(180deg); }
+.sheet-fold-body { padding: 2px 14px 14px; }
+
+/* ==== S2643 — P1-11/P1-22 (font select), P1-12 (toast), P1-13 (footer Total + Simpan) ==== */
+
+/* P1-11/P1-22: kontrol pilihan di modal ≥ 16px (cegah zoom otomatis iOS; samakan tampilan). */
+.overlay select, .overlay select.fs, .overlay input[type="file"] { font-size: 16px; }
+
+/* P1-12: saat modal terbuka, toast turun ke atas tombol Simpan (bukan menutupi judul modal). */
+body.has-open-modal .toast {
+  top: auto;
+  bottom: calc(144px + env(safe-area-inset-bottom, 0px) + var(--kb-h, 0px));
+}
+
+/* P1-13: bilah "Total" menempel di atas tombol Simpan sticky (salinan teks sumber; tombol asli tidak digandakan). */
+.sheet-total-bar {
+  position: sticky;
+  bottom: 52px; /* diatur ulang helper = tinggi tombol Simpan + 8px */
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin: 4px 0 0;
+  padding: 6px 4px;
+  background: var(--surface);
+  border-top: 1px solid var(--border2);
+  font-size: 13px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--text) 40%, var(--text2));
+}
+.sheet-total-bar b { font-size: 16px; font-weight: 800; color: var(--text); white-space: nowrap; }
+
+
+/* S2645 P0-1..3: visible, non-blocking transaction-link hints. */
+.tx-link-warn { margin: 8px 0 10px; padding: 9px 11px; border: 1px solid color-mix(in srgb, #d97706 48%, var(--border)); border-radius: 10px; background: color-mix(in srgb, #f59e0b 13%, var(--surface2)); color: var(--text); font-size: 12px; line-height: 1.45; }
+.tx-link-warn[hidden], .tx-amt-hint[hidden], .tx-renov-create-project[hidden] { display: none !important; }
+.tx-amt-hint { margin-top: 5px; padding: 7px 9px; border-radius: 8px; background: var(--surface3); color: var(--text2); font-size: 12px; line-height: 1.45; }
+.tx-renov-create-project { margin-top: 7px; min-height: 40px; text-align: left; }
+
+/* S2646 — P1-14..17 / P1-20: compact accessible Order & PO presentation. */
+#orderModal .sheet-source-select { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+.sheet-product-search { width:100%; min-height:44px; font-size:16px !important; margin:0 0 8px; }
+.sheet-product-results { display:grid; gap:6px; margin:0 0 8px; }
+.sheet-product-result { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:44px; padding:8px 10px; text-align:left; border:1px solid var(--border2); border-radius:10px; color:var(--text); background:var(--surface2); }
+.sheet-product-name { min-width:0; font-size:13px; font-weight:700; overflow-wrap:anywhere; }
+.sheet-product-meta { flex-shrink:0; font-size:12px; color:var(--text2); text-align:right; }
+.sheet-row-subtotal { margin-top:4px; font-size:12px; font-weight:700; color:var(--text2); font-variant-numeric:tabular-nums; }
+.sheet-money-preview { margin-top:4px; min-height:16px; color:var(--text2); font-size:12px; font-variant-numeric:tabular-nums; }
+.sheet-section { margin:10px 0; padding:10px 12px 2px; border:1px solid var(--border2); border-radius:12px; background:var(--surface2); }
+.sheet-section-title { margin-bottom:8px; color:var(--text); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; }
+.sheet-section .fg, .sheet-section .u-grid2 { margin-bottom:10px; }
+.hint-fold { margin:6px 0 10px; color:var(--text2); font-size:12px; line-height:1.45; }
+.hint-fold > summary { cursor:pointer; min-height:32px; display:flex; align-items:center; gap:6px; color:var(--text2); font-weight:600; list-style:none; }
+.hint-fold > summary::-webkit-details-marker { display:none; }
+.hint-fold[open] { padding:8px 10px; border-radius:10px; background:var(--surface3); }
+.hint-fold > :not(summary) { margin-top:6px; }
+#pobProductList .pob-chip-meta { display:block; margin-top:3px; font-size:12px; line-height:1.3; color:var(--text2); font-weight:600; }
+#pobProductList button[hidden] { display:none !important; }
+#pobCartList .btn-sm { min-width:40px !important; min-height:40px !important; }
+@media (max-width:380px) {
+  .sheet-product-result { align-items:flex-start; flex-direction:column; gap:2px; }
+  .sheet-product-meta { text-align:left; }
+  #orderModal .sheet-section { padding-left:9px; padding-right:9px; }
+}
+
+/* S2647 — P1-18/P1-19/P2-1/P2-2: scan preview and import guidance. */
+#shopScanPreview { max-height: none !important; overflow: visible !important; }
+#shopScanPreview .tx-item { display: grid !important; grid-template-columns: 44px minmax(0,1fr); align-items: start !important; gap: 8px !important; padding: 9px 0; }
+#shopScanPreview .tx-info { min-width: 0; width: 100%; }
+#shopScanPreview .tx-info > input[type="text"] { width: 100%; min-width: 0; min-height: 40px; font-size: 16px; }
+#shopScanPreview .tx-info .u-flex { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 6px; }
+#shopScanPreview .tx-info .u-flex .fi { width: 100%; min-width: 0; min-height: 40px; font-size: 16px; }
+#shopScanPreview .shop-scan-check-target { display: inline-flex; width: 44px; height: 44px; align-items: center; justify-content: center; grid-row: 1; grid-column: 1; }
+#shopScanPreview .shop-scan-check-target input[type="checkbox"] { width: 20px !important; height: 20px !important; margin: 0 !important; }
+#shopScanPreview .tx-info > .u-fs11.u-t2 { display: inline-flex; align-items: center; min-height: 24px; margin-top: 5px !important; padding: 2px 7px; border-radius: 999px; background: var(--surface3); font-size: 12px !important; }
+.shop-scan-tools { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 7px 0; margin-bottom: 5px; background: var(--surface); border-bottom: 1px solid var(--border2); }
+.shop-scan-tools .btn { min-height: 40px; }
+.shop-scan-count { margin-left: auto; color: var(--text2); font-size: 12px; font-weight: 700; }
+#shopScanStatus.scan-busy { display: flex; align-items: center; gap: 6px; }
+#shopScanStatus.scan-busy::after { content: "•••"; letter-spacing: 2px; animation: sheet-scan-pulse 1s ease-in-out infinite; }
+@keyframes sheet-scan-pulse { 0%,100% { opacity:.3; } 50% { opacity:1; } }
+.sheet-file-source { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+.sheet-file-picker { display:flex; align-items:center; justify-content:center; min-height:44px; padding:9px 12px; margin:5px 0; border:1px solid var(--border2); border-radius:10px; background:var(--surface2); color:var(--text); font-size:14px; font-weight:700; cursor:pointer; }
+.sheet-file-picker:active { transform:scale(.99); }
+.sheet-file-picker:focus-visible, .fg:focus-within .sheet-file-picker { outline:2px solid var(--accent); outline-offset:2px; }
+.sheet-file-name { margin:3px 0 8px; color:var(--text2); font-size:12px; overflow-wrap:anywhere; }
+.sheet-empty-guidance { margin:6px 0 10px; padding:9px 10px; border-radius:9px; background:var(--surface3); color:var(--text2); font-size:12px; }
+.sheet-disabled-reason { margin:4px 0 6px; color:var(--text2); font-size:12px; line-height:1.4; }
+@media (max-width:380px) {
+  .shop-scan-tools { gap:4px; }
+  .shop-scan-tools .btn { padding-left:8px; padding-right:8px; }
+  .shop-scan-count { width:100%; margin-left:0; }
+}
+
+/* S2648 — P1-1/P1-7/P1-8: reduce vertical scroll in linked panels. */
+#txStockExistingFold { margin:0 0 10px; border:1px solid var(--border2); border-radius:10px; background:var(--surface2); }
+#txStockExistingFold > summary { display:flex; align-items:center; min-height:40px; padding:0 10px; cursor:pointer; font-size:12px; font-weight:700; color:var(--text2); list-style:none; }
+#txStockExistingFold > summary::-webkit-details-marker { display:none; }
+#txStockExistingFold[open] { padding:0 9px 8px; }
+/* S2726 — Pilihan kategori servis: wadah #servisMasterCategoryChips berisi 3 anak (label, deretan chip, teks bantuan).
+   Versi lama menjadikan wadah itu satu baris flex nowrap sehingga ketiganya berjejer ke kanan (~2200px, keluar layar).
+   Sekarang wadah blok vertikal; deretan chip membungkus ke bawah di dalam lebar modal. Tanpa scroll horizontal. */
+#servisMasterCategoryChips.servis-category-chip-strip { display:block; max-width:100%; min-width:0; overflow:visible; padding:2px 0 8px; }
+#servisMasterCategoryChips.servis-category-chip-strip > * { min-width:0; max-width:100%; }
+#servisMasterCategoryChips.servis-category-chip-strip > div:nth-child(2) { display:flex; flex-wrap:wrap; gap:6px; }
+#servisMasterCategoryChips.servis-category-chip-strip .chip { min-height:40px; padding:0 10px; font-size:12px; max-width:100%; white-space:normal; text-align:left; overflow-wrap:anywhere; }
+#servisKm { font-size:16px; }
+#linkTxFiltersFold { margin:4px 0 8px; }
+#linkTxFiltersFold > summary { min-height:40px; }
+#linkTxFiltersFold[open] { padding:0 8px 8px; }
+#linkTxFiltersFold > .fg, #linkTxFiltersFold > div:not(summary) { margin-bottom:8px; }
+#linkTxModal #linkTxSearch { min-height:44px; font-size:16px; }
+
+/* S2649 — P1-3/P1-4/P1-9/P1-10: compact page header and long form sections. */
+#page-shop > .page-settings-btn { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#page-shop > .page-settings-btn .qs-btn { position:static; flex:0 0 auto; min-height:40px; }
+#page-shop .page-breadcrumb[hidden] { display:none !important; }
+.modal-section-fold { margin:8px 0 10px; }
+.modal-section-fold > summary { min-height:44px; }
+.modal-section-fold[open] { padding:0 10px 8px; }
+#renovItemCategoryHint { margin-top:5px; line-height:1.45; }
+.cn-km-initial-link { display:inline-flex; align-items:center; justify-content:center; min-height:36px; margin-top:4px; padding:4px 9px; border:1px solid var(--accent); border-radius:9px; color:var(--accent); background:var(--accent-soft); font-size:12px; font-weight:700; }
+#page-carnotes .pwa-action-card[hidden], #page-carnotes .cn-summary-link[hidden], #cnCurKm[hidden], #cnKmInitialLink[hidden] { display:none !important; }
+
+/* S2650 — P1-2/P1-5: Renovasi status and common linked-panel presentation. */
+.sheet-renov-project-summary { margin:5px 0 8px; color:var(--text2); font-size:12px; font-weight:700; line-height:1.4; }
+.renov-paid-item, .renov-paid-item * { text-decoration:none !important; }
+.renov-paid-chip { display:inline-flex; align-items:center; min-height:24px; margin:3px 0 3px 6px; padding:2px 8px; border-radius:999px; border:1px solid color-mix(in srgb, #16a34a 45%, var(--border)); background:color-mix(in srgb, #16a34a 12%, var(--surface2)); color:color-mix(in srgb, #16a34a 75%, var(--text)); font-size:12px; font-weight:800; text-decoration:none !important; }
+.renov-overflow-menu { display:inline-flex; position:relative; }
+.renov-overflow-menu > summary { display:inline-flex; align-items:center; justify-content:center; width:40px; min-width:40px; height:40px; border:1px solid var(--border2); border-radius:10px; color:var(--text); cursor:pointer; list-style:none; font-size:22px; }
+.renov-overflow-menu > summary::-webkit-details-marker { display:none; }
+.renov-overflow-menu[open] > .renov-menu-delete { display:block; position:absolute; right:0; top:42px; z-index:5; min-width:150px; padding:9px 12px; border:1px solid var(--border2); border-radius:10px; background:var(--surface); box-shadow:var(--shadow-elevated,var(--shadow-panel-down)); }
+.sheet-linked-panel-body { box-sizing:border-box; min-width:0; max-width:100%; overflow-wrap:anywhere; border-radius:12px; padding:14px; margin-bottom:14px; }
+.sheet-linked-panel-heading { display:flex !important; align-items:center; gap:8px; min-height:44px; line-height:1.4; }
+.sheet-linked-panel-heading input[type="checkbox"] { flex:0 0 auto; width:20px !important; height:20px !important; }
+
+/* S2651 — P1-3/P1-4: two-column Shop KPI strip and two-level Car Notes period navigation. */
+.shop-kpi-strip { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:10px; align-items:stretch; margin:0 0 12px; }
+.shop-kpi-strip > .pwa-domain-hero { grid-column:1; grid-row:1; display:flex; flex-direction:column; justify-content:space-between; min-width:0; min-height:100%; margin:0; padding:14px; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-main h1 { font-size:clamp(18px,2vw,26px); line-height:1.2; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-main p { font-size:12px; line-height:1.45; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-domain-status-row { flex-wrap:wrap; gap:5px; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; margin-top:10px; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-action-card { min-height:48px; padding:7px 9px; display:grid; grid-template-columns:24px minmax(0,1fr); column-gap:7px; text-align:left; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-action-card > span { grid-row:1 / span 2; align-self:center; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-action-card b { font-size:12px; }
+.shop-kpi-strip > .pwa-domain-hero .pwa-action-card small { font-size:12px; }
+.shop-kpi-strip > .shop-grid { grid-column:2; grid-row:1; display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(82px,1fr); gap:8px; align-content:stretch; margin:0; }
+.shop-kpi-strip > .shop-grid .shop-stat { min-width:0; min-height:82px; padding:10px; }
+.shop-kpi-strip > .shop-grid #shopModalStokCard { grid-column:1 / -1; min-width:0; height:100%; margin:0 !important; padding:10px; }
+#shopModalStokCard .u-flex { gap:8px; }
+#shopModalStokCard .u-fs18 { font-size:15px; overflow-wrap:anywhere; }
+@media (max-width:650px) {
+  .shop-kpi-strip { grid-template-columns:minmax(0,1fr); }
+  .shop-kpi-strip > .pwa-domain-hero { grid-column:1; grid-row:auto; }
+  .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .shop-kpi-strip > .pwa-domain-hero .pwa-action-card { display:flex; flex-direction:column; align-items:flex-start; gap:3px; min-width:0; }
+  .shop-kpi-strip > .shop-grid { grid-column:1; grid-row:auto; }
+}
+@media (max-width:380px) {
+  .shop-kpi-strip > .pwa-domain-hero { padding:11px; }
+  .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions { grid-template-columns:1fr; }
+  .shop-kpi-strip > .pwa-domain-hero .pwa-action-card { display:grid; grid-template-columns:24px minmax(0,1fr); }
+}
+
+/* S2652 — shared footer and key/value row primitives. */
+.sheet-footer { box-sizing:border-box; display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.kv-row { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+.kv-row > :first-child { min-width:0; overflow-wrap:anywhere; }
+.kv-row > :last-child { flex:0 0 auto; text-align:right; font-variant-numeric:tabular-nums; }
+
+/* S2653 — P1-21/P1-22: Android-friendly control font sizes. */
+#orderModal #oPriceType, #orderModal #oProductSelect, #orderModal #oAcc,
+#purchaseOrderBatchModal #pobSupplier, #importShopExcelFile { font-size:16px !important; }
+#shopScanPreview.sheet-section { margin:0; padding:6px 10px; }
+#orderItemList.sheet-section, #pobCartList.sheet-section { margin:0 0 10px; padding:8px 10px; }
+.sheet-renov-project-summary.kv-row { flex-wrap:wrap; }
+
+/* S2652 — Keuangan: kartu insight, filter dan teks bantuan ringkas (presentasi saja). */
+.kb-peek { display:none; margin-top:2px; font-size:12px; font-weight:700; line-height:1.35; color:var(--text); overflow-wrap:anywhere; }
+#keuanganTab-laporan [id$="Wrap"]:has(> .card-collapse-body.collapsed) .kb-peek { display:block; }
+#keuanganTab-laporan [id$="Wrap"]:has(> .card-collapse-body.collapsed) .dashhub-cat-desc { display:none; }
+#keuanganTab-laporan .dashhub-cat-desc, #keuanganTab-laporan .findash-card-label, #keuanganTab-laporan .findash-card-sub, #keuanganTab-laporan .stat-label, #keuanganTab-laporan .u-fs11 { font-size:12px !important; }
+.lap-filter-fold { margin:0 0 10px; border:1px solid var(--border2); border-radius:12px; background:var(--surface2); }
+.lap-filter-fold > summary { display:flex; align-items:center; min-height:44px; padding:0 12px; font-size:13px; font-weight:800; cursor:pointer; list-style:none; }
+.lap-filter-fold > summary::-webkit-details-marker { display:none; }
+.lap-filter-fold > summary::after { content:"▾"; margin-left:auto; color:var(--text2); }
+.lap-filter-fold[open] > summary::after { content:"▴"; }
+.lap-filter-fold[open] { padding:0 12px 6px; }
+.kb-hint-fold { margin:0 0 8px; }
+.kb-hint-fold > summary { display:flex; align-items:center; min-height:36px; font-size:12px; color:var(--text2); cursor:pointer; list-style:none; overflow:hidden; }
+.kb-hint-fold > summary::-webkit-details-marker { display:none; }
+
+/* S2652b — Laporan: kontrol laporan lebih dulu, kartu insight di bawah dengan judul sendiri. */
+#keuanganTab-laporan:not(.u-dnone) { display:flex; flex-direction:column; }
+#keuanganTab-laporan > * { min-width:0; }
+#keuanganTab-laporan > [id$="Wrap"], #keuanganTab-laporan > .kb-insight-head { order:5; }
+.kb-insight-head { display:flex; flex-direction:column; gap:2px; margin:6px 2px 8px; }
+.kb-insight-head b { font-size:15px; }
+.kb-insight-head span { font-size:12px; color:var(--text2); }
+#keuanganTab-laporan .pb-current, #keuanganTab-laporan .titipan-pool-lbl, #keuanganTab-laporan .u-fs10, #keuanganTab-laporan .btn-sm { font-size:12px !important; }
+
+/* S2742 — Laporan Keuangan: kartu perencanaan dilipat ke satu grup "Lainnya". Presentasi saja. */
+#keuanganTab-laporan > .kb-lainnya { order:5; margin:0 0 12px; border:1px solid var(--border2); border-radius:12px; background:var(--surface2); }
+.kb-lainnya > summary { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:44px; padding:6px 12px; cursor:pointer; list-style:none; }
+.kb-lainnya > summary::-webkit-details-marker { display:none; }
+.kb-lainnya > summary b { font-size:14px; }
+.kb-lainnya > summary span { flex:1 1 140px; min-width:0; font-size:12px; color:var(--text2); }
+.kb-lainnya > summary::after { content:"▾"; margin-left:auto; color:var(--text2); }
+.kb-lainnya[open] > summary::after { content:"▴"; }
+.kb-lainnya[open] { padding:0 8px 2px; }
+
+/* S2740 — audit UI mobile: Shop lebih ringkas, target sentuh >=36px, font >=11px.
+   Hanya presentasi; tidak menyentuh data/SOT. */
+#page-shop[data-active-shop-tab="bi"] #shopInsightCard { display:none !important; }
+#cnTab-servis .u-fs10, #cnTab-servis [style*="font-size:10px"], #cnTab-servis [style*="font-size:9px"], #cnTab-servis [style*="font-size:10.5px"], #page-shop .u-fs10 { font-size:12px !important; }
+#sparepartCatList .tx-meta, #cobekKategoriList .tx-meta, #sparepartDashboard .bbm-lbl, #cnTab-servis .bbm-lbl, #cnbTab-ringkasan .bbm-lbl, #vehTaxList span, #keuBillStatGrid .stat-label, .shop-kpi-strip .pwa-action-card b { font-size:12px; }
+.fincoach-dismiss { display:inline-flex; align-items:center; justify-content:center; min-width:36px; min-height:36px; margin:-10px -8px -10px 0; }
+@media (max-width:650px) {
+  /* Shop: insight atas hanya di tab Kasir; KPI tiga kolom satu baris; hero ringkas */
+  #page-shop[data-active-shop-tab]:not([data-active-shop-tab="kasir"]) #shopInsightCard { display:none !important; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-main > p,
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-status-row { display:none; }
+  .shop-kpi-strip > .shop-grid { grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:auto; gap:6px; }
+  .shop-kpi-strip > .shop-grid .shop-stat { min-height:64px; padding:8px 6px; }
+  .shop-kpi-strip > .shop-grid .shop-stat .shop-val { font-size:12px; overflow-wrap:anywhere; line-height:1.25; }
+  .shop-kpi-strip > .shop-grid .shop-stat .shop-lbl { font-size:12px; }
+  .shop-kpi-strip > .pwa-domain-hero .pwa-action-card small { font-size:12px; }
+  #page-shop > .page-breadcrumb { display:none; }
+  #page-keuangan #keuanganTab-kelola > .page-breadcrumb { display:none; }
+  /* Target sentuh: perluas area tekan tanpa mengubah ukuran visual */
+  .dashhub-fav-star { position:relative; }
+  .dashhub-fav-star::after { content:""; position:absolute; inset:-8px; }
+  #budgetTabAddBtn { min-height:36px; display:inline-flex; align-items:center; }
+}
+
+/* S2741 — audit lanjutan UI (360px): tombol terpotong & target sentuh >=36px. Hanya presentasi. */
+#cobekKategoriAddBtn, #cobekKategoriCancelBtn { flex:0 0 auto; }
+#cobekKategoriNewInput { flex:1 1 0; min-width:0; }
+@media (max-width:650px) {
+  /* L2: baris insight Shop yang bisa diklik (tinggi 18px -> >=36px) */
+  #page-shop .u-fs12.u-lh15.u-pointer { display:flex; align-items:center; min-height:36px; padding:4px 0; box-sizing:border-box; }
+  #page-shop #shopInsightBody.u-pointer { min-height:36px; box-sizing:border-box; }
+  /* L7: chip toggle Kasir, link ringkasan Car Notes, angka ringkasan yang bisa diklik */
+  html body[data-theme] .kasir-view-toggle .chip-btn { min-height:36px; min-width:36px; }
+  html body[data-theme] .cn-summary-link { min-width:36px; }
+  span.stat-val.u-pointer[data-action], #page-keuangan span.u-cacc.u-pointer[data-action], #page-keuangan span.u-fw400.u-pointer[data-action] {
+    display:inline-block; min-height:36px; box-sizing:border-box; padding:8px 4px; margin:-8px -4px; line-height:1.2;
+  }
+}
+
+
+/* S2729–S2730: Shop workspace lebih ringkas tanpa mengubah struktur aksi/data. */
+#page-shop .pwa-workspace-head .pwa-workspace-kicker,
+#page-shop .pwa-workspace-head p { display: none !important; }
+#page-shop .kasir-view-toggle .chip-btn { min-width: 44px !important; min-height: 44px !important; }
+#page-shop .shop-import-export { margin: 8px 0 12px; }
+#page-shop .shop-import-export > summary {
+  cursor: pointer; list-style: none; display: flex; align-items: center;
+  justify-content: space-between; min-height: 44px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 10px; font-weight: 600;
+  background: var(--surface, var(--card));
+}
+#page-shop .shop-import-export > summary::-webkit-details-marker { display: none; }
+#page-shop .shop-import-export-actions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  padding-top: 8px;
+}
+#page-shop .shop-import-export-actions > button { margin: 0; min-width: 0; }
+@media (max-width: 380px) {
+  #page-shop .shop-import-export-actions { grid-template-columns: 1fr; }
+}
+
+#page-shop .shop-fab-retired { display: none; }
+
+/* S2732 — pemadatan blok atas Shop (mobile): hero 1 baris aksi, KPI 3 kolom rapat, Modal Stok 1 baris.
+   Heading hero tetap ada untuk aria-labelledby (disembunyikan secara visual saja). Hanya presentasi. */
+@media (max-width: 650px) {
+  #page-shop .shop-kpi-strip { gap: 6px; margin-bottom: 8px; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero { padding: 8px; gap: 0; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-main {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions { margin-top: 0; gap: 6px; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-action-card { min-height: 48px; padding: 6px 8px; gap: 2px; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-action-card small { display: none; }
+  #page-shop .shop-kpi-strip > .shop-grid { gap: 6px; }
+  #page-shop .shop-kpi-strip > .shop-grid .shop-stat { min-height: 56px; padding: 6px 4px; gap: 2px; }
+  #page-shop .shop-kpi-strip > .shop-grid #shopModalStokCard { padding: 6px 10px; }
+}
+/* S2732 — daftar kategori produk berada di dalam kartu yang bisa dilipat (max-height 2000px): beri scroll sendiri. */
+#cobekKategoriList { max-height: 420px; overflow-y: auto; }
+
+/* ===== FASE 0 (RENCANA-UPGRADE-FRONTEND): quick win — tanpa ubah markup/logic ===== */
+/* 1) Halaman aktif tidak boleh berbingkai (ring inset hanya untuk kontrol). */
+.page.active{box-shadow:none}
+/* 2) Bottom nav: latar hampir solid + blur supaya konten tidak tembus. */
+body[data-theme] .nav{background:color-mix(in srgb,var(--surface) 96%,transparent);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%)}
+/* 3) FAB "＋": kontras >=3:1 di semua tema (ikon putih di atas aksen yang digelapkan). */
+body[data-theme] .nav-fab-icon{color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 82%,#000),color-mix(in srgb,var(--accent) 64%,#000));text-shadow:0 1px 2px rgba(0,0,0,.35)}
+body[data-theme] .keu-fab-main{color:#fff}
+/* 4) Angka uang tidak terpotong di kartu 3 kolom. */
+.stat-box{min-width:0}
+.stat-box .stat-val{max-width:100%;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media (max-width:420px){
+  .grid3:has(>.stat-box){grid-template-columns:1fr 1fr}
+  .grid3:has(>.stat-box)>.stat-box:last-child:nth-child(odd){grid-column:1/-1}
+}
+.divider-top.u-flex{align-items:baseline}
+.divider-top.u-flex>.stat-val{text-align:right}
+/* 5) Target sentuh >=44px (mobile/tablet/sentuh); kontrol header & tab >=40px di semua layar. */
+@media (max-width:1024px),(pointer:coarse){
+  body[data-theme] #page-carnotes .cn-summary-link,
+  body[data-theme] #page-carnotes .cn-summary-action,
+  body[data-theme] #cnKmInitialLink,
+  body[data-theme] .vehicle-select button,
+  body[data-theme] #mNet,
+  body[data-theme] .stat-val.u-pointer{min-height:44px;min-width:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center}
+  body[data-theme] .stat-val.u-pointer,body[data-theme] #mNet{justify-content:flex-end;padding:0 4px}
+}
+body[data-theme] .header-badge,body[data-theme] .header button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+body[data-theme] .cn-tabs button,body[data-theme] .segmented-control button,body[data-theme] .settings-tabs button,body[data-theme] [data-segmented-control] button{min-height:40px}
+
+/* ===== FASE 1C (S2760): target sentuh 44px untuk aksi kartu (hasil capture Etalase & Akun) — tanpa selector [data-action] ===== */
+@media (max-width:1024px),(pointer:coarse){
+  body[data-theme] .shop-product-card .shop-product-actions>button,
+  body[data-theme] .acc-card-edit,
+  body[data-theme] .acc-card-del{width:44px;height:44px;min-width:44px;min-height:44px}
+  body[data-theme] .acc-card-edit{right:56px}
+  body[data-theme] .export-half{min-height:44px}
+}
+
+/* FASE 2A (S2761) */
+/* lantai 12px untuk teks inline (style="font-size:9–11px") yang ditulis renderer JS/markup lama.
+   Satu-satunya !important baru; atribut inline tidak bisa dikalahkan selector biasa. */
+html body [style*="font-size:11px"],html body [style*="font-size: 11px"],
+html body [style*="font-size:10px"],html body [style*="font-size: 10px"],
+html body [style*="font-size:10.5px"],html body [style*="font-size:9.5px"],
+html body [style*="font-size:9px"]{font-size:var(--fs-xs)!important}
+
+/* S2813 — Audit UI Proyek Renovasi (390x844 / 360x640): kartu, judul, panel dana, area sentuh, kontras tema terang. */
+html body #page-keuangan #renovList .tx-item > .renov-card-row { flex:1 1 auto; min-width:0; max-width:100%; width:100%; margin-left:0; }
+#renovList .renov-card-row .tx-info { flex:1 1 0; min-width:0; }
+.renov-overflow-menu > summary { width:44px; min-width:44px; height:44px; }
+.renov-overflow-menu[open] > .renov-menu-delete { white-space:nowrap; min-width:180px; }
+#renovDetailModal .modal-title { align-items:flex-start; gap:8px; }
+#renovDetailTitle { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; overflow-wrap:anywhere; min-width:0; }
+#renovDetailModal .budget-sum-val { white-space:nowrap; font-size:clamp(11px,3.1vw,16px); }
+.renov-fund-actions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.renov-fund-actions > .btn { min-height:44px; padding-left:6px; padding-right:6px; white-space:normal; word-break:normal; overflow-wrap:normal; hyphens:none; }
+.renov-fund-actions > .btn-primary { grid-column:1 / -1; }
+.renov-cat-row { padding:6px 0; border-top:1px solid var(--border2); }
+.renov-cat-row:first-of-type { border-top:0; }
+#renovItemList .tx-item { min-height:48px; }
+#renovItemList .tx-icon { position:relative; }
+#renovItemList .tx-icon::after { content:""; position:absolute; inset:-8px; }
+#keuRenovCard-cbody .hint-fold > summary, #txRenovPanel .pm-btn { min-height:44px; display:flex; align-items:center; }
+#renovPayModal .modal, #renovDpModal .modal, #renovProjectModal .modal { overscroll-behavior:contain; }
+body[data-theme="light"], body[data-theme="modern"] {
+  --renov-ok:#047857; --renov-bad:#be185d; --renov-acc:#4338ca;
+}
+:is(body[data-theme="light"],body[data-theme="modern"]) :is(#renovDetailModal,#renovPayModal,#renovDpModal,#renovItemModal,#keuRenovCard-cbody,#txRenovPanel) :is(.green,.budget-sum-val.green) { color:var(--renov-ok) !important; }
+:is(body[data-theme="light"],body[data-theme="modern"]) :is(#renovDetailModal,#renovPayModal,#renovDpModal,#renovItemModal,#keuRenovCard-cbody,#txRenovPanel) :is(.red,.budget-sum-val.red) { color:var(--renov-bad) !important; }
+:is(body[data-theme="light"],body[data-theme="modern"]) :is(#renovDetailModal,#renovPayModal,#renovDpModal,#renovItemModal,#keuRenovCard-cbody) :is(.purple,.card-setting-btn,.calc-trigger,.budget-sum-val.purple) { color:var(--renov-acc) !important; }
+:is(body[data-theme="light"],body[data-theme="modern"]) #txRenovPanel :is(.sheet-linked-panel-heading,.pm-btn.active) { color:var(--renov-acc) !important; }
+#renovItemModal .modal span[data-action] { display:inline-flex; align-items:center; min-height:44px; }
+#renovItemList .tx-info { min-height:44px; display:flex; flex-direction:column; justify-content:center; }
+#renovList .renov-menu-delete { width:auto; height:auto; min-height:44px; white-space:nowrap; }
+#renovList .renov-menu-delete::after { content:" Hapus proyek"; font-size:13px; font-weight:700; }
+
+/* S2813 — Audit UI Proyek Renovasi (390x844 & 360x640). */
+html body #page-keuangan #renovList .tx-item>.renov-card-row{flex:1 1 auto;min-width:0;max-width:100%;margin-left:0}
+#renovList .renov-card-row .tx-info{flex:1 1 0;min-width:0}
+#renovList .renov-overflow-menu{flex:0 0 auto}
+.renov-overflow-menu>summary{width:44px;min-width:44px;height:44px}
+.renov-overflow-menu[open]>.renov-menu-delete{white-space:nowrap;min-width:180px}
+#renovDetailTitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0;overflow-wrap:anywhere}
+#renovDetailModal .modal-title>span:first-child{min-width:0;flex:1 1 0}
+#renovDetailModal .budget-sum-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.renov-fund-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.renov-fund-actions>.btn{min-height:44px;padding:8px 6px;white-space:normal;word-break:normal;overflow-wrap:normal;hyphens:none;font-size:12px}
+.renov-fund-actions>.btn-primary{grid-column:1/-1;font-size:14px}
+.renov-cat-row{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-bottom:1px solid var(--border2)}
+.renov-cat-row:last-child{border-bottom:0}
+.renov-cat-name{font-weight:700}
+#renovItemList .tx-item{min-height:56px}
+#renovItemList .tx-icon{position:relative}
+#renovItemList .tx-icon::after{content:"";position:absolute;inset:-6px}
+#keuRenovCard-cbody .hint-fold>summary,#renovDetailModal .hint-fold>summary{min-height:44px;display:flex;align-items:center}
+#txRenovPanel .pm-btn{min-height:44px;display:flex;align-items:center;justify-content:center}
+html body[data-theme="light"] :is(#renovDetailModal,#renovList,#renovPayModal) :is(.budget-sum-val.green,.tx-amount.green){color:var(--renov-ok)}
+html body[data-theme="light"] :is(#renovDetailModal,#renovList) .budget-sum-val.red{color:var(--renov-bad)}
+html body[data-theme="light"] :is(#renovDetailModal,#renovItemModal,#keuRenovCard-cbody) :is(.budget-sum-val.purple,.card-setting-btn,.calc-trigger){color:var(--renov-acc)}
+html body[data-theme="light"] #renovItemModal span[data-action^="Renov."],html body[data-theme="light"] #renovItemModal span[data-action^="renovCalc"],html body[data-theme="light"] #renovItemModal span[data-action^="Tukang"]{color:var(--renov-acc)}
+html body[data-theme="dark"] :is(#renovDetailModal,#txRenovPanel) .fl{color:var(--text)}
+
+/* S2814 — modal Produk: toggle "Nonaktif" tidak boleh menyusut (sebelumnya terpotong jadi "Nonakti" di 360px);
+   baris Harga Beli/Jual rata bawah supaya label 2 baris tidak menggeser input. */
+#productModal #pStockKoreksiBtn { flex: 0 0 auto; min-width: max-content; margin-left: 10px; }
+#productModal .u-grid2 { align-items: end; }
+
+/* S2815 — link eksternal di dalam teks petunjuk: area sentuh 44px lewat ::after (tampilan teks tidak berubah). */
+.hint-ext-link { position: relative; display: inline-block; }
+.hint-ext-link::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; transform: translateY(-50%); }
+
+/* S2815 — utilitas yang dipakai di markup tetapi belum punya CSS (hasil pemindaian statis Tahap 1). */
+.u-ml10 { margin-left:10px; }
+.u-flex-between { justify-content:space-between; }
+.u-jcsb { justify-content:space-between; }
+.u-grid { display:grid; }
+.u-grid3 { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.u-t3 { color:var(--text3); }
+.u-pt10 { padding-top:10px; }
+.u-mt14 { margin-top:14px; }
+.u-py4 { padding-top:4px; padding-bottom:4px; }
+.u-my12 { margin-top:12px; margin-bottom:12px; }
+.u-flex-1 { flex:1; min-width:0; }
+.u-fs20 { font-size:20px; }
+.u-fs9 { font-size:var(--fs-caption); } /* nama lama "9" tetap dipakai di markup; lantai keterbacaan 11px */
+
+/* S2816 B1/B2 — strip ringkasan Beranda (tema modern): label tidak boleh <11px; di layar <400px
+   strip menjadi grid 2x2 supaya nilai negatif (mis. "-Rp 381.295") dan pill "Transaksi" tidak keluar layar. */
+html body[data-theme="modern"] #dashHubTickerModern .bill-stat-pill .stat-label { font-size: var(--fs-caption); }
+@media (max-width: 399px) {
+  html body[data-theme] #dashHubTickerModern.bill-stat-pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 0; overflow: visible; }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill { min-width: 0; padding: 0 12px; border-right: 1px solid var(--border); }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill:nth-child(2n) { border-right: none; }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill .stat-val { font-size: var(--fs-body-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+}
+
+/* S2816 B6 — teks panjang boleh membungkus/terpotong anggun, bukan meluap beberapa piksel. */
+.dashhub-feature-name { overflow-wrap: anywhere; min-width: 0; }
+#page-carnotes .bbm-val { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* S2896 (lanjutan): tombol peringatan harga Kasir — area sentuh 44x44; lingkaran visual tetap 22px (::before). Ditaruh di sini karena styles.css berada tepat di batas anggarannya. */
+.kasir-tile-pricewarn{top:-18px;left:-18px;width:44px;height:44px;isolation:isolate;background:transparent;border:0;box-shadow:none}
+.kasir-tile-pricewarn::before{content:"";position:absolute;z-index:-1;width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:var(--surface);border:1px solid var(--border2);box-shadow:var(--shadow-btn-dark-b)}
+.kasir-tile-pricewarn.kasir-tile-pricewarn-inline{top:auto;left:auto;width:auto;min-width:44px;min-height:44px;height:auto}
+.kasir-tile-pricewarn.kasir-tile-pricewarn-inline::before{display:none}
+
+/* Petunjuk geser: chip kendaraan (Mobil) memudar di tepi kanan seperti .cn-tabs */
+.vehicle-select{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent 100%)}
+
+/* Beranda: judul "Dashboard Hub" hanya untuk pembaca layar; sapaan di hero sudah jadi judul visual. */
+#page-dashboard-hub > .page-settings-btn .page-title{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+#page-dashboard-hub > .page-settings-btn{margin-bottom:0;min-height:0}
+/* Beranda: tombol "Lihat N lainnya" pada daftar Perlu Perhatian */
+.dhb-ov-more{display:block;width:100%;min-height:44px;margin-top:8px;background:transparent;border:1px dashed var(--border2);border-radius:var(--r-md);color:var(--text2);font-size:var(--fs-label);font-weight:700;cursor:pointer}
+#dashHubAttentionMore[hidden]{display:none}
+
+/* UI/UX G4: teks gradien hero Beranda melepas fill transparan saat diberi warna angka (green/red) agar warnanya terlihat. */
+.dashhub-hero-balance-val.green,.dashhub-hero-balance-val.red{background:none;-webkit-text-fill-color:currentColor;}
+/* UI/UX J: baris toggle 'Sudah diserahkan' di form Kasir bukan item daftar — border-bottom + radius 12px membuat tepi kartu terpotong di bawahnya. */
+body[data-theme] .kasir-cart-fields>.setting-item{border-bottom:0;border-radius:0;}
+/* UI/UX G5: petunjuk geser tab/chip (class di-toggle oleh PWAUX.installSwipeHints). mask tidak mengubah hit-testing. */
+.sw-hint-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);}
+.sw-hint-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px);}
+.sw-hint-l.sw-hint-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);}
+
+/* ==== AUDIT-UI-BROWSER 2026-12-01 — perbaikan ringan (CSS-only, aditif) ====
+   P1.1/V2 angka tile tidak terpotong/pecah di tengah digit · P1.2 kontras subteks · P2.3 area sentuh ·
+   P3.6 teks terpotong. Tidak mengubah markup/logika; semua selector mengacu elemen yang sudah ada. */
+
+/* P1.1 + V2 — tile ringkasan: angka satu baris, ukuran menyesuaikan lebar tile (container query, fallback vw) */
+html body .shop-stat,
+html body .budget-sum-box { min-width: 0; container-type: inline-size; }
+html body .findash-card { min-width: 0; }
+html body .shop-stat .shop-val,
+html body .shop-kpi-strip > .shop-grid .shop-stat .shop-val,
+html body .budget-sum-val,
+html body .findash-card-val {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  max-width: 100%;
+  font-size: clamp(12px, 3.6vw, 18px);
+}
+@supports (font-size: 1cqw) {
+  html body .shop-stat .shop-val,
+  html body .shop-kpi-strip > .shop-grid .shop-stat .shop-val { font-size: clamp(11px, 11cqw, 18px); }
+  html body .budget-sum-val { font-size: clamp(11px, 9cqw, 18px); }
+}
+html body .shop-stat .shop-lbl,
+html body .budget-sum-lbl { overflow-wrap: normal; word-break: normal; hyphens: none; }
+html body .budget-summary-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr)); }
+html body .shop-stat { padding-left: 6px; padding-right: 6px; }
+
+/* P1.2 — kontras teks kecil */
+html body .findash-card-sub { opacity: 1; color: var(--text2); }
+[data-theme="light"] span.warn,
+[data-theme="modern"] span.warn { color: #9a4a06; }
+[data-theme="dark"] #lapNetBadge,
+[data-theme="graphite"] #lapNetBadge { color: #ffd2c9; }
+
+/* P2.3 — area sentuh minimal (hit area diperluas tanpa mengubah tampilan ikon) */
+.dashhub-fav-star, .bill-card-chevron { position: relative; }
+.dashhub-feature-card .dashhub-fav-star { position: absolute; }
+.dashhub-fav-star::after, .bill-card-chevron::after { content: ""; position: absolute; inset: -10px; }
+.budget-edit-btn, .budget-del-btn { min-height: 36px; }
+.tx-del { min-width: 36px; min-height: 36px; }
+#tkDayModeJamBtn, #tkDayModeBorBtn, #whTabAbsensiBtn, #whTabKalkulatorBtn,
+#refTabSyukurBtn, #refTabSelfcareBtn, #refTabCatatanBtn { min-height: 40px; }
+.trs-calc-mode-btn { min-height: 40px; display: flex; align-items: center; justify-content: center; }
+.renov-overflow-menu .renov-menu-delete, #renovDetailModal .btn-danger { min-height: 40px; }
+span[data-action][style*="cursor:pointer"] { display: inline-block; padding: 8px 6px; margin: -8px -6px; }
+
+/* P3.6 — teks terpotong: beri ruang/bungkus, bukan dipotong diam-diam */
+#assetZakatableBtn, #assetTradableBtn, #piutangLunasBtn, #debtLunasBtn, #pStockKoreksiBtn, #accIncludeBtn { flex: 0 0 auto; min-width: max-content; }
+#wiTabBtnSingle, #wiTabBtnList, #wiTabBtnWatch,
+#importKatalogTargetJual, #importKatalogTargetReseller, #importKatalogTargetBeli { white-space: normal; line-height: 1.2; min-height: 44px; }
+.dashhub-feature-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; white-space: normal; }
+.bbm-val { min-width: 0; overflow-wrap: anywhere; }
+
+/* ==== AUDIT-UI-BROWSER 2026-12-01 — tahap sedang (CSS) ==== */
+/* P1.2 sisa: badge/tag kecil di tema terang (kontras < 4,5) */
+[data-theme="light"] .kmL-badge { color: #17634a; }
+[data-theme="light"] .shop-tag.cat { color: #4a43b8; }
+/* Q4: layar sempit (≤380px) — chip/label boleh bungkus, bukan terpotong */
+@media (max-width: 380px) {
+  .vehicle-chip, .chip, .chip-btn { white-space: normal; line-height: 1.2; max-width: 100%; }
+  .dashhub-feature-name { font-size: 12px; }
+}
+
+/* B5: field yang ditandai validasi (aria-invalid dipasang oleh _a11yValidationFocus) */
+.fi[aria-invalid="true"], .fs[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--accent2, #d64545); box-shadow: 0 0 0 2px var(--accent2-soft, rgba(214,69,69,.18));
+}
+
+/* V7: status kosong tidak tampil seperti nilai */
+html body .findash-card-val.findash-empty { font-size: 12px; font-weight: 500; color: var(--text2); white-space: normal; }
+/* #9: kontrol Periode/Filter Laporan tidak melebar penuh di desktop */
+@media (min-width: 900px) {
+  #keuanganTab-laporan select.fs, #keuanganTab-laporan input.fi[type="month"], #keuanganTab-laporan input.fi[type="date"] { max-width: 320px; }
+}
+
+/* ==== AUDIT-UI V5 (ringan) — hierarki tombol ==== */
+/* Grid 2 kolom di layar sempit: tombol ganjil terakhir ("Transfer") tidak yatim, melebar penuh */
+@media (max-width: 600px) {
+  .btn-row3 > .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* Aksi sekunder selebar layar (Kalkulator Gaji, Absensi, Export/Import Excel) lebih ringan dari CTA */
+#kelolaTab-transaksi > .btn.btn-ghost.btn-full { min-height: 40px; font-size: 13px; font-weight: 500; }
+
+/* ==== AUDIT-UI V3 (contoh: halaman Pajak & Zakat) — buang label ganda di layar pertama ==== */
+#page-pajak .pwa-domain-eyebrow,
+#page-pajak .pwa-workspace-kicker,
+#page-pajak .page-breadcrumb { display: none; }
+#pajakDisclaimer > summary { cursor: pointer; }
+
+/* V3 — perluasan ke Shop, Mobil, Uang, Aset: label ganda (eyebrow/kicker + breadcrumb yang hanya mengulang tab aktif) */
+#page-shop .pwa-domain-eyebrow, #page-shop .pwa-workspace-kicker,
+#page-carnotes .pwa-domain-eyebrow, #page-carnotes .pwa-workspace-kicker { display: none; }
+.page-breadcrumb:has(#keuanganBreadcrumbSub),
+.page-breadcrumb:has(#shopBreadcrumbSub),
+.page-breadcrumb:has(#cnBreadcrumbSub),
+.page-breadcrumb:has(#asetBreadcrumbSub) { display: none; }
+
+/* V3 — Shop: blok statistik (±330px) tidak lagi menempel di semua 9 tab. State tab sudah ada di #page-shop[data-active-shop-tab] (setShopTab). */
+#page-shop[data-active-shop-tab="kulak"] .pwa-domain-kpis,
+#page-shop[data-active-shop-tab="produsen"] .pwa-domain-kpis,
+#page-shop[data-active-shop-tab="pelanggan"] .pwa-domain-kpis,
+#page-shop[data-active-shop-tab="bi"] .pwa-domain-kpis { display: none; }
+#page-shop[data-active-shop-tab="kasir"] #shopModalStokCard,
+#page-shop[data-active-shop-tab="jual"] #shopModalStokCard,
+#page-shop[data-active-shop-tab="produsen"] #shopModalStokCard,
+#page-shop[data-active-shop-tab="pelanggan"] #shopModalStokCard,
+#page-shop[data-active-shop-tab="riwayat"] #shopModalStokCard,
+#page-shop[data-active-shop-tab="bi"] #shopModalStokCard { display: none; }
+
+/* Audit UI ringan (lanjutan 3047): V3 spanduk Mobil kompak 1 baris; V10 judul kartu Pengaturan, tombol ▾ Graphite, ikon ⚙️ Atur */
+@media (max-width:768px){
+html body[data-theme] .pwa-domain-car .pwa-domain-hero{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;min-height:0}
+html body[data-theme] .pwa-domain-car .pwa-domain-hero-main{flex:1 1 auto;min-width:0}
+html body[data-theme] .pwa-domain-car .pwa-domain-hero-actions{display:flex;flex:0 0 auto;margin:0}
+html body[data-theme] .pwa-domain-car .pwa-domain-hero-actions .pwa-action-card{flex-direction:row;align-items:center;gap:6px;padding:6px 12px;min-height:44px}
+}
+.card-title:has(> svg.ico:only-child){justify-content:flex-start}
+[data-theme="graphite"] .card-title .card-collapse-toggle{margin-inline-end:0;margin-block:-6px;max-width:44px}
+#dashCashProjSettingsToggle,.card-setting-btn{display:inline-flex;align-items:center;gap:6px}
+/* Audit UI V5 sisa: tombol Export/Import Shop (Etalase/Produsen) = sekunder ringan, bukan blok abu selebar layar */
+html body[data-theme] #page-shop .btn.btn-ghost.btn-full.btn-sm.u-mb8{background:transparent;border:1px solid var(--border);font-weight:500;box-shadow:none;justify-content:flex-start;text-align:left;min-height:44px}
+
+/* Audit UI V4: strip tab Shop (9 tab), Mobil, Pajak & halaman yang jadi flex-scroll di mobile mendapat pudar tepi sesuai .sw-hint-r/.sw-hint-l (toggle oleh PWAUX.installSwipeHints) */
+@media (max-width:560px){
+html body #page-shop > .cn-tabs.sw-hint-r,html body #page-aset > .cn-tabs.sw-hint-r,html body #page-carnotes .cn-tabs.sw-hint-r,html body #page-pajak .cn-tabs.sw-hint-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent 100%)}
+html body #page-shop > .cn-tabs.sw-hint-l,html body #page-aset > .cn-tabs.sw-hint-l,html body #page-carnotes .cn-tabs.sw-hint-l,html body #page-pajak .cn-tabs.sw-hint-l{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(270deg,#000 calc(100% - 28px),transparent 100%)}
+html body #page-shop > .cn-tabs.sw-hint-l.sw-hint-r,html body #page-aset > .cn-tabs.sw-hint-l.sw-hint-r,html body #page-carnotes .cn-tabs.sw-hint-l.sw-hint-r,html body #page-pajak .cn-tabs.sw-hint-l.sw-hint-r{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 28px,#000 calc(100% - 28px),transparent 100%)}
+}
+
+/* Audit UI V3 sisa: head workspace Shop menduplikasi label chip tab -> sembunyi visual, tetap ada untuk pembaca layar */
+html body #page-shop .pwa-workspace-head{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+/* Audit UI V5 sisa: aksi Hapus di menu ⋮ tagihan diberi jarak dari aksi lain agar tidak salah tap */
+.bill-action-row.danger{margin-top:14px}
+/* Audit UI V9 (BBM/servis): ikon SVG garis menggantikan emoji di baris riwayat */
+.tx-icon svg,.servis-history-icon-btn svg,.servis-history-delete svg,.servis-history-batch svg{display:inline-block;vertical-align:middle;flex-shrink:0}
+.servis-history-icon-btn,.servis-history-delete{display:inline-flex;align-items:center;justify-content:center}
+
+/* ==========================================================================
+   MINIMAL POLISH 2026-12-02 — perapian visual murni CSS (tanpa hapus DOM/handler).
+   Prinsip: satu aksen per layar, batas netral, tidak ada judul ganda, area sentuh >= 40px.
+   Semua elemen tetap ada di DOM; JS/handler/data tidak tersentuh.
+   ========================================================================== */
+
+/* M1 — Header: tombol ikon netral (dulu bingkai emas di 3 tombol, memecah fokus) */
+html body[data-theme] #mainHeader .header-badge {
+  background: transparent; border-color: var(--border); box-shadow: none; color: var(--text2, inherit);
+}
+html body[data-theme] #mainHeader .header-badge:hover,
+html body[data-theme] #mainHeader .header-badge:focus-visible { background: var(--surface2); border-color: var(--border); }
+
+/* M2 — Tab/chip aktif: isi aksen saja, tanpa cincin ganda & bayangan */
+html body[data-theme] .cn-tabs:not(.segmented-control) > .cn-tab.active,
+html body[data-theme] .filter-scroll > .chip-btn.active,
+html body[data-theme] #page-carnotes .cn-tabs:not(.cni-subtabs):not(.cnb-subtabs) .cn-tab.active {
+  box-shadow: none; border-color: transparent;
+}
+
+/* M3 — Tombol pengaturan kartu (Filter, Atur, Perbarui, Tahan…): netral, bukan emas berlatar cokelat */
+html body[data-theme] .card-setting-btn {
+  background: var(--surface2); border-color: var(--border); color: var(--text); box-shadow: none;
+}
+html body[data-theme] .card-setting-btn:hover { border-color: var(--accent); }
+
+/* M4 — Banner hero yang hanya mengulang judul halaman + tombol yang sudah ada di bawahnya
+   (Pajak: 3 tombol = tab Zakat/Pajak di bawahnya; Mobil: tambah kendaraan/KM/katalog ada di kartu Kendaraan aktif) */
+#page-pajak .pwa-domain-hero,
+#page-carnotes .pwa-domain-hero { display: none; }
+
+/* M5 — Shop: hero tinggal baris 3 aksi cepat; judul/paragraf/status disembunyikan secara visual
+   (tetap terbaca screen reader lewat aria-labelledby) — di semua lebar layar */
+#page-shop .pwa-domain-hero .pwa-domain-hero-main {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+#page-shop .shop-kpi-strip > .pwa-domain-hero { min-height: 0; justify-content: center; padding: 10px; }
+#page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions { margin-top: 0; }
+#page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-action-card small { display: none; }
+
+/* M6 — Area sentuh: kepala kartu lipat & tautan info luar >= 40px */
+html body[data-theme] .card-title.card-collapse-head { min-height: 40px; display: flex; align-items: center; }
+html body[data-theme] .hint-ext-link { display: inline-flex; align-items: center; min-height: 32px; }
+
+/* M7 — Kontras: tautan "Isi KM awal" & tombol ▼/▲ ghost kecil */
+html body[data-theme] .cn-km-initial-link { color: var(--text); }
+html body[data-theme] .btn.btn-ghost.btn-sm { color: var(--text2, var(--text)); }
+
+/* M8 — Teks angka tile Shop/Budget tidak di bawah 12px */
+html body[data-theme] .shop-val, html body[data-theme] .budget-sum-val { font-size: max(13px, 1em); }
+
+/* M9 — Gerak: hormati preferensi pengguna */
+@media (prefers-reduced-motion: reduce) {
+  html body[data-theme] *, html body[data-theme] *::before, html body[data-theme] *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* M5b — Shop desktop: 3 aksi cepat mengisi lebar kartu hero (bukan tiga kotak kecil di kartu kosong) */
+#page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions {
+  display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+}
+#page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-action-card { min-height: 56px; }
+@media (max-width: 600px) {
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-domain-hero-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* M3b — Tautan "Isi KM awal": netral, bukan tombol berbingkai emas */
+html body[data-theme] .cn-km-initial-link { border-color: var(--border); background: var(--surface2); }
+
+/* M5c — Shop >=651px: baris aksi cepat di atas, statistik satu baris di bawahnya (bukan kartu hero kosong di kiri) */
+@media (min-width: 651px) {
+  #page-shop .shop-kpi-strip { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero { grid-column: 1; grid-row: 1; padding: 8px; }
+  #page-shop .shop-kpi-strip > .shop-grid { grid-column: 1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; }
+  #page-shop .shop-kpi-strip > .shop-grid .shop-stat { min-height: 64px; }
+  #page-shop .shop-kpi-strip > .shop-grid #shopModalStokCard { height: auto; }
+  #page-shop .shop-kpi-strip > .pwa-domain-hero .pwa-action-card {
+    display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  }
+}
+
+/* M8b — angka tile Shop: 11.88px (hasil clamp lama) -> 13px agar terbaca; nowrap sudah ada dari audit sebelumnya */
+#page-shop .shop-stat .shop-val { font-size: 13px !important; }
+
+/* M10 — Shop: tile statistik & Modal Stok benar-benar tersembunyi di tab yang tidak relevan
+   (aturan V3 sebelumnya kalah oleh `display:grid !important` pada .shop-kpi-strip > .shop-grid) */
+html body #page-shop[data-active-shop-tab="kulak"] .shop-kpi-strip > .shop-grid .shop-stat,
+html body #page-shop[data-active-shop-tab="produsen"] .shop-kpi-strip > .shop-grid .shop-stat,
+html body #page-shop[data-active-shop-tab="pelanggan"] .shop-kpi-strip > .shop-grid .shop-stat,
+html body #page-shop[data-active-shop-tab="bi"] .shop-kpi-strip > .shop-grid .shop-stat { display: none !important; }
+html body #page-shop:is([data-active-shop-tab="kasir"],[data-active-shop-tab="jual"],[data-active-shop-tab="produsen"],[data-active-shop-tab="pelanggan"],[data-active-shop-tab="riwayat"],[data-active-shop-tab="bi"]) .shop-kpi-strip > .shop-grid #shopModalStokCard { display: none !important; }
+html body #page-shop:is([data-active-shop-tab="kulak"],[data-active-shop-tab="produsen"],[data-active-shop-tab="pelanggan"],[data-active-shop-tab="bi"]) .shop-kpi-strip > .shop-grid { display: none !important; }
+
+/* M11 — Teks kartu insight (mis. "Tidak perlu restock…") boleh membungkus, bukan terpotong; angka tetap ukuran sama */
+html body .findash-card-val { white-space: normal; overflow-wrap: break-word; }
+html body .findash-card-val .stat-val, html body .findash-card-val b { white-space: nowrap; }
+
+/* M12 — Area sentuh: ikon edit/hapus kartu akun (±14px) dan baris riwayat servis yang bisa diketuk (±14px tinggi)
+   tanpa mengubah tata letak: area klik diperluas lewat ::after / min-height */
+html body .acc-card-edit::after, html body .acc-card-del::after { content: ""; position: absolute; inset: -7px -4px; }
+html body .sv-tap { min-height: 28px; display: inline-flex; align-items: center; }
+html body div.sv-tap { display: flex; }
+
+/* M13 — Baris tagihan: tombol ✏️ redundan (mengetuk baris sudah membuka edit) dijadikan ghost; "Bayar" tetap satu-satunya aksi menonjol */
+html body #billListKeu .bill-item .tx-del.u-bgaccsoft.u-cacc { background: transparent; border: 1px solid var(--border); color: var(--text2); box-shadow: none; }
+html body #billListKeu .bill-item { gap: 6px !important; }
+
+/* M14 — Aksi Hapus (Etalase, riwayat servis) diberi jarak dari aksi lain agar tidak salah ketuk */
+html body .shop-product-actions > button:last-child, html body .servis-history-delete { margin-inline-start: 10px; }
+
+/* S3212 — Datar minimalis: elemen tidak lagi "berkotak" semua. Kartu/KPI/field/tombol sekunder memakai garis tipis tanpa isi dan tanpa bayangan;
+   ikon header tanpa kotak; label form lebih tenang. Hanya warna latar/garis/bayangan/bobot huruf — tanpa ubah ukuran, markup, atau ID. Rollback: hapus blok ini. */
+html body[data-theme][data-theme] .header-badge { background: transparent; border-color: transparent; box-shadow: none; }
+html body[data-theme][data-theme] .header-badge:hover { background: var(--surface3); }
+html body[data-theme][data-theme] .card,
+html body[data-theme][data-theme] .dashhub-wrap { background: transparent; box-shadow: none; border-color: color-mix(in srgb, var(--border) 55%, transparent); }
+html body[data-theme][data-theme] .shop-stat,
+html body[data-theme][data-theme] .dhb-chip,
+html body[data-theme][data-theme] .stat-card { background: transparent; border-color: transparent; box-shadow: none; }
+html body[data-theme][data-theme] .btn-ghost,
+html body[data-theme][data-theme] .btn-secondary,
+html body[data-theme][data-theme] .month-nav-btn { background: transparent; border-color: color-mix(in srgb, var(--border2) 60%, transparent); box-shadow: none; }
+html body[data-theme][data-theme] .btn-ghost:hover,
+html body[data-theme][data-theme] .month-nav-btn:hover { background: var(--surface3); }
+html body[data-theme][data-theme] #mainNav { box-shadow: none; border-color: color-mix(in srgb, var(--border) 55%, transparent); }
+html body[data-theme][data-theme] .modal,
+html body[data-theme][data-theme] .sheet { box-shadow: none; }
+html body[data-theme][data-theme] .fi,
+html body[data-theme][data-theme] select.fi,
+html body[data-theme][data-theme] textarea.fi { background: transparent; border-color: color-mix(in srgb, var(--border2) 70%, transparent); }
+html body[data-theme][data-theme] .card-title,
+html body[data-theme][data-theme] .section-title { font-weight: 600; letter-spacing: 0; }
+html body[data-theme][data-theme] .fl { font-weight: 500; letter-spacing: .04em; opacity: .8; }
+/* S3212 C — saldo minus di Beranda tidak lagi merah penuh/tebal: 60% merah + 40% teks tema (tetap terbaca sebagai minus, tanpa kesan darurat). Rollback: hapus baris ini. */
+html body[data-theme][data-theme] .dashhub-hero-balance-val.red { color: color-mix(in srgb, var(--money-neg, var(--red)) 60%, var(--text)); font-weight: 600; }
+html body[data-theme][data-theme] #mainHeader .header-badge { border-color: transparent; }
+html body[data-theme][data-theme] #mainHeader .header-badge:focus-visible { border-color: var(--accent); }
+html body[data-theme][data-theme] .bill-stat-pill { background: transparent; border-color: transparent; box-shadow: none; padding-left: 0; }
+html body[data-theme][data-theme] #page-shop .shop-stat,
+html body[data-theme][data-theme] #page-keuangan .shop-stat { border-color: transparent; box-shadow: none; }
+html body[data-theme][data-theme] .shop-stat,
+html body[data-theme][data-theme] .stat-card,
+html body[data-theme][data-theme] .card,
+html body[data-theme][data-theme] .dashhub-wrap,
+html body[data-theme][data-theme] .btn-ghost,
+html body[data-theme][data-theme] .month-nav-btn { background-image: none; }
+html body[data-theme][data-theme] #dashHubTickerModern .bill-stat-pill { border: 0; }
+html body[data-theme][data-theme] .pwa-domain-page .pwa-domain-kpis .shop-stat { background: transparent; border-color: transparent; }
+html body[data-theme][data-theme] .stat-box,
+html body[data-theme][data-theme] .bbm-stat,
+html body[data-theme][data-theme] .budget-sum-box { background: transparent; box-shadow: none; border-color: color-mix(in srgb, var(--border) 55%, transparent); }
+/* S3212 — bar BBM setebal 10px adalah tombol (tap: koreksi, tap lama: diagnostik); area ketuk dilebarkan ke 44px tanpa mengubah tampilan. */
+html body[data-theme][data-theme] .fuelcard-gauge::after { content: ""; position: absolute; left: 0; right: 0; top: -17px; bottom: -17px; }
+/* S3212 B — Ringkas HP: Kalkulator Gaji/Absensi jadi tautan sebaris (bukan 2 tombol lebar penuh), baris tahun lebih tipis, deskripsi 'Perlu Perhatian' 1 baris (teks penuh tetap di tombol). Hanya tampilan. */
+html body[data-theme][data-theme] #page-keuangan button.kel-link-btn.btn-full { display: inline-flex; width: auto; margin-right: 8px; margin-bottom: 8px; border-color: transparent; color: var(--text2); font-weight: 500; }
+html body[data-theme][data-theme] #txListYearNav { margin-bottom: 6px; }
+html body[data-theme][data-theme] #txListYearNav .month-nav-label { font-size: var(--fs-caption); color: var(--text2); }
+/* S3227-S3229: ikon garis, label tanpa kapital, angka tabular, permukaan datar */
+html body[data-theme][data-theme] .qs-section-title, html body[data-theme][data-theme] .budget-sum-lbl, html body[data-theme][data-theme] .kasir-receipt-total span:first-child, html body[data-theme][data-theme] .dashhub-hero-balance-label, html body[data-theme][data-theme] .dhb-ov-title, html body[data-theme][data-theme] .sheet-section-title, html body[data-theme][data-theme] .trs-unit-tab-lbl, html body[data-theme][data-theme] .kasir-tile-stock, html body[data-theme][data-theme] .kasir-floatbar-count, html body[data-theme][data-theme] #page-carnotes .cn-vehicle-summary-label, html body[data-theme][data-theme] #page-carnotes .cn-summary-metric-label { text-transform: none; letter-spacing: 0; }
+html body[data-theme][data-theme] .wh-day-box-dow { text-transform: none; letter-spacing: 0; }
+html body[data-theme][data-theme] .stat-box, html body[data-theme][data-theme] .card, html body[data-theme][data-theme] .dashhub-hero, html body[data-theme][data-theme] .dhb-ov-tile, html body[data-theme][data-theme] .tx-amount, html body[data-theme][data-theme] .budget-sum-box { font-variant-numeric: tabular-nums; }
+html body[data-theme][data-theme] .card-title > svg.ico, html body[data-theme][data-theme] .stat-label > svg.ico, html body[data-theme][data-theme] .keu-more-ico > svg.ico, html body[data-theme][data-theme] .dhb-ov-att-ico > svg.ico, html body[data-theme][data-theme] .dhb-ov-tile-h > span > svg.ico { width: 1.1em; height: 1.1em; stroke-width: 1.6; margin-right: 6px; vertical-align: -.18em; opacity: .85; }
+html body[data-theme][data-theme] .keu-more-ico > svg.ico, html body[data-theme][data-theme] .dhb-ov-att-ico > svg.ico, html body[data-theme][data-theme] .keu-fab-action-icon > svg.ico { width: 20px; height: 20px; margin-right: 0; opacity: 1; }
+/* S3230: ikon garis di empty-state dan chip */
+html body[data-theme][data-theme] .empty-icon > svg.ico { width: 28px; height: 28px; stroke-width: 1.4; opacity: .55; }
+html body[data-theme][data-theme] .chip-btn > svg.ico, html body[data-theme][data-theme] .card-setting-btn > svg.ico, html body[data-theme][data-theme] .type-btn > svg.ico { width: 1.05em; height: 1.05em; margin-right: 4px; vertical-align: -.16em; }
+/* S3231: label tanpa kapital, ikon kartu aksi domain */
+html body[data-theme][data-theme] .stat-label, html body[data-theme][data-theme] .shop-lbl, html body[data-theme][data-theme] .fl, html body[data-theme][data-theme] .pwa-domain-eyebrow, html body[data-theme][data-theme] .pwa-workspace-kicker { text-transform: none; letter-spacing: 0; }
+html body[data-theme][data-theme] .pwa-action-card > span > svg.ico { width: 22px; height: 22px; stroke-width: 1.6; }
+/* S3232: umpan balik sentuhan (hormati reduced-motion) */
+@media (prefers-reduced-motion: no-preference) {
+  html body[data-theme][data-theme] .btn, html body[data-theme][data-theme] .qs-action, html body[data-theme][data-theme] .pwa-action-card { transition: transform .08s ease-out; }
+  html body[data-theme][data-theme] .btn:active, html body[data-theme][data-theme] .qs-action:active, html body[data-theme][data-theme] .pwa-action-card:active { transform: scale(.97); }
+}
+/* S3233: tombol aksi pada empty state */
+html body[data-theme][data-theme] .empty-cta { margin-top: 12px; }
+/* S3234: ikon garis di menu aksi cepat */
+html body[data-theme][data-theme] .qs-action-icon > svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* S3234: ikon judul seksi menu aksi cepat */
+html body[data-theme][data-theme] .qs-section-title > svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; margin-right: 6px; vertical-align: -2px; }
+html body[data-theme][data-theme] .dashhub-hero { background: var(--surface2); }
+html body[data-theme][data-theme] .dashhub-hero-balance-val { background: none; -webkit-text-fill-color: currentColor; color: var(--text); }
+html body[data-theme][data-theme] .ldr-card, html body[data-theme][data-theme] .trs-calc-card { background: var(--surface2); }
+html body[data-theme][data-theme] .btn-primary { background: color-mix(in srgb, var(--accent) 80%, #1e3a8a); }
+html body[data-theme][data-theme] .nav-fab-icon { background: var(--accent); text-shadow: none; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+html body[data-theme][data-theme] .card { box-shadow: none; }
+/* S3224 — baris Salinan Lokal di Pengaturan. */
+html body[data-theme][data-theme] .local-snap-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
+html body[data-theme][data-theme] .local-snap-info { flex: 1; min-width: 0; }
+html body[data-theme][data-theme] .local-snap-row .btn { flex: none; }
+/* S3222 — Modal form lebih ringkas di HP: jarak/label/padding field dirapatkan (tinggi tetap >=44px), pasangan field pendek 2 kolom (.modal-pair). */
+@media (max-width: 600px) {
+html body[data-theme][data-theme] .modal .fg { margin-bottom: 10px; }
+html body[data-theme][data-theme] .modal .fl { margin-bottom: 5px; }
+html body[data-theme][data-theme] .modal .fi,
+html body[data-theme][data-theme] .modal .fs { padding-top: 10px; padding-bottom: 10px; }
+html body[data-theme][data-theme] .modal .modal-pair { gap: 10px; }
+html body[data-theme][data-theme] .modal .modal-pair > .fg { margin-bottom: 0; min-width: 0; }
+html body[data-theme][data-theme] .modal .modal-pair .fl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html body[data-theme][data-theme] .modal .modal-pair input[type="date"] { padding-left: 10px; padding-right: 8px; font-size: 15px; }
+}
+html body[data-theme][data-theme] #page-dashboard-hub .dhb-ov-att-txt > span { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 860px) {
+  html body[data-theme][data-theme] #mainNav { left: 0; right: 0; background: var(--surface); border-radius: 0; border-width: 1px 0 0; }
+}
+
+/* M15 — Filter Etalase: tiga baris chip (kategori/stok/berat) jadi SATU baris geser dengan pudar tepi kanan.
+   Chip tetap tombol asli (tidak ada yang disembunyikan); baris sortir + Reset tetap satu baris. */
+html body .etalase-chip-rail { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; margin-bottom: 6px; padding-inline-end: 24px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+html body .etalase-chip-rail::-webkit-scrollbar { display: none; }
+html body .etalase-chip-rail > .filter-scroll { display: contents; }
+html body .etalase-chip-rail .chip-btn { flex: 0 0 auto; min-height: 40px; white-space: nowrap; }
+
+/* M16 — Tab BI: judul ganda "Skor Kesehatan Bisnis" (judul kartu + label tile) dan ikon ❤️ kembar dihilangkan secara visual.
+   Label tile tetap ada untuk pembaca layar (sr-only); tile tetap membuka rincian skor. */
+html body #biHealthScoreWrap .findash-card-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+html body #biHealthScoreWrap .findash-card-icon { display: none; }
+
+/* M17 — Kartu Pengaturan lipat (card-collapse): isi kartu tertutup tidak bisa difokus keyboard / dibaca pembaca layar.
+   Saat membuka, visibility langsung tampil; saat menutup, disembunyikan setelah animasi lipat selesai. */
+html body #page-settings .card-collapse:not(.open) > .single-collapse-body { visibility: hidden; transition: max-height var(--dur-slow) ease, visibility 0s linear var(--dur-slow); }
+html body #page-settings .card-collapse.open > .single-collapse-body { visibility: visible; }
+
+/* M18 — Beranda: grid aksi cepat punya 5 kolom tetapi anak ke-3 ("Cari Fitur") display:none → 4 tombol terlihat.
+   Kolom disesuaikan ke 4 agar tombol mengisi lebar penuh (tidak ada kolom kosong). */
+html body #page-dashboard-hub #dashHubQuickActions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* M19 — Area sentuh desktop: angka statistik yang bisa diketuk (kbPiutang, mNet, lapAccTotal: 16–23px tinggi) dan tautan "Atur/Lihat" di kepala kartu
+   (16px) diperluas lewat ::after (tata letak tidak berubah); baris riwayat servis .sv-tap naik 28 -> 32px. */
+html body .stat-val[role="button"], html body .card-title .u-pointer { position: relative; }
+html body .stat-val[role="button"]::after, html body .card-title .u-pointer::after { content: ""; position: absolute; inset: -8px -6px; }
+html body .sv-tap { min-height: 32px; }
+
+/* M20 — SATU AKSEN PER LAYAR: halaman domain (Pajak ungu, Shop hijau, Mobil teal) memakai warna domain tetap dari pwa-ui-layer.css,
+   sementara tab/chip memakai aksen tema (di Graphite: tab perak + tombol hijau). Variabel domain diarahkan ke aksen tema aktif.
+   Tidak ada elemen dihapus/disembunyikan; hapus blok ini untuk mengembalikan warna domain. Teks tombol utama memakai --on-accent (terdefinisi di 4 tema). */
+html body[data-theme] .pwa-domain-page.pwa-domain-page, html body[data-theme] .pwa-domain-page.pwa-domain-shop, html body[data-theme] .pwa-domain-page.pwa-domain-car, html body[data-theme] .pwa-domain-page.pwa-domain-tax { --domain-accent: var(--accent); --domain-soft: var(--accent-soft); }
+html body[data-theme] .pwa-domain-page .btn-primary, html body[data-theme] .pwa-domain-page .pwa-action-card.pwa-action-primary { color: var(--on-accent) !important; } /* !important: melawan `color:#fff!important` lama (putih di atas aksen emas/perak Dark/Graphite = 1,5–2:1) */
+html body .pwa-domain-page .pwa-action-card.pwa-action-primary small { color: color-mix(in srgb, var(--on-accent) 82%, transparent); }
+
+/* M21 — KONTRAS WCAG AA (4,5:1) tanpa mengubah token yang dikunci tes: teks beraksen digelapkan/dicerahkan sedikit ke arah --text (netral tema).
+   Dark/Graphite: --text terang → teks makin terang di atas latar gelap; Light/Modern: --text gelap → teks makin pekat di atas latar terang. */
+html body :is(.bill-due-ok, .shop-margin-badge) { color: color-mix(in srgb, var(--accent3) 78%, var(--text)); }
+html body[data-theme] .bill-item .tx-del.bill-pay-btn { color: color-mix(in srgb, var(--accent3) 78%, var(--text)); }
+html body #pphSptBadge.green { color: color-mix(in srgb, var(--accent3) 78%, var(--text)) !important; } /* !important: `.green{color:var(--accent3)!important}` lama */
+html body :is(.stat-val.orange, .warn) { color: color-mix(in srgb, var(--accent4) 80%, var(--text)) !important; } /* !important: `.orange{...!important}` lama; token --accent4 light dikunci tes s2816 */
+html body :is(#page-carnotes .cnb-subtab.active, .tx-del.u-bgaccsoft.u-cacc, .shop-tag.cat) { color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+html body .acc-chip { background: var(--surface2); box-shadow: inset 0 0 0 1px var(--border2); }
+html body .dashhub-analytics-badge { color: var(--on-accent) !important; } /* !important: aturan dark lama menimpa warna (pink muda di atas salmon = 1,65:1) */
+
+/* M22 — TARGET SENTUH DESKTOP (>=32px tautan sebaris, 40px tombol): tata letak tidak berubah, area klik diperluas. */
+html body .findash-card-sub-link, html body .fuelcard-gauge { position: relative; }
+html body .findash-card-sub-link::after { content: ""; position: absolute; inset: -8px -6px; }
+html body .fuelcard-gauge::after { content: ""; position: absolute; inset: -12px 0; }
+html body .budget-del-btn { min-width: 40px; min-height: 40px; }
+html body #cnCurKm.cn-km-value { min-height: 32px; }
+html body details > summary.u-pointer { padding-block: 7px; }
+@media (min-width: 900px) {
+  html body .acc-card-edit, html body .acc-card-del { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
+  html body .acc-card-del { margin-inline-start: 6px; }
+}
+
+/* M23 — DATA TERISI: kontras teks inline, target sentuh Etalase desktop, satu tombol utama per layar. Tema-netral (warna dicampur ke --text tema aktif); tidak ada elemen dihapus; hapus blok ini untuk rollback. */
+/* (1) Teks inline berwarna keras (#ff5050 / #4a90e2 / #2ecc71 / oranye) < AA di tema terang → dicampur ke --text (gelap di Light/Modern, terang di Dark/Graphite). !important: melawan style inline. */
+html body :is([style*="color:#ff5050"], [style*="color: #ff5050"]) { color: color-mix(in srgb, #ff5050 55%, var(--text)) !important; }
+html body :is([style*="color:#4a90e2"], [style*="color: #4a90e2"]) { color: color-mix(in srgb, #4a90e2 55%, var(--text)) !important; }
+html body :is([style*="color:#2ecc71"], [style*="color: #2ecc71"]) { color: color-mix(in srgb, #2ecc71 50%, var(--text)) !important; }
+html body :is([style*="color:#ff9500"], [style*="color: #ff9500"], [style*="color:orange"]) { color: color-mix(in srgb, #ff9500 50%, var(--text)) !important; }
+/* (2) Teks tab non-aktif desktop: --text2 sedikit ke arah --text agar >=4,5:1 di atas surface2. */
+@media (min-width: 900px) {
+  html body .cn-tab:not(.active) { color: color-mix(in srgb, var(--text2) 70%, var(--text)); }
+}
+/* (3) Tombol aksi baris Etalase desktop 36x29 -> min 40x36 (area klik), tata letak baris tetap. */
+@media (min-width: 900px) {
+  html body #page-shop .tx-item .tx-del, html body #page-shop .shop-ptbl-row .tx-del { min-width: 40px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+}
+/* (4) Satu aksi utama per layar: di tab Servis, "Tambah Kategori/Stok Sparepart" (dalam .summary-body-pad) jadi ghost; "Catat Servis" tetap satu-satunya tombol aksen. Tetap bisa diketuk. */
+html body #cnTab-servis .summary-body-pad > .btn-primary { background: var(--surface3); color: var(--text) !important; border: 1px solid var(--border2); box-shadow: none; }
+
+/* M24 (audit UI browser 2026-12-02): 4 perbaikan dari audit Chromium + backup nyata. Hapus blok ini + kembalikan kasir.js/car-notes.js dari v5 untuk rollback. */
+/* (1) Shop desktop: #kasirGrid jatuh ke kolom kanan 350px (auto-placement) -> paksa kolom kiri; keranjang span beberapa baris agar sejajar. Breakpoint sama dgn pwa-ui-layer.css (861px). */
+@media (min-width: 861px) {
+  html body[data-theme] .pwa-domain-shop #kasirGrid { grid-column: 1; }
+  html body[data-theme] .pwa-domain-shop #kasirCheckoutSection { grid-row: 2 / span 4; }
+}
+/* (3) Tombol lipat ▾: area ketuk tetap 44px (margin -6px menjaga tinggi header), tetapi kotak visual 30px di tengahnya sehingga tidak menonjol keluar tepi kartu / membuat header timpang. */
+html body[data-theme] .card-collapse-toggle { position: relative; isolation: isolate; background: transparent; border-color: transparent; margin: -6px; }
+html body[data-theme] .card-collapse-toggle::before { content: ""; position: absolute; inset: 0; margin: auto; width: 30px; height: 30px; box-sizing: border-box; border-radius: var(--r-sm); background: var(--surface2); border: 1px solid var(--border); z-index: -1; }
+html body[data-theme] .card-collapse-toggle:active::before { background: var(--accent-soft); }
+/* (4) Grafik BBM: dibuka di sisi terbaru (JS), petunjuk geser hanya muncul bila memang bisa digeser. */
+.chart-scroll { scrollbar-width: thin; padding-bottom: 2px; }
+.chart-scroll-hint { font-size: 12px; color: var(--text2); text-align: right; margin-top: 2px; }
+
+/* M25 (audit UI lanjutan 2026-12-02, tablet/desktop/form): perbaikan dari audit Chromium + backup nyata. Hapus blok ini + kembalikan transaksi.js & modals.js dari v6 untuk rollback. */
+/* (1) Mobil > BBM > Ringkasan, >=768px: grid 2 kolom (tokens.css) meninggalkan kolom kanan kosong karena kartu BBM terpisah oleh baris penuh. Urutan visual: filter periode, ringkasan angka, lalu Fuel Intelligence + Tren BBM berdampingan; kartu lain selebar baris. */
+@media (min-width: 768px) {
+  html body #cnbTab-ringkasan:not(.u-dnone) > #cnPeriodeWrap { order: -2; }
+  html body #cnbTab-ringkasan:not(.u-dnone) > .bbm-stat-grid { order: -1; }
+  html body #cnbTab-ringkasan:not(.u-dnone) > :is(.card, .dashhub-wrap):not(#fuelIntelWrap):not(#bbmTrendCard) { grid-column: 1 / -1; }
+}
+/* (2) Mobil: tombol "Perbarui KM" / "Katalog" hanya selebar 82px di >=700px (aturan 110px kalah urutan dari styles.css) sehingga kata dipecah di tengah ("Perbar/ui KM"). Lebar 96px, ikon di atas teks, kata tidak dipecah. */
+@media (min-width: 700px) {
+  html body #page-carnotes .cn-summary-metrics { grid-template-columns: minmax(0, 1fr) repeat(2, 96px); }
+  html body #page-carnotes .cn-summary-action { flex-direction: column; gap: 3px; }
+  html body #page-carnotes .cn-summary-action span { overflow-wrap: normal; white-space: nowrap; }
+}
+/* (3) Gauge efisiensi BBM (role=button, buka koreksi speedometer) setinggi 10px: tampilan tetap, area ketuk diperluas ke ~34px lewat ::after transparan. */
+.fuelcard-gauge { position: relative; }
+.fuelcard-gauge::after { content: ""; position: absolute; inset: -12px 0; }
+
+/* M26 (audit UI lanjutan 2026-12-02, detail kecil): hapus blok ini + kembalikan aset-misc.js & ai-chat.js dari M25 untuk rollback. */
+/* (1) Titik dekoratif .pwa-workspace-dot (aria-hidden) di header ruang kerja tampil seperti indikator status tanpa arti -> disembunyikan. */
+html body .pwa-workspace-dot { display: none; }
+/* (2) Dasbor Aset: grid auto-fit jadi 2 kolom di kartu sempit (<474px) sehingga tile ke-3 menggantung sendirian -> tile ke-3 selebar baris. Container query: berlaku juga saat kartu sempit di layar lebar. */
+#assetDashboard { container-type: inline-size; }
+@container (max-width: 473px) {
+  #assetDashboard .budget-summary-grid > .budget-sum-box:nth-child(3):last-child { grid-column: 1 / -1; }
+}
+
+/* M27 (audit UI lanjutan 2 2026-12-02, layar 320/360px + tautan teks): hapus blok ini + kembalikan financial-audit-presenter.js, aset.js, investasi-list-view.js & dana-titipan-portfolio-render.js ke M26 untuk rollback. */
+/* (1) Nav bawah: label "Beranda" terpotong 5px di 320px dan 2px di 360px (item hanya 41/46px, teks 46/48px). Font dikecilkan 1px (<=380px) dan 1,5px (<=340px); lebar item tidak berubah. */
+@media (max-width: 380px) {
+  html body nav.nav .nav-item { font-size: 11px; padding-left: 0; padding-right: 0; }
+}
+@media (max-width: 340px) {
+  html body nav.nav .nav-item { font-size: 10.5px; letter-spacing: -.3px; }
+}
+/* (2) Tautan teks (span/div role klik) setinggi 14-18px tanpa area ketuk memadai ("Bayar Sekarang →", "Lihat semua →", chip "Tagihan asal", tautan Laporan): tampilan tetap, area ketuk jadi ~32px lewat ::after transparan. */
+.u-pointer.u-cacc, .u-pointer.u-r6, .findash-card-sub-link, #lapAccTotal { position: relative; }
+.u-pointer.u-cacc::after, .u-pointer.u-r6::after, .findash-card-sub-link::after, #lapAccTotal::after { content: ""; position: absolute; inset: -9px -4px; }
+/* (3) Beranda > Insight > "Audit Keuangan Cepat": tombol "Buka" melar setinggi kartu (77px) dan lebarnya menyusut (41px < teks 46px) di 320px. */
+html body .fa-quick-open { align-self: flex-start; flex-shrink: 0; min-height: 36px; white-space: nowrap; }
+/* (4) Beranda > Widget > Penasihat: tab "Insight Cepat (12)" terpotong 6px di 320px (padding 11px). */
+@media (max-width: 340px) {
+  html body[data-theme] .chip-btn.u-flex1 { padding-left: 6px; padding-right: 6px; }
+}
+
+/* M29 (audit UI lanjutan 3 2026-12-02, kartu Pengaturan): hapus blok ini (dan file tests/ui-minimal-polish-m29-2026-12-02.test.js) untuk rollback M29. */
+/* (1) Pengaturan > Notif&Backup > Google Sheets: tautan "Buka Spreadsheet" setinggi 14px. Tampilan tetap, area ketuk jadi ~32px lewat ::after transparan (pola M27). */
+#gsLink a { position: relative; }
+#gsLink a::after { content: ""; position: absolute; inset: -9px -4px; }
+/* (2) Pengaturan > Keuangan > Tagihan/Cicilan: chevron ▾ kartu tagihan, area ketuk efektif 29px lebar (sisi kanan terpotong tepi kartu, ::after bawaan hanya menambah 1px di kanan). Perluas ke kiri saja: efektif >=33px. */
+.bill-card-chevron::after { inset: -10px 0 -10px -14px; }
+/* (3) Tema Dark/Graphite: teks kecil di bawah AA 4,5:1 (diukur): tag "Berat belum diisi" (jingga #c77700 inline, 4,10 Dark / 3,67 Graphite) dan catatan CAGR Aset (--text3 di kotak bertint, 4,36 Dark). Jingga dicampur 30% warna teks tema (jadi lebih terang di tema gelap, lebih gelap di tema terang); catatan CAGR memakai --text2. */
+.shop-tag[style*="--warning"] { color: color-mix(in srgb, var(--warning, #c77700) 70%, var(--text)) !important; }
+#wealthCAGRNote { color: var(--text2); }
+
+/* M31 (audit UI lanjutan 4 2026-12-02, kontras tema Light/Modern): hapus blok ini (dan file tests/ui-minimal-polish-m31-2026-12-02.test.js) untuk rollback M31. */
+/* (1) Tag jingga "Berat belum diisi" (Etalase Shop) masih 4,18 Light / 4,34 Modern setelah M29: porsi teks tema dinaikkan jadi 50%. */
+.shop-tag[style*="--warning"] { color: color-mix(in srgb, var(--warning, #c77700) 50%, var(--text)) !important; }
+/* (2) Chip aksen di atas latar --accent-soft (kode/kendaraan di daftar Servis & Sparepart) 4,45 di Modern: pola 80% aksen + teks tema, sama dengan M-sebelumnya untuk .shop-tag.cat. */
+html body .u-cacc.u-bgaccsoft { color: color-mix(in srgb, var(--accent) 80%, var(--text)); }
+.u-r6[style*="background:var(--accent-soft);color:var(--accent)"] { color: color-mix(in srgb, var(--accent) 80%, var(--text)) !important; }
+/* (3) Chip hijau "Tampil di Pengingat" (Servis) 4,45 di Light. */
+.sv-tap[style*="--accent3"] { color: color-mix(in srgb, var(--accent3, #3fa66f) 75%, var(--text)) !important; }
+/* (4) Uang > Laporan > "Rincian titipan dlm aset/investasi sendiri": baris ber-aksi buka aset setinggi 14px (area ketuk). Tinggi minimal 32px. */
+#danaKelolaanTitipanDetailList .u-pointer { min-height: 32px; align-items: center; }
+/* (5) Shop > Kasir AI: nama produk satu kata sangat panjang (tanpa spasi/tanda hubung) terpotong keras di tepi kartu tanpa elipsis; boleh patah di mana saja agar line-clamp 2 baris + elipsis bekerja. */
+.kasir-tile-name { overflow-wrap: anywhere; }
+
+/* S3200 — Audit UI browser 2026-12-07 (temuan 1 dan 3). Hanya tampilan; tidak menyentuh data/logika; tema-netral.
+   Rollback: hapus blok ini sampai sebelum blok M32 (dan tests/audit-ui-browser-2026-12-07-polish.test.js).
+   1) Input/select 14px -> 16px di layar sentuh: mencegah zoom otomatis iOS Safari saat fokus.
+   2) Tab Advisor "Insight Cepat" tidak lagi terpotong; nama fitur Beranda boleh 3 baris di layar sempit. */
+@media (max-width: 1023px) {
+  #kasirSearch, #kasirAcc, #cnPeriodeSelect { font-size: 16px !important; }
+}
+html body[data-theme] button[id^="advisorTabBtn-"] { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; line-height: 1.25; }
+@media (max-width: 380px) {
+  html body[data-theme] .dashhub-feature-name { -webkit-line-clamp: 3; }
+}
+
+/* S3201 — Lanjutan audit UI browser 2026-12-07 (akumulatif di atas S3200). Hanya tampilan; tema-netral.
+   Rollback: hapus blok ini sampai sebelum blok M32 (dan tests/audit-ui-browser-2026-12-07-lanjutan.test.js).
+   Input/select 14px -> 16px di layar sentuh (<=1023px) untuk SEMUA kolom isian .fi/.fs dan #chatInput:
+   filter Laporan Keuangan (#fTipe/#fClass/#fKat/#fSub/#fAcc/#laporanPeriodeSelect), form PO Shop (#po*), chat AI.
+   Mencegah zoom otomatis iOS Safari. Target sentuh kecil (gauge BBM, tautan "Lihat detail") sudah dilebarkan ::after -> tidak diubah. */
+@media (max-width: 1023px) {
+  html body .fi:not([type="checkbox"]):not([type="radio"]):not([type="range"]), html body .fs, html body textarea.fi, html body #chatInput, html body #laporanPeriodeSelect { font-size: 16px; }
+}
+
+/* M32 (audit UI lanjutan 5 2026-12-02, area ketuk ukuran 600-1279px): hapus blok ini (dan file tests/ui-minimal-polish-m32-2026-12-02.test.js) untuk rollback M32. */
+/* (1) Shop > Laporan > kartu "Alur Bisnis": 10 baris ber-aksi (Purchase/Trip/Stock/Sale/KPI/Cost/Load/Keputusan/Finance/Inventory Transfer) 18px pada lebar >=600px (36px di 390px karena teks membungkus). Tinggi minimal 32px. */
+#businessFlowBody .u-pointer { min-height: 32px; display: flex; align-items: center; }
+/* (2) <summary class="u-pointer"> pembuka detail (Rincian angka, Detail lengkap, + Tautkan Aset Baru, Riwayat transaksi, Rincian Audit & Rekon, Semua angka di halaman ini) setinggi 31px di semua lebar. */
+.page summary.u-pointer { min-height: 32px; box-sizing: border-box; }
+/* (3) Teks 200% di 320px: tombol header kartu (Tagihan: Filter/Kalender/Tambah/▾; Piutang & Utang: Tambah/▾; Pensiun dan kartu lain ber-.u-flex.u-gap6.u-aic) terdorong ke x>320 dan tak terjangkau karena aturan S2638 memaksa nowrap. Boleh membungkus; pada 100% (390 dan 320) posisi/ukuran tombol tidak berubah. */
+.card-title > .u-flex.u-gap6.u-aic, #keuanganTab-utangpiutang .card-title > .u-flexc8, html body[data-theme] #keuanganTab-tagihan .card-title > .u-flex { flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width:320px){ html body[data-theme] #keuanganTab-tagihan .card-title > .u-flex { margin-left: 0; margin-right: -2px; } }
+
+/* M33 (audit UI lanjutan 5 2026-12-02, area F kontras onboarding): hapus blok ini (dan file tests/ui-minimal-polish-m33-2026-12-02.test.js) untuk rollback M33. */
+/* Kotak pratinjau onboarding (#obPreviewBox, dibuat onboarding.js) memberi angka warna hard-coded #ef4444/#22c55e: kontras 12px tebal 3,02-3,77 (merah) dan 1,83-1,86 (hijau) pada tema terang/modern, di bawah 4,5. Pakai token uang tema (--money-neg >=4,52 di 4 tema; --money-pos naik dari 1,83 ke 4,21 pada tema terang). */
+#obPreviewBox b[style*="#ef4444"] { color: var(--money-neg) !important; }
+#obPreviewBox b[style*="#22c55e"] { color: var(--money-pos) !important; }
+
+/* M34 (audit UI kartu 2026-12-03): hapus blok ini (dan file tests/ui-minimal-polish-m34-2026-12-03.test.js) untuk rollback M34. */
+/* (1) Radius kartu seragam: terukur 10px / 14px / 18px / 20px bercampur pada .card dan .dashhub-wrap (token --r-md = 14px adalah yang dominan). Semua kartu memakai token tersebut. Elemen di dalam kartu (chip, tombol, stat-box) tidak disentuh. */
+html body[data-theme] .card, html body[data-theme] .dashhub-wrap, html body[data-theme] .pwa-domain-page .card, html body[data-theme] #dashboardHubPinnedWrap .card { border-radius: var(--r-md); }
+/* (2) Anggaran > ringkasan 3 angka jatuh jadi 2+1 di layar sempit (auto-fit minmax 112px): "SISA" menggantung di kiri. Angka ganjil terakhir dibuat selebar baris; di lebar yang muat 3 kolom aturan ini tidak berlaku. */
+@media (max-width: 520px) { .budget-summary-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* M35 (audit UI kartu 2026-12-03, halaman panjang): hapus blok ini dan <script> modules/shared/list-clamp.js untuk rollback M35. */
+/* Item di luar N pertama pada daftar panjang (lihat list-clamp.js) disembunyikan sampai tombol "Tampilkan semua" ditekan. */
+[data-lc-hidden] { display: none !important; }
+.lc-more { margin: 8px 0 12px; min-height: 40px; }
+
+/* M38 (audit UI kartu 2026-12-03, ruang kosong kartu tertutup): hapus blok ini dan tests/ui-minimal-polish-m38-2026-12-03.test.js untuk rollback M38. */
+/* Judul kartu punya margin-bawah 9-12px untuk jarak ke isi. Saat isi tertutup (.card-collapse-body.collapsed, tinggi 0) margin itu jadi ruang kosong di bawah judul (kartu tertutup 63px, seharusnya 54px). Dilepas hanya bila saudara berikutnya tertutup. */
+html body[data-theme] :is(.card, .dashhub-wrap, .dashhub-cat) > :has(+ .card-collapse-body.collapsed) { margin-bottom: 0 !important; }
+
+/* M39 (audit UI kartu 2026-12-03, radius desktop 1280px): hapus blok ini dan tests/ui-minimal-polish-m39-2026-12-03.test.js untuk rollback M39. */
+/* Di >=900px radius kartu bercampur 14/15/18px: tokens.css menambah --card-radius-up (4px) ke --card-radius (tema terang/gelap 14 -> 18px) dan selector-nya sama kuat dengan M34 tetapi dimuat belakangan; #page-carnotes .card (15px, ID) dan .pwa-domain-page .card (18px) juga menang. Di sini semua kartu memakai token --r-md (14px), sama seperti M34 di layar sempit. Hanya >=900px: radius <900px (termasuk 10px tema graphite/modern di HP) tidak disentuh. Selector diperkuat (atribut diulang) agar tidak bergantung urutan muat CSS. */
+@media (min-width: 900px) {
+  html body[data-theme][data-theme] .card,
+  html body[data-theme][data-theme] .dashhub-wrap,
+  html body[data-theme][data-theme] .pwa-domain-page .card,
+  html body[data-theme][data-theme] #dashboardHubPinnedWrap .card,
+  html body[data-theme][data-theme] #page-carnotes .card,
+  html body[data-theme][data-theme] #page-carnotes .dashhub-wrap { border-radius: var(--r-md); }
+}
+
+/* M40 (audit UI kartu 2026-12-03, radius HP <900px tema graphite/modern): hapus blok ini dan tests/ui-minimal-polish-m40-2026-12-03.test.js untuk rollback M40. */
+/* tokens.css memberi --card-radius 10px pada tema graphite/modern (kepadatan), sehingga di <900px kartu 10px sementara tema terang/gelap 14px (M34 tidak menang karena selector sama kuat dan dimuat lebih awal). Putusan pemilik: semua tema 14px (--r-md) di HP, sama seperti desktop (M39). */
+@media (max-width: 899px) {
+  html body[data-theme][data-theme] .card,
+  html body[data-theme][data-theme] .dashhub-wrap,
+  html body[data-theme][data-theme] .pwa-domain-page .card,
+  html body[data-theme][data-theme] #dashboardHubPinnedWrap .card,
+  html body[data-theme][data-theme] #page-carnotes .card,
+  html body[data-theme][data-theme] #page-carnotes .dashhub-wrap { border-radius: var(--r-md); }
+}
+
+/* ===== PERF T1 (v3083): matikan backdrop-filter di layar sentuh =====
+   Guard lama di styles.css (@media coarse: .header,.nav {backdrop-filter:none}) kalah specificity dari
+   `#mainHeader.header, nav.nav#mainNav` (blur 14px) di atas, sehingga blur tetap aktif di HP.
+   Selector di bawah memakai specificity yang sama/lebih tinggi dan diletakkan SETELAH rule blur.
+   Latar dibuat hampir solid supaya teks tetap terbaca tanpa blur. Desktop (pointer:fine) tidak berubah. */
+@media (hover: none) and (pointer: coarse) {
+  #mainHeader.header,
+  nav.nav#mainNav,
+  body[data-theme] #mainHeader.header,
+  body[data-theme] nav.nav#mainNav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: color-mix(in srgb, var(--surface) 97%, transparent);
+  }
+  .overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(20, 20, 35, 0.62);
+  }
+  .card { will-change: auto; }
+}
+
+/* ===== S3093: Pembanding Kulak — tampilan rapi (sub-tab, kartu peringkat, lipatan) ===== */
+#shopTab-kulak .card { overflow-wrap: anywhere; }
+#shopTab-kulak .pc-fold { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface2); padding: 0 12px; margin-top: 8px; }
+#shopTab-kulak .pc-fold[open] { padding-bottom: 10px; }
+#shopTab-kulak .pc-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--fs-label); font-weight: 600; cursor: pointer; list-style: none; }
+#shopTab-kulak .pc-fold > summary::-webkit-details-marker { display: none; }
+#shopTab-kulak .pc-fold > summary > span:first-child { flex: 1; min-width: 0; }
+#shopTab-kulak .pc-fold > summary::after { content: "▾"; color: var(--text2); transition: transform var(--dur-base) ease; }
+#shopTab-kulak .pc-fold[open] > summary::after { transform: rotate(180deg); }
+#shopTab-kulak .pc-fold ul { margin: 0; padding-left: 18px; }
+#shopTab-kulak .pc-fold li { margin: 4px 0; font-size: var(--fs-label); line-height: 1.45; }
+#shopTab-kulak .pc-block { margin-top: 16px; }
+#shopTab-kulak .pc-block-title { margin-bottom: 4px; font-size: var(--fs-body); font-weight: 700; }
+#shopTab-kulak .pc-win { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--fs-label); line-height: 1.45; }
+#shopTab-kulak .pc-row { margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface2); }
+#shopTab-kulak .pc-row-best { border-color: var(--accent); }
+#shopTab-kulak .pc-row-top { display: flex; align-items: center; gap: 10px; }
+#shopTab-kulak .pc-rank { flex: 0 0 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface3); font-size: var(--fs-caption); font-weight: 700; }
+#shopTab-kulak .pc-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#shopTab-kulak .pc-row-price { display: flex; flex-direction: column; text-align: right; white-space: nowrap; }
+#shopTab-kulak .pc-row-price b { font-size: var(--fs-body); }
+#shopTab-kulak .pc-row small { color: var(--text2); font-size: var(--fs-caption); }
+#shopTab-kulak .pc-row-meta { margin-top: 6px; font-size: var(--fs-label); color: var(--text2); line-height: 1.45; }
+#shopTab-kulak .pc-diff { color: var(--accent2); font-weight: 600; }
+#shopTab-kulak .pc-warn { margin-top: 6px; padding: 6px 8px; border: 1px solid var(--accent2); border-radius: var(--r-sm); background: var(--accent2-soft); font-size: var(--fs-caption); line-height: 1.4; }
+
+/* S3096 — Shop: kartu nyaman dilihat di semua domain shop (Etalase, Pre-order, Banding Kulak).
+   Hanya CSS; tidak menyentuh data/logika. Tag/pill/badge boleh turun baris, bukan terpotong oleh overflow:hidden kartu. */
+#page-shop .shop-product-head > div:first-child { flex: 1 1 0; min-width: 0; }
+#page-shop .shop-product-name { overflow-wrap: anywhere; word-break: normal; }
+#page-shop .shop-tag { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; border-radius: var(--r-lg); }
+#page-shop .shop-stock-pill { max-width: 42%; white-space: normal; text-align: center; line-height: 1.25; }
+#page-shop .shop-product-prices { flex-wrap: wrap; row-gap: 8px; }
+#page-shop .shop-product-prices > div:first-child { flex: 1 1 120px; min-width: 0; }
+#page-shop .shop-product-right { flex: 0 1 auto; margin-left: auto; }
+#page-shop .shop-margin-badge { max-width: 100%; white-space: normal; text-align: right; line-height: 1.3; }
+#page-shop .shop-product-card .shop-product-actions { flex-wrap: wrap; }
+#page-shop .shop-product-card .shop-product-actions > button { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+#page-shop .tx-item:has(.preorder-act) { flex-wrap: wrap; row-gap: 6px; }
+#page-shop .preorder-act { margin-left: auto; }
+#shopTab-kulak .pc-row-top { flex-wrap: wrap; row-gap: 4px; }
+#shopTab-kulak .pc-row-name { flex: 1 1 140px; }
+
+/* S3097 — Shop: nama produk di keranjang stok/harga & daftar produk per kategori tidak lagi dipotong "…" satu baris
+   (info nama hilang di layar sempit). Maks 2 baris; teks stok 11px -> 12px. CSS-only (atribut inline JS tidak diubah). */
+.u-flex1.u-minw0 > .u-fs12.u-fw700[style*="text-overflow:ellipsis"],
+.tx-item-detail [style*="text-overflow:ellipsis"] {
+  white-space: normal !important; text-overflow: clip !important; overflow: hidden !important;
+  overflow-wrap: anywhere; line-height: 1.3;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}
+.tx-item-detail [style*="font-size:11px"] { font-size: 12px !important; }
+
+/* S3098 — Shop: kartu BI/Trip/Alur Bisnis/Mesin Bisnis (findash-card) & baris setting-item di #page-shop.
+   Sebelumnya min-width:0 untuk .findash-card-body hanya berlaku di #page-keuangan -> teks panjang
+   (nama produk, rute "dari → ke", label status) mendorong kartu keluar layar. CSS-only. */
+#page-shop .findash-card-body { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+#page-shop .findash-card-icon { flex: 0 0 auto; }
+#page-shop .findash-card-sub { overflow-wrap: anywhere; }
+#page-shop .setting-item { gap: 10px; }
+#page-shop .setting-item > :first-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* S3099 — Shop: KPI strip (Transaksi/Omzet/Total Untung) di layar 320px: "Rp 1.796.502" lebih lebar 6px dari kotaknya
+   (terukur di Chromium). Font menyusut halus sesuai lebar layar, tetap >= 11.5px. CSS-only. */
+#page-shop .shop-kpi-strip > .shop-grid .shop-stat .shop-val,
+#page-shop .shop-stat .shop-val { font-size: clamp(11.5px, 3.6vw, 13px) !important; }
+
+/* S3100: form Transaksi tertaut (BBM/Servis/Sparepart/Shop) — tanpa field ganda, proporsional */
+.tx-veh-chip{display:flex;align-items:center;gap:8px;min-height:44px;margin:0 0 12px;padding:6px 6px 6px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2,rgba(127,127,127,.08));font-size:13px;font-weight:600;color:var(--text)}
+.tx-veh-chip .tx-veh-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tx-veh-chip .tx-veh-src{font-weight:400;font-size:11px;color:var(--text2)}
+.tx-veh-chip button{flex:0 0 auto;min-height:36px;min-width:56px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--accent2,var(--accent));font-size:12px;font-weight:700;cursor:pointer}
+.tx-veh-collapsed{display:none !important}
+.tx-inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tx-inline-actions>.btn{flex:1 1 140px;margin-top:0 !important;min-height:44px}
+#txStockFilterFold { margin:8px 0 10px; border:1px solid var(--border2); border-radius:10px; background:var(--surface2); }
+#txStockFilterFold > summary { display:flex; align-items:center; min-height:40px; padding:0 10px; cursor:pointer; font-size:12px; font-weight:700; color:var(--text2); list-style:none; }
+#txStockFilterFold > summary::-webkit-details-marker { display:none; }
+#txStockFilterFold[open] { padding:0 9px 8px; }
+
+/* ===== DOCK: tanpa blur, latar opak (S3101) =====
+   Dock = nav bawah (mobile) / sidebar (desktop). Blur dihapus di SEMUA perangkat (sebelumnya hanya layar sentuh)
+   dan latar dibuat solid supaya konten di belakang tidak tembus. Diletakkan paling akhir + specificity tinggi
+   agar mengalahkan rule blur di styles.css:69 dan modern-ui-layer.css:1468. */
+html body[data-theme] nav.nav#mainNav,
+html body nav.nav#mainNav,
+html body #navFabFallbackMenu {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--surface) !important;
+  background-image: none !important;
+}
+
+/* ===== S3101b: header opak tanpa blur, sela bawah dock ditutup, tap target tab 44px ===== */
+html body[data-theme] #mainHeader.header {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background-color: var(--surface) !important;
+}
+/* Sela ~10px antara pill dock dan tepi layar: tutup supaya konten tidak mengintip di bawah dock. */
+body[data-theme]::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; pointer-events: none;
+  height: calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg); z-index: calc(var(--z-chrome, 100) - 1);
+}
+body.has-open-modal::after { display: none; }
+@media (min-width: 900px) { body[data-theme]::after { display: none; } }
+/* Tap target: tab/chip yang tadinya 40px (dan 32px) dinaikkan ke 44px */
+html body[data-theme] .cn-tab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .lap-subtab,
+html body[data-theme] .dhb-subtab,
+html body[data-theme] .cn-km-value,
+html body[data-theme] .card-collapse-title,
+html body[data-theme] .card-title[class*="card-collapse"] { min-height: 44px; box-sizing: border-box; }
+/* S3101b: ada aturan lain yang menahan tinggi di 40/32px (keuangan, shop, mobil) -> paksa 44px */
+html body[data-theme] .cn-tab,
+html body[data-theme] .kel-subtab,
+html body[data-theme] .lap-subtab,
+html body[data-theme] .cn-km-value,
+html body[data-theme] .qs-btn,
+html body[data-theme] .chip-btn:not(.kasir-view-toggle .chip-btn) { min-height: 44px !important; }
+
+/* ===== S3101c FASE 1 (CSS saja): Beranda + Uang lebih datar, satu bahasa visual =====
+   Tanpa perubahan markup/JS/aset. Cakupan dibatasi #page-dashboard-hub dan #page-keuangan.
+   1) font sistem + tabular-nums + kontrol form mewarisi font (sebelumnya jatuh ke Arial)
+   2) "Perlu Perhatian": kartu bersarang -> baris bergaris 1px, tanpa bar kiri merah
+   3) tab level-1: pill/blok solid -> teks dengan garis bawah (aktif = garis aksen)
+   4) radius kartu dinormalkan 12px, aksen dipakai hemat */
+html body[data-theme] {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+html body[data-theme] button,
+html body[data-theme] input,
+html body[data-theme] select,
+html body[data-theme] textarea { font-family: inherit; }
+
+/* 2) Perlu Perhatian */
+html body[data-theme] #dashHubAttentionWrap { border-radius: 12px; }
+html body[data-theme] #dashHubAttentionWrap .dashhub-cat-icon { background: none; border: 0; width: auto; height: auto; }
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-att {
+  background: none; border: 0; border-radius: 0; border-top: 1px solid var(--border);
+  box-shadow: none; padding: 12px 2px; margin: 0; width: 100%;
+}
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-att-n {
+  background: none; border-radius: 0; min-width: 0; padding: 0 4px;
+  font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text2);
+}
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-danger .dhb-ov-att-n { color: var(--money-neg, var(--accent2)); }
+html body[data-theme] #dashHubAttentionWrap .dhb-ov-more {
+  border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none;
+  min-height: 44px; color: var(--text2);
+}
+
+/* 3) tab level-1: underline, bukan blok solid */
+html body[data-theme] #page-dashboard-hub .dhb-subtabs,
+html body[data-theme] #page-keuangan > .cn-tabs {
+  gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; background: none;
+}
+html body[data-theme] #page-dashboard-hub .dhb-subtabs > button,
+html body[data-theme] #page-keuangan > .cn-tabs > .cn-tab {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: var(--text2) !important; border-bottom: 2px solid transparent !important; margin-bottom: -1px;
+  padding-left: 12px; padding-right: 12px;
+}
+html body[data-theme] #page-dashboard-hub .dhb-subtabs > button.active,
+html body[data-theme] #page-keuangan > .cn-tabs > .cn-tab.active {
+  color: var(--text) !important; border-bottom-color: var(--accent) !important;
+}
+
+/* 4) radius kartu Beranda/Uang */
+html body[data-theme] #page-dashboard-hub .card,
+html body[data-theme] #page-dashboard-hub .dashhub-hero,
+html body[data-theme] #page-keuangan .card { border-radius: 12px; }
+
+/* ===== S3102 FASE 1B (CSS saja): ratakan halaman selain Beranda/Uang, rapikan detail =====
+   Hapus blok ini sampai akhir file (dan tests/s3102-fase1b-css.test.js) untuk rollback S3102. */
+
+/* 1) Tab level-1 Shop, Aset, Mobil, Pajak, Pengaturan (.pwa-domain-page = Shop/Mobil/Pajak): teks + garis bawah aksen (pola sama dengan Beranda/Uang, S3101c).
+      Hanya anak langsung halaman: sub-tab di dalam kartu tidak disentuh. */
+html body[data-theme] :is(.pwa-domain-page, #page-aset, #page-settings) > .cn-tabs {
+  gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; background: none;
+}
+html body[data-theme] :is(.pwa-domain-page, #page-aset, #page-settings) > .cn-tabs > .cn-tab {
+  background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  color: var(--text2) !important; border-bottom: 2px solid transparent !important; margin-bottom: -1px;
+  padding-left: 12px; padding-right: 12px;
+}
+html body[data-theme] :is(.pwa-domain-page, #page-aset, #page-settings) > .cn-tabs > .cn-tab.active {
+  color: var(--text) !important; border-bottom-color: var(--accent) !important;
+}
+
+/* 2) Pengaturan: akordion tertutup menyisakan margin-bawah judul 9px + padding kartu (75px, seharusnya ~54px).
+      Margin dilepas hanya saat kartu tertutup. Chevron glyph teks diganti chevron CSS (tanpa aset). */
+html body[data-theme] .card-collapse:not(.open) > .card-collapse-head { margin-bottom: 0 !important; }
+html body[data-theme] .card-collapse-chevron {
+  font-size: 0; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center;
+}
+html body[data-theme] .card-collapse-chevron::before {
+  content: ""; width: 7px; height: 7px; box-sizing: border-box;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+/* 3) Kasir Shop: border kiri 3px berwarna + radius 16px membuat lengkung janggal di tepi kiri kartu produk.
+      Border seragam 1px; status stok tetap terbaca dari warna teks stok (kuning = menipis, merah = habis). */
+html body[data-theme] .kasir-tile,
+html body[data-theme] .kasir-tile.stock-low,
+html body[data-theme] .kasir-tile.stock-out { border-left: 1px solid var(--border); }
+html body[data-theme] .kasir-tile.kasir-tile-active { border-left-color: var(--accent); }
+/* Badge peringatan harga (kiri atas, terpotong tepi kartu) pindah ke pojok kanan bawah di dalam kartu. */
+html body[data-theme] .kasir-tile-pricewarn:not(.kasir-tile-pricewarn-inline) { top: auto; left: auto; bottom: 0; right: 0; }
+
+/* 4) Warna merah hanya untuk bahaya nyata: bar kategori Aset memakai urutan aksen yang menempatkan merah di kategori ke-2
+      (Kendaraan 3,1% tampil merah). Semua bar kategori memakai aksen tema. */
+#assetDashKategori .budget-bar-fill { background: var(--accent) !important; }
+
+/* 5) Gerak: hormati preferensi sistem (sebelumnya hanya halaman Mobil). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* 6) Form/modal: tombol utama (Simpan) satu-satunya yang beraksen. Graphite sebelumnya abu-abu di atas abu-abu (--surface4 di --surface).
+      Pasangan --accent/--on-accent terukur >= 4,5:1 di Graphite, Dark, Light, Modern. */
+html body[data-theme] .modal > .btn.btn-primary.btn-full {
+  background: var(--accent); color: var(--on-accent, #fff) !important; border: 1px solid transparent; font-weight: 700;
+}
+html body[data-theme] .modal > .btn.btn-primary.btn-full:disabled { opacity: .55; }
+
+/* 7) Badge jumlah di kartu produk kasir (kanan atas) terpotong tepi kartu (top/right -7px): masuk ke dalam kartu. */
+html body[data-theme] .kasir-tile-badge:not(.kasir-tile-badge-inline) { top: 6px; right: 6px; }
+
+/* 8) Desktop: Pengaturan berupa daftar akordion/form; selebar 1120px barisnya terlalu panjang dan separuh kosong. Dibatasi 880px (tengah). Halaman lain tidak diubah. */
+@media (min-width: 1100px) {
+  html body[data-theme] #page-settings { max-width: 880px; }
+}
+
+/* 9) Tema Modern, strip ringkasan Beranda: di 400-480px lebar isi 410px > wadah 388px sehingga pill "Transaksi" terpotong ("TRANSAKS").
+      Pill boleh menyusut (flex) dan padding dirapatkan; di bawah 400px tetap grid 2x2 (S2816). */
+@media (min-width: 400px) {
+  html body[data-theme] #dashHubTickerModern.bill-stat-pills { gap: 4px; }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; }
+  html body[data-theme] #dashHubTickerModern .bill-stat-pill .stat-label { letter-spacing: .3px; }
+}
+
+/* 10) Desktop (sidebar): popover FAB muncul di tengah layar (left:50%, bottom) jauh dari tombol "Tambah" di sidebar.
+       Dipasang di sisi kanan sidebar, sejajar tombolnya. Mobile (dock bawah) tidak berubah. */
+@media (min-width: 900px) {
+  html body .nav-fab-menu { left: 236px; right: auto; bottom: auto; top: 296px; transform: none; }
+}
+
+/* ===== S3102: Papan Harga Kulak — semua supplier x semua barang ===== */
+#shopTab-kulak #pcBoardCard .fg { margin-bottom: 8px; }
+#shopTab-kulak .pc-mini { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+#shopTab-kulak .pc-mini:last-of-type { border-bottom: 0; }
+#shopTab-kulak .pc-mini-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#shopTab-kulak .pc-mini-price { display: flex; flex-direction: column; text-align: right; flex: 0 0 auto; }
+#shopTab-kulak .pc-mini small { color: var(--text2); font-size: var(--fs-caption); }
+#shopTab-kulak .pc-mini-best .pc-mini-price b { color: var(--accent); }
+#shopTab-kulak #pcBoardResult .pc-fold > summary { min-height: 48px; padding: 6px 0; }
+#shopTab-kulak #pcBoardResult .pc-fold > summary small { display: block; }
+
+/* ===== S3104 P1 — Navigasi ringkas (Uang 4 tab, Shop 5 tab, Beranda kosong) =====
+   Murni lapisan navigasi: panel #keuanganTab-* / #shopTab-* tidak berubah.
+   Bar utama: tombol berbagi lebar rata, teks boleh membungkus, tanpa mask/scroll
+   horizontal -> tak ada tab terpotong di 360px. */
+html body[data-theme] #page-keuangan .cn-tabs.prime-tabs,
+html body[data-theme] #page-shop .cn-tabs.prime-tabs,
+html body #page-keuangan > .cn-tabs.prime-tabs,
+html body #page-shop .cn-tabs.prime-tabs {
+  display: flex; flex-wrap: nowrap; gap: 6px; overflow: visible;
+  padding: 2px 1px 6px; margin-bottom: 10px;
+  -webkit-mask-image: none; mask-image: none; scroll-snap-type: none;
+}
+html body[data-theme] #page-keuangan .cn-tabs.prime-tabs > .cn-tab,
+html body[data-theme] #page-shop .cn-tabs.prime-tabs > .cn-tab,
+html body #page-keuangan > .cn-tabs.prime-tabs > .cn-tab.cn-tab,
+html body #page-shop .cn-tabs.prime-tabs > .cn-tab.cn-tab {
+  flex: 1 1 0; min-width: 0; width: auto; min-height: 44px; padding: 6px 4px;
+  white-space: normal; line-height: 1.15; text-align: center; font-size: 12px;
+  overflow-wrap: anywhere; display: flex; align-items: center; justify-content: center;
+  gap: 4px; flex-wrap: wrap; scroll-snap-align: none;
+}
+/* Sub-tab Kelola lama diganti 2 tombol utama (Ringkasan | Transaksi) + Lainnya›Kelola Data. */
+html body[data-theme] #keuanganTab-kelola > .kel-subtabs,
+html body[data-theme] #keuanganTab-kelola > .page-breadcrumb { display: none; }
+
+/* Menu "Lainnya" (hub Uang) */
+.keu-more-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.keu-more-list.u-dnone { display: none; }
+.keu-more-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; text-align: left;
+  padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--border);
+  background: var(--surface3); color: var(--text); font: inherit; cursor: pointer;
+}
+.keu-more-item:active { transform: scale(0.99); }
+.keu-more-ico { font-size: 22px; flex: 0 0 28px; text-align: center; }
+.keu-more-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.keu-more-txt b { font-size: 14px; }
+.keu-more-txt small { font-size: var(--fs-caption); color: var(--text2); overflow-wrap: anywhere; }
+.keu-more-chev { color: var(--text2); font-size: 20px; flex: 0 0 auto; }
+.keu-more-back {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; margin-bottom: 8px;
+  border-radius: var(--r-pill); border: 1px solid var(--border); background: var(--surface3);
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+}
+.keu-more-back.u-dnone { display: none; }
+
+/* Chip pasangan (sub-tab Shop / Tagihan-Utang) */
+.prime-chips { display: flex; }
+.prime-chips .chip-btn { flex: 1 1 0; min-height: 44px; white-space: normal; line-height: 1.15; text-align: center; }
+
+/* Beranda kosong: kartu "Belum ada data" + 3 langkah */
+.dhb-ov-start { display: flex; flex-direction: column; }
+.dhb-ov-start-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.dhb-ov-start-head b { font-size: 15px; color: var(--text); }
+.dhb-ov-start-head span { font-size: var(--fs-caption); color: var(--text2); }
+.dhb-ov-start .dhb-ov-att { min-height: 52px; }
+.dhb-ov-start-done { opacity: .72; }
+.dhb-ov-start-done .dhb-ov-att-txt b { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* ===== S3105 P2 — Tab tanpa geser horizontal (Pengaturan 7, Aset 5, Mobil 5) + label Shop utuh =====
+   Murni CSS: semua tombol & kunci tab tidak berubah. Bar membungkus jadi 2 baris rata lebar,
+   tanpa mask/scroll horizontal, sehingga tidak ada tab tersembunyi di luar layar. */
+html body[data-theme] #page-settings .cn-tabs,
+html body[data-theme] #page-aset > .cn-tabs,
+html body[data-theme] #page-carnotes .cn-tabs:not(.cnb-subtabs):not(.cni-subtabs) {
+  display: flex; flex-wrap: wrap; gap: 6px; overflow: visible; padding: 2px 1px 6px; margin-bottom: 10px;
+  -webkit-mask-image: none; mask-image: none; scroll-snap-type: none;
+}
+html body[data-theme] #page-settings .cn-tabs > .cn-tab,
+html body[data-theme] #page-aset > .cn-tabs > .cn-tab,
+html body[data-theme] #page-carnotes .cn-tabs:not(.cnb-subtabs):not(.cni-subtabs) > .cn-tab {
+  flex: 1 1 calc(33.333% - 6px); min-width: 0; width: auto; min-height: 44px; padding: 6px 4px;
+  white-space: normal; line-height: 1.15; text-align: center; font-size: 12px;
+  overflow-wrap: break-word; display: flex; align-items: center; justify-content: center; scroll-snap-align: none;
+}
+html body[data-theme] #page-settings .cn-tabs > .cn-tab { flex-basis: calc(25% - 6px); }
+/* Pengaturan: nama bagian sudah ada di tab aktif, breadcrumb "Profil" hanya mengulang. */
+html body[data-theme] #page-settings > .page-breadcrumb { display: none; }
+/* Shop: "Beli/Kulak" jangan terpecah di tengah kata pada 360px. */
+html body[data-theme] #page-shop .cn-tabs.prime-tabs > .cn-tab { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 380px) {
+  html body[data-theme] #page-shop .cn-tabs.prime-tabs > .cn-tab { font-size: 11px; letter-spacing: -0.2px; }
+}
+
+/* S3105 P2b — Shop: sebelum tab pertama diketuk atribut data-active-shop-tab belum ada, sehingga kartu "Modal Stok"
+   tampil di Kasir saat dibuka pertama tetapi hilang setelah pindah tab lalu kembali. Samakan: default = Kasir. */
+#page-shop:not([data-active-shop-tab]) #shopModalStokCard { display: none; }
+
+/* ===== S3106 — Kepadatan ponsel (murni CSS; tidak ada kartu/data/ID/kunci tab yang dihapus) =====
+   A. Mobil: deskripsi kartu (.dashhub-cat-desc) hanya mengulang judul + "dari data yang sudah ada".
+   B. Header ruang kerja Mobil & Pajak (kicker + judul + kalimat) mengulang nama tab; disembunyikan secara visual
+      (tetap ada untuk pembaca layar, sama seperti Shop sejak S3104). Breadcrumb sub-tab Insight AI mengulang tombol aktif.
+   C. Beranda > Pantau Domain: ubin lebih rapat. */
+@media (max-width: 600px) {
+  html body #page-carnotes .dashhub-cat-desc { display: none; }
+  html body #page-carnotes .pwa-workspace-head,
+  html body #page-pajak .pwa-workspace-head {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  html body #cnTab-insight .page-breadcrumb { display: none; }
+  html body[data-theme] .dhb-ov-grid { gap: 8px; margin-bottom: 10px; }
+  html body[data-theme] .dhb-ov-tile { padding: 12px; }
+  html body[data-theme] .dhb-ov-main { font-size: 20px; margin: 4px 0 4px; }
+  html body[data-theme] .dhb-ov-row { padding: 3px 0; }
+}
+
+/* S3106 D — Beranda: 4 sub-tab (Ringkasan | Fitur | Widget | Insight) menggeser horizontal di 360px dan "Insight"
+   terpotong. Bagi lebar rata, padding lebih kecil; tombol/ID/kunci tab tidak berubah. */
+@media (max-width: 380px) {
+  html body[data-theme] #page-dashboard-hub .dhb-subtabs { gap: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; scroll-snap-type: none; }
+  html body[data-theme] #page-dashboard-hub .dhb-subtabs > button {
+    flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; font-size: 12px; white-space: normal; line-height: 1.15; text-align: center;
+  }
+}
+
+/* S3106 E — Shop: strip KPI mengulang angka yang tidak relevan di dua tab (keputusan pemilik: ringkas).
+   Laporan: Transaksi/Omzet/Untung sudah ada di laporan itu sendiri -> grid KPI disembunyikan.
+   Produk (etalase): 3 ubin penjualan disembunyikan; kartu Modal Stok (relevan untuk stok) tetap tampil.
+   Kasir & Riwayat tidak berubah. Hanya tampilan; elemen/ID tetap ada dan tetap dirender. */
+html body #page-shop[data-active-shop-tab="laporan"] .shop-kpi-strip > .shop-grid { display: none !important; }
+html body #page-shop[data-active-shop-tab="etalase"] .shop-kpi-strip > .shop-grid .shop-stat { display: none !important; }
+
+/* S3106 F — Target sentuh >=44px di ponsel (hanya min-height/hit-area; tampilan tidak berubah selain tinggi baris). */
+@media (max-width: 600px) {
+  html body[data-theme] .dashhub-cat-head,
+  html body[data-theme] #page-pajak summary,
+  html body[data-theme] #page-pajak .pjk-subtab,
+  html body[data-theme] #page-keuangan .type-btn,
+  html body[data-theme] #page-keuangan .btn-ghost,
+  html body[data-theme] #page-keuangan .tx-del { min-height: 44px; }
+  html body[data-theme] #page-keuangan .tx-del { min-width: 44px; }
+  html body[data-theme] #page-keuangan button.btn.btn-ghost { min-height: 44px !important; }
+  .dashhub-fav-star::after { inset: -12px; }
+}
+
+/* S3107 — Servis > Pengingat per part: tombol "Riwayat" (tombol pertama di baris aksi) tidak boleh terpecah ("Riwaya/t") di 360-390px.
+   Hanya tampilan: Riwayat tetap satu baris; tombol lain boleh membungkus teks di dalamnya. */
+@media (max-width: 600px) {
+  html body[data-theme] .servis-reminder-list .u-flex > .btn-ghost:first-child { flex: 0 0 auto; white-space: nowrap; }
+  html body[data-theme] .servis-reminder-list .u-flex > .btn-ghost:not(:first-child) { min-width: 0; }
+}

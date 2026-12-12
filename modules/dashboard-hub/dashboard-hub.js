@@ -375,7 +375,7 @@ const DashboardHubHero = {
     if (!greetEl || !dateEl || !saldoEl || !incEl || !expEl) return;
 
     const nama = (typeof D !== 'undefined' && D.profile && D.profile.nama) ? D.profile.nama : 'W';
-    greetEl.textContent = 'Halo, ' + nama + ' 👋';
+    greetEl.textContent = 'Halo, ' + nama;
 
     dateEl.textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -474,15 +474,15 @@ const DashboardAttentionReadOnly = {
     if (typeof getBillStats==='function') {
       try {
         const b=getBillStats();
-        if (b && b.overdueCount>0) items.push(`🔴 ${b.overdueCount} tagihan lewat jatuh tempo`);
-        else if (b && b.soonCount>0) items.push(`🟡 ${b.soonCount} tagihan segera jatuh tempo`);
+        if (b && b.overdueCount>0) items.push(`${b.overdueCount} tagihan lewat jatuh tempo`);
+        else if (b && b.soonCount>0) items.push(`${b.soonCount} tagihan segera jatuh tempo`);
       } catch(e) { void e; }
     }
     const serviceCount=this._serviceCount();
-    if(serviceCount>0)items.push(`🔧 ${serviceCount} item servis perlu perhatian`);
+    if(serviceCount>0)items.push(`${serviceCount} item servis perlu perhatian`);
     const hist=(typeof D!=='undefined'&&Array.isArray(D.backupHistory))?D.backupHistory:[];
     const latest=hist[0];
-    if(latest && latest.status!=='success')items.push(`💾 Backup terakhir: ${latest.status}`);
+    if(latest && latest.status!=='success')items.push(`Backup terakhir: ${latest.status}`);
     return items;
   },
   render() {

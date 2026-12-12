@@ -1153,7 +1153,7 @@ render(){
 const box=document.getElementById('billMultiScanBody');
 if(!box)return;
 if(!this.items.length){
-box.innerHTML='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada item terbaca. Scan foto rincian tagihan dulu.</div></div>';
+box.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada item terbaca. Scan foto rincian tagihan dulu.</div></div>';
 return;
 }
 box.innerHTML=this.items.map((it,i)=>`<div style="display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)">

@@ -142,7 +142,7 @@ const bs=Budget.getSettings();
 const el=document.getElementById('budgetList');
 const sumEl=document.getElementById('budgetSummary');
 if(!D.budgets||!D.budgets.length){
-el.innerHTML=`<div class="budget-empty"><div class="budget-empty-icon">📊</div><div class="budget-empty-text">Belum ada anggaran. Tap <b>＋ Tambah</b> untuk mulai mengatur pengeluaran.</div></div>`;
+el.innerHTML=`<div class="budget-empty"><div class="budget-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></div><div class="budget-empty-text">Belum ada anggaran. Tap <b>＋ Tambah</b> untuk mulai mengatur pengeluaran.</div></div>`;
 sumEl.style.display='none';
 return;
 }
@@ -341,7 +341,7 @@ return D.budgets.some(b=>Budget.matchesPeriod(b,t,curMonth,curYear)&&Budget.matc
 const total=txM.reduce((s,t)=>s+t.amount,0);
 document.getElementById('filterTxTitle').textContent='📊 Semua Transaksi Teranggarkan';
 document.getElementById('filterTxSummary').textContent=`${txM.length} transaksi · Total ${fmtFull(total)} (sesuai periode masing-masing anggaran)`;
-document.getElementById('filterTxList').innerHTML=txM.length?txM.map(txHTML).join(''):'<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Belum ada pengeluaran di kategori beranggaran</div></div>';
+document.getElementById('filterTxList').innerHTML=txM.length?txM.map(txHTML).join(''):'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada pengeluaran di kategori beranggaran</div></div>';
 openModal('filterTxModal');
 },
 showDrillDown(id){
@@ -350,7 +350,7 @@ const txM=D.transactions.filter(t=>Budget.matchesPeriod(b,t,curMonth,curYear)&&B
 const total=txM.reduce((s,t)=>s+t.amount,0);
 document.getElementById('filterTxTitle').textContent=`${b.icon} ${b.name}`;
 document.getElementById('filterTxSummary').textContent=`${txM.length} transaksi · Total ${fmtFull(total)} dari anggaran ${fmtFull(Budget.getEffectiveLimit(b))}`;
-document.getElementById('filterTxList').innerHTML=txM.length?txM.map(txHTML).join(''):'<div class="empty"><div class="empty-icon">✅</div><div class="empty-text">Belum ada pengeluaran di kategori ini</div></div>';
+document.getElementById('filterTxList').innerHTML=txM.length?txM.map(txHTML).join(''):'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada pengeluaran di kategori ini</div></div>';
 openModal('filterTxModal');
 },
 renderDashMini(){
@@ -574,7 +574,7 @@ document.querySelectorAll('#brBufferChips .chip-btn').forEach(b=>b.classList.tog
 const snapshot=BudgetReko.analyticsSnapshot();
 const avail=snapshot.available;
 if(avail<2){
-box.innerHTML='<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">Belum cukup histori transaksi (minimal ~2 bulan) utk kasih rekomendasi yang masuk akal. Catat transaksi terus ya, nanti otomatis muncul di sini.</div></div>';
+box.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></div><div class="empty-text">Belum cukup histori transaksi (minimal ~2 bulan) utk kasih rekomendasi yang masuk akal. Catat transaksi terus ya, nanti otomatis muncul di sini.</div></div>';
 BudgetReko._lastCats=[];
 return;
 }
@@ -597,7 +597,7 @@ html+='<button type="button" class="btn btn-primary btn-full btn-sm u-mb12" data
 }
 }
 if(!cats.length){
-html+='<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Belum ada kategori pengeluaran yang cukup sering muncul (min. 2x) di rentang waktu ini.</div></div>';
+html+='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada kategori pengeluaran yang cukup sering muncul (min. 2x) di rentang waktu ini.</div></div>';
 }else{
 html+=cats.map((c,i)=>{
 const catId=BudgetReko.findCatIdByName(c.name);

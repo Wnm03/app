@@ -43,7 +43,7 @@
 --shadow-toggle-thumb: 0 1px 3px rgba(0,0,0,.3);
 --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
 }
-/* S2310: token gradient WAJIB di scope tema ([data-theme]), bukan :root. */
+
 [data-theme] { --grad-accent: linear-gradient(135deg, var(--accent), var(--accent3)); --grad-accent-diag: linear-gradient(120deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 55%, var(--accent3)) 100%); }
 .stat-val, .tx-amount, .shop-price-final, .shop-price-strike, .ldr-days, .ldr-fill, .money, .card-val { font-variant-numeric: tabular-nums; }
 [data-theme="modern"] .stat-val, [data-theme="modern"] .tx-amount, [data-theme="modern"] .shop-price-final, [data-theme="modern"] .shop-price-strike, [data-theme="modern"] .ldr-days, [data-theme="modern"] .money, [data-theme="modern"] .card-val { font-family: var(--font-mono); }
@@ -1257,7 +1257,7 @@ transition: background-size var(--dur-slow) var(--ease-emphasized), opacity var(
 #lifeOSReviewPanel button[data-action="LifeOSReview.startWeekly"] {
 color:var(--on-accent)!important;
 }
-/* S2313 U-02 */
+
 .segmented-control > .active,
 .segmented-control > .chip-btn.active,
 .segmented-control > .cn-tab.active,
@@ -1299,7 +1299,7 @@ backdrop-filter: none;
 filter: none;
 }
 }
-/* S1893 — mobile visual integrity: contain domain shells, long */
+
 @supports not (height:100dvh){
 #scrollRoot{height:100vh;max-height:100vh;}
 }
@@ -1359,7 +1359,7 @@ min-height:46px;
 #page-carnotes > .cn-tabs:not(.cni-subtabs):not(.cnb-subtabs){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
 #page-carnotes > .cn-tabs:not(.cni-subtabs):not(.cnb-subtabs) .cn-tab{min-width:0}
 }
-/* S1931 — atomic mobile page/nav commit; no transition fade. */
+
 @media(max-width:899px){
 .page{animation:none!important;opacity:1!important;transform:none!important;}
 .page.active{display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;animation:none!important;pointer-events:auto;}
@@ -1521,7 +1521,7 @@ max-height: 32px;
 flex-basis: 32px;
 }
 }
-/* S2104: transaction/list responsive polish */
+
 @media (max-width: 600px) {
 #allTx .tx-item,
 #filterTxList .tx-item {
@@ -1597,7 +1597,7 @@ min-width: 145px;
 #filterTxList .tx-tbl th,
 #filterTxList .tx-tbl td { padding: 6px 5px; }
 }
-/* S2105: Sparepart UI compact/mobile polish */
+
 @media (max-width: 600px) {
 #sparepartDashboard .bbm-stat-grid {
 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1688,7 +1688,7 @@ min-height: 30px;
 flex-basis: 30px;
 }
 }
-/* S2106: Modal/Form UI hierarchy */
+
 .modal,
 .calc-modal {
 box-sizing: border-box;
@@ -1842,7 +1842,7 @@ overflow-x: hidden;
 }
 .nav-item { max-width: 160px; }
 }
-/* S2108 */
+
 #page-carnotes .cn-vehicle-summary,
 #page-carnotes .dashhub-wrap,
 #page-carnotes .card { min-width: 0; box-sizing: border-box; }
@@ -1881,7 +1881,7 @@ overflow-x: hidden;
 @media (max-width: 379px) {
 #page-carnotes .cn-summary-metrics { grid-template-columns: minmax(0, 1fr) repeat(2, 58px); gap: 5px; }
 #page-carnotes .cn-summary-metric { padding: 7px; }
-#page-carnotes .cn-summary-action { min-width: 54px; min-height: 54px; font-size: 12px; } /* S2814: min 11px */
+#page-carnotes .cn-summary-action { min-width: 54px; min-height: 54px; font-size: 12px; }
 #page-carnotes .cn-summary-link { max-width: 38%; padding-inline: 9px; }
 #page-carnotes .bbm-stat-grid { gap: 5px; }
 #page-carnotes .bbm-stat { min-height: 60px; padding-inline: 4px; }
@@ -1894,7 +1894,7 @@ overflow-x: hidden;
 #page-carnotes .bbm-stat-grid { grid-template-columns: 1fr; }
 #page-carnotes .bbm-stat { min-height: 52px; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
 }
-/* S2109 */
+
 @media (max-width: 599px) {
 
 .nav-item {
@@ -1942,7 +1942,7 @@ min-width: 0;
 overflow-wrap: anywhere;
 }
 }
-/* S2110 */
+
 :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
 outline: 2px solid currentColor;
 outline-offset: 2px;
@@ -1997,9 +1997,7 @@ outline: 2px solid CanvasText;
 outline-offset: 2px;
 }
 }
-/* S2111 */
-/* Keep the primary action hierarchy consistent across modules.
-Compact .btn-sm remains intentionally smaller where explicitly requested. */
+
 .btn:not(.btn-sm) {
 min-height: 44px;
 box-sizing: border-box;
@@ -2060,7 +2058,7 @@ align-items: flex-start;
 min-height: 44px;
 }
 }
-/* S2112 */
+
 @media (max-width: 320px) {
 #scrollRoot { padding-left: 0; padding-right: 0; }
 .page { padding-left: 8px; padding-right: 8px; }
@@ -2085,7 +2083,7 @@ min-height: 44px;
 .page, .pwa-domain-page { min-inline-size: 0;  }
 .card, .tx-item { min-inline-size: 0; }
 }
-/* S2113 — Rendered control/icon consistency Normalizes visible */
+
 .nav-item {
 
 min-inline-size: 44px;
@@ -2128,7 +2126,7 @@ flex: 0 0 auto;
 .header-badge { min-width: 34px; min-height: 34px; }
 .card-setting-btn { min-height: 34px; }
 }
-/* S256AA — responsive hardening (Car Notes / AI / Settings). */
+
 #page-carnotes,
 #page-carnotes > .pwa-domain-page,
 #page-carnotes .pwa-domain-car,
@@ -2163,7 +2161,6 @@ flex: 0 0 auto;
 #page-ai .ai-suggest { min-width:0; max-width:100%; }
 #page-ai .ai-q { flex:0 0 auto; }
 
-/* Settings: enlarge only the hit-area of compact controls; visual density stays compact. */
 #page-settings .card-setting-btn,
 #page-settings .card-collapse-toggle {
   min-width:44px;
@@ -2185,7 +2182,6 @@ flex: 0 0 auto;
 }
 #page-settings .tgl-switch input:checked + .tgl-track::before { transform:translateX(18px); }
 
-/* S2114 — Typography & density consistency Shared type hierarc */
 .page > h1, .page > h2, .page > h3,
 .section-title, .section-head, .card-title {
 line-height: 1.3;
@@ -2209,7 +2205,7 @@ line-height: 1.45;
 .card { padding: 14px; }
 .page > h1, .page > h2 { letter-spacing: 0; }
 }
-/* S2115 — Empty/loading/error feedback states Presentation con */
+
 .empty,
 .budget-empty,
 .dashhub-search-empty,
@@ -2251,7 +2247,7 @@ line-height: 1.45;
 .empty,
 .budget-empty { padding-inline: 8px; }
 }
-/* S2116 — Interaction-state consistency Normalizes already-ren */
+
 :where(button, .btn, [role="button"]):not(:disabled):not([aria-disabled="true"]):hover {
 filter: brightness(0.98);
 }
@@ -2847,7 +2843,7 @@ grid-template-areas:
 "icon del";
 }
 }
-/* S2130 — Parts Catalog mobile action containment. Mirrors the */
+
 #catalogList .tx-item {
 min-width: 0;
 max-width: 100%;
@@ -2913,7 +2909,7 @@ min-width: 34px;
 min-height: 34px;
 }
 }
-/* S2131 */
+
 .tx-item > .tx-del,
 .aset-item > button,
 .card > .acc-card-edit,
@@ -3216,7 +3212,7 @@ gap: 5px;
 padding-inline: 5px;
 }
 }
-/* S2142 */
+
 @media (max-width: 600px) {
 #servisList .servis-history-info,
 .servis-history-item .servis-history-info {
@@ -3260,7 +3256,7 @@ overflow-wrap: anywhere;
 word-break: normal;
 }
 }
-/* S2144 — Serv */
+
 .servis-history-month-body[hidden] { display: none; }
 .servis-history-month-head { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 36px; padding: 6px 4px; margin: 0; background: none; border: none; border-bottom: 1px solid var(--border); color: var(--text); font: inherit; font-size: var(--fs-label); font-weight: 700; text-align: left; cursor: pointer; touch-action: manipulation; }
 .servis-history-month-caret { flex: 0 0 auto; width: 14px; color: var(--text2); }
@@ -3359,7 +3355,7 @@ overflow: visible;
 }
 .servis-history-session-summary > .servis-history-delete { grid-area: del; justify-self: end; align-self: center; }
 }
-/* S2145 */
+
 #servisList .servis-history-session-summary {
 display: grid;
 grid-template-columns: 36px minmax(0, 1fr) auto auto auto;
@@ -3386,7 +3382,7 @@ max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap;
 justify-self: end; align-self: center;  max-width: none;
 margin: 0; overflow: visible; white-space: nowrap;
 }
-/* S2145b */
+
 #servisList .servis-history-item > .servis-history-edit,
 #servisList .servis-history-item > .servis-history-delete,
 #servisList .servis-history-session-summary > .servis-history-edit-session,
@@ -3397,7 +3393,6 @@ padding: 0; display: inline-flex; align-items: center; justify-content: center;
 font-size: 15px; line-height: 1;
 }
 
-/* S2311: quick-action trigger & menu dekat nav bawah. */
 .nav-fab { min-width:44px; position:relative; }
 .nav-fab-icon {
   background:var(--accent, #4f46e5);
@@ -3432,14 +3427,14 @@ font-size: 15px; line-height: 1;
   font:600 14px/1.25 'Plus Jakarta Sans',sans-serif; cursor:pointer;
 }
 .nav-fab-menu button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-/* FAB halaman di atas nav. */
+
 .keu-fab { bottom:calc(76px + env(safe-area-inset-bottom, 0px)); }
 .keu-fab-actions { gap:8px; max-width:min(92vw, 390px); }
 .keu-fab-action {
   background:var(--surface2); color:var(--text); border-color:var(--border2);
   box-shadow:0 6px 20px rgba(0,0,0,.22); min-height:44px;
 }
-/* Finance: 7 tujuan utama, satu baris scroll. */
+
 #page-keuangan > .cn-tabs {
   display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto; overflow-y:hidden;
   white-space:nowrap; scrollbar-width:none; -webkit-overflow-scrolling:touch;
@@ -3461,19 +3456,15 @@ font-size: 15px; line-height: 1;
   .nav-fab-menu { width:calc(100vw - 20px); }
 }
 
-/* S2617: FAB per-halaman lama nonaktif; FAB navigasi pusat aktif. */
 #keuFab, #laporanFab { display: none !important; pointer-events: none !important; }
 
-/* Preorder tetap aktif saat stok 0. */
 .kasir-tile-preorder{border-style:dashed;cursor:pointer;opacity:1;}
 
-/* 320px: tombol antrean preorder tidak terpotong. */
 .preorder-act{white-space:nowrap;flex-shrink:0;min-width:max-content}
 #preorderPanel .tx-del.preorder-act{width:auto;min-width:44px;padding:0 10px;white-space:nowrap}
 #preorderPanel .tx-item{gap:8px;align-items:center}
 #preorderPanel .tx-item .u-flex1{min-width:0;overflow-wrap:anywhere}
 
-/* Preorder/kasir: layout 320px. */
 .preorder-config-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
 .preorder-config-fields .fg{min-width:0}
 @media(max-width:360px){
@@ -3486,7 +3477,6 @@ font-size: 15px; line-height: 1;
   .toast{bottom:calc(148px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 20px)}
 }
 
-/* S2893 Dana Titipan: kalimat status, HP tanpa geser samping */
 .titipan-owner-card>summary>.titipan-status-line{flex:1 1 100%!important;order:1;line-height:1.35}
 .titipan-owner-card>summary>*:last-child:not(.titipan-status-line){order:2}
 .titipan-owner-card>summary::after{order:3}

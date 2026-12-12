@@ -425,7 +425,7 @@ const DanaTitipanPortfolioPresenter = {
       const isReturn = r.source === 'return';
       const sign = r.direction === 'in' ? '+' : '−';
       const amountClass = r.direction === 'in' ? 'green' : '';
-      const deleteAction = isReturn ? `<button type="button" class="card-setting-btn" data-action="DanaTitipanReturnUI.deleteEntry" data-args='["${escapeHtml(r.id)}"]' aria-label="Hapus riwayat pengembalian">🗑️</button>` : '';
+      const deleteAction = isReturn ? `<button type="button" class="card-setting-btn" data-action="DanaTitipanReturnUI.deleteEntry" data-args='["${escapeHtml(r.id)}"]' aria-label="Hapus riwayat pengembalian"></button>` : '';
       return `<tr class="tx-tbl-row"><td class="tx-tbl-date">${r.date ? escapeHtml(r.date) : '—'}</td><td>${escapeHtml(r.kind)}${r.label ? ` <span class="u-t2">· ${escapeHtml(r.label)}</span>` : ''}${r.notes ? `<div class="u-t2">${escapeHtml(r.notes)}</div>` : ''}</td><td class="num tx-amount money ${amountClass}">${sign}${money(r.amount)}</td><td class="tx-tbl-del">${deleteAction}</td></tr>`;
     }).join('');
     return `<details class="titipan-ledger-toggle u-ml10 u-mb6"><summary class="u-fs11 u-t2 u-pointer">Riwayat transaksi (${rows.length})</summary><div class="tx-tbl-wrap u-mt4"><table class="tx-tbl"><thead><tr><th>Tanggal</th><th>Aktivitas</th><th class="num">Nominal</th><th></th></tr></thead><tbody>${rowHtml}</tbody></table></div><div class="u-fs10 u-t2 u-mt2">Riwayat baca-saja dari transaksi sumber. Utang otomatis tidak dihitung dua kali.</div></details>`;
@@ -459,7 +459,7 @@ const DanaTitipanPortfolioPresenter = {
           ${list.map((r) => `
             <div class="u-flex u-jcb u-fs11 u-mb2 u-ml10">
               <span>↩️ ${this._money(r.amount)}${r.returnDate ? ` <span class="u-t2">(${escapeHtml(r.returnDate)})</span>` : ''}${r.notes ? ` <span class="u-t2">— ${escapeHtml(r.notes)}</span>` : ''}</span>
-              <button type="button" class="card-setting-btn" data-action="DanaTitipanReturnUI.deleteEntry" data-args='["${escapeHtml(r.id)}"]' aria-label="Hapus riwayat pengembalian">🗑️</button>
+              <button type="button" class="card-setting-btn" data-action="DanaTitipanReturnUI.deleteEntry" data-args='["${escapeHtml(r.id)}"]' aria-label="Hapus riwayat pengembalian"></button>
             </div>
           `).join('')}`;
   },
@@ -479,7 +479,7 @@ const DanaTitipanPortfolioPresenter = {
               <td class="tx-tbl-date">${r.returnDate ? escapeHtml(r.returnDate) : '—'}</td>
               <td>${r.notes ? escapeHtml(r.notes) : ''}</td>
               <td class="num tx-amount money">↩️ ${this._money(r.amount)}</td>
-              <td class="tx-tbl-del"><button type="button" class="card-setting-btn" data-action="DanaTitipanReturnUI.deleteEntry" data-args='["${escapeHtml(r.id)}"]' aria-label="Hapus riwayat pengembalian">🗑️</button></td>
+              <td class="tx-tbl-del"><button type="button" class="card-setting-btn" data-action="DanaTitipanReturnUI.deleteEntry" data-args='["${escapeHtml(r.id)}"]' aria-label="Hapus riwayat pengembalian"></button></td>
             </tr>
           `).join('')}
           </tbody></table></div>`;

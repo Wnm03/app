@@ -1,11 +1,13 @@
 
 // Dipindah ke modules/shared/modules-calc.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-const MODULE_CALC_VERSION='s3131-transfer-engine-single-source-3213';
+const MODULE_CALC_VERSION='s3131-transfer-engine-single-source-3271';
 // S1845 PERF: reuse the shared transaction-date cache when available. Keep a local
 // fallback so this file remains independently loadable in focused tests/legacy builds.
 function _calcTxDateMs(t){
   if(typeof getCachedTxDateMs==='function')return getCachedTxDateMs(t);
-  return new Date(t&&t.date).getTime();
+  // S3217: fallback (helper belum dimuat) memakai tanggal LOKAL utk 'YYYY-MM-DD', sama dgn getCachedTxDateMs; new Date('YYYY-MM-DD') = UTC tengah malam -> transaksi hari ini dianggap masa depan pukul 00:00-07:00 WIB.
+  const raw=t&&t.date,m=typeof raw==='string'?raw.match(/^(\d{4})-(\d{2})-(\d{2})$/):null;
+  return m?new Date(Number(m[1]),Number(m[2])-1,Number(m[3])).getTime():new Date(raw).getTime();
 }
 const FI={
 assetScopeState:'zakatable',
@@ -417,12 +419,12 @@ const rec=DanaDaruratAI.computeRecommendation();
 const dd=DanaDaruratAI.currentDD();
 card.classList.remove('u-dnone');card.style.display='block';
 if(!rec.avgBulanan){
-card.innerHTML=`<div class="card-title">🤖 Rekomendasi Dana Darurat</div><div class="u-fs12 u-t2 u-lh15">Belum cukup data transaksi buat hitung rekomendasi otomatis. Catat pemasukan & pengeluaran dulu ya, nanti rekomendasinya muncul di sini.</div>`;
+card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Rekomendasi Dana Darurat</div><div class="u-fs12 u-t2 u-lh15">Belum cukup data transaksi buat hitung rekomendasi otomatis. Catat pemasukan & pengeluaran dulu ya, nanti rekomendasinya muncul di sini.</div>`;
 return;
 }
 const rekomLine=`💡 Rekomendasi: <b class="u-ctext">${fmtFull(rec.recommended)}</b> (${rec.multiplier}× pengeluaran bulanan ≈${fmtFull(rec.avgBulanan)}) — ${rec.reason}.`;
 if(!dd){
-card.innerHTML=`<div class="card-title">🤖 Rekomendasi Dana Darurat <span class="card-collapse-toggle" id="dashDanaDaruratCard-chev" data-action="toggleCardCollapse" data-args='["dashDanaDaruratCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
+card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Rekomendasi Dana Darurat <span class="card-collapse-toggle" id="dashDanaDaruratCard-chev" data-action="toggleCardCollapse" data-args='["dashDanaDaruratCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
       <div class="card-collapse-body" id="dashDanaDaruratCard-cbody">
       <div class="u-fs12 u-t2 u-lh15 u-mb10">${rekomLine}</div>
       <div class="u-fs11 u-cacc2 u-mb8">⚠️ Belum ada Target Keuangan yang ditandai 🚨 Dana Darurat.</div>
@@ -443,7 +445,7 @@ const editableRow=acc?'':`
         <button class="btn btn-primary btn-sm" data-action="DanaDaruratAI.updateSaved">Simpan</button>
       </div>
       <div class="u-fs10 u-t2 u-mt4 u-lh14">Isi/perbarui saldo Dana Darurat kamu di bank lokal di sini — otomatis sinkron 2 arah dengan Target "${escapeHtml(dd.name)}" di Pengaturan → Target Keuangan (edit di salah satu tempat, ikut berubah di tempat lain).</div>`;
-card.innerHTML=`<div class="card-title">🤖 Rekomendasi Dana Darurat <span class="card-collapse-toggle" id="dashDanaDaruratCard-chev" data-action="toggleCardCollapse" data-args='["dashDanaDaruratCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
+card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Rekomendasi Dana Darurat <span class="card-collapse-toggle" id="dashDanaDaruratCard-chev" data-action="toggleCardCollapse" data-args='["dashDanaDaruratCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
     <div class="card-collapse-body" id="dashDanaDaruratCard-cbody">
     <div class="u-fs12 u-t2 u-lh15 u-mb8">${rekomLine}</div>
     <div class="u-flex u-jcb u-fs12 u-mb4"><span>${sourceNote}</span><span class="u-fw700">${fmtFull(saved)} (${pct}%)</span></div>
@@ -534,7 +536,7 @@ const p=D.pensiun||{};
 const acc=p.accId?D.accounts.find(a=>a.id===p.accId):null;
 if(!p.usiaSekarang||!p.usiaPensiun||!acc){
 el.__pensHtml=null;
-el.innerHTML=`<div class="empty"><div class="empty-icon">🏖️</div><div class="empty-text">Belum diatur. Tap "⚙️ Atur" utk isi usia, target, & akun tabungan dana pensiun.</div></div>
+el.innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum diatur. Tap "⚙️ Atur" utk isi usia, target, & akun tabungan dana pensiun.</div></div>
         <button class="btn btn-primary btn-full btn-sm u-mt8" data-action="Pensiun.openSettings">⚙️ Atur Dana Pensiun Sekarang</button>`;
 return;
 }
@@ -1080,7 +1082,7 @@ Kekayaan.renderTrendLine(listEl);
 const list=(D.wealthSnapshots||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
 if(!list.length){
 listEl.__snapHtml=null;
-listEl.innerHTML='<div class="empty"><div class="empty-icon">📸</div><div class="empty-text">Belum ada snapshot kekayaan tercatat</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada snapshot kekayaan tercatat</div></div>';
 } else {
 const WEALTH_SNAPSHOT_SHOW_LIMIT=24;
 const visible=list.slice(0,WEALTH_SNAPSHOT_SHOW_LIMIT);

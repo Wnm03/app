@@ -151,7 +151,7 @@ const listEl=document.getElementById('refSyukurList');
 if(!listEl)return;
 const list=(D.refleksi.gratitude||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
 if(!list.length){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">🙏</div><div class="empty-text">Belum ada catatan syukur</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada catatan syukur</div></div>';
 return;
 }
 // lint-ok-no-escape: g.text di-escapeHtml() eksplisit di bawah krn ini teks ketikan user
@@ -322,7 +322,7 @@ const listEl=document.getElementById('refCatatanList');
 if(!listEl)return;
 const list=(D.refleksi.privateNotes||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
 if(!list.length){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">🔒</div><div class="empty-text">Belum ada catatan privat</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada catatan privat</div></div>';
 return;
 }
 listEl.innerHTML=list.map(n=>`<div class="tx-item"><div class="tx-icon u-bgaccsoft">🔒</div><div class="tx-info"><div class="tx-name">${escapeHtml(n.date)}</div><div class="tx-meta u-lh14" id="refNoteBody_${escapeHtml(n.id)}">•••• (Terenkripsi — tap 👁 utk lihat)</div></div><button class="tx-del" id="refNoteEyeBtn_${escapeHtml(n.id)}" data-action="Refleksi.toggleNoteView" data-args="${escapeHtml(JSON.stringify([n.id]))}" aria-label="Lihat">👁</button><button class="tx-del" data-action="Refleksi.editNote" data-args="${escapeHtml(JSON.stringify([n.id]))}" aria-label="Edit" style="color:var(--accent)">✏️</button><button class="tx-del" data-action="Refleksi.deleteNote" data-args="${escapeHtml(JSON.stringify([n.id]))}" aria-label="Hapus">🗑</button></div>`).join('');

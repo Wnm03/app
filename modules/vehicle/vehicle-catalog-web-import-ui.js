@@ -97,7 +97,7 @@ function catalogWebImportUiRenderPreview() {
   const commitBtn = document.getElementById('vehCatWebImportCommitBtn');
   if (!el) return;
   if (!_vehWebImportRows.length) {
-    el.innerHTML = '<div class="empty"><div class="empty-icon">🌐</div><div class="empty-text">Belum ada baris terbaca. Isi URL & ambil, atau tempel HTML dulu.</div></div>';
+    el.innerHTML = '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada baris terbaca. Isi URL & ambil, atau tempel HTML dulu.</div></div>';
     if (commitBtn) commitBtn.disabled = true;
     return;
   }

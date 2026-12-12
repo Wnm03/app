@@ -171,7 +171,7 @@ const chartEl=document.getElementById('lbHistoryChart');
 if(!listEl)return;
 const list=(D.lifeBalanceSnapshots||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
 if(!list.length){
-listEl.innerHTML='<div class="empty"><div class="empty-icon">📈</div><div class="empty-text">Belum ada snapshot skor tercatat</div></div>';
+listEl.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></div><div class="empty-text">Belum ada snapshot skor tercatat</div></div>';
 if(chartEl)chartEl.innerHTML='';
 return;
 }

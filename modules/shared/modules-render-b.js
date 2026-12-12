@@ -424,7 +424,7 @@ const txRenderCtx={
   catsByName:(typeof _getPerfCategoryIndex==='function'?_getPerfCategoryIndex():new Map(_cats.map(c=>[c.name,c]))),
   accounts:(typeof _getPerfAccountIndex==='function'?_getPerfAccountIndex():new Map((D.accounts||[]).map(a=>[a.id,a])))
 };
-const allTxEmpty=`<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">${hasFilter?'Tidak ada transaksi yang cocok dengan filter':'Belum ada transaksi di periode ini'}</div></div>`;
+const allTxEmpty=`<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></div><div class="empty-text">${hasFilter?'Tidak ada transaksi yang cocok dengan filter':'Belum ada transaksi di periode ini'}</div>${hasFilter?'':`<button class="btn btn-ghost btn-sm empty-cta" type="button" data-action="openTxModal" data-args='["expense"]'>Catat transaksi</button>`}</div>`;
 if((D.profile&&D.profile.theme==='modern'&&typeof txTableHTML==='function')||(typeof kwWideTxTable==='function'&&kwWideTxTable()&&typeof txTableHTML==='function')){
 const singleAccId=(kf.acc&&kf.acc!=='semua')?kf.acc:null;
 allTxEl.innerHTML=visible.length?txTableHTML(visible,singleAccId,txRenderCtx):allTxEmpty;
@@ -663,11 +663,11 @@ vsAvgHtml=`<div style="font-size:11px;color:${badgeCol};margin-top:2px">${arrow}
 // fungsi ini utk detail) -- jadi tidak pernah aktif di app nyata. Fix
 // dipindah ke sini (renderLaporan() yang BENAR-BENAR live).
 return`<div class="cat-bar u-pointer" data-action="showFilteredTx" data-args="${escapeHtml(JSON.stringify(['laporan','all','📁 '+k,null,k]))}"><div class="cat-bar-head"><span style="font-weight:500">${k} <span class="u-ctext3 u-fs12">(${v.n}x)</span></span><span style="font-weight:700;color:${col}">${fmt(val)}</span></div><div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${col}"></div></div>${vsAvgHtml}</div>`;
-}).join(''):'<div class="empty"><div class="empty-icon">📊</div><div class="empty-text">Belum ada data</div></div>';
+}).join(''):'<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></div><div class="empty-text">Belum ada data</div></div>';
 const sorted=[...txs].sort((a,b)=>(typeof getCachedTxDateMs==='function'?getCachedTxDateMs(b):new Date(b&&b.date).getTime())-(typeof getCachedTxDateMs==='function'?getCachedTxDateMs(a):new Date(a&&a.date).getTime()));
 const visibleCount=Math.min(sorted.length,lapTxPage*TX_PAGE_SIZE);
 const visible=sorted.slice(0,visibleCount);
-document.getElementById('lapTx').innerHTML=visible.length?visible.map(txHTML).join(''):'<div class="empty"><div class="empty-icon">💸</div><div class="empty-text">Tidak ada transaksi</div></div>';
+document.getElementById('lapTx').innerHTML=visible.length?visible.map(txHTML).join(''):'<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></div><div class="empty-text">Tidak ada transaksi</div></div>';
 let lapMoreWrap=document.getElementById('lapTxLoadMoreWrap');
 if(!lapMoreWrap){
 lapMoreWrap=document.createElement('div');
@@ -702,7 +702,7 @@ function renderMs(){D.milestones.forEach((done,i)=>{const el=document.getElement
 function renderTarget(){
 const el=document.getElementById('targetList');
 if(!el)return;
-if(!D.targets.length){el.innerHTML='<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">Belum ada target</div></div>';return;}
+if(!D.targets.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></div><div class="empty-text">Belum ada target</div></div>';return;}
 el.innerHTML=D.targets.map((t,i)=>{
 const acc=t.accountId?D.accounts.find(a=>a.id===t.accountId):null;
 const saved=acc?recalcAccBalance(acc.id):t.saved;
@@ -843,7 +843,7 @@ function renderSimList(){
 const el=document.getElementById('simList');
 if(!el)return;
 const list=(D.simList||[]).slice().sort((a,b)=>daysUntilDate(a.tglAkhir)-daysUntilDate(b.tglAkhir));
-if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">🪪</div><div class="empty-text">Belum ada data SIM</div></div>';return;}
+if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada data SIM</div></div>';return;}
 el.innerHTML=list.map(s=>{
 const st=dateStatusBadge(s.tglAkhir);
 return `<div class="tx-item u-pointer" data-action="openSimModal" data-args="${escapeHtml(JSON.stringify([s.id]))}">
@@ -1128,23 +1128,23 @@ const rows=hist.slice(-5).reverse().map(h=>`
       <span>Tahun ${(h.years||[]).join(', ')}</span>
       <span class="u-t2">${(h.totalItems||0).toLocaleString('id-ID')} data · ${new Date(h.date).toLocaleDateString('id-ID')}</span>
     </div>`).join('');
-wrap.innerHTML=`<div class="card-title u-mb6">🗄️ Riwayat Arsip</div>${rows}`;
+wrap.innerHTML=`<div class="card-title u-mb6">Riwayat Arsip</div>${rows}`;
 }
 
 function renderSettings(){
 const diagGroupEl=document.getElementById('stgGroup6');
 if(diagGroupEl) diagGroupEl.style.display=''; // Diagnostik selalu tampil (dulu disembunyikan kalau bukan dev mode)
-renderStorageUsage();
+// S3218: hitung ukuran data (JSON.stringify+Blob ~35 ms) ditunda ke idle agar halaman Pengaturan langsung tampil
+if(typeof requestIdleCallback==='function')requestIdleCallback(renderStorageUsage,{timeout:1500});else setTimeout(renderStorageUsage,60);
+if(typeof LocalSnapshots!=='undefined'&&LocalSnapshots&&typeof LocalSnapshots.render==='function')LocalSnapshots.render();
 updateDebugConsoleBtn();
 const abvEl=document.getElementById('aboutBuildVersion'); if(abvEl) abvEl.textContent=APP_BUILD_VERSION;
 const asvEl=document.getElementById('aboutSchemaVersion'); if(asvEl) asvEl.textContent='v'+SCHEMA_VERSION;
 const apsEl=document.getElementById('aboutProdSyncStatus'); if(apsEl){ const ps=computeProductionSyncStatus(); apsEl.textContent=ps.label; apsEl.style.color=ps.inSync?'var(--accent3)':'#e0a030'; }
 const fsCurEl=document.getElementById('fileSizeCurrent'), fsStatEl=document.getElementById('fileSizeStatus');
 if(fsCurEl&&fsStatEl){
-const fs=computeFileSizeStatus();
-fsCurEl.textContent=fmtBytes(fs.size);
-fsStatEl.textContent=fs.label;
-fsStatEl.style.color=fs.color;
+const _fsApply=()=>{const fs=computeFileSizeStatus();fsCurEl.textContent=fmtBytes(fs.size);fsStatEl.textContent=fs.label;fsStatEl.style.color=fs.color;};
+if(typeof requestIdleCallback==='function')requestIdleCallback(_fsApply,{timeout:1500});else setTimeout(_fsApply,60);
 }
 document.getElementById('sNama').value=D.profile.nama||'W';
 document.getElementById('sGaji').value=D.profile.gajiPokok||65000;

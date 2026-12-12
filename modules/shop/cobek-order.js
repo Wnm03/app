@@ -84,7 +84,7 @@ save();this.renderList();toast('🗑 Produsen dihapus');
 renderList(){
 const el=document.getElementById('produsenList');
 if(!el)return;
-if(!D.produsen.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏭</div><div class="empty-text">Belum ada produsen</div></div>';return;}
+if(!D.produsen.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produsen</div></div>';return;}
 el.innerHTML=D.produsen.map(pr=>{
 const products=D.products.filter(p=>p.hargaByProdusen&&p.hargaByProdusen[pr.id]!==undefined);
 const _q=(document.getElementById('produsenSearch')?.value||'').trim().toLowerCase();if(_q&&![pr.name,pr.contact,pr.note,...products.map(p=>p.name)].filter(Boolean).join(' ').toLowerCase().includes(_q))return ''; 
@@ -210,7 +210,7 @@ const ordersHTML=pending.map(c=>`
         <button class="btn btn-sm btn-primary" data-stop="1" data-action="markShopDelivered" data-args="${escapeHtml(JSON.stringify([c.id]))}" aria-label="Hapus">✅ Sudah</button>
       </div>`).join('');
 wrap.innerHTML=`
-      <div class="card-title">📦 Siap Pulang — Barang Dibawa <span class="card-collapse-toggle" id="siapPulangCard-chev" data-action="toggleCardCollapse" data-args='["siapPulangCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
+      <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Siap Pulang — Barang Dibawa <span class="card-collapse-toggle" id="siapPulangCard-chev" data-action="toggleCardCollapse" data-args='["siapPulangCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
       <div class="card-collapse-body" id="siapPulangCard-cbody">
       <div class="u-fs12 u-t2 u-mb8">Pre-order pelanggan yang belum diserahkan. Pastikan dibawa pas pulang ke Pekalongan ya!</div>
       ${checklistHTML}
@@ -642,7 +642,7 @@ renderRecent(){
 const el=document.getElementById('shopRecentList');
 if(!el)return;
 const sorted=[...D.cobek].sort((a,b)=>(b.id||0)-(a.id||0)).slice(0,5);
-el.innerHTML=sorted.length?sorted.map(t=>Order.rowHTML(t)).join(''):'<div class="empty"><div class="empty-icon">🪨</div><div class="empty-text">Belum ada transaksi</div></div>';
+el.innerHTML=sorted.length?sorted.map(t=>Order.rowHTML(t)).join(''):'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada transaksi</div></div>';
 },
 rowHTML(t){
 if(t.items){
@@ -759,7 +759,7 @@ const _q=(document.getElementById('shopHistorySearch')?.value||'').trim().toLowe
 this.renderKpi(inRange);
 const sorted=[...inRange].sort((a,b)=>(b.id||0)-(a.id||0));
 const el=document.getElementById('shopList');
-if(el)el.innerHTML=sorted.length?sorted.map(t=>shopOrderRowHTML(t)).join(''):'<div class="empty"><div class="empty-icon">🪨</div><div class="empty-text">Belum ada transaksi di periode ini</div></div>';
+if(el)el.innerHTML=sorted.length?sorted.map(t=>shopOrderRowHTML(t)).join(''):'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada transaksi di periode ini</div></div>';
 },
 async delete(id){
 if(!await askConfirm('Retur/Batalkan transaksi ini? Stok produk akan dikembalikan, uang masuk/piutang terkait dihapus, dan preorder yang terkait akan kembali berstatus terbuka. Tindakan ini tidak dapat dibatalkan.'))return;
@@ -975,7 +975,7 @@ renderTopProduk(inRange){
 const el=document.getElementById('lapTopProduk');
 if(!el)return;
 const list=this.topProdukAgg(inRange).slice(0,5);
-if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">📦</div><div class="empty-text">Belum ada data di periode ini</div></div>';return;}
+if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada data di periode ini</div></div>';return;}
 const maxQty=Math.max(...list.map(p=>p.qty),1);
 el.innerHTML=list.map((p,i)=>`
       <div class="u-mb8">
@@ -997,7 +997,7 @@ map[key].orders++;
 map[key].omzet+=this.revenueAmount(t);
 });
 const list=Object.values(map).sort((a,b)=>b.omzet-a.omzet).slice(0,5);
-if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">Belum ada data di periode ini</div></div>';return;}
+if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg></div><div class="empty-text">Belum ada data di periode ini</div></div>';return;}
 el.innerHTML=list.map((c,i)=>`
       <div class="u-flex u-jcb u-fs13 u-mb6">
         <span>${i+1}. ${escapeHtml(c.name)}${c.orders>=3?' 🌟':''}</span>
@@ -1073,7 +1073,7 @@ renderList(){
 const el=document.getElementById('customerList');
 if(!el) return;
 const _q=(document.getElementById('customerSearch')?.value||'').trim().toLowerCase();const list=this.aggregate().filter(c=>!_q||[c.name,c.phone,c.address].filter(Boolean).join(' ').toLowerCase().includes(_q));
-if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon">👤</div><div class="empty-text">Belum ada data pelanggan</div></div>';return;}
+if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg></div><div class="empty-text">Belum ada data pelanggan</div></div>';return;}
 const CUSTOMER_SHOW_LIMIT=40;
 const visible=list.slice(0,CUSTOMER_SHOW_LIMIT);
 el.innerHTML=visible.map(c=>`
@@ -1110,10 +1110,10 @@ document.getElementById('customerDetailTitle').textContent=c.name+(c.orders.leng
 body.innerHTML=`
       <div class="u-fs12 u-t2 u-mb10">${c.phone?escapeHtml(c.phone):'Tanpa no. HP'}${c.address?' · '+escapeHtml(c.address):''}</div>
       <div class="u-flex u-gap8" style="margin-bottom:14px">${waBtn}</div>
-      <div class="card-title u-p0 u-mb8">💰 Riwayat Harga per Produk <span class="card-collapse-toggle" id="custPriceHistCard-chev" data-action="toggleCardCollapse" data-args='["custPriceHistCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
+      <div class="card-title u-p0 u-mb8">Riwayat Harga per Produk <span class="card-collapse-toggle" id="custPriceHistCard-chev" data-action="toggleCardCollapse" data-args='["custPriceHistCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
       <div class="card-collapse-body" id="custPriceHistCard-cbody">${priceHistHTML||'<div class="u-fs12t2">Belum ada data</div>'}</div>
       <div class="div"></div>
-      <div class="card-title u-p0 u-mb8">📋 Semua Transaksi (${orders.length}x) <span class="card-collapse-toggle" id="custAllTxCard-chev" data-action="toggleCardCollapse" data-args='["custAllTxCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
+      <div class="card-title u-p0 u-mb8"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> Semua Transaksi (${orders.length}x) <span class="card-collapse-toggle" id="custAllTxCard-chev" data-action="toggleCardCollapse" data-args='["custAllTxCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
       <div class="card-collapse-body" id="custAllTxCard-cbody">${orderListHTML}</div>
     `;
 applyOneCardCollapsePref('custPriceHistCard');

@@ -1,7 +1,7 @@
 // tagihan-kalender.js — Modul Tagihan/Bill (CRUD, riwayat, filter, arsip) & Kalender Jatuh Tempo
 
 // S1845 PERF: reuse the shared transaction-date cache for bill-history scans/sorts.
-function _billTxDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime();}
+function _billTxDateMs(t){return typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(/^\d{4}-\d{2}-\d{2}$/.test(t&&t.date)?t.date+'T00:00:00':t&&t.date).getTime();}
 // Dipindah ke modules/finance/tagihan-kalender.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
 // PENTING: file ini HARUS dimuat sesuai urutan build.js (GROUP_A/GROUP_B) karena beberapa modul saling referensi. Urutan grup ini: data-default.js, features-helpers-global-security.js, diagnostik-versi.js, format-tema.js, error-handler.js, helper-teks.js, keamanan-pin.js, modal-navigasi.js, reset-gaji-mingguan.js, debug-console.js, pengaturan-search.js, onboarding.js, kalkulator-input.js, scan-ocr.js, filter-laporan.js, akun.js, gaji-calc.js, transaksi.js, profil-pengaturan.js, kategori.js, tagihan-kalender.js, backup-restore.js, payroll-absensi.js, tukang-absensi.js
 
@@ -225,7 +225,7 @@ if(!el)return;
 const skipped=countBillFallbackAmbiguousSkipped(D.billsArchive,D.transactions);
 const skipHint=skipped>0?'<div style="font-size:11.5px;color:var(--text2);background:var(--surface3);border-radius:10px;padding:8px 10px;margin-bottom:10px;line-height:1.5">ℹ️ '+skipped+' entri arsip dilewati krn ada &gt;1 kandidat mirip (ambigu) -- tautkan manual satu-satu lewat ✏️ Ubah Tanggal Bayar di tagihan terkait (bukan di sini, demi keamanan).</div>':'';
 if(!this._candidates.length){
-el.innerHTML=skipHint+'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">Tidak ada transaksi lama yang perlu ditautkan -- semua sudah tertaut'+(skipped>0?' (lihat info ambigu di atas)':' atau tidak ditemukan kandidat yang aman')+'.</div></div>';
+el.innerHTML=skipHint+'<div class="empty"><div class="empty-icon"></div><div class="empty-text">Tidak ada transaksi lama yang perlu ditautkan -- semua sudah tertaut'+(skipped>0?' (lihat info ambigu di atas)':' atau tidak ditemukan kandidat yang aman')+'.</div></div>';
 document.getElementById('billFallbackScanCommitBtn').disabled=true;
 return;
 }

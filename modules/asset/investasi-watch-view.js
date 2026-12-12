@@ -46,11 +46,11 @@ const InvestmentWatchUI = {
       list = Investment.getWatchlist();
     } catch (err) {
       if (typeof console !== 'undefined' && console.error) console.error('[InvestmentWatchUI.render] gagal ambil watchlist', err);
-      el.innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div><div class="empty-text">Gagal memuat daftar pantauan</div></div>';
+      el.innerHTML = '<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal memuat daftar pantauan</div></div>';
       return;
     }
     if (!list.length) {
-      el.innerHTML = '<div class="empty"><div class="empty-icon">📈</div><div class="empty-text">Belum ada instrumen dipantau</div></div>';
+      el.innerHTML = '<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></div><div class="empty-text">Belum ada instrumen dipantau</div></div>';
       return;
     }
     let alertIds;
