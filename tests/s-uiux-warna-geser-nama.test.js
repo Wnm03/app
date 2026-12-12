@@ -24,14 +24,14 @@ test('Warna angka: Beranda, Uang, Laporan, Aset memakai moneyTone (bukan ambang 
   assert.match(read('modules/shared/modules-render.js'), /moneyTone\(t\)/);
   assert.doesNotMatch(read('modules/shared/modules-render-b.js'), /className='stat-val '\+\(net>=0\?'green':'red'\)/);
   // teks gradien hero harus melepas fill transparan agar warna terlihat
-  assert.match(read('modern-ui-layer.css'), /\.dashhub-hero-balance-val\.green,\.dashhub-hero-balance-val\.red\{background:none;-webkit-text-fill-color:currentColor;\}/);
+  assert.match(read('docs/css-annotated/modern-ui-layer.annotated.css'), /\.dashhub-hero-balance-val\.green,\.dashhub-hero-balance-val\.red\{background:none;-webkit-text-fill-color:currentColor;\}/);
 });
 
 test('Nama halaman konsisten dengan menu bawah (Beranda, Uang, Shop, Mobil)', () => {
   const html = read('index.html');
-  assert.ok(html.includes('<div class="page-title">💰 Uang</div>'));
-  assert.ok(html.includes('<div class="page-title">🪨 Shop</div>'));
-  assert.ok(html.includes('<div class="page-title">🧭 Beranda</div>'));
+  assert.ok(html.includes('<div class="page-title">Uang</div>'));
+  assert.ok(html.includes('<div class="page-title">Shop</div>'));
+  assert.ok(html.includes('<div class="page-title">Beranda</div>'));
   assert.ok(!html.includes('<div class="page-title">💰 Keuangan'));
   assert.ok(!html.includes('<div class="page-title">🪨 Bisnis Shop'));
   const search = read('modules/shared/pengaturan-search.js');
@@ -45,14 +45,14 @@ test('Petunjuk geser tab/chip: satu implementasi bersama + CSS mask tanpa menang
   assert.match(ux, /PWAUX\.installSwipeHints\(\);/);
   assert.match(ux, /toggle\('sw-hint-r'/);
   assert.match(ux, /toggle\('sw-hint-l'/);
-  const css = read('modern-ui-layer.css');
+  const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
   assert.match(css, /\.sw-hint-r\{-webkit-mask-image:/);
   assert.match(css, /\.sw-hint-l\.sw-hint-r\{/);
   { const a = css.indexOf('.sw-hint-r{'); const b = css.indexOf('/* =====', a); assert.doesNotMatch(css.slice(a, b > 0 ? b : undefined), /pointer-events/); } // S3102: dibatasi sampai blok berikutnya
 });
 
 test('Form Kasir: baris toggle "Sudah diserahkan" tidak lagi punya border-bottom + radius yang memotong tepi', () => {
-  assert.match(read('modern-ui-layer.css'), /body\[data-theme\] \.kasir-cart-fields>\.setting-item\{border-bottom:0;border-radius:0;\}/);
+  assert.match(read('docs/css-annotated/modern-ui-layer.annotated.css'), /body\[data-theme\] \.kasir-cart-fields>\.setting-item\{border-bottom:0;border-radius:0;\}/);
 });
 
 test('Pengaturan (K): kartu jarang dipakai terlipat bawaan memakai mekanisme card-collapse yang sudah ada', () => {
@@ -74,6 +74,6 @@ test('Saldo Akun (Kekayaan Bersih) memakai moneyTone, bukan kelas green statis',
 
 test('Judul halaman Mobil sama dengan menu bawah', () => {
   const html = read('index.html');
-  assert.ok(html.includes('<div class="page-title">🏍️ Mobil</div>'));
+  assert.ok(html.includes('<div class="page-title">Mobil</div>'));
   assert.ok(!html.includes('<div class="page-title">🏍️ Car Notes</div>'));
 });

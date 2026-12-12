@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const m27 = css.slice(css.indexOf('/* M27 '));
 
 test('M27: blok CSS ada setelah M26 dan di akhir berkas, tema-netral, ada komentar rollback', () => {

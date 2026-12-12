@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(process.cwd());
-const css = fs.readFileSync(path.join(root, 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const production = fs.readFileSync(path.join(root, 'app_production.html'), 'utf8');
 

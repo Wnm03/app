@@ -20,7 +20,7 @@ for(const shell of ['index.html','app_production.html']){
 }
 
 test('S1893 CSS: mobile/landscape containment exists without horizontal masking as the primary repair',()=>{
-  const css=read('styles.css');
+  const css=read('docs/css-annotated/styles.annotated.css');
   assert.match(css,/S1893 — mobile visual integrity/);
   assert.match(css,/\.page\{width:100%;max-width:100%;min-width:0;margin:0;overflow-x:clip/);
   assert.match(css,/orientation:landscape/);

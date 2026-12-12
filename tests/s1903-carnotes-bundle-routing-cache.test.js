@@ -21,8 +21,8 @@ test('S1903: Car Notes bundle URLs share one current numeric cache version',()=>
 });
 test('S1903: Car Notes page contains BBM and Servis panes',()=>{
  const html=read('index.html'); const a=html.indexOf('<div class="page" id="page-carnotes">'); const b=html.indexOf('<div class="page" id="page-pajak">',a); const page=html.slice(a,b);
- assert.match(page,/data-action="setCnTab" data-args='\["bbm", "\$el"\]'[^>]*>⛽ BBM/);
- assert.match(page,/data-action="setCnTab" data-args='\["servis", "\$el"\]'[^>]*>🔧 Servis/);
+ assert.match(page,/data-action="setCnTab" data-args='\["bbm", "\$el"\]'[^>]*>BBM/);
+ assert.match(page,/data-action="setCnTab" data-args='\["servis", "\$el"\]'[^>]*>Servis/);
  assert.match(page,/<div id="cnTab-bbm">/); assert.match(page,/<div id="cnTab-servis" class="u-dnone">/);
 });
 test('S1903: bundle-B contains Servis runtime',()=>{const b=read('app-bundle-b.min.js');assert.match(b,/const Servis=/);assert.match(b,/window\.Servis\s*=\s*Servis/);});

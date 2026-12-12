@@ -36,7 +36,7 @@ test('Fase 2A: CSS ikon di tokens.css (tanpa !important) + lantai 12px inline di
   const t = read('tokens.css');
   assert.match(t, /\.ico\{/);
   assert.ok(!/!important/.test(t));
-  const c = read('modern-ui-layer.css');
+  const c = read('docs/css-annotated/modern-ui-layer.annotated.css');
   const b = c.slice(c.indexOf('FASE 2A (S2761)'));
   assert.match(b, /\[style\*="font-size:11px"\]/);
   assert.match(b, /font-size:var\(--fs-xs\)!important/);

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/styles.annotated.css'), 'utf8');
 const block = css.slice(css.lastIndexOf('S2113 — Rendered control/icon consistency'));
 
 test('S2113: nav interactive floor is not cancelled', () => {

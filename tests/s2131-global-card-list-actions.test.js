@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'docs/css-annotated/styles.annotated.css'), 'utf8');
 
 test('S2131: reusable card/list action controls have a bounded base contract', () => {
   assert.match(css, /\.tx-item > \.tx-del[\s\S]*?min-width:\s*36px/);

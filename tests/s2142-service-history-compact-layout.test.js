@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/styles.annotated.css'), 'utf8');
 
 test('S2142 mobile service history clamps long note and metadata height', () => {
   assert.match(css, /S2142[\s\S]*?\.servis-history-note[\s\S]*?-webkit-line-clamp:\s*2/);

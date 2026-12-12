@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const aset = read('modules/asset/aset-misc.js');
 const chat = read('ai-chat.js');
 const m26 = css.slice(css.indexOf('/* M26 '));

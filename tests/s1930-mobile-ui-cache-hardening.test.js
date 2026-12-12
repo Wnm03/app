@@ -30,7 +30,7 @@ test('S1930: Service Worker revalidates static assets online and keeps offline c
 });
 
 test('S1930: mobile page transitions cannot leave a composited blank/ghost frame',()=>{
-  const css=read('styles.css');
+  const css=read('docs/css-annotated/styles.annotated.css');
   assert.match(css,/S1931 — atomic mobile page\/nav commit; no transition fade/);
   assert.match(css,/@media \(max-width:899px\)\{[\s\S]*?\.page\{animation:none!important;opacity:1!important;transform:none!important;\}/);
   assert.match(css,/@media \(max-width:899px\)\{[\s\S]*?\.page\.active\{display:block!important;visibility:visible!important;opacity:1!important;transform:none!important;animation:none!important;pointer-events:auto;\}/);

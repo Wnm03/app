@@ -85,7 +85,7 @@ assert(historyFnBody.includes("if(_periodeBerubah&&typeof toast==='function')toa
 assert(js.includes("if(reminderSeverityCounts.lewat)reminderBadgeParts.push(`${reminderSeverityCounts.lewat} Terlewat`);"),'badge harus menyertakan jumlah Terlewat kalau >0');
 assert(js.includes("if(reminderSeverityCounts.segera)reminderBadgeParts.push(`${reminderSeverityCounts.segera} Segera`);"),'badge harus menyertakan jumlah Segera kalau >0');
 assert(js.includes("const reminderBadgeHtml=reminderBadgeParts.length?` <span class=\"red u-fw700 u-fs11\" title=\"Jumlah part berstatus Terlewat/Jatuh tempo & Segera\">(${reminderBadgeParts.join(' · ')})</span>`:'';"),'reminderBadgeHtml harus digabung dari bagian yang non-zero saja');
-assert(js.includes('🔔 Pengingat Servis per Part${reminderBadgeHtml}'),'judul kartu Pengingat harus memakai reminderBadgeHtml');
+assert(js.includes('</svg> Pengingat Servis per Part${reminderBadgeHtml}'),'judul kartu Pengingat harus memakai reminderBadgeHtml');
 
 // =====================================================================
 // Saran #4 (audit lanjutan): section "🩺 Perawatan berbasis kondisi" diberi

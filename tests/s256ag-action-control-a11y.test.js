@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'modules/shared/a11y-action-controls.js'), 'utf8');
-const css = fs.readFileSync(path.join(root, 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 
 function load() {
   const sel = src.match(/const _A11Y_ACTION_SELECTOR='[^']+';/);

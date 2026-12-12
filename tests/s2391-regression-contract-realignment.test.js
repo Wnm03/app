@@ -22,7 +22,9 @@ test('S2391 GROUP_B pin is refreshed to the measured source payload', () => {
   // S3136: +2 Dana Titipan owner movement API/UI modules
   // S3180: +3 renov-modal-engine.js, renov-modal-flow.js, renov-modal-ui.js (porsi modal Renovasi)
   // S3197: -22 modules/shop/* dipindah ke SHOP_FEATURE_SCRIPTS (lazy).
-  assert.equal(files.length, 354);
+  // S3210: +1 saldo-negatif-alert.js (peringatan akun kas bersaldo minus)
+  assert.equal(files.length, 357);
+  // S3216: +1 a11y-enhancer.js (judul h1, baris klik dapat difokus keyboard, theme-color mengikuti tema)
   assert.equal(new Set(files).size, files.length);
   assert.ok(files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0) > 0);
 });

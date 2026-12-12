@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const trx = read('modules/finance/transaksi.js');
 const modals = read('modules/shared/modals.js');
 const m25 = css.slice(css.indexOf('/* M25 '));

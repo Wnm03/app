@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const m33 = css.slice(css.indexOf('/* M33 '));
 
 test('M33: blok CSS ada setelah M32 dan di akhir berkas, tema-netral, ada komentar rollback', () => {
@@ -20,5 +20,5 @@ test('M33-1: angka merah/hijau pratinjau onboarding memakai token uang tema; sum
   assert.ok(/#obPreviewBox b\[style\*="#22c55e"\] \{ color: var\(--money-pos\) !important; \}/.test(m33));
   const src = read('modules/shared/onboarding.js');
   assert.ok(src.includes("'#22c55e':'#ef4444'"), 'selector atribut masih cocok dengan markup sumber');
-  assert.ok(/--money-pos/.test(read('styles.css')) && /--money-neg/.test(read('styles.css')));
+  assert.ok(/--money-pos/.test(read('docs/css-annotated/styles.annotated.css')) && /--money-neg/.test(read('docs/css-annotated/styles.annotated.css')));
 });

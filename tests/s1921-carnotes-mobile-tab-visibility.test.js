@@ -23,11 +23,11 @@ test('S1921: semua 5 Car Notes tabs tetap menjadi top-level actions + pane contr
   assert.ok(start>=0&&end>start,'Car Notes page harus ada');
   const page=html.slice(start,end);
   const tabContracts = [
-    ['insight','🧠 Insight AI'],
-    ['bbm','⛽ BBM'],
-    ['servis','🔧 Servis'],
-    ['pajak','🚦 Pajak &amp; SIM'],
-    ['jalan','🚴 Jalan']
+    ['insight','Insight AI'],
+    ['bbm','BBM'],
+    ['servis','Servis'],
+    ['pajak','Pajak &amp; SIM'],
+    ['jalan','Jalan']
   ];
   for (const [tab,label] of tabContracts) {
     assert.ok(page.includes(`data-action=\"setCnTab\" data-args='[\"${tab}\", \"$el\"]'`), `${tab} top-level action harus ada`);

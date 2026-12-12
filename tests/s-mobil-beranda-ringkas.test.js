@@ -18,7 +18,7 @@ test('Beranda: Perlu Perhatian menampilkan 3 grup teratas, sisanya dilipat di ba
 
 test('Beranda: judul Beranda tetap ada di DOM (aksesibilitas) tapi tersembunyi secara visual', () => {
   const html = fs.readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('🧭 Beranda'));
+  assert.ok(html.includes('Beranda'));
   assert.match(css, /#page-dashboard-hub > \.page-settings-btn \.page-title\{position:absolute/);
 });
 

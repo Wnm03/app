@@ -154,7 +154,7 @@ test('V8: istilah campur di markup utama diganti, index & app_production sinkron
     const h = read(f);
     assert.ok(h.includes('<span>Perbarui KM</span>'));
     assert.ok(h.includes('Cek Pembaruan via AI'));
-    assert.ok(h.includes('⛽ Dasbor BBM <span'));
+    assert.ok(h.includes('</svg> Dasbor BBM <span'));
     assert.ok(!h.includes('>Update KM<'));
   }
 });

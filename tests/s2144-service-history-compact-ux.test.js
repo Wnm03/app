@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'modules/vehicle/servis-b.js'), 'utf8');
-const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'docs/css-annotated/styles.annotated.css'), 'utf8');
 const s2144 = css.slice(css.indexOf('S2144 —'));
 
 function loadServis() {

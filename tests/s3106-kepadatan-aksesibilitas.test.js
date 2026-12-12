@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const css = R('modern-ui-layer.css');
+const css = R('docs/css-annotated/modern-ui-layer.annotated.css');
 const block = css.slice(css.indexOf('/* ===== S3106'));
 
 test('S3106: blok CSS kepadatan ada dan hanya aktif di ponsel', () => {

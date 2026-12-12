@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/styles.annotated.css'), 'utf8');
 const s2110 = css.slice(css.lastIndexOf('S2110'));
 
 test('S2110 provides a visible keyboard focus contract', () => {

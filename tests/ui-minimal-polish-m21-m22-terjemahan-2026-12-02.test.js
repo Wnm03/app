@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const m21 = css.slice(css.indexOf('/* M21 '), css.indexOf('/* M22 '));
 const m22 = css.slice(css.indexOf('/* M22 '));
 
@@ -21,7 +21,7 @@ test('M21: chip aktif & tombol utama Graphite tidak lagi bergantung pada teks ge
 });
 
 test('M21: graphite --accent4 dinaikkan (#a3a9b1) & light --accent4 tetap #9a5a22', () => {
-  const st = read('styles.css');
+  const st = read('docs/css-annotated/styles.annotated.css');
   assert.ok(st.includes('--accent4:#a3a9b1'));
   assert.ok(!st.includes('--accent4:#9298a0'));
   assert.ok(st.includes('--accent4:#9a5a22'));

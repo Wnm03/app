@@ -30,6 +30,6 @@ test('S1845 preserves local fallback for standalone loading',()=>{
   for(const [f,fn] of pairs){
     const s=fs.readFileSync(path.join(root,f),'utf8');
     assert.match(s,new RegExp('function '+fn+'\\(t\\)'));
-    assert.match(s,/new Date\(t&&t\.date\)\.getTime\(\)/,f);
+    assert.match(s,/new Date\((?:\/\^[^\n]*?\/\.test\(t&&t\.date\)\?t\.date\+'T00:00:00':t&&t\.date|t&&t\.date)\)\.getTime\(\)|new Date\(Number\(m\[1\]\)/,f);
   }
 });

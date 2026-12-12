@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const m31 = css.slice(css.indexOf('/* M31 '));
 
 test('M31: blok CSS ada setelah M29 dan di akhir berkas, tema-netral, ada komentar rollback', () => {
@@ -40,5 +40,5 @@ test('M31-4: baris "Rincian titipan" (buka aset) tinggi minimal 32px (14px sebel
 
 test('M31-5: nama tile kasir boleh patah di mana saja (kata panjang tanpa spasi terpotong keras sebelumnya)', () => {
   assert.ok(/\.kasir-tile-name \{ overflow-wrap: anywhere; \}/.test(m31));
-  assert.ok(/\.kasir-tile-name\{[^}]*-webkit-line-clamp:2/.test(read('styles.css')));
+  assert.ok(/\.kasir-tile-name\{[^}]*-webkit-line-clamp:2/.test(read('docs/css-annotated/styles.annotated.css')));
 });

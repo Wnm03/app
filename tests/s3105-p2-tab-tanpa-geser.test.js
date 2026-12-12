@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const css = fs.readFileSync(path.join(__dirname, '..', 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 const block = css.slice(css.indexOf('/* ===== S3105 P2'));
 
 test('S3105: blok CSS ada dan memakai wrap tanpa mask/scroll', () => {

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const rd = (p) => fs.readFileSync(path.join(root, p), 'utf8');
-const css = rd('modern-ui-layer.css');
+const css = rd('docs/css-annotated/modern-ui-layer.annotated.css');
 
 test('S256AB: blok hero domain ringkas mobile menyembunyikan paragraf intro + status pill, hanya dalam @media <=768px', () => {
   const i = css.indexOf('S256AB: compact domain hero');

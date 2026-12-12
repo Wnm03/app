@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
-const css = read('modern-ui-layer.css');
+const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
 const html = read('index.html');
 const m20 = css.slice(css.indexOf('/* M20 '));
 
@@ -31,7 +31,7 @@ test('M20: variabel domain mengikuti aksen tema (4 varian domain)', () => {
 });
 
 test('--on-accent terdefinisi di empat tema', () => {
-  const st = read('styles.css');
+  const st = read('docs/css-annotated/styles.annotated.css');
   for (const t of ['dark', 'graphite', 'light', 'modern']) assert.ok(st.includes(`[data-theme="${t}"]`) && /--on-accent/.test(st));
 });
 
@@ -43,7 +43,7 @@ test('M21: kontras — Graphite chip/tombol aktif memakai --text; badge & teks a
 });
 
 test('Token terkunci: light --accent4 tetap #9a5a22; graphite --accent4 #a3a9b1', () => {
-  const st = read('styles.css');
+  const st = read('docs/css-annotated/styles.annotated.css');
   assert.ok(st.includes('--accent4:#9a5a22'));
   assert.ok(st.includes('--accent4:#a3a9b1'));
   assert.ok(!st.includes('--accent4:#9298a0'));

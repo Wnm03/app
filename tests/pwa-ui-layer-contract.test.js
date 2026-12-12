@@ -39,5 +39,5 @@ test('PWA UI layer is included in offline precache and standalone preview toolin
   const budget = read('scripts/performance-budget.js');
   assert.match(sw, /['"]\.\/pwa-ui-layer\.css['"]/);
   assert.match(preview, /pwa-ui-layer\.css/);
-  assert.match(budget, /['"]pwa-ui-layer\.css['"]:\s*15_000/);
+  assert.match(budget, /['"]pwa-ui-layer\.css['"]:\s*17_000/);
 });

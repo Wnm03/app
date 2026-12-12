@@ -16,7 +16,7 @@ test('Papan Harga Kulak berada SEBELUM kartu pembanding per barang (kedua HTML)'
 test('placeholder pencarian Beranda singkat & sama di kedua HTML', () => {
   ['index.html', 'app_production.html'].forEach(f => {
     const s = rd(f);
-    assert.ok(s.includes('placeholder="🔍 Cari fitur… (mis. kasir, sewa kios)"'), f);
+    assert.ok(s.includes('placeholder="Cari fitur… (mis. kasir, sewa kios)"'), f);
     assert.ok(!s.includes('mis. sewa kios, kasir, backup'), f);
   });
 });

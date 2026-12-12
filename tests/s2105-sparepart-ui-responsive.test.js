@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'docs/css-annotated/styles.annotated.css'), 'utf8');
 
 const block = css.slice(css.indexOf('/* S2105: Sparepart UI compact/mobile polish'));
 

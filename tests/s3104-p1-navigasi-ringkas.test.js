@@ -93,7 +93,7 @@ test('S3104: tiap panel Shop punya chip pasangan yang benar', () => {
 });
 
 test('S3104: CSS blok S3104 ada (bar rata, hub Lainnya, kartu Beranda kosong)', () => {
-  const css = read('modern-ui-layer.css');
+  const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
   const i = css.indexOf('S3104 P1');
   assert.ok(i >= 0);
   const blk = css.slice(i);

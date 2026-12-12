@@ -12,7 +12,7 @@ test('source-size guard has no source above 1600 lines',()=>{
 test('Car Notes golden DOM anchors remain original-layout contracts',()=>{
   const s=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   for(const x of [
-    '<div class="page" id="page-carnotes">','class="page-title">🏍️ Mobil',
+    '<div class="page" id="page-carnotes">','class="page-title">Mobil',
     'id="cnTab-insight"','id="cnTab-bbm"','id="cnTab-servis"','id="cnTab-pajak"','id="cnTab-jalan"',
     'class="cn-tab active"','data-action="setCnTab"','id="carNotesFab"'
   ]) assert.ok(s.includes(x),`missing golden anchor: ${x}`);

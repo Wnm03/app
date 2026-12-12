@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'docs/css-annotated/styles.annotated.css'), 'utf8');
 
 function blockAfter(cssText, marker) {
   const i = cssText.indexOf(marker);

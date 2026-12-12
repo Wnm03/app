@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const css = fs.readFileSync(path.join(__dirname, '..', 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 const block = css.slice(css.indexOf('/* M34 '));
 test('M34: blok ada dan memakai token radius, bukan angka tetap', () => {
   assert.ok(css.includes('/* M34 '));

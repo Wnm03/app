@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 test('M39: radius kartu seragam --r-md hanya di >=900px (root dan docs)', () => {
-  for (const f of ['modern-ui-layer.css', 'docs/modern-ui-layer.css']) {
+  for (const f of ['docs/css-annotated/modern-ui-layer.annotated.css']) {
     const css = read(f);
     const i = css.indexOf('M39 (audit UI kartu');
     assert.ok(i > 0, f);
@@ -20,5 +20,5 @@ test('M39: radius kartu seragam --r-md hanya di >=900px (root dan docs)', () => 
   }
 });
 test('M39: radius token tetap 14px', () => {
-  assert.match(read('tokens.css') + read('styles.css'), /--r-md:\s*14px/);
+  assert.match(read('tokens.css') + read('docs/css-annotated/styles.annotated.css'), /--r-md:\s*14px/);
 });

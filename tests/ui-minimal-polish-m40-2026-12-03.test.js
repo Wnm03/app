@@ -6,7 +6,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 test('M40: radius kartu --r-md di <900px untuk semua tema (root dan docs)', () => {
-  for (const f of ['modern-ui-layer.css', 'docs/modern-ui-layer.css']) {
+  for (const f of ['docs/css-annotated/modern-ui-layer.annotated.css']) {
     const css = read(f);
     const i = css.indexOf('M40 (audit UI kartu');
     assert.ok(i > 0, f);

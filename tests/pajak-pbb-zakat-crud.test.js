@@ -224,6 +224,7 @@ test('Zakat.hitungMaal() -> save() dipanggil (utangJT ikut ditulis) & hitung tot
   const calls = [];
   const D = makeD({ assets: [{ id: 'as1', zakatable: true, nilai: 2000000 }] });
   const els = { zmUtang: { value: '0' }, zmTotalHarta: {}, zmNisab: {}, zmStatus: { style: {} }, zmJumlah: {}, zmHaulInfo: {} };
+  D.pajakZakat.utangJT = 999; // S3220: save() hanya bila utang manual berubah
   const { Zakat } = makeCtx({ document: makeDoc(els), D, calls });
   Zakat.hitungMaal();
   assert.ok(calls.includes('save'));
@@ -423,4 +424,14 @@ test('PajakUMKM.render() -> pajak final 0.5% dari omzet cobek bulan berjalan', (
   assert.equal(els.umkmOmzet.textContent, 'RpFull20000000');
   assert.equal(els.umkmPajak.textContent, 'RpFull100000');
   assert.ok(!calls.includes('save'));
+});
+
+test('S3220: Zakat.hitungMaal() tanpa perubahan utang manual -> TIDAK save() (buka halaman tidak menulis data)', () => {
+  const calls = [];
+  const D = makeD({ assets: [{ id: 'as1', zakatable: true, nilai: 2000000 }] });
+  const els = { zmUtang: { value: '0' }, zmTotalHarta: {}, zmNisab: {}, zmStatus: { style: {} }, zmJumlah: {}, zmHaulInfo: {} };
+  const { Zakat } = makeCtx({ document: makeDoc(els), D, calls });
+  Zakat.hitungMaal();
+  assert.ok(!calls.includes('save'));
+  assert.ok(calls.includes('renderKekayaanBersih'));
 });

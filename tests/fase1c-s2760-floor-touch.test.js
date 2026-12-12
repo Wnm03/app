@@ -23,7 +23,7 @@ test('Fase 1C: tokens.css memberi lantai 12px pada tx-meta, bbm-lbl, shop-stock-
 });
 
 test('Fase 1C: target sentuh 44px untuk aksi produk Shop, kartu Akun, dan tombol export', () => {
-  const css = read('modern-ui-layer.css');
+  const css = read('docs/css-annotated/modern-ui-layer.annotated.css');
   const start1c = css.indexOf('FASE 1C (S2760)');
   const end1c = css.indexOf('FASE 2A (S2761)');
   const block = css.slice(start1c, end1c > start1c ? end1c : undefined);

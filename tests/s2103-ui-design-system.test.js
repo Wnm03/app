@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'modern-ui-layer.css'), 'utf8');
-const styles = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
+const styles = fs.readFileSync(path.join(ROOT, 'docs/css-annotated/styles.annotated.css'), 'utf8');
 const index = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const production = fs.readFileSync(path.join(ROOT, 'app_production.html'), 'utf8');
 

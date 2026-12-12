@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const R = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const css = R('modern-ui-layer.css');
+const css = R('docs/css-annotated/modern-ui-layer.annotated.css');
 const blok = css.slice(css.indexOf('S3200 — Audit UI browser 2026-12-07'), css.indexOf('/* M32 '));
 
 test('S3200-1: input/select 14px dinaikkan ke 16px di layar sentuh (cegah zoom iOS)', () => {

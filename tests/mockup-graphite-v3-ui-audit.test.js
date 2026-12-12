@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
-const css = fs.readFileSync(path.join(root, 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const prod = fs.readFileSync(path.join(root, 'app_production.html'), 'utf8');
 

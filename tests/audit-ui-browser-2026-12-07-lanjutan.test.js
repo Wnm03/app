@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const css = fs.readFileSync(path.join(__dirname, '..', 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 const blok = css.slice(css.indexOf('S3201 — Lanjutan audit UI browser'), css.indexOf('/* M32 '));
 
 test('S3201-1: .fi/.fs dan #chatInput 16px di <=1023px', () => {

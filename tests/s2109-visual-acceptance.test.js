@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'docs/css-annotated/styles.annotated.css'), 'utf8');
 const s2109Start = css.lastIndexOf('S2109');
 const s2110Start = css.indexOf('S2110', s2109Start);
 const s2109 = css.slice(s2109Start, s2110Start > s2109Start ? s2110Start : undefined);

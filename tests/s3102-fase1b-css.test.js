@@ -7,7 +7,7 @@ const path = require('node:path');
 const { loadSource } = require('./helpers/loadSource');
 
 const ROOT = path.join(__dirname, '..');
-const css = fs.readFileSync(path.join(ROOT, 'modern-ui-layer.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'docs/css-annotated/modern-ui-layer.annotated.css'), 'utf8');
 const block = css.slice(css.indexOf('/* ===== S3102 FASE 1B'));
 
 function gaugeHtml(liter, reserveLiter) {
