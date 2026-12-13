@@ -184,7 +184,8 @@ test('S3196: sync Sheets silent tanpa toast progres; manual tetap tampil', async
   const ctx = {
     console, setTimeout, clearTimeout, Promise, Date, Math, JSON, Set, Object, Array,
     D: { googleDrive: { clientId: 'x.apps.googleusercontent.com' }, googleSheets: { spreadsheetId: 'ss', lastSync: null }, profile: {} },
-    SHEETS_MODULES: [], _saveGuards: {}, toast: m => toasts.push(m), save() {}, renderSheetsSettings() {}, askConfirm: async () => true,
+    SHEETS_MODULES: [], SHEETS_SUMMARY_TAB: 'Ringkasan', SHEETS_FMT_VERSION: 1, sheetsBuildSummaryValues: () => [], sheetsBuildFormatRequests: () => [], sheetsBuildSummaryFormatRequests: () => [],
+    _saveGuards: {}, toast: m => toasts.push(m), save() {}, renderSheetsSettings() {}, askConfirm: async () => true,
     _gdriveLocalDataLooksEmpty: () => false, sheetsLastColFor: () => 'Z', sheetsItemToCells: () => [],
     GDRIVE_ALL_SCOPES: '', gdriveAccessToken: 't', gdriveTokenScope: 'sheets', gdriveTokenExpiresAt: null,
     ensureGoogleGSI: () => Promise.resolve(), location: { protocol: 'https:' },

@@ -106,6 +106,25 @@ function ensureLaporanExportScripts() {
 if (typeof window !== 'undefined') window.ensureLaporanExportScripts = ensureLaporanExportScripts;
 
 
+// S3286: laporan lengkap (satu file HTML bergrafik) hanya dimuat saat tombolnya ditekan; di-precache SW agar jalan offline.
+const LAPORAN_LENGKAP_FEATURE_SCRIPTS = [
+  'laporan-lengkap.js',
+  'sheets-laporan.js', // S3287: tab Laporan bergrafik di Google Sheets
+];
+let _laporanLengkapFeatureLoadPromise = null;
+function ensureLaporanLengkapScripts() {
+  if (_laporanLengkapFeatureLoadPromise) return _laporanLengkapFeatureLoadPromise;
+  _laporanLengkapFeatureLoadPromise = (async () => {
+    for (const src of LAPORAN_LENGKAP_FEATURE_SCRIPTS) await _loadScriptOnce(src);
+    return true;
+  })().catch((err) => {
+    _laporanLengkapFeatureLoadPromise = null;
+    throw err;
+  });
+  return _laporanLengkapFeatureLoadPromise;
+}
+if (typeof window !== 'undefined') window.ensureLaporanLengkapScripts = ensureLaporanLengkapScripts;
+
 // S2266: Shop PDF import UI is only needed when the user explicitly opens
 // the supplier-PDF importer. VehicleCatalogImport remains behind its existing
 // feature loader, so load that dependency first and then the Shop UI layer.

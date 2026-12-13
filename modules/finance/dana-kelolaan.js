@@ -174,9 +174,19 @@ _isTitipanAssetRepresentedByHolding(a, assetOwners) {
   if (!holding || holding.fundSource !== 'titipan' || this._resolveType(holding) !== 'SELF') return false;
   const holdingOwners = (Investment.getOwners(holding) || []).filter((o) => o && !o.isSelf && Number(o.porsi) > 0 &&
     Investment.getOwnerSettlement(holding, o.ownerId) !== 'milik');
-  if (!assetOwners.length || holdingOwners.length !== assetOwners.length) return false;
-  return assetOwners.every((owner) => holdingOwners.some((candidate) =>
+  if (!assetOwners.length) return false;
+  const identical = holdingOwners.length === assetOwners.length && assetOwners.every((owner) => holdingOwners.some((candidate) =>
     String(candidate.ownerId) === String(owner.ownerId) && Math.abs(Number(candidate.porsi) - Number(owner.porsi)) < 0.000001));
+  if (identical) return true;
+  // S3283: porsi aset & holding boleh beda (update harga/unit Bibit, porsi dikunci di holding). Bila SETIAP owner
+  // titipan aset sudah punya baris utang aktif di kanal holding, holding = kanal kanonis dan porsi aset tidak
+  // dihitung ulang (sebelumnya Majoris terhitung dobel). Sama dgn TitipanReconcile._assetRepresentedByTitipanHolding.
+  // Tetap fail-closed: satu owner aset tanpa baris utang holding -> porsi aset dipertahankan.
+  if (typeof D === 'undefined' || !Array.isArray(D.debts)) return false;
+  return assetOwners.every((owner) =>
+    holdingOwners.some((candidate) => String(candidate.ownerId) === String(owner.ownerId)) &&
+    D.debts.some((d) => d && String(d.linkedInvestmentId) === String(holding.id) && d.linkedOwnerId != null &&
+      String(d.linkedOwnerId) === String(owner.ownerId) && !d.lunas && (Number(d.nilai) || 0) > 0));
 },
 
 sumTitipanAset() {

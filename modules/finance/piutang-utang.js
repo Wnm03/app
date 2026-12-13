@@ -411,6 +411,7 @@ function populateSyncTxAccSelect(selId){
 const el=document.getElementById(selId);
 if(!el)return;
 el.innerHTML='<option value="">— Pilih akun —</option>'+(D.accounts||[]).map(a=>`<option value="${escapeHtml(a.id)}">${a.emoji} ${escapeHtml(a.name)}</option>`).join('');
+if(typeof DebtCashSync!=='undefined'){const _dca=DebtCashSync.defaultAccountId();if(_dca)el.value=_dca;} // S3280: akun default Cash
 }
 // togglePiutangSyncTxFields()/toggleDebtSyncTxFields() — tampil/sembunyi
 // wrap Akun sesuai toggle "🧾 Catat juga sebagai transaksi arus kas"
@@ -478,15 +479,22 @@ btn.className='chip-btn'+(Piutang._lunasState?' active':'');
 // pernah di-restore dari `p` (entry lama sudah lewat titik itu, edit ulang
 // tidak boleh bikin transaksi kedua secara tidak sengaja).
 const syncEl=document.getElementById('piutangSyncTx');
-if(syncEl)syncEl.checked=false;
-document.getElementById('piutangSyncTxWrap').classList.add('u-dnone');
+// S3280: entri BARU default ON ke akun Cash (bisa dimatikan); edit tetap OFF (tidak boleh bikin transaksi kedua).
+const _syncOn=!p&&typeof DebtCashSync!=='undefined'&&!!DebtCashSync.defaultAccountId();
+if(syncEl)syncEl.checked=_syncOn;
+document.getElementById('piutangSyncTxWrap').classList.toggle('u-dnone',!_syncOn);
+if(_syncOn)populateSyncTxAccSelect('piutangSyncTxAcc');
+Piutang._payoffChoice=null;
 openModal('piutangModal');
 },
-toggleLunas(){
+async toggleLunas(){
 Piutang._lunasState=!Piutang._lunasState;
 const btn=document.getElementById('piutangLunasBtn');
 btn.textContent=Piutang._lunasState?'✓ Lunas':'Belum Lunas';
 btn.className='chip-btn'+(Piutang._lunasState?' active':'');
+// S3280: piutang manual ditandai lunas -> tanya sekali apakah dicatat ke Cash (diputuskan di sini, dipakai saat simpan).
+Piutang._payoffChoice=null;
+if(Piutang._lunasState&&Piutang.editId&&typeof DebtCashSync!=='undefined'){const _pp=D.piutang.find(x=>sameId(x.id,Piutang.editId));if(_pp&&!_pp.lunas)Piutang._payoffChoice=await DebtCashSync.askPayoff('piutang',_pp);}
 },
 save(){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;return withSaveGuardAsync('piutang','piutangModal',Piutang._saveInner);},
 async _saveInner(){
@@ -517,7 +525,7 @@ const syncTxAccEl=document.getElementById('piutangSyncTxAcc');
 const syncTxAcc=syncTxAccEl?syncTxAccEl.value:'';
 if(doSyncTx&&!syncTxAcc){toast('⚠️ Pilih Akun dulu untuk mencatat transaksi arus kas');return;}
 let linkedTxId=null;
-if(doSyncTx)linkedTxId=createPiutangUtangAutoTx('expense',nilai,syncTxAcc,'Piutang','Piutang: '+name,tanggal);
+if(doSyncTx)linkedTxId=createPiutangUtangAutoTx('expense',nilai,syncTxAcc,'Piutang',typeof DebtCashSync!=='undefined'?DebtCashSync.note('Piutang: ',name,catatan,tanggal):'Piutang: '+name,tanggal);
 let _savedPiutangIdSesiC=null;
 if(Piutang.editId){
 const p=D.piutang.find(x=>sameId(x.id,Piutang.editId));
@@ -531,6 +539,8 @@ if(!p){toast('⚠️ Piutang tidak ditemukan, coba tutup dan buka lagi');return;
 // pelunasan kedua.
 const becameLunas=!p.lunas&&Piutang._lunasState;
 let linkedPayoffTxId=p.linkedPayoffTxId||null;
+let _autoPo=false;
+if(becameLunas&&Piutang._payoffChoice==='cash'&&!linkedPayoffTxId&&typeof DebtCashSync!=='undefined'&&DebtCashSync.lunasFlowEligible('piutang',p)){const _po=DebtCashSync.createPayoff('piutang',p,nilai);if(_po){linkedPayoffTxId=_po;_autoPo=true;}}
 if(becameLunas&&p.linkedTxId&&!linkedPayoffTxId){
 const origTx=D.transactions.find(t=>sameId(t.id,p.linkedTxId));
 if(origTx)linkedPayoffTxId=createPiutangUtangAutoTx('income',nilai,origTx.accountId,'Piutang','Piutang lunas: '+name,todayStr());
@@ -546,14 +556,15 @@ else if(p.lunas&&!Piutang._lunasState&&p.linkedPayoffTxId){reverseShopReceivable
 const _isShopRcv=typeof _shopReceivableOwner==='function'&&_shopReceivableOwner(p);
 if(_bdpLinkedTxAlive(p)&&!p.autoTitipanOwnerId&&nilai!==Math.round(Number(p.nilai)||0)){toast('ℹ️ Nilai piutang yang tercatat sebagai transaksi arus kas tidak bisa diubah di sini. Hapus transaksinya dulu bila nilainya salah.');nilai=p.nilai;}
 let _reopenManual=false;
-if(p.lunas&&!Piutang._lunasState&&p.linkedPayoffTxId&&!p.autoTitipanOwnerId&&!_isShopRcv&&(p.linkedTxId!=null||p.autoBillId!=null)){if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT.findById(p.linkedPayoffTxId))FinanceTxSOT.removeById(p.linkedPayoffTxId);linkedPayoffTxId=null;_reopenManual=true;}
+if(p.lunas&&!Piutang._lunasState&&p.linkedPayoffTxId&&!p.autoTitipanOwnerId&&!_isShopRcv&&(p.linkedTxId!=null||p.autoBillId!=null||p.payoffAuto)){if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT.findById(p.linkedPayoffTxId))FinanceTxSOT.removeById(p.linkedPayoffTxId);linkedPayoffTxId=null;_reopenManual=true;}
 if(becameLunas&&p.autoBillId!=null&&p.linkedTxId==null&&!linkedPayoffTxId&&!p.autoTitipanOwnerId&&!_isShopRcv&&typeof showChoiceModal==='function'){
-const _allAccs=D.accounts||[];/* Sesi D (v2925): hanya rekening uang milik sendiri; akun INVESTOR/pihak lain (mis. Saldo tagihan) bukan tujuan pelunasan piutang pribadi. Fallback ke semua akun bila filter kosong. */const _selfAccs=typeof isAccOwnershipSelf==='function'?_allAccs.filter(a=>a&&isAccOwnershipSelf(a)):_allAccs;const _accsRaw=_selfAccs.length?_selfAccs:_allAccs;/* Sesi E: akun yang tidak dihitung di total (includeInBalance:false, mis. "p") tetap bisa dipilih tetapi diurutkan paling bawah. */const _accs=_accsRaw.filter(a=>a.includeInBalance!==false).concat(_accsRaw.filter(a=>a.includeInBalance===false));const _ch=await showChoiceModal({title:'Piutang lunas',message:'Uang pelunasan '+fmtFull(nilai)+' masuk ke akun mana? (dicatat sebagai pemasukan Piutang)',choices:_accs.map(a=>({label:(a.emoji||'')+' '+a.name})).concat([{label:'Jangan catat pemasukan'}])});
+const _allAccs=D.accounts||[];/* Sesi D (v2925): hanya rekening uang milik sendiri; akun INVESTOR/pihak lain (mis. Saldo tagihan) bukan tujuan pelunasan piutang pribadi. Fallback ke semua akun bila filter kosong. */const _selfAccs=typeof isAccOwnershipSelf==='function'?_allAccs.filter(a=>a&&isAccOwnershipSelf(a)):_allAccs;const _accsRaw=_selfAccs.length?_selfAccs:_allAccs;/* Sesi E: akun yang tidak dihitung di total (includeInBalance:false, mis. "p") tetap bisa dipilih tetapi diurutkan paling bawah. */const _accs0=_accsRaw.filter(a=>a.includeInBalance!==false).concat(_accsRaw.filter(a=>a.includeInBalance===false));const _accs=typeof DebtCashSync!=='undefined'?DebtCashSync.cashFirst(_accs0):_accs0;/* S3280: Cash default paling atas */const _ch=await showChoiceModal({title:'Piutang lunas',message:'Uang pelunasan '+fmtFull(nilai)+' masuk ke akun mana? (dicatat sebagai pemasukan Piutang)',choices:_accs.map(a=>({label:(a.emoji||'')+' '+a.name})).concat([{label:'Jangan catat pemasukan'}])});
 if(_ch===null||_ch===undefined)return;
-if(_ch<_accs.length)linkedPayoffTxId=createPiutangUtangAutoTx('income',nilai,_accs[_ch].id,'Piutang','Piutang lunas: '+name,todayStr());
+if(_ch<_accs.length)linkedPayoffTxId=createPiutangUtangAutoTx('income',nilai,_accs[_ch].id,'Piutang',typeof DebtCashSync!=='undefined'?DebtCashSync.note('Piutang lunas: ',name,p.catatan,todayStr()):'Piutang lunas: '+name,todayStr());
 }
 const _patch={name,nilai,tanggal,jatuhTempo,catatan,assetId,lunas:Piutang._lunasState};
-if(_reopenManual)_patch.linkedPayoffTxId=null;
+if(_reopenManual){_patch.linkedPayoffTxId=null;_patch.payoffAuto=false;}
+if(_autoPo)_patch.payoffAuto=true;
 // S2849: talangan titipan -> nilai = SISA. Lunas: nilai tidak diubah (pemasukan = sisa tersimpan, tak ada yang hilang/dobel); sudah lunas: nilai terkunci;
 // belum lunas + nilai turun: tanya apakah itu pelunasan sebagian (pemasukan non-pribadi sebesar selisih) atau hanya koreksi nilai.
 if(typeof talanganIsPiutang==='function'&&talanganIsPiutang(p)){
@@ -612,11 +623,14 @@ if(p&&(p.autoBillId||p.autoTxId||p.autoTitipanOwnerId||_bdpLinkedTxAlive(p))){
 if(typeof toast==='function')toast('Piutang ini tercatat otomatis dari transaksi/pembayaran tagihan terkait, tidak bisa dihapus langsung. Batalkan/edit dari transaksi atau tagihan sumbernya (tombol 🧾 di atas) supaya piutangnya ikut disesuaikan.',3600);
 return;
 }
-if(!await askConfirm('Hapus catatan piutang ini?',{okText:'Ya, Hapus'}))return;
+let _kasMode=null;
+if(p&&typeof DebtCashSync!=='undefined'&&DebtCashSync.kasTxAlive(p).length){_kasMode=await DebtCashSync.askDelete('piutang',p);if(!_kasMode)return;}
+else if(!await askConfirm('Hapus catatan piutang ini?',{okText:'Ya, Hapus'}))return;
 const _snap=_bdpAtomicSnapshot(['piutang']);
 BillDebtPiutangCanonicalWriter.removeById('piutang',id);
 const _persistOk=save();
 if(_persistOk===false){_bdpAtomicRestore(_snap);toast('⚠️ Piutang tidak dihapus karena state sudah berubah. Data dikembalikan; muat ulang lalu coba lagi.');return false;}
+if(_kasMode==='cancel'&&p)DebtCashSync.cancelKasTx(p);
 Piutang.renderList();renderKekayaanBersih();hitungZakatMaal();
 if(typeof AIBus!=="undefined")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"piutang",action:"delete",deletedId:id,amount:p&&p.nilai});
 },
@@ -716,6 +730,7 @@ if(typeof console!=='undefined'&&console.error)console.error('[Piutang.renderLis
 return `<div class="tx-item u-pointer" data-action="openPiutangModal" data-args="${escapeHtml(JSON.stringify([p.id]))}"><div class="tx-icon u-bgaccsoft">🤝</div><div class="tx-info"><div class="tx-name">${escapeHtml(p.name||'(tanpa nama)')} <span class="u-fs10 u-r6 u-ml4" style="border:1px solid var(--accent4);color:var(--accent4);padding:1px 5px" title="Gagal menghitung data piutang ini — tap untuk buka & cek">⚠️</span></div></div><div class="tx-amount">⚠️</div></div>`;
 }
 });
+if(typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.chip==='function')ordered.forEach((p1,i)=>{_pRowsArr[i]+=DebtCashSync.chip('piutang',p1);});
 let _pHtml=_pRowsArr.join('');
 if(typeof DebtLedger!=='undefined'&&DebtLedger&&typeof DebtLedger.compose==='function'){try{_pHtml=DebtLedger.compose('piutang',ordered,_pRowsArr,{valueOf:(p0)=>Number(p0.nilai)||0});}catch(err){if(typeof console!=='undefined'&&console.error)console.error('[Piutang.renderList] gagal mengelompokkan, pakai daftar datar',err);}}
 el.innerHTML=summaryHtml+_pHtml;
@@ -787,15 +802,22 @@ btn.className='chip-btn'+(Debt._lunasState?' active':'');
 // AUDIT-SYNC-PIUTANG-UTANG-ARUS-KAS §5.5: toggle sync selalu default OFF
 // tiap buka modal (tambah/edit), pola sama Piutang.openModal() di atas.
 const dSyncEl=document.getElementById('debtSyncTx');
-if(dSyncEl)dSyncEl.checked=false;
-document.getElementById('debtSyncTxWrap').classList.add('u-dnone');
+// S3280: entri BARU default ON ke akun Cash (bisa dimatikan); edit tetap OFF.
+const _dSyncOn=!d&&typeof DebtCashSync!=='undefined'&&!!DebtCashSync.defaultAccountId();
+if(dSyncEl)dSyncEl.checked=_dSyncOn;
+document.getElementById('debtSyncTxWrap').classList.toggle('u-dnone',!_dSyncOn);
+if(_dSyncOn)populateSyncTxAccSelect('debtSyncTxAcc');
+Debt._payoffChoice=null;
 openModal('debtModal');
 },
-toggleLunas(){
+async toggleLunas(){
 Debt._lunasState=!Debt._lunasState;
 const btn=document.getElementById('debtLunasBtn');
 btn.textContent=Debt._lunasState?'✓ Lunas':'Belum Lunas';
 btn.className='chip-btn'+(Debt._lunasState?' active':'');
+// S3280: utang manual ditandai lunas -> tanya sekali apakah dicatat ke Cash (diputuskan di sini, dipakai saat simpan; _saveInner tetap sinkron).
+Debt._payoffChoice=null;
+if(Debt._lunasState&&Debt.editId&&typeof DebtCashSync!=='undefined'){const _dd=D.debts.find(x=>sameId(x.id,Debt.editId));if(_dd&&!_dd.lunas)Debt._payoffChoice=await DebtCashSync.askPayoff('debt',_dd);}
 },
 save(){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;return withSaveGuard('debt','debtModal',Debt._saveInner);},
 _saveInner(){
@@ -840,7 +862,7 @@ const dSyncTxAccEl=document.getElementById('debtSyncTxAcc');
 const dSyncTxAcc=dSyncTxAccEl?dSyncTxAccEl.value:'';
 if(dDoSyncTx&&!dSyncTxAcc){toast('⚠️ Pilih Akun dulu untuk mencatat transaksi arus kas');return;}
 let dLinkedTxId=null;
-if(dDoSyncTx)dLinkedTxId=createPiutangUtangAutoTx('income',nilai,dSyncTxAcc,'Utang','Utang: '+name,tanggal);
+if(dDoSyncTx)dLinkedTxId=createPiutangUtangAutoTx('income',nilai,dSyncTxAcc,'Utang',typeof DebtCashSync!=='undefined'?DebtCashSync.note('Utang: ',name,catatan,tanggal):'Utang: '+name,tanggal);
 let d;
 if(Debt.editId){
 d=D.debts.find(x=>sameId(x.id,Debt.editId));
@@ -868,6 +890,9 @@ toast(d.renovBagiProjectId!=null?'✅ Status lunas tersimpan. Nilai utang mengik
 if(d.linkedTxId!=null&&_bdpLinkedTxAlive(d)&&nilai!==Math.round(Number(d.nilai)||0)){toast('ℹ️ Nilai utang yang tercatat sebagai transaksi arus kas tidak bisa diubah di sini. Hapus transaksinya dulu bila nilainya salah.');nilai=d.nilai;}
 if(d.lunas&&!Debt._lunasState&&d.linkedPayoffTxId&&d.linkedTxId!=null){if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT.findById(d.linkedPayoffTxId))FinanceTxSOT.removeById(d.linkedPayoffTxId);d.linkedPayoffTxId=null;BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedPayoffTxId=null;});}
 const dBecameLunas=!d.lunas&&Debt._lunasState;
+// S3280: pelunasan utang manual -> pengeluaran di Cash (hanya bila dipilih saat tombol Lunas); dibuka kembali -> transaksi dibatalkan.
+if(d.lunas&&!Debt._lunasState&&d.payoffAuto&&typeof DebtCashSync!=='undefined'){if(d.linkedPayoffTxId!=null)DebtCashSync.reversePayoff(d.linkedPayoffTxId);d.linkedPayoffTxId=null;d.payoffAuto=false;BillDebtPiutangCanonicalWriter.updateById('debts',d.id,d0=>{d0.linkedPayoffTxId=null;d0.payoffAuto=false;});}
+if(dBecameLunas&&Debt._payoffChoice==='cash'&&!d.linkedPayoffTxId&&typeof DebtCashSync!=='undefined'&&DebtCashSync.lunasFlowEligible('debt',d)){const _dpo=DebtCashSync.createPayoff('debt',d,nilai);if(_dpo){d.linkedPayoffTxId=_dpo;d.payoffAuto=true;}}
 if(dBecameLunas&&d.linkedTxId&&!d.linkedPayoffTxId){
 const dOrigTx=D.transactions.find(t=>sameId(t.id,d.linkedTxId));
 if(dOrigTx){
@@ -962,12 +987,16 @@ if(d&&_bdpTitipanPinjamTxAlive(d)){
 if(typeof toast==='function')toast('Utang Pinjam Dana Titipan terhubung ke transaksi sumber. Edit atau hapus transaksi tersebut dari Keuangan agar tautan dan utangnya diproses bersama.',3600);
 return false;
 }
-if(!await askConfirm('Hapus catatan utang ini?',{okText:'Ya, Hapus'}))return;
+// S3280+: bila ada transaksi kas buatan modul DebtCashSync (pelunasan/bayar sebagian), pilih dibatalkan atau dibiarkan.
+let _kasMode=null;
+if(d&&typeof DebtCashSync!=='undefined'&&DebtCashSync.kasTxAlive(d).length){_kasMode=await DebtCashSync.askDelete('debt',d);if(!_kasMode)return;}
+else if(!await askConfirm('Hapus catatan utang ini?',{okText:'Ya, Hapus'}))return;
 const _snap=_bdpAtomicSnapshot(['debts','bills','piutang']);
 if(d&&d.billId){BillDebtPiutangCanonicalWriter.removeById('bills',d.billId);}
 BillDebtPiutangCanonicalWriter.removeById('debts',id);
 const _persistOk=save();
 if(_persistOk===false){_bdpAtomicRestore(_snap);toast('⚠️ Utang tidak dihapus karena state sudah berubah. Data dikembalikan; muat ulang lalu coba lagi.');return false;}
+if(_kasMode==='cancel'&&d)DebtCashSync.cancelKasTx(d); // S3280+: transaksi kas dibatalkan hanya setelah penghapusan baris berhasil tersimpan
 Debt.renderList();renderKekayaanBersih();hitungZakatMaal();renderBillList();checkBills();
 if(typeof AIBus!=="undefined")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"utang",action:"delete",deletedId:id,amount:d&&d.nilai});
 },
@@ -1011,6 +1040,7 @@ return(D.bills||[]).filter(b=>b.kind==='cicilan'&&b.sisaTenor!=null&&b.sisaTenor
 // S3279: susun daftar jadi seksi (Wajib dibayar / Titipan / Bagi hasil) + kartu kelompok per kreditur dgn riwayat lengkap.
 // Murni tampilan: total & rumus utang tidak berubah. DebtLedger belum dimuat -> daftar datar seperti sebelumnya.
 _composeRows(list,rowsArr,billRowsHtml,billOutstanding,billCount){
+if(typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.chip==='function')rowsArr=rowsArr.map((h,i)=>h+DebtCashSync.chip('debt',list[i]));
 const flat=()=>rowsArr.join('')+billRowsHtml;
 if(typeof DebtLedger==='undefined'||!DebtLedger||typeof DebtLedger.compose!=='function')return flat();
 try{

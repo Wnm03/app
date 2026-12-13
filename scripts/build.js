@@ -13,6 +13,7 @@ const GROUP_A = [
   'modules/finance/finance-cross-entity-atomic.js',
   'modules/finance/bill-debt-piutang-canonical-writer.js',
   'modules/finance/debt-ledger.js',
+  'modules/finance/debt-cash-sync.js',
   'modules/finance/bill-debt-piutang-reconciler.js',
   'modules/shared/pwa-ux-performance.js',
   'modules/shared/a11y-action-controls.js',

@@ -119,3 +119,13 @@ test('UI Debt.renderList & Piutang.renderList memakai seksi + kartu kelompok (fi
   const p = els.piutangList.innerHTML;
   assert.match(p, /Tagihan ke orang/); assert.match(p, /Talangan Dana Titipan/); assert.match(p, /5× piutang/);
 });
+
+test('event CATATAN: bila hanya ditambah, tampilkan bagian tambahannya', () => {
+  const D = { debts: [{ id: 1, name: 'x', nilai: 1, tanggal: '2026-01-01', catatan: 'awal' }], piutang: [] };
+  const { DebtLedger: L } = load(D);
+  L.sync();
+  D.debts[0].catatan = 'awal | Dikoreksi 12-12-2026: A -> B'; L.sync();
+  assert.equal(D.debts[0].riwayat.at(-1).ke, '+ Dikoreksi 12-12-2026: A -> B');
+  D.debts[0].catatan = 'diganti total'; L.sync();
+  assert.equal(D.debts[0].riwayat.at(-1).ke, 'diganti total');
+});

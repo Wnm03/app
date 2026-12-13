@@ -1,4 +1,5 @@
 // sheets-sync.js — Integrasi Google Sheets: koneksi OAuth, sinkronisasi push/pull data D.* ke/dari
+/* global sheetsWriteLaporan */
 // Google Spreadsheet. Dipisah dari features-sheets-pwa-selftest.js (Sesi 2 restrukturisasi folder,
 // blok 1/5 — lihat docs/AUDIT-SESI-1-features-sheets-pwa-selftest.js) murni pengelompokan ulang
 // file, BUKAN perubahan perilaku. PENTING: file ini HARUS dimuat sesuai urutan build.js
@@ -99,14 +100,15 @@ async function sheetsEnsureTabs(ssId){
 const meta=await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}?fields=sheets.properties.title,sheets.properties.sheetId,sheets.properties.gridProperties.rowCount`);
 const sheetMetaMap={};
 (meta.sheets||[]).forEach(s=>{ sheetMetaMap[s.properties.title]={sheetId:s.properties.sheetId,rowCount:(s.properties.gridProperties&&s.properties.gridProperties.rowCount)||1000}; });
-const missing=SHEETS_MODULES.filter(m=>!(m in sheetMetaMap));
+const missing=SHEETS_MODULES.concat([SHEETS_SUMMARY_TAB]).filter(m=>!(m in sheetMetaMap));
 if(missing.length){
 const addRequests=missing.map(m=>{
+if(m===SHEETS_SUMMARY_TAB) return {addSheet:{properties:{title:m,index:0,gridProperties:{rowCount:60,columnCount:6}}}};
 const needed=(D[m]||[]).length+1+SHEETS_ROW_BUFFER;
 return {addSheet:{properties:{title:m,gridProperties:{rowCount:Math.max(1000,needed),columnCount:26}}}};
 });
 const addRes=await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:addRequests})});
-(addRes.replies||[]).forEach(r=>{ if(r.addSheet) sheetMetaMap[r.addSheet.properties.title]={sheetId:r.addSheet.properties.sheetId,rowCount:(r.addSheet.properties.gridProperties&&r.addSheet.properties.gridProperties.rowCount)||1000}; });
+(addRes.replies||[]).forEach(r=>{ if(r.addSheet) sheetMetaMap[r.addSheet.properties.title]={sheetId:r.addSheet.properties.sheetId,rowCount:(r.addSheet.properties.gridProperties&&r.addSheet.properties.gridProperties.rowCount)||1000,isNew:true}; });
 }
 const headerData=SHEETS_MODULES.map(m=>{
 const header=sheetsHeaderFor(m);
@@ -138,6 +140,38 @@ _saveGuards['sheetsSync']=false;
 _saveGuards['sheetsSync']=false;
 toast('❌ Gagal sync ke Sheets: '+e.message);
 }
+}
+// S3284: terapkan tampilan rapi (sekali per versi format / saat tab baru dibuat) + tulis tab Ringkasan.
+// Gagal di sini TIDAK boleh menggagalkan sync data: dibungkus try/catch oleh pemanggil.
+const SHEETS_FORMAT_BATCH=100;
+async function sheetsBatchRequests(ssId,requests){
+for(let i=0;i<requests.length;i+=SHEETS_FORMAT_BATCH){
+await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requests:requests.slice(i,i+SHEETS_FORMAT_BATCH)})});
+}
+}
+async function sheetsApplyFormatting(ssId,sheetMetaMap){
+const meta=await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}?fields=sheets(properties.sheetId,bandedRanges.bandedRangeId)`);
+const bandsBySheet={};
+(meta.sheets||[]).forEach(s=>{ bandsBySheet[s.properties.sheetId]=(s.bandedRanges||[]).map(b=>b.bandedRangeId); });
+const reqs=[];
+SHEETS_MODULES.forEach(m=>{
+const sm=sheetMetaMap[m];
+if(!sm)return;
+sheetsBuildFormatRequests(m,sm.sheetId,bandsBySheet[sm.sheetId]).forEach(r=>reqs.push(r));
+});
+const sum=sheetMetaMap[SHEETS_SUMMARY_TAB];
+if(sum) sheetsBuildSummaryFormatRequests(sum.sheetId,bandsBySheet[sum.sheetId]).forEach(r=>reqs.push(r));
+await sheetsBatchRequests(ssId,reqs);
+}
+async function sheetsWriteSummary(ssId,sheetMetaMap,syncedAtIso){
+const sum=sheetMetaMap[SHEETS_SUMMARY_TAB];
+if(!sum)return;
+const tabIds={};
+SHEETS_MODULES.forEach(m=>{ if(sheetMetaMap[m]) tabIds[m]=sheetMetaMap[m].sheetId; });
+let when=syncedAtIso;
+try{ when=new Date(syncedAtIso).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'; }catch(e){ console.warn('sheetsWriteSummary: format waktu gagal, pakai ISO',e); }
+const values=sheetsBuildSummaryValues(tabIds,D.profile&&D.profile.nama,when);
+await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}/values:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({valueInputOption:'USER_ENTERED',data:[{range:`${SHEETS_SUMMARY_TAB}!A1:E${values.length}`,values}]})});
 }
 const SHEETS_WRITE_CHUNK=400;
 async function _sheetsSyncInner(silent){
@@ -210,6 +244,22 @@ totalOrphanDeleted+=deleteRequests.length;
 }catch(e){
 console.error(`sheetsSyncNow: modul "${modKey}" gagal ditulis:`,e);
 failedModules.push(modKey+': '+e.message);
+}
+}
+try{
+const needFmt=(D.googleSheets.fmtVersion||0)<SHEETS_FMT_VERSION||Object.keys(sheetMetaMap).some(k=>sheetMetaMap[k]&&sheetMetaMap[k].isNew);
+if(needFmt){ _prog('⏳ Merapikan tampilan Spreadsheet...'); await sheetsApplyFormatting(ssId,sheetMetaMap); D.googleSheets.fmtVersion=SHEETS_FMT_VERSION; }
+await sheetsWriteSummary(ssId,sheetMetaMap,nowIso);
+}catch(e){
+console.error('sheetsSync: tampilan/ringkasan gagal (data tetap tersinkron):',e);
+if(!silent)toast('⚠️ Data tersinkron, tapi merapikan tampilan gagal: '+String(e&&e.message||e).slice(0,160));
+}
+// S3287: tab "Laporan" bergrafik. Terpisah dari try di atas: gagal di sini tidak membatalkan sync data.
+if(typeof ensureLaporanLengkapScripts==='function'){
+try{ _prog('⏳ Menyusun tab Laporan...'); await ensureLaporanLengkapScripts(); await sheetsWriteLaporan(ssId); }
+catch(e){
+console.error('sheetsSync: tab Laporan gagal (data tetap tersinkron):',e);
+if(!silent)toast('⚠️ Data tersinkron, tapi tab Laporan gagal: '+String(e&&e.message||e).slice(0,160));
 }
 }
 D.googleSheets.lastSync=new Date().toISOString();

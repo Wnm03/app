@@ -57,7 +57,7 @@ const DebtLedger = (function () {
   function groupKey(r) { return 'nm:' + _norm(_displayName(r)); }
   function _isAuto(r) { return !!(r && (r.autoTxId != null || r.autoBillId != null || r.autoTitipanBorrowingId != null || r.linkedAssetId || r.linkedInvestmentId || r.linkedAccountId || r.renovBagiProjectId != null)); }
   function _snap(r) {
-    return { n: Math.round(Number(r.nilai) || 0), l: !!r.lunas, nm: String(r.name || ''), jt: String(r.jatuhTempo || ''), ct: String(r.catatan || '') };
+    return { n: Math.round(Number(r.nilai) || 0), l: !!r.lunas, nm: String(r.name || ''), jt: String(r.jatuhTempo || ''), ct: String(r.catatan || ''), lt: r.linkedTxId == null ? null : String(r.linkedTxId), po: r.linkedPayoffTxId == null ? null : String(r.linkedPayoffTxId) };
   }
   function _trim(r) {
     if (r.riwayat.length <= MAX_EVENTS) return;
@@ -79,11 +79,25 @@ const DebtLedger = (function () {
     if (prev.l !== cur.l) ev.push({ k: cur.l ? 'LUNAS' : 'BUKA' });
     if (prev.nm !== cur.nm) ev.push({ k: 'NAMA', dari: prev.nm, ke: cur.nm });
     if (prev.jt !== cur.jt) ev.push({ k: 'TEMPO', dari: prev.jt, ke: cur.jt });
-    if (prev.ct !== cur.ct) ev.push({ k: 'CATATAN', ke: cur.ct.slice(0, 160) });
+    if (prev.ct !== cur.ct) ev.push({ k: 'CATATAN', ke: (prev.ct && cur.ct.indexOf(prev.ct) === 0) ? '+ ' + cur.ct.slice(prev.ct.length).replace(/^[\s|]+/, '').slice(0, 160) : cur.ct.slice(0, 160) });
+    if (prev.lt !== undefined && prev.lt !== cur.lt) ev.push({ k: 'KAS', fase: 'awal', ke: cur.lt });
+    if (prev.po !== undefined && prev.po !== cur.po) ev.push({ k: 'KAS', fase: 'lunas', ke: cur.po });
     if (!ev.length) return false;
     ev.forEach((e) => { e.t = Date.now(); e.tgl = today; r.riwayat.push(e); });
     _trim(r);
     r.rwSnap = cur;
+    return true;
+  }
+  // Catat event eksplisit (mis. BAYAR sebagian) bersama perubahan datanya, tanpa event NILAI/LUNAS ganda.
+  function record(r, ev, mutate) {
+    if (!r || typeof r !== 'object' || !ev) { if (typeof mutate === 'function') mutate(r); return false; }
+    const today = _today();
+    _syncRow(r, today);
+    if (typeof mutate === 'function') mutate(r);
+    ev.t = Date.now(); ev.tgl = today;
+    r.riwayat.push(ev);
+    _trim(r);
+    r.rwSnap = _snap(r);
     return true;
   }
   // Dipanggil dari save() (gerbang tunggal semua jalur: manual, sinkron titipan, transaksi sumber diedit).
@@ -129,6 +143,8 @@ const DebtLedger = (function () {
       case 'NAMA': return 'Nama "' + _esc(e.dari) + '" → "' + _esc(e.ke) + '"';
       case 'TEMPO': return 'Jatuh tempo ' + _esc(e.dari || '—') + ' → ' + _esc(e.ke || '—');
       case 'CATATAN': return 'Catatan diubah: ' + _esc(e.ke || '(kosong)');
+      case 'KAS': return (e.fase === 'lunas' ? 'Pelunasan' : 'Pencatatan awal') + (e.ke ? ' tercatat ke arus kas (transaksi #' + _esc(e.ke) + ')' : ' di arus kas dibatalkan');
+      case 'BAYAR': return (e.arah === 'terima' ? 'Diterima sebagian ' : 'Dibayar sebagian ') + _fmt(e.jml) + ' · sisa ' + _fmt(e.sisa) + (e.lunas ? ' (lunas)' : '') + (e.tx ? ' · kas #' + _esc(e.tx) : '');
       case 'HAPUS': return 'Dihapus: ' + _esc(e.ref && e.ref.name) + ' ' + _fmt(e.ref && e.ref.nilai);
       default: return _esc(e.k);
     }
@@ -192,7 +208,7 @@ const DebtLedger = (function () {
     });
     return out;
   }
-  return { classify, groupKey, sync, noteRemoved, timeline, groupTimeline, eventText, compose, SECTIONS };
+  return { classify, groupKey, record, sync, noteRemoved, timeline, groupTimeline, eventText, compose, SECTIONS };
 })();
 if (typeof window !== 'undefined') window.DebtLedger = DebtLedger;
 if (typeof module !== 'undefined' && module.exports) module.exports = DebtLedger;
