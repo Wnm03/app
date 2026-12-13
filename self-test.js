@@ -700,6 +700,10 @@ call:()=>{ InvestmentListUI.openModal(); }},
 call:()=>{ InvestmentTxUI.open(); }},
 {label:'InvestmentWatchUI.openModal()',id:'investmentWatchModal',
 call:()=>{ InvestmentWatchUI.openModal(); }},
+// openAllocation() butuh transaksi laba/rugi terealisasi; sweep hanya menguji modalnya buka/tutup, tanpa data dummy.
+{label:'Alokasi laba/rugi pemilik (buka overlay)',id:'investmentOwnerAllocationModal',
+call:()=>{ openModal('investmentOwnerAllocationModal'); },
+close:()=>{ closeModal('investmentOwnerAllocationModal'); }},
 // S487: titipanCommitmentModal & titipanReturnModal ("\ud83d\udcb0 Pokok Dana Titipan" /
 // "\u21a9\ufe0f Catat Pengembalian Dana Titipan", dibuat S485d/S486) belum terdaftar di sweep
 // manapun -- terdeteksi "(kelengkapan cakupan) modal belum terdaftar" di Tes Buka/Tutup

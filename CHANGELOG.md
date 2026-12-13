@@ -1,3 +1,7 @@
+## S3331 — Sweep modal: daftarkan investmentOwnerAllocationModal (build 3331)
+- Tes Buka/Tutup Modal melaporkan modal alokasi laba/rugi pemilik belum masuk sweep. Ditambah ke `MODULE_METHOD_MODAL_SPECS` (buka/tutup overlay saja; `openAllocation()` tidak diuji sweep).
+- Tes: `tests/s3331-modal-sweep-alokasi-pemilik.test.js` (2).
+
 ## S3192 — Logo aplikasi baru + lencana kunci pokok di daftar Investasi (kumulatif di patch S3191, build 3193)
 - Logo: `icon-192.svg`/`icon-512.svg` diganti logo-wnm-geser50.svg (hitam penuh, aman untuk maskable); `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` dirender ulang dari SVG yang sama (192/512/180). Nama file & manifest tidak berubah.
 - Daftar holding Investasi: bila ada kunci pokok, baris pemilik menampilkan "🔒 Pokok terkunci Rp X" (berlaku) atau peringatan merah "Kunci pokok tidak berlaku" (memakai `Investment.ownerLockStatus`, baca-saja).
