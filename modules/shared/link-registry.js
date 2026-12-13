@@ -70,6 +70,11 @@ const LINK_REGISTRY=[
 {id:'piutang.autoBillId',from:'piutang',path:'autoBillId',to:['bills','billsArchive'],del:'nullify'},
 {id:'piutang.autoTxId',from:'piutang',path:'autoTxId',to:'transactions',del:'nullify'},
 {id:'piutang.linkedPayoffTxId',from:'piutang',path:'linkedPayoffTxId',to:'transactions',del:'nullify'},
+{id:'debt.linkedTxId',from:'debts',path:'linkedTxId',to:'transactions',del:'nullify',note:'S3289: transaksi asal (S3280 catat susulan)'},
+{id:'debt.linkedPayoffTxId',from:'debts',path:'linkedPayoffTxId',to:'transactions',del:'nullify',note:'S3289'},
+{id:'debt.kasTx',from:'debts',path:'kasTx[]',to:'transactions',del:'nullify',note:'S3289: pembayaran sebagian (S3280)'},
+{id:'piutang.linkedTxId',from:'piutang',path:'linkedTxId',to:'transactions',del:'nullify',note:'S3289'},
+{id:'piutang.kasTx',from:'piutang',path:'kasTx[]',to:'transactions',del:'nullify',note:'S3289: penerimaan sebagian (S3280)'},
 {id:'asset.accountId',from:'assets',path:'accountId',to:'accounts',del:'migrate',guarded:true},
 {id:'asset.investmentId',from:'assets',path:'investmentId',to:'investments',del:'nullify'},
 {id:'asset.migratedToInvestmentId',from:'assets',path:'_migratedToInvestmentId',to:'investments',del:'nullify'},
@@ -86,6 +91,11 @@ const LINK_REGISTRY=[
 {id:'sewaKios.unit.accountId',from:'sewaKios.units',path:'accountId',to:'accounts',del:'migrate',guarded:true},
 {id:'renov.item.accountId',from:'renovProjects.items',path:'accountId',to:'accounts',del:'migrate',guarded:true,dh:'ada'},
 {id:'renov.payment.accountId',from:'renovProjects.items.payments',path:'accountId',to:'accounts',del:'migrate',guarded:true},
+{id:'investmentTx.accountId',from:'investmentTx',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292: delAcc memindahkan'},
+{id:'servis.checklist.accountId',from:'servisLogs.checklist',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292'},
+{id:'renov.labaLedger.accountId',from:'renovProjects.labaLedger',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292'},
+{id:'renov.pencairanFinal.sumberAkunId',from:'renovProjects.pencairanFinal',path:'sumberAkunId',to:'accounts',del:'migrate',guarded:true,note:'S3292: akun asal transfer pencairan'},
+{id:'renov.pencairanFinal.row.accountId',from:'renovProjects.pencairanFinal.rows',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292'},
 {id:'renov.payment.txId',from:'renovProjects.items.payments',path:'txId',to:'transactions',del:'keep'},
 {id:'titipanCommitment.ownerId',from:'titipanCommitments',path:'ownerId',to:'ownerRegistry',del:'block'}
 ];

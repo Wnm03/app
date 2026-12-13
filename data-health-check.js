@@ -93,7 +93,8 @@ issues.push({level:'warn',title:'Transaksi tertaut ke Aset Multi-Owner yang redu
 // akun single-owner atau transaksi sebelum fitur ini ada) -> blok ini
 // di-skip sepenuhnya (`if(t.deductionOwnerId)`), TETAP dianggap VALID,
 // bukan error.
-if(t.deductionOwnerId){
+// S3293: talangan Dana Titipan (tx-renov.js: deductionOwnerId=titipanLinkId=pemilik titipan) memang dibayar dari akun SENDIRI -> pemilik potongan bukan pemilik akun itu by design, bukan data salah.
+if(t.deductionOwnerId&&!(t.titipanTalangan===true&&t.titipanLinkId!=null&&sameId(t.titipanLinkId,t.deductionOwnerId))){
 const dOwnerAcc=_dhL(D.accounts).find(a=>sameId(a.id,t.accountId));
 if(!dOwnerAcc){
 // B. account tidak ditemukan -- t.accountId sendiri sudah ditandai error

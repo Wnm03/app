@@ -136,6 +136,7 @@ const GROUP_B = [
   'modules/finance/polis-proteksi.js',
   'modules/finance/deficit-notif-bridge.js',
   'modules/vehicle/service-category-restore-reconciler-s2451.js',
+  'modules/shared/restore-progress.js', // S3295: jejak tahap restore (dimuat sebelum backup-restore.js)
   'modules/shared/backup-restore.js',
   'modules/shared/backup-history-api.js',
   'modules/shared/backup-health-api.js',

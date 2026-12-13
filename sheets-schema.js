@@ -376,9 +376,28 @@ case 'gajiMingguanHistory':return sum('total','Total gaji');
 default:return ['',''];
 }
 }
+// S3294: pemisah argumen rumus mengikuti locale spreadsheet. Locale koma-desimal (id_ID, de_DE, dst.) memakai ";" -- rumus berkoma di sana jadi #ERROR! "Error mengurai formula".
+function sheetsFormulaSepForLocale(locale){
+try{
+const loc=String(locale||'').replace('_','-');
+if(!loc)return ',';
+return new Intl.NumberFormat(loc).format(1.1).indexOf(',')>=0?';':',';
+}catch(e){return ',';}
+}
+// Ganti koma pemisah argumen (di luar tanda kutip) dengan sep. Teks di dalam "..." tidak diubah.
+function sheetsLocalizeFormula(f,sep){
+if(typeof f!=='string'||f.charAt(0)!=='='||!sep||sep===',')return f;
+let out='',q=false;
+for(let i=0;i<f.length;i++){
+const ch=f.charAt(i);
+if(ch==='"')q=!q;
+out+=(!q&&ch===',')?sep:ch;
+}
+return out;
+}
 const SHEETS_SUMMARY_HEADER_ROW=5; // baris 1-indeks tempat header tabel
 // Nilai tab Ringkasan (ditulis USER_ENTERED: rumus hidup, selalu ikut isi tab). tabIds = {modul:sheetId} utk tautan ke tab.
-function sheetsBuildSummaryValues(tabIds,nama,syncedAtText){
+function sheetsBuildSummaryValues(tabIds,nama,syncedAtText,sep){
 const rows=[];
 rows.push(['Ringkasan Data Keluarga '+(nama||''),'','','','']);
 rows.push(['Terakhir sinkron',syncedAtText||'-','','','']);
@@ -397,7 +416,7 @@ rows.push(['Total pemasukan','','',`=IFERROR(SUMIF(${t('type')},"income",${t('am
 rows.push(['Total pengeluaran','','',`=IFERROR(SUMIF(${t('type')},"expense",${t('amount')}),0)`,'type = expense']);
 const r1=SHEETS_SUMMARY_HEADER_ROW+SHEETS_MODULES.length+3;
 rows.push(['Selisih (pemasukan − pengeluaran)','','',`=D${r1}-D${r1+1}`,'Transfer antar akun tidak dihitung']);
-return rows;
+return rows.map(r=>r.map(c=>sheetsLocalizeFormula(c,sep)));
 }
 // Format tab Ringkasan (judul, header tabel, lebar kolom, format Rp, tanpa garis kisi, tab paling depan).
 function sheetsBuildSummaryFormatRequests(sheetId,existingBandIds){

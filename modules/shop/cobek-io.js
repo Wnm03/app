@@ -170,6 +170,10 @@ if(typeof scrollTabBarIntoView==='function') scrollTabBarIntoView(_activeBtn);
 const shopBc=document.getElementById('shopBreadcrumbSub');
 if(shopBc)shopBc.textContent=SHOP_TAB_LABEL[t]||t;
 ['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi'].forEach(x=>{const elx=document.getElementById('shopTab-'+x);if(elx){elx.classList.toggle('u-dnone', x!==t);elx.style.display='';}});
+// Butir 4: hero Shop (3 pintasan) berada di level halaman; hanya relevan di tab Kasir.
+// Seluruh hero disembunyikan di tab lain (menyembunyikan tombolnya saja meninggalkan kotak kosong).
+const _shopHero=document.getElementById('shopDomainHero');
+if(_shopHero){_shopHero.classList.toggle('u-dnone',t!=='kasir');_shopHero.style.display=(t==='kasir')?'':'none';} // inline: layer tema memberi .pwa-domain-hero display:grid yang mengalahkan .u-dnone; styles.css sudah di batas 180000 B
 if(t==='kasir')Kasir.render();
 if(t==='etalase')renderProductList();
 if(t==='kulak'&&typeof ShopPurchaseCompare!=='undefined')ShopPurchaseCompare.render();

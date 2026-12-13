@@ -2301,3 +2301,6 @@ html body #page-shop[data-active-shop-tab="etalase"] .shop-kpi-strip > .shop-gri
   html body[data-theme] .servis-reminder-list .u-flex > .btn-ghost:first-child { flex: 0 0 auto; white-space: nowrap; }
   html body[data-theme] .servis-reminder-list .u-flex > .btn-ghost:not(:first-child) { min-width: 0; }
 }
+
+/* S3321: logo putih -> hitam di tema terang */
+body[data-theme="light"] img[src="logo-app.svg"],body[data-theme="modern"] img[src="logo-app.svg"]{filter:invert(1)}

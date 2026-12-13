@@ -170,7 +170,10 @@ const tabIds={};
 SHEETS_MODULES.forEach(m=>{ if(sheetMetaMap[m]) tabIds[m]=sheetMetaMap[m].sheetId; });
 let when=syncedAtIso;
 try{ when=new Date(syncedAtIso).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB'; }catch(e){ console.warn('sheetsWriteSummary: format waktu gagal, pakai ISO',e); }
-const values=sheetsBuildSummaryValues(tabIds,D.profile&&D.profile.nama,when);
+// S3294: pemisah argumen rumus mengikuti locale spreadsheet (id_ID dst. pakai ";"); gagal baca locale -> koma.
+let sep=',';
+try{ const lm=await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}?fields=properties.locale`); sep=sheetsFormulaSepForLocale(lm&&lm.properties&&lm.properties.locale); }catch(e){ console.warn('sheetsWriteSummary: locale tidak terbaca, pakai koma',e); }
+const values=sheetsBuildSummaryValues(tabIds,D.profile&&D.profile.nama,when,sep);
 await sheetsFetch(`https://sheets.googleapis.com/v4/spreadsheets/${ssId}/values:batchUpdate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({valueInputOption:'USER_ENTERED',data:[{range:`${SHEETS_SUMMARY_TAB}!A1:E${values.length}`,values}]})});
 }
 const SHEETS_WRITE_CHUNK=400;

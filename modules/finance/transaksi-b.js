@@ -35,6 +35,8 @@ _txSaving=false;
 }
 }
 async function _saveTxInner(){
+// S3291 (T2-06): pertahanan berlapis bila form edit terbuka dari jalur lain.
+if(txEditId&&typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.editBlockMessage==='function'){const _eb=DebtCashSync.editBlockMessage(txEditId);if(_eb){toast(_eb,7000);return;}}
 // S2728: hitung ulang panel tautan dari teks kategori/sub TERKINI (blur 150ms bisa belum jalan).
 if(typeof updateTxVehiclePanels==='function')updateTxVehiclePanels();
 evalAmtExpr('txAmt');

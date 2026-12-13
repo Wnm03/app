@@ -739,7 +739,11 @@ const hasLinkedData=D.transactions.some(t=>t.accountId===acc.id)
 ||(D.debts||[]).some(d=>d&&d.linkedAccountId===acc.id)
 ||(D.eduFunds||[]).some(f=>f&&f.accountId===acc.id)
 ||((D.sewaKios&&D.sewaKios.units)||[]).some(u=>u&&u.accountId===acc.id)
-||(D.renovProjects||[]).some(p=>p&&(p.items||[]).some(it=>it&&(it.accountId===acc.id||(Array.isArray(it.payments)&&it.payments.some(x=>x&&x.accountId===acc.id)))));
+||(D.renovProjects||[]).some(p=>p&&(p.items||[]).some(it=>it&&(it.accountId===acc.id||(Array.isArray(it.payments)&&it.payments.some(x=>x&&x.accountId===acc.id)))))
+// S3292: investmentTx, checklist servis, labaLedger & pencairanFinal renovasi juga menyimpan accountId.
+||(D.investmentTx||[]).some(t=>t&&t.accountId===acc.id)
+||(D.servisLogs||[]).some(s=>s&&Array.isArray(s.checklist)&&s.checklist.some(c=>c&&c.accountId===acc.id))
+||(D.renovProjects||[]).some(p=>p&&((Array.isArray(p.labaLedger)&&p.labaLedger.some(e=>e&&e.accountId===acc.id))||(p.pencairanFinal&&(p.pencairanFinal.sumberAkunId===acc.id||(Array.isArray(p.pencairanFinal.rows)&&p.pencairanFinal.rows.some(r=>r&&r.accountId===acc.id))))));
 // FIX (delacc-linked-titipan-debt-audit): baris Buku Utang "Dana titipan akun"
 // (D.debts[].linkedAccountId, ditulis TitipanSync.reconcileAccounts() -- lihat
 // modules/finance/titipan-sync.js) TIDAK PERNAH dicek/dimigrasikan di sini,
@@ -785,6 +789,7 @@ const _accountDeleteSnapshot={
   targets:JSON.stringify(D.targets||[]),
   assets:JSON.stringify(D.assets||[]),
   investments:JSON.stringify(D.investments||[]),
+  investmentTx:JSON.stringify(D.investmentTx||[]),
   cobek:JSON.stringify(D.cobek||[]),
   renovProjects:JSON.stringify(D.renovProjects||[]),
   eduFunds:JSON.stringify(D.eduFunds||[]),
@@ -811,6 +816,10 @@ try{
   ((D.sewaKios&&D.sewaKios.units)||[]).forEach(u=>{if(u&&u.accountId===acc.id)u.accountId=target.id;});
   // Proyek Renovasi: item.accountId & payments[].accountId menyalin accountId transaksi tertaut -> ikut dipindah (1 SOT dgn tx).
   (D.renovProjects||[]).forEach(p=>(p&&p.items||[]).forEach(it=>{if(it.accountId===acc.id)it.accountId=target.id;(Array.isArray(it.payments)?it.payments:[]).forEach(pay=>{if(pay&&pay.accountId===acc.id)pay.accountId=target.id;});}));
+  // S3292: investmentTx, checklist servis, labaLedger & pencairanFinal (akun asal transfer pencairan titipan) ikut dipindah.
+  (D.investmentTx||[]).forEach(t=>{if(t&&t.accountId===acc.id)t.accountId=target.id;});
+  (D.servisLogs||[]).forEach(s=>{if(s&&Array.isArray(s.checklist))s.checklist.forEach(c=>{if(c&&c.accountId===acc.id)c.accountId=target.id;});});
+  (D.renovProjects||[]).forEach(p=>{if(!p)return;(Array.isArray(p.labaLedger)?p.labaLedger:[]).forEach(e=>{if(e&&e.accountId===acc.id)e.accountId=target.id;});const f=p.pencairanFinal;if(f){if(f.sumberAkunId===acc.id)f.sumberAkunId=target.id;(Array.isArray(f.rows)?f.rows:[]).forEach(r=>{if(r&&r.accountId===acc.id)r.accountId=target.id;});}});
   // Audit #5: Dana Pensiun menyimpan accId -> ikut dipindah ke akun tujuan.
   if(D.pensiun&&D.pensiun.accId!==undefined&&D.pensiun.accId!==null&&sameId(D.pensiun.accId,acc.id))D.pensiun.accId=target.id;
   const _saved=save();
@@ -825,6 +834,7 @@ try{
   D.targets=JSON.parse(_accountDeleteSnapshot.targets);
   D.assets=JSON.parse(_accountDeleteSnapshot.assets);
   D.investments=JSON.parse(_accountDeleteSnapshot.investments);
+  D.investmentTx=JSON.parse(_accountDeleteSnapshot.investmentTx);
   D.cobek=JSON.parse(_accountDeleteSnapshot.cobek);
   D.renovProjects=JSON.parse(_accountDeleteSnapshot.renovProjects);
   D.eduFunds=JSON.parse(_accountDeleteSnapshot.eduFunds);

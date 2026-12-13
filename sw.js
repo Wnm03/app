@@ -1,6 +1,6 @@
 // Service Worker - Keluarga W
 // S1818: cache only static app assets; keep navigations fresh when online.
-const CACHE_NAME = 'kw-cache-v3303';
+const CACHE_NAME = 'kw-cache-v3321';
 const CACHE_PREFIX = 'kw-cache-';
 // P1 (S3086): versi build dibaca dari CACHE_NAME; aset JS/CSS ber-?v=<versi aktif> bersifat immutable per build.
 const BUILD_VERSION = CACHE_NAME.replace(CACHE_PREFIX + 'v', '');
@@ -27,6 +27,7 @@ const PRECACHE_URLS = [
   './manifest.json',
   './icon-192.svg',
   './icon-512.svg',
+  './logo-app.svg',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png'

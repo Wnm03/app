@@ -20,11 +20,12 @@ const DebtCashSync = (function () {
   }
   function defaultAccountId() {
     const accs = _accounts();
-    const cash = accs.find((a) => a && String(a.id) === 'acc_cash');
+    // S3290 (T2-04): semua kandidat harus lolos _selfOk (milik sendiri & dihitung di saldo); tanpa kandidat -> '' (tidak ada penawaran kas).
+    const cash = accs.find((a) => a && String(a.id) === 'acc_cash' && _selfOk(a));
     if (cash) return cash.id;
     const byName = accs.find((a) => _selfOk(a) && /^(cash|tunai|kas)\b/i.test(String(a.name || '').trim()));
     if (byName) return byName.id;
-    const first = accs.find(_selfOk) || accs[0];
+    const first = accs.find(_selfOk);
     return first ? first.id : '';
   }
   function accountLabel(id) {
@@ -240,10 +241,10 @@ const DebtCashSync = (function () {
     const sisa = max - amt;
     const lab = isD ? 'Bayar sebagian utang: ' : 'Terima sebagian piutang: ';
     const dt = await _askDate(r, isD ? 'pembayaran' : 'penerimaan');
+    const W = typeof BillDebtPiutangCanonicalWriter !== 'undefined' ? BillDebtPiutangCanonicalWriter : null;
+    if (!W) return false; // S3290 (T2-05): cek writer SEBELUM transaksi dibuat, supaya tidak ada transaksi yatim
     const tx = _create(isD ? 'expense' : 'income', amt, defaultAccountId(), kind, note(lab, r.name, r.catatan, dt) + ' · sisa ' + _fmt(sisa), dt);
     if (!tx) { if (typeof toast === 'function') toast('⚠️ Pembayaran sebagian tidak dapat dicatat'); return false; }
-    const W = typeof BillDebtPiutangCanonicalWriter !== 'undefined' ? BillDebtPiutangCanonicalWriter : null;
-    if (!W) return false;
     W.updateById(key, r.id, (x) => {
       const mut = () => {
         x.kasTx = (Array.isArray(x.kasTx) ? x.kasTx : []).concat([tx]);
@@ -269,8 +270,64 @@ const DebtCashSync = (function () {
     });
     return ch === 0 ? 'cancel' : (ch === 1 ? 'keep' : null);
   }
+  // S3290 (T2-03): transaksi kas "Bayar/Terima sebagian" (kasTx[]) yang dihapus dari Transaksi -> sisa catatan dikembalikan.
+  function partialRefsForTx(txId) {
+    const out = [];
+    if (txId == null || typeof D === 'undefined' || !D) return out;
+    [['debt', 'debts'], ['piutang', 'piutang']].forEach((p) => (D[p[1]] || []).forEach((r) => {
+      if (r && Array.isArray(r.kasTx) && r.kasTx.some((i) => String(i) === String(txId))) out.push({ kind: p[0], key: p[1], rec: r });
+    }));
+    return out;
+  }
+  // S3292: transaksi pelunasan penuh otomatis (linkedPayoffTxId + payoffAuto) juga tidak boleh diedit: nominal berubah sementara catatan tetap "lunas".
+  function payoffRefsForTx(txId) {
+    const out = [];
+    if (txId == null || typeof D === 'undefined' || !D) return out;
+    [['debt', 'debts'], ['piutang', 'piutang']].forEach((p) => (D[p[1]] || []).forEach((r) => {
+      if (r && r.payoffAuto && r.linkedPayoffTxId != null && String(r.linkedPayoffTxId) === String(txId)) out.push({ kind: p[0], key: p[1], rec: r });
+    }));
+    return out;
+  }
+  // S3291 (T2-06) + S3292: transaksi kas "Bayar/Terima sebagian" dan pelunasan penuh otomatis tidak boleh diedit dari layar Transaksi (nominal/akun/jenis mengubah arti pembayaran tanpa menyesuaikan catatan). '' = boleh.
+  function editBlockMessage(txId) {
+    const partialRefs = partialRefsForTx(txId);
+    const seen = {};
+    const refs = partialRefs.concat(payoffRefsForTx(txId)).filter((x) => { const k = x.key + ':' + x.rec.id; if (seen[k]) return false; seen[k] = 1; return true; });
+    if (!refs.length) return '';
+    const names = refs.map((x) => x.rec.name || '(tanpa nama)').join(', ');
+    if (!partialRefs.length) {
+      return '⚠️ Transaksi ini adalah pelunasan ' + names + ' dan tidak dapat diedit langsung. Hapus transaksi ini (catatan dibuka kembali) lalu catat ulang dengan nominal yang benar.';
+    }
+    return '⚠️ Transaksi ini adalah bagian dari pembayaran sebagian ' + names
+      + ' dan tidak dapat diedit langsung. Hapus transaksi ini (sisa utang/piutang dikembalikan otomatis) lalu catat ulang dengan nominal yang benar.';
+  }
+  function _closesRecord(ref, txId) { return !!(ref.rec.lunas && ref.rec.linkedPayoffTxId != null && String(ref.rec.linkedPayoffTxId) === String(txId)); }
+  function deleteWarning(tx, refs) {
+    const amt = Math.round(Number(tx && tx.amount) || 0);
+    return '⚠️ Transaksi ini adalah ' + (tx && tx.type === 'income' ? 'penerimaan sebagian piutang' : 'pembayaran sebagian utang') + ' ' + _fmt(amt) + ' untuk: '
+      + refs.map((x) => x.rec.name || '(tanpa nama)').join(', ') + '. Jika dihapus, ' + refs.map((x) => (_closesRecord(x, tx.id)
+        ? 'catatan ' + (x.rec.name || '') + ' dibuka kembali (belum lunas)'
+        : (x.rec.lunas ? 'catatan ' + (x.rec.name || '') + ' tetap lunas' : 'sisa ' + (x.rec.name || '') + ' bertambah ' + _fmt(amt)))).join('; ') + '. Tetap hapus?';
+  }
+  // Dipanggil di dalam boundary atomic delTx(), sebelum transaksi dibuang dari D.transactions. Return {restored}.
+  function restoreForDeletedTx(tx) {
+    const out = { restored: 0 };
+    if (!tx || tx.id == null) return out;
+    const W = typeof BillDebtPiutangCanonicalWriter !== 'undefined' ? BillDebtPiutangCanonicalWriter : null;
+    if (!W) return out;
+    const amt = Math.round(Number(tx.amount) || 0);
+    partialRefsForTx(tx.id).forEach((ref) => {
+      const closes = _closesRecord(ref, tx.id), wasLunas = !!ref.rec.lunas;
+      W.updateById(ref.key, ref.rec.id, (x) => {
+        x.kasTx = (Array.isArray(x.kasTx) ? x.kasTx : []).filter((i) => String(i) !== String(tx.id));
+        if (closes) { x.lunas = false; x.linkedPayoffTxId = null; x.payoffAuto = false; } else if (!wasLunas) x.nilai = Math.round(Number(x.nilai) || 0) + amt;
+      });
+      out.restored++;
+    });
+    return out;
+  }
   function cancelKasTx(r) { return kasTxAlive(r).filter((id) => reversePayoff(id)).length; }
-  return { partial, partialEligible, askDelete, cancelKasTx, kasTxAlive, similar, defaultAccountId, accountLabel, cashFirst, note, lunasFlowEligible, originEligible, payoffEligible, needsBackfill, createPayoff, createOrigin, reversePayoff, askPayoff, chip, backfill };
+  return { partial, partialRefsForTx, payoffRefsForTx, editBlockMessage, deleteWarning, restoreForDeletedTx, partialEligible, askDelete, cancelKasTx, kasTxAlive, similar, defaultAccountId, accountLabel, cashFirst, note, lunasFlowEligible, originEligible, payoffEligible, needsBackfill, createPayoff, createOrigin, reversePayoff, askPayoff, chip, backfill };
 })();
 if (typeof window !== 'undefined') window.DebtCashSync = DebtCashSync;
 if (typeof module !== 'undefined' && module.exports) module.exports = DebtCashSync;

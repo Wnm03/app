@@ -417,6 +417,8 @@ if(t&&t.bbmLinkId&&typeof analyzeFuelLogChangeImpact==='function'&&typeof descri
 const _bi=analyzeFuelLogChangeImpact({op:'delete',logId:t.bbmLinkId});
 if(_bi&&_bi.newSuspects.length&&!await askConfirm('Transaksi ini tertaut catatan BBM yang ikut terhapus. ⚠️ '+describeFuelImpact(_bi)+' Tetap hapus?',{title:'Catatan BBM ikut terhapus',okText:'Tetap hapus',cancelText:'Batal'}))return;
 }
+// S3290 (T2-03): transaksi ini bagian dari "Bayar/Terima sebagian" utang/piutang -> peringatkan; bila lanjut, sisa catatan dikembalikan di cascade di bawah.
+if(t&&typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.partialRefsForTx==='function'){const _pr=DebtCashSync.partialRefsForTx(t.id);if(_pr.length&&!await askConfirm(DebtCashSync.deleteWarning(t,_pr),{title:'Bagian dari pembayaran sebagian',okText:'Tetap hapus',cancelText:'Batal'}))return;}
 // SESI 432 (audit fitur Transfer Antar Akun): transfer_out/transfer_in
 // SEKARANG dibuat berpasangan lewat `transferPairId` (baru, lihat
 // tx-transfer.js saveTransfer()) -- sebelum sesi ini, delTx() cuma
@@ -497,6 +499,8 @@ removeUnpaidTitipanPinjamUtangForTx(t.id);
 // transaksi sumbernya sekarang ikut membereskan rekaman tertaut (belum lunas ->
 // dihapus; sudah lunas -> hanya dilepas), jadi tidak ada yatim yang tak bisa
 // dihapus. Di dalam boundary atomic (debts/piutang/bills sudah ter-snapshot).
+// S3290 (T2-03): kembalikan sisa utang/piutang yang dikurangi transaksi ini (kasTx), di dalam boundary atomic.
+if(t&&typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.restoreForDeletedTx==='function'){const _rs=DebtCashSync.restoreForDeletedTx(t);if(_rs.restored){if(typeof Debt!=='undefined'&&Debt.renderList)Debt.renderList();if(typeof Piutang!=='undefined'&&Piutang.renderList)Piutang.renderList();if(typeof renderKekayaanBersih==='function')renderKekayaanBersih();if(typeof hitungZakatMaal==='function')hitungZakatMaal();}}
 let linkedPU=null;
 if(t&&typeof removeLinkedPiutangUtangForTx==='function'){
 linkedPU=removeLinkedPiutangUtangForTx(t.id);

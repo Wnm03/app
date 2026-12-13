@@ -661,9 +661,9 @@ try{return (D.renovProjects||[]).filter(p=>p&&Array.isArray(p.labaLedger)&&p.lab
 // S2833 (audit R-04): tandai restore aktif (dibaca pembaruan harian akun) dan SELALU dilepas, apa pun jalur keluarnya.
 async function applyRestoredData(imp){
 const _prevActive=(typeof window!=='undefined'&&window)?window.__kwRestoreActive:undefined;
-try{if(typeof window!=='undefined'&&window)window.__kwRestoreActive=true;}catch(_e){void _e;}
-try{const _r=await _applyRestoredDataCore(imp);if(typeof scheduleShopDemandLoad==='function'){try{scheduleShopDemandLoad();}catch(e){void e;}}return _r;}
-finally{try{if(typeof window!=='undefined'&&window)window.__kwRestoreActive=_prevActive===true;}catch(_e){void _e;}}
+try{if(typeof window!=='undefined'&&window)window.__kwRestoreActive=true;}catch(_e){void _e;}let _restoreOk=false;const _rpSid=typeof restoreProgressEnter==='function'?restoreProgressEnter():null;/* S3295: penanda tahap + kunci (restore-progress.js) */
+try{const _r=await _applyRestoredDataCore(imp);_restoreOk=_r===true;if(typeof scheduleShopDemandLoad==='function'){try{scheduleShopDemandLoad();}catch(e){void e;}}return _r;}
+finally{try{if(typeof window!=='undefined'&&window)window.__kwRestoreActive=_prevActive===true;}catch(_e){void _e;}if(typeof restoreProgressLeave==='function')restoreProgressLeave(_restoreOk,_rpSid);}
 }
 async function _applyRestoredDataCore(imp){
 // init() belongs to the lazily-loaded diagnostic harness; load it explicitly before use.
@@ -680,7 +680,7 @@ let __s2013Stage='start';
 clearS2013RestoreDiagnostic();
 try{if(typeof FinanceCategorySOT!=='undefined'&&FinanceCategorySOT&&typeof FinanceCategorySOT.takeMergeStats==='function')FinanceCategorySOT.takeMergeStats();window.__kwRestoreSvcRefRemap=0;}catch(_e){void _e;}
 const __s2013Diag={startedAt:new Date().toISOString(),stage:__s2013Stage};
-const __s2013SetStage=(stage)=>{__s2013Stage=stage;__s2013Diag.stage=stage;__s2013Diag.updatedAt=new Date().toISOString();};
+const __s2013SetStage=(stage)=>{__s2013Stage=stage;__s2013Diag.stage=stage;__s2013Diag.updatedAt=new Date().toISOString();if(typeof restoreProgressMark==='function')restoreProgressMark(stage);/* S3295 */};
 const __s2013SerializeError=(e)=>({
   name:e&&e.name||'Error',
   message:e&&e.message?String(e.message):String(e??''),
@@ -883,14 +883,14 @@ await _persistAtomicSnapshotWithAux(_restorePersistJson,_restoreAuxEntries);
 // pre-restore local fallback after the atomic commit succeeds; otherwise the
 // next AI read would merge stale pre-restore events back into the restored queue.
 if(typeof aiEventOutboxClearFallback==='function')aiEventOutboxClearFallback();
-var _restoreAtomicCommitted=true;
+var _restoreAtomicCommitted=true;if(typeof restoreProgressMark==='function')restoreProgressMark('atomic-committed',{committed:true});/* S3295: data sudah durable */
 try{if(typeof localStorage!=='undefined')localStorage.setItem('kw_v4',_restorePersistJson);}catch(_lsErr){console.warn('Restore: localStorage fallback gagal',_lsErr);}
 if(typeof lifeOSInvalidateCache==='function'&&_restoredLifeosStore!==undefined)lifeOSInvalidateCache();
 if(typeof eieInvalidateCache==='function'&&_restoredEieStore!==undefined)eieInvalidateCache();
 if(typeof vehicleCatalogInvalidateCache==='function'&&_restoredVehicleCatalogStore!==undefined)vehicleCatalogInvalidateCache();
 if(typeof hondaPdfImportInvalidateCache==='function'&&_restoredHondaPdfImportStore!==undefined)hondaPdfImportInvalidateCache();
 if(typeof invalidateAccBalCache==='function')invalidateAccBalCache();
-await _restoreEnsureInit();
+__s2013SetStage('init-after-restore');await _restoreEnsureInit();
 try{
 const _renovIssues=_restoreRenovRelationIssues();
 if(_renovIssues.length&&typeof showAlertModal==='function')await showAlertModal('Restore selesai, tetapi '+_renovIssues.length+' relasi Renovasi↔transaksi tidak cocok (pembayaran tanpa transaksi atau proyek hilang). Data TIDAK diubah. Buka proyek terkait di Renovasi untuk memeriksanya.',{icon:'⚠️',title:'Periksa Relasi Renovasi'});
@@ -983,16 +983,16 @@ const labelEl=inputEl.labels&&inputEl.labels[0];
 if(labelEl)_scanBtnBusy(labelEl,'Me-restore...');
 inputEl.disabled=true;
 const r=new FileReader();
-let _finished=false;
+let _finished=false;if(typeof restoreProgressBegin==='function')restoreProgressBegin('read-file',{fileBytes:Number(file.size)||0});/* S3295 */
 const _finishRestoreInput=()=>{
 if(_finished)return;
-_finished=true;
+_finished=true;if(typeof restoreProgressRead==='function'){const _pr=restoreProgressRead();if(_pr&&(_pr.stage==='read-file'||_pr.stage==='parse-json'))restoreProgressClear();}/* S3295: hanya jalur pra-restore */
 try{inputEl.value='';}catch(_e){void _e;}
 if(labelEl)_scanBtnIdle(labelEl);
 inputEl.disabled=false;
 };
 r.onload=async ev=>{
-let imp;
+let imp;if(typeof restoreProgressMark==='function')restoreProgressMark('parse-json');/* S3295 */
 try{
 imp=JSON.parse(ev&&ev.target?ev.target.result:'');
 }catch{

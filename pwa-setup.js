@@ -13,9 +13,9 @@ name:'Keluarga '+(D.profile.nama||'W'),
 short_name:'Keluarga '+(D.profile.nama||'W'),
 start_url:location.href.split('#')[0],
 display:'standalone',
-background_color:'#0d0d1a',
-theme_color:'#7c6fef',
-icons:[{src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%237c6fef"/><text x="50" y="65" font-size="50" text-anchor="middle" fill="white">W</text></svg>'),sizes:'192x192',type:'image/svg+xml'}]
+background_color:'#000000',
+theme_color:'#000000',
+icons:[{src:new URL('icon-192.svg',location.href).href,sizes:'192x192',type:'image/svg+xml'}]
 };
 const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
 if(link) link.href=URL.createObjectURL(blob);

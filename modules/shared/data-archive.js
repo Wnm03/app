@@ -125,7 +125,7 @@ return !!(out&&inc&&out.accountId!=null&&inc.accountId!=null&&out.accountId!==in
 function _archiveBuildLinkContext(data){
 const refs=new Set(),keys=new Set(['linkedPayoffTxId','autoTxId','linkedTxId','txId','transactionId','txLinkId','sourceTxId']);
 // S3186 (T4): ledger Dana Titipan (titipanOwnerMovements/titipanBorrowings) menunjuk transaksi lewat sourceTxId dan txIds[].
-const arrayKeys=new Set(['txIds']);
+const arrayKeys=new Set(['txIds','kasTx']); // S3289: kasTx = transaksi "Bayar/Terima sebagian" utang/piutang (S3280)
 const seen=new Set();
 const visit=value=>{
 if(!value||typeof value!=='object'||seen.has(value))return;seen.add(value);

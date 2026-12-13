@@ -894,6 +894,13 @@ const DashboardHub = {
       });
     });
 
+    // Butir 2: kartu "Perlu Perhatian" (#dashHubAttentionWrap) hidup di luar SECTION_GROUPS
+    // sehingga bocor ke keempat tab. Isinya (grup per domain) adalah isi tab Ringkasan, jadi
+    // hanya class yang di-toggle; style.display TIDAK disentuh karena renderer-nya memakai
+    // display:none untuk kondisi "tidak ada item".
+    const _attWrap = document.getElementById('dashHubAttentionWrap');
+    if (_attWrap) _attWrap.classList.toggle('u-dnone', tab !== 'ringkasan');
+
     // Slim mode: Analytics lama + presenter Insight yang tidak lagi menjadi
     // canonical home tetap tersembunyi agar stale DOM tidak bocor saat tab
     // berpindah. Engine/halaman aslinya tetap tersedia.

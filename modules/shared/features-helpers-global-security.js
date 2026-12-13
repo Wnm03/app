@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3285-sheets-data-lengkap-3303';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3285-sheets-data-lengkap-3303';
+const APP_BUILD_VERSION = 's3296-heap-per-tahap-3321';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3296-heap-per-tahap-3321';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -1737,7 +1737,7 @@ refreshCurrentPage();
 // critical first-second startup window. Keduanya tetap otomatis sekali per boot, tetapi
 // diberi jeda agar render awal, input PIN, dan first interaction mendapat prioritas.
 // S3196: pemanggil kini gdriveBootReconnect (token tersimpan dipulihkan; reconnect otomatis hanya utk Sinkron Otomatis, menunggu sentuhan pertama).
-setTimeout(gdriveBootReconnect,3000);
+setTimeout(gdriveBootReconnect,3000);if(typeof restoreInterruptedShowNotice==='function')setTimeout(restoreInterruptedShowNotice,900);/* S3295: restore sebelumnya terhenti -> beri tahu sekali begitu layar utama terlihat */
 }
 async function clearChat(){
 if(!await askConfirm('Reset semua riwayat chat AI?'))return;

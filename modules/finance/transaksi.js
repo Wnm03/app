@@ -1205,6 +1205,8 @@ if(!t)return;
 if(typeof isShopFeatureLoaded==='function'&&!isShopFeatureLoaded()&&typeof hasShopData==='function'&&hasShopData()){whenShopReady(function(){editTx(id);});return;}
 if(t.type==='transfer_in'||t.type==='transfer_out'){toast('⚠️ Transfer antar akun tidak bisa diedit di sini. Hapus & buat ulang kalau salah.');return;}
 if(t.titipanBorrowingRepaymentId){toast('⚠️ Cicilan utang Dana Titipan tidak dapat diedit langsung. Hapus transaksi cicilan lalu catat ulang agar saldo utang tetap sinkron.');return;}
+// S3291 (T2-06): bayar/terima sebagian utang-piutang tidak diedit langsung (sisa catatan bisa tidak sinkron) -> arahkan hapus & catat ulang.
+if(typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.editBlockMessage==='function'){const _eb=DebtCashSync.editBlockMessage(t.id);if(_eb){toast(_eb,7000);return;}}
 if(typeof DanaTitipanOwnerMovementAPI!=='undefined'&&DanaTitipanOwnerMovementAPI.getActiveReallocations().some((m)=>String(m.sourceTxId)===String(t.id))){toast('⚠️ Transaksi ini menjadi sumber realokasi Dana Titipan. Batalkan realokasi terlebih dahulu sebelum mengedit transaksi.');return;}
 txEditId=id;
 _txResetVehicleContext();

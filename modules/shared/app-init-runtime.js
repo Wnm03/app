@@ -26,17 +26,27 @@ __kwRuntimeMaintenanceStopped=false;
 __kwScheduleRuntimeMaintenance(5*60*1000);
 }
 
+// S3295: init() juga dipanggil dari dalam restore (memuat ulang seluruh aplikasi). Selama itu, tiap tahap init menulis penanda
+// restore supaya kalau halaman mati di tengah init(), pembukaan berikutnya tahu di tahap mana. Di luar restore: tidak menulis apa pun.
+function __kwRestoreInitMark(stage){
+if(typeof window!=='undefined'&&window.__kwRestoreActive===true&&typeof restoreProgressMark==='function'){try{restoreProgressMark(stage);}catch(e){void e;}}
+}
+
 async function __kwInitRuntime(){
 // FIX (2026-07-30): tandai boot sudah mulai SEBELUM apa pun lain -- dibaca oleh guard
 // controllerchange di index.html/app_production.html supaya reload anti-flash SW tidak
 // menembak lagi begitu init() (dan showPinScreen()) sudah jalan. Lihat komentar lengkap
 // di blok controllerchange index.html soal bug "PIN muncul 2x".
 window.__kwBooted=true;
+__kwRestoreInitMark('init-load');
 await load();
 if(typeof window!=='undefined'&&window.__kwPersistenceRecoveryRequired===true){
   console.warn('[KW] Boot dihentikan: persistence recovery diperlukan.');
   return;
 }
+// S3295: sisa penanda restore dari halaman yang mati? Catat sebagai diagnostik dan siapkan pesan "Restore Terhenti" (ditampilkan oleh showMain()).
+if(typeof restoreInterruptedBoot==='function'){try{await restoreInterruptedBoot();}catch(e){console.warn('[KW] cek restore terhenti gagal:',e);}}
+__kwRestoreInitMark('init-setup');
 // Dana proyek klien: mulai muat mesinnya (renovasi.js, lazy) SEDINI MUNGKIN supaya halaman pertama langsung memakai angka PRIBADI,
 // bukan angka fisik sekilas. Tanpa proyek klien: tidak memuat apa pun. Dengan PIN: dimuat di belakang layar PIN (tidak ditunggu).
 let __kwMesinKlien=null;
@@ -87,5 +97,6 @@ if(typeof loadApiKeyNoPin==='function'){try{loadApiKeyNoPin();}catch(e){void e;}
 const setup=localStorage.getItem('kw_setup');
 if(!setup){const ob=document.getElementById('onboard');ob.classList.remove('u-dnone');ob.style.display='flex';updateOnboardPreview();return;}
 if(__kwMesinKlien){try{await __kwMesinKlien;}catch(e){void e;/* gagal/lambat: tetap tampil, render ulang menyusul */}}
+__kwRestoreInitMark('init-show-main');
 showMain();
 }

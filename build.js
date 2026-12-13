@@ -347,6 +347,7 @@ const GROUP_B = [
   // relatif thd reminder-notif.js sendiri tidak wajib -- ditaruh berdekatan dgn cash-
   // projection.js biar mengelompok scr logis (finance domain).
   'modules/finance/deficit-notif-bridge.js',
+  'modules/shared/restore-progress.js', // S3295: jejak tahap restore (dimuat sebelum backup-restore.js)
   'modules/shared/backup-restore.js',
 
   // Data Management Core (Sesi ini): Backup History + Backup Health.

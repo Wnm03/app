@@ -1,22 +1,19 @@
 'use strict';
-// S3288: ikon PNG transparan (RGBA) dan logo terpusat.
+// S3321 (mengganti kontrak S3288): ikon instal berlatar hitam; logo dalam aplikasi transparan dan mengikuti tema.
 const test=require('node:test');
 const assert=require('node:assert');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.join(__dirname,'..');
-const tipeWarna=f=>fs.readFileSync(path.join(root,f))[25]; // IHDR: 6 = RGBA, 2 = RGB
-test('ikon instal punya alpha; apple-touch-icon tetap berlatar (iOS)',()=>{
-  assert.strictEqual(tipeWarna('icon-192.png'),6);
-  assert.strictEqual(tipeWarna('icon-512.png'),6);
-  assert.strictEqual(tipeWarna('apple-touch-icon.png'),2);
+const baca=f=>fs.readFileSync(path.join(root,f),'utf8');
+test('ikon instal berlatar (tanpa alpha)',()=>{
+  for(const f of ['icon-192.png','icon-512.png','apple-touch-icon.png'])
+    assert.strictEqual(fs.readFileSync(path.join(root,f))[25],2,f);
+  for(const f of ['icon-192.svg','icon-512.svg']) assert.match(baca(f),/<rect[^>]+fill="#000"/,f);
 });
-test('SVG tanpa latar, viewBox persegi terpusat pada logo',()=>{
-  for(const f of ['icon-192.svg','icon-512.svg']){
-    const s=fs.readFileSync(path.join(root,f),'utf8');
-    const [x,y,w,h]=/viewBox="([^"]+)"/.exec(s)[1].split(' ').map(Number);
-    assert.strictEqual(w,h);
-    assert.ok(Math.abs(x+w/2-973.5)<=1&&Math.abs(y+h/2-963)<=1,f);
-    assert.ok(!/fill="#000"\/><defs>/.test(s),f);
-  }
+test('logo dalam aplikasi transparan, di-precache, dibalik di tema terang',()=>{
+  assert.ok(!/<rect/.test(baca('logo-app.svg')));
+  for(const f of ['index.html','app_production.html']) assert.strictEqual(baca(f).split('<img src="logo-app.svg"').length,3,f);
+  assert.ok(baca('sw.js').includes("'./logo-app.svg'"));
+  assert.match(baca('modern-ui-layer.css'),/data-theme="light"\] img\[src="logo-app\.svg"\][^{]*\{filter:invert\(1\)\}/);
 });
