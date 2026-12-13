@@ -110,7 +110,7 @@ const createdAt=new Date().toISOString();
 return {schemaVersion:SCHEMA_VERSION,archivedAt:createdAt,archivedYears:yearsSorted,...data,backupScope:{kind:'archive-export',partial:true,modules,years:yearsSorted,createdAt}};
 }
 function _archiveTxEffect(t){
-if(!t||t.hitungKas===false)return 0;
+if(!t||!isCashEffective(t))return 0;
 const amount=Number(t.amount);
 if(!Number.isFinite(amount))return 0;
 if(t.type==='income'||t.type==='transfer_in')return amount;
@@ -183,7 +183,7 @@ const removed=[];const kept=[];(current||[]).forEach(row=>{const key=_archiveFin
 return {kept,removed};
 }
 function _archiveBalanceSnapshot(accounts,transactions,today){
-const result={};(accounts||[]).forEach(a=>{if(!a||a.id==null)return;let balance=a.baseBalance!==undefined?a.baseBalance:(a.balance||0);(transactions||[]).forEach(t=>{if(!t||t.accountId!==a.id||t.hitungKas===false||_archiveIsFutureTx(t,today))return;const effect=_archiveTxEffect(t);balance+=effect;});result[String(a.id)]=Number(balance);});return result;
+const result={};(accounts||[]).forEach(a=>{if(!a||a.id==null)return;let balance=a.baseBalance!==undefined?a.baseBalance:(a.balance||0);(transactions||[]).forEach(t=>{if(!t||t.accountId!==a.id||!isCashEffective(t)||_archiveIsFutureTx(t,today))return;const effect=_archiveTxEffect(t);balance+=effect;});result[String(a.id)]=Number(balance);});return result;
 }
 function _archiveSameBalances(before,after){
 const ids=new Set([...Object.keys(before||{}),...Object.keys(after||{})]);for(const id of ids){const a=Number(before[id]),b=Number(after[id]);if(!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)>0.01)return false;}return true;

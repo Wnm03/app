@@ -125,10 +125,10 @@ const ownerSplitLine=(assetSplit&&assetSplit.ok)?`<div class="tx-meta">👥 ${as
 // tx.hitungKas): badge "📝 Catatan saja" utk transaksi yg SENGAJA di-skip dari saldo akun
 // (Sesi T1, recalcAccBalance()) & Pemasukan/Pengeluaran Dashboard (Sesi T2, _dashMonthlyIncExp())
 // -- murni presentasi, 0 logic hitung apa pun di sini, cuma nampilin status yg SUDAH ditentukan
-// t.hitungKas===false biar user tidak bingung kenapa transaksi ini "menghilang" dari saldo/laporan.
+// !isCashEffective(t) biar user tidak bingung kenapa transaksi ini "menghilang" dari saldo/laporan.
 // Scope T3 HANYA txHTML() (dipakai 10 tema lama) sesuai rencana kerja -- txTableRowHTML() (tema
 // "modern"/Ledger Pro, S637) SENGAJA tidak disentuh sesi ini, dicicil terpisah kalau diperlukan.
-const hitungKasBadge=t.hitungKas===false?' <span class="acc-chip">📝 Catatan saja</span>':'';
+const hitungKasBadge=!isCashEffective(t)?' <span class="acc-chip">📝 Catatan saja</span>':'';
 // S574-E: badge "👤 Ditanggung: <nama owner>" di riwayat -- MURNI PRESENTASI,
 // tidak menghitung/split nominal apa pun (beda domain dari assetSplit di
 // atas, lihat AUDIT-S574-PEMILIK-SUMBER-POTONGAN.md §2.5/§7 -- assetId tetap
@@ -244,7 +244,7 @@ const _isProy=(typeof _accTxIsFuture==='function')?_accTxIsFuture(t,(typeof _acc
 const saldoCell=(balAfter!==undefined&&balAfter!==null)?`<td class="tx-amount tx-tbl-saldo num">${fmt(balAfter)}${_isProy?' <span class="acc-chip" title="Transaksi bertanggal setelah hari ini: saldo ini proyeksi, belum masuk saldo akun">proyeksi</span>':''}</td>`:'';
 return`<tr class="tx-tbl-row u-pointer" data-action="editTx" data-args="${escapeHtml(JSON.stringify([t.id]))}">
     <td class="tx-tbl-date" title="${escapeHtml(t.date)}">${fmtTxDateDisplay(t.date)}</td>
-    <td class="tx-tbl-desc"><div class="tx-name">${escapeHtml(icon)} ${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}${typeof txPenanggungBadgeHtml==='function'?txPenanggungBadgeHtml(t):''}${t.hitungKas===false?' <span class="acc-chip">📝 Catatan saja</span>':''}</div><div class="tx-meta">${t.note?escapeHtml(t.note)+' · ':''}${acc?`<span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div></td>
+    <td class="tx-tbl-desc"><div class="tx-name">${escapeHtml(icon)} ${escapeHtml(t.category)}${escapeHtml(subText)}${ownerBadge}${typeof txPenanggungBadgeHtml==='function'?txPenanggungBadgeHtml(t):''}${!isCashEffective(t)?' <span class="acc-chip">📝 Catatan saja</span>':''}</div><div class="tx-meta">${t.note?escapeHtml(t.note)+' · ':''}${acc?`<span class="acc-chip">${escapeHtml(acc.emoji)} ${escapeHtml(acc.name)}</span>`:''}${pmBadge}</div></td>
     <td class="tx-amount ${cls} num">${sign}${fmt(t.amount)}</td>
     ${saldoCell}
     <td class="tx-tbl-del"><button class="tx-del" data-stop="1" data-action="delTx" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Hapus">🗑</button></td>
@@ -748,7 +748,7 @@ return{from:start,to:end};
 // panel "⚙️ Atur" utk pratinjau sebelum Simpan) SENGAJA selalu dihitung
 // fresh, TIDAK ikut nyampah/menimpa cache singleton.
 // Guard hitungKas (Sesi Normalisasi hitungKas T4+, lanjutan): transaksi
-// "Catatan saja" (t.hitungKas===false, 0 pengaruh ke kas/saldo -- lihat
+// "Catatan saja" (!isCashEffective(t), 0 pengaruh ke kas/saldo -- lihat
 // hitungKasBadge di atas) TIDAK BOLEH ikut nge-hitung incAvg/expAvg di
 // bawah -- sebelum guard ini, Perkiraan Pemasukan/Pengeluaran (Financial
 // Forecast) & Proyeksi Saldo 30 Hari (cashflow-projection-presenter.js)
@@ -787,7 +787,7 @@ const accFiltered=accountId&&accountId!=='semua';
 let incTotal=0,expTotal=0,billPaidTotal=0;
 for(const t of (D.transactions||[])){
 const d=new Date(_txPerfDateMs(t));
-if(!(d>=from&&d<=now&&t.hitungKas!==false)||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))continue;
+if(!(d>=from&&d<=now&&isCashEffective(t))||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))continue;
 if(accFiltered&&t.accountId!==accountId)continue;
 if(t.type==='income')incTotal+=t.amount;
 else if(t.type==='expense'){expTotal+=t.amount;if(t.billLinkId)billPaidTotal+=t.amount;}

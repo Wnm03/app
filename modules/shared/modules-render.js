@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3296-heap-per-tahap-3321';
+const MODULE_RENDER_VERSION='s3330-iscasheffective-batch5-3330';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -1359,7 +1359,7 @@ const m=(ctx&&ctx.m!=null)?ctx.m:now.getMonth();
 // S2361: agregasi income/expense satu pass; guard hitungKas & parsing tanggal tetap.
 const txList=D.transactions||[];inc=0;exp=0;
 for(const t of txList){const d=new Date(t.date);
-if(d.getMonth()!==m||d.getFullYear()!==y||t.hitungKas===false)continue;
+if(d.getMonth()!==m||d.getFullYear()!==y||!isCashEffective(t))continue;
 if(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))continue;
 if(t.type==='income')inc+=t.amount;else if(t.type==='expense')exp+=t.amount;}
 if(typeof pencairanKlienBulanSafe==='function')inc+=pencairanKlienBulanSafe(y+'-'+String(m+1).padStart(2,'0'));

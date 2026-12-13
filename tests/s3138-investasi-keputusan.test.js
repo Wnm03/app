@@ -62,7 +62,7 @@ test('#16: restore tanpa kunci investments memberi tahu bahwa holding dipertahan
 test('#25: tabel desktop Uang menampilkan chip Catatan saja', () => {
   const src = read('modules/finance/tx-list-cashflow.js');
   const fn = src.slice(src.indexOf('function txTableRowHTML'), src.indexOf('function txTableHTML'));
-  assert.match(fn, /t\.hitungKas===false\?' <span class="acc-chip">📝 Catatan saja<\/span>'/);
+  assert.match(fn, /!isCashEffective\(t\)\?' <span class="acc-chip">📝 Catatan saja<\/span>'/);
 });
 
 test('Porsi per Pemilik: persen diformat maks 1 desimal (bukan 83.86465934423394%)', () => {

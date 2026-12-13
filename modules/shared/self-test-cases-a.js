@@ -584,7 +584,7 @@ _selfTestAssert(D.partsStock.length===before,'D.partsStock harus kembali ke juml
 const dummyBudget={id:'__selftest_budget__',catIds:['__total__'],limit:1,rollover:false};
 const manual=D.transactions.filter(t=>{
 const d=new Date(t.date);
-return t.type==='expense'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&d.getMonth()===curMonth&&d.getFullYear()===curYear;
+return t.type==='expense'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&d.getMonth()===curMonth&&d.getFullYear()===curYear;
 }).reduce((s,t)=>s+t.amount,0);
 _selfTestAssert(getBudgetUsed(dummyBudget)===manual,'getBudgetUsed() untuk anggaran total harus sama dengan jumlah manual pengeluaran bulan ini');
 _selfTestAssert(getBudgetEffectiveLimit(dummyBudget)===1,'getBudgetEffectiveLimit() tanpa rollover harus sama dengan limit anggaran');
@@ -593,11 +593,11 @@ _selfTestAssert(!D.budgets.some(b=>b.id==='__selftest_budget__'),'Tes tidak bole
 {name:'Anggaran periode (bulanan/tahunan/1x nominal): getBudgetUsed() memakai jendela waktu yg tepat per periode', fn:()=>{
 const manualBulan=D.transactions.filter(t=>{
 const d=new Date(t.date);
-return t.type==='expense'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&d.getMonth()===curMonth&&d.getFullYear()===curYear;
+return t.type==='expense'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&d.getMonth()===curMonth&&d.getFullYear()===curYear;
 }).reduce((s,t)=>s+t.amount,0);
 const manualTahun=D.transactions.filter(t=>{
 const d=new Date(t.date);
-return t.type==='expense'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&d.getFullYear()===curYear;
+return t.type==='expense'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&d.getFullYear()===curYear;
 }).reduce((s,t)=>s+t.amount,0);
 const bBulanan={id:'__selftest_budget_bulanan__',catIds:['__total__'],limit:1,rollover:false,period:'bulanan'};
 const bTahunan={id:'__selftest_budget_tahunan__',catIds:['__total__'],limit:1,rollover:false,period:'tahunan'};

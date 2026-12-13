@@ -20,7 +20,7 @@ function load(file, D) {
   vm.runInContext(file + '\nthis.FI=FI;', ctx);
   return ctx.FI;
 }
-const NEW = read('modules/shared/modules-calc.js');
+const NEW = read('modules/shared/cash-effective.js') + '\n' + read('modules/shared/modules-calc.js');
 const OLD = read('tests/fixtures/s2705-modules-calc-original.js');
 
 function rnd(seed) { let x = seed; return () => (x = (x * 1664525 + 1013904223) % 4294967296) / 4294967296; }

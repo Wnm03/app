@@ -162,7 +162,7 @@ function totalAssetValue(){return Aset.totalValue();}
 // ter-update tiap kali produk ditambah/diedit/dihapus di Etalase — tidak perlu CRUD terpisah.
 function totalInventoriBisnisValue(){return Etalase.totalModalStok();}
 function isNoSpendDay(dateStr){
-return !(D.transactions||[]).some(t=>t&&t.type==='expense'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&String(t.date||'').slice(0,10)===dateStr);
+return !(D.transactions||[]).some(t=>t&&t.type==='expense'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&String(t.date||'').slice(0,10)===dateStr);
 }
 function computeNoSpendLast30(){
 let count=0;

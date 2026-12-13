@@ -17,7 +17,8 @@ test('S2606: account balance remains owned by canonical recalcAccBalance and hon
   assert.ok(calcStart >= 0 && calcEnd > calcStart, '_accCalcBalance must exist');
   assert.match(source.slice(start, end), /_accCalcBalance\(accId,false/);
   const fn = source.slice(calcStart, calcEnd);
-  assert.match(fn, /t\.hitungKas===false/);
+  assert.match(fn, /!isCashEffective\(t\)/); // S3326: guard hitungKas kini lewat predikat tunggal
+  assert.match(read('modules/shared/cash-effective.js'), /t\.hitungKas!==false/);
   assert.match(fn, /transfer_out/);
   assert.match(fn, /transfer_in/);
   assert.match(source, /return OwnershipEngine\.resolve\(acc\)\.type==='SELF'/);

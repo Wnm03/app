@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 function loadBudget(transactions) {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'budget.js'), 'utf8') + '\n;globalThis.__Budget = Budget;';
+  const source = fs.readFileSync(path.join(__dirname, '..', 'modules', 'shared', 'cash-effective.js'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, '..', 'budget.js'), 'utf8') + '\n;globalThis.__Budget = Budget;';
   const context = {
     D: { transactions, budgets: [], categories: { income: [], expense: [
       { id: 'food', name: 'Makan', subs: [{ id: 'snack', name: 'Camilan' }] },

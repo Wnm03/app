@@ -26,6 +26,7 @@ const GROUP_A = [
   'modules/shared/modules-render-b.js',
   'modules/shared/modals.js',
   'modules/shared/select-search.js',
+  'modules/shared/cash-effective.js', // S3326: predikat kas tunggal; WAJIB ada di bundle (dipakai modules-calc & akun)
   'modules/shared/modules-calc.js',
   'modules/shop/shop-canonical-writer.js',
   'modules/shop/cobek-etalase.js',

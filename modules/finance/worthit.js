@@ -105,7 +105,7 @@ incomeAvg(){
 const months=FI.effectiveMonths();
 const now=new Date();
 const from=new Date(now.getFullYear(),now.getMonth()-months+1,1);
-const txs=D.transactions.filter(t=>{const ms=typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(String(t.date||'')+'T00:00:00').getTime();const d=new Date(ms);return d>=from&&d<=now&&t.hitungKas!==false;});
+const txs=D.transactions.filter(t=>{const ms=typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(String(t.date||'')+'T00:00:00').getTime();const d=new Date(ms);return d>=from&&d<=now&&isCashEffective(t);});
 // T-A: pencairan laba proyek klien (entri ledger, bukan transaksi) ikut income pribadi pada jendela yang sama.
 const cair=(typeof pencairanKlienRentangSafe==='function'&&typeof _ymdLocal==='function')?pencairanKlienRentangSafe(_ymdLocal(from),_ymdLocal(now)):0;
 // T4 (temuan 4): guard hitungKas:false ("Catatan saja") + pembagi jujur yang sama dgn computeCashflowForecast.

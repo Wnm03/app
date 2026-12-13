@@ -39,7 +39,7 @@ const f=getLaporanFilters();
 const txs=D.transactions.filter(t=>{const d=new Date(typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(String(t.date||'')+'T00:00:00').getTime());return d>=from&&d<=to&&t.type!=='transfer_in'&&t.type!=='transfer_out'&&txMatchesFilters(t,f);});
 const rows=[['Tanggal','Tipe','Kategori','Subkategori','Akun','Metode','Jumlah','Keterangan','Category ID','Subcategory ID','Transaction ID','Import Idempotency Key','Hitung Kas','Aliran Klien'],...txs.map(t=>{
 const accName=D.accounts.find(a=>a.id===t.accountId)?.name||'';
-return[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.subcategory||'',accName,t.payMethod||'tunai',t.amount,t.note||'',t.categoryId||'',t.subcategoryId||'',t.id||'',t.importIdempotencyKey||'',t.hitungKas===false?'Tidak':'Ya',(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))?'Ya':'Tidak'];
+return[t.date,t.type==='income'?'Pemasukan':'Pengeluaran',t.category,t.subcategory||'',accName,t.payMethod||'tunai',t.amount,t.note||'',t.categoryId||'',t.subcategoryId||'',t.id||'',t.importIdempotencyKey||'',!isCashEffective(t)?'Tidak':'Ya',(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))?'Ya':'Tidak'];
 })];
 const blob=new Blob([rows.map(r=>r.map(_reportCsvCell).join(',')).join('\n')],{type:'text/csv'});
 _downloadBackupBlob(blob,'laporan-W-'+_backupTodayStr()+'.csv');

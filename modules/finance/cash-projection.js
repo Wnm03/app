@@ -285,7 +285,7 @@ const _cpEndIso=_cpIso(useSiklus?cycleRange.to:new Date(y,m+1,0));
 const _cpLinkedAcc=(typeof linkedAssetAccountIds==='function')?linkedAssetAccountIds():new Set();
 const _cpCountedAcc=new Set((D.accounts||[]).filter(a=>a&&a.includeInBalance!==false&&!_cpLinkedAcc.has(String(a.id))&&(typeof isAccOwnershipSelf!=='function'||isAccOwnershipSelf(a))).map(a=>String(a.id)));
 const billPaidFutureTotal=(D.transactions||[])
-.filter(t=>t&&t.type==='expense'&&t.billLinkId!=null&&t.hitungKas!==false&&_cpCountedAcc.has(String(t.accountId))&&/^\d{4}-\d{2}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)>_cpTodayIso&&String(t.date).slice(0,10)<=_cpEndIso)
+.filter(t=>t&&t.type==='expense'&&t.billLinkId!=null&&isCashEffective(t)&&_cpCountedAcc.has(String(t.accountId))&&/^\d{4}-\d{2}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)>_cpTodayIso&&String(t.date).slice(0,10)<=_cpEndIso)
 .reduce((s,t)=>s+(t.amount||0),0);
 const proyeksiSaldoAkhirBulan=(saldoKasSekarang!=null)?(saldoKasSekarang+proyeksiKas-billPaidFutureTotal):null;
 
@@ -406,7 +406,7 @@ return entry;
 function getCashProjectionCalibration(month,year){
 const snap=(D.cashProjSnapshots||[]).find(s=>s&&s.month===month&&s.year===year);
 if(!snap)return{available:false,month,year};
-const txM=(D.transactions||[]).filter(t=>t&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&_cpInMonth(t.date,year,month));
+const txM=(D.transactions||[]).filter(t=>t&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&_cpInMonth(t.date,year,month));
 // T-A: pencairan laba klien bulan itu = income pribadi (konsisten dgn saldoKasSekarang basis pribadi). Bukan 'gaji'.
 const incRealized=txM.filter(t=>t.type==='income').reduce((s,t)=>s+(t.amount||0),0)+((typeof pencairanKlienBulanSafe==='function')?pencairanKlienBulanSafe(year+'-'+String(month+1).padStart(2,'0')):0);
 const expRealized=txM.filter(t=>t.type==='expense').reduce((s,t)=>s+(t.amount||0),0);
@@ -829,7 +829,7 @@ if(skipN>0){events.filter(e=>e.type==='gaji'&&!e.lalu).sort((a,b)=>a.date-b.date
 const kirimanPerMinggu=prof.kiriman||0;
 let kirimanSudahMingguIni=false;
 {const sat0=new Date(start);sat0.setDate(sat0.getDate()+(6-start.getDay()));const ws=iso(weekStartOf(sat0)),we=iso(sat0);
-kirimanSudahMingguIni=txs.some(t=>t&&t.type==='expense'&&t.hitungKas!==false&&/kiriman/i.test((t.category||'')+' '+(t.subcategory||'')+' '+(t.note||''))&&String(t.date||'').slice(0,10)>=ws&&String(t.date||'').slice(0,10)<=we);}
+kirimanSudahMingguIni=txs.some(t=>t&&t.type==='expense'&&isCashEffective(t)&&/kiriman/i.test((t.category||'')+' '+(t.subcategory||'')+' '+(t.note||''))&&String(t.date||'').slice(0,10)>=ws&&String(t.date||'').slice(0,10)<=we);}
 if(includeKiriman&&kirimanPerMinggu>0){
 saturdays.forEach((sat,i)=>{if(i===0&&kirimanSudahMingguIni&&sat.getTime()-start.getTime()<7*86400000)return;events.push({date:new Date(sat),type:'kiriman',label:'Jatah mingguan istri',amount:-kirimanPerMinggu});});
 }
@@ -851,7 +851,7 @@ const saldoNow=(typeof saldoPribadiSafe==='function')?saldoPribadiSafe():saldoFi
 // tagihan yg sudah dibayar tapi bertanggal masa depan (belum memotong saldo aktual) -- pola sama dgn getMonthlyCashProjection()
 const linked=(typeof linkedAssetAccountIds==='function')?linkedAssetAccountIds():new Set();
 const counted=new Set((D.accounts||[]).filter(a=>a&&a.includeInBalance!==false&&!linked.has(String(a.id))&&(typeof isAccOwnershipSelf!=='function'||isAccOwnershipSelf(a))).map(a=>String(a.id)));
-const paidFuture=(upTo)=>{const ui=iso(upTo);return txs.filter(t=>t&&t.type==='expense'&&t.billLinkId!=null&&t.hitungKas!==false&&counted.has(String(t.accountId))&&/^\d{4}-\d{2}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)>startIso&&String(t.date).slice(0,10)<=ui).reduce((s,t)=>s+(t.amount||0),0);};
+const paidFuture=(upTo)=>{const ui=iso(upTo);return txs.filter(t=>t&&t.type==='expense'&&t.billLinkId!=null&&isCashEffective(t)&&counted.has(String(t.accountId))&&/^\d{4}-\d{2}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)>startIso&&String(t.date).slice(0,10)<=ui).reduce((s,t)=>s+(t.amount||0),0);};
 events.sort((a,b)=>a.date-b.date);
 const sum=(type,upTo)=>events.filter(e=>e.type===type&&(!upTo||e.date<=upTo)).reduce((s,e)=>s+e.amount,0);
 const totalGaji=sum('gaji'),totalKiriman=-sum('kiriman'),totalTagihan=-sum('tagihan'),totalDarurat=(-sum('darurat'))||0;
@@ -978,7 +978,7 @@ const curYm=ym(now);
 const byMonth={};
 let first=null;
 for(const t of (D.transactions||[])){
-if(!t||t.type!=='income'||t.hitungKas===false)continue;
+if(!t||t.type!=='income'||!isCashEffective(t))continue;
 if(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))continue;
 const ds=String(t.date||'').slice(0,10);
 if(!/^\d{4}-\d{2}-\d{2}$/.test(ds))continue;

@@ -1512,7 +1512,7 @@ setPayMethod('tunai',false);
 // sudah menampilkan wrap-nya & default checkbox ke checked, jadi di sini cuma
 // perlu override kalau transaksi ASLI memang tersimpan hitungKas:false.
 const txHitungKasEditEl=document.getElementById('txHitungKas');
-if(txHitungKasEditEl)txHitungKasEditEl.checked=(t.hitungKas!==false);
+if(txHitungKasEditEl)txHitungKasEditEl.checked=isCashEffective(t);
 }
 openModal('txModal');
 }

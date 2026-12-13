@@ -74,7 +74,7 @@ test('S1843 Dashboard month context uses one D.transactions pass',()=>{
   const body=s.slice(start,end);
   assert.equal((body.match(/D\.transactions\.filter\(/g)||[]).length,0);
   assert.match(body,/for\(const t of D\.transactions\)/);
-  assert.match(body,/hitungKas/);
+  assert.match(body,/hitungKas|isCashEffective/); // S3326: guard lewat predikat tunggal
 });
 
 test('S1843 Finance transaction rows reuse render lookup maps',()=>{

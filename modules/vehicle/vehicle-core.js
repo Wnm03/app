@@ -773,7 +773,7 @@ const m=now.getMonth(),y=now.getFullYear();
 const pz=D.pajakZakat;
 if(pz){
 // S19-B-43: pemasukan zakat = pemasukan pribadi saja (tanpa "Catatan saja" dan aliran klien), sama seperti pajak-pbb-zakat.js.
-const incM=(D.transactions||[]).filter(t=>{const dd=new Date(t.date);return dd.getMonth()===m&&dd.getFullYear()===y&&t.type==='income'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t));}).reduce((s,t)=>s+(Number(t.amount)||0),0);
+const incM=(D.transactions||[]).filter(t=>{const dd=new Date(t.date);return dd.getMonth()===m&&dd.getFullYear()===y&&t.type==='income'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t));}).reduce((s,t)=>s+(Number(t.amount)||0),0);
 if(incM>=pz.nisabPenghasilanBulan){
 items.push(`💰 Zakat penghasilan bulan ini sudah WAJIB (≈${fmtFull(Math.round(incM*0.025))}), pemasukan udah lewat nisab`);
 }

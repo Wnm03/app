@@ -89,6 +89,7 @@ function loadCardSandbox(D) {
     },
   };
   vm.createContext(context);
+  vm.runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'modules', 'shared', 'cash-effective.js'), 'utf8'), context, { filename: 'cash-effective.js' }); // S3326
   vm.runInContext(SRC_BILL, context, { filename: 'tagihan-kalender.js' });
   vm.runInContext(SRC_PROJ, context, { filename: 'cash-projection.js' });
   const snippet = `${extractFnSource('_dashCashProjSettingsToggle')}\n${extractFnSource('_renderPolaAbsenBlock')}\n${extractFnSource('_dashCashProjMoMHtml')}\n${extractFnSource('_dashCashProjInsightHtml')}\n${extractFnSource('_dashCashProjSparklineHtml')}\n${extractFnSource('_dashCashProjCalibrationHtml')}\n${extractFnSource('_dashCashProjForecastHtml')}\n${extractFnSource('_renderCashProjectionCard')}\nthis._renderCashProjectionCard = _renderCashProjectionCard;`;

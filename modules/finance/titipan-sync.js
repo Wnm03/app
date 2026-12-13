@@ -237,6 +237,23 @@ reconcileAccounts(opts) {
   return result;
 },
 
+// S3322: sinkron utang SELISIH titipan (D.debts[].selisihTitipan===true) ke estimatedUnallocated agregator.
+// Dipanggil dari gerbang save(). No-op murah bila tidak ada baris bertanda (tanpa build()). Tidak membuat/menghapus
+// baris; tiap owner dikoreksi sekali lewat DanaTitipanPortfolioAPI.syncSelisihDebt (writer kanonik). Gagal = diam.
+reconcileSelisih() {
+  const result = { synced: 0 };
+  if (typeof D === 'undefined' || !D || !Array.isArray(D.debts)) return result;
+  const owners = new Set();
+  D.debts.forEach((d) => { if (d && d.selisihTitipan === true && d.lunas !== true && d.autoTitipanOwnerId != null && d.autoTitipanOwnerId !== '') owners.add(String(d.autoTitipanOwnerId)); });
+  if (!owners.size) return result;
+  const api = (typeof DanaTitipanPortfolioAPI !== 'undefined') ? DanaTitipanPortfolioAPI : null;
+  if (!api || typeof api.syncSelisihDebt !== 'function') return result;
+  owners.forEach((id) => {
+    try { const r = api.syncSelisihDebt(id); if (r && r.changed) result.synced++; } catch (e) { void e; }
+  });
+  return result;
+},
+
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TitipanSync;

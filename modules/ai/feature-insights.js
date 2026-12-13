@@ -56,7 +56,7 @@ const y=(ctx&&ctx.y!=null)?ctx.y:now.getFullYear();
 // Guard hitungKas (Sesi Normalisasi hitungKas T4+): sama pola dgn FinCoach.compute()
 // (modules-calc.js) -- difilter di titik konstruksi txM, supaya inc/exp di bawah &
 // sinyal defisit/anggaran otomatis ikut bersih dari transaksi "Catatan saja".
-const txM=(ctx&&ctx.txM)||(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y&&t.hitungKas!==false;});
+const txM=(ctx&&ctx.txM)||(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y&&isCashEffective(t);});
 const inc=(ctx&&ctx.inc!=null)?ctx.inc:txM.filter(t=>t.type==='income'&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(y+'-'+String(m+1).padStart(2,'0')):0);
 const exp=(ctx&&ctx.exp!=null)?ctx.exp:txM.filter(t=>t.type==='expense'&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0);
 // (1) Defisit bulan berjalan (pengeluaran > pemasukan bulan ini)
@@ -71,7 +71,7 @@ const rows=D.budgets.map(b=>{
 // LANGSUNG (bukan lewat txM di atas), jadi butuh guard terpisah -- temuan tambahan
 // saat audit, transaksi "Catatan saja" tidak boleh ikut menghitung persentase
 // pemakaian anggaran (bisa membuat anggaran kelihatan jebol padahal cuma catatan).
-const used=(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&budgetMatchesTx(b,t);}).reduce((s,t)=>s+t.amount,0);
+const used=(D.transactions||[]).filter(t=>{const d=new Date(t.date);return d.getMonth()===m&&d.getFullYear()===y&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&budgetMatchesTx(b,t);}).reduce((s,t)=>s+t.amount,0);
 const pct=b.limit>0?Math.round(used/b.limit*100):0;
 return{b,pct};
 }).filter(r=>r.pct>=80).sort((a,b)=>b.pct-a.pct);
@@ -102,7 +102,7 @@ if(!pz)return out;
 const now=new Date();
 // (1) Zakat Penghasilan bulan ini sudah wajib (>= nisab) tapi belum dicatat dibayar bulan ini.
 try{
-const incomeBulan=(D.transactions||[]).filter(t=>t&&t.type==='income'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&(()=>{const d=new Date(t.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})()).reduce((s,t)=>s+(t.amount||0),0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')):0);
+const incomeBulan=(D.transactions||[]).filter(t=>t&&t.type==='income'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&(()=>{const d=new Date(t.date);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})()).reduce((s,t)=>s+(t.amount||0),0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')):0);
 const nisabBulan=pz.nisabPenghasilanBulan||0;
 if(incomeBulan>0&&nisabBulan>0&&incomeBulan>=nisabBulan){
 const sudahBayar=(pz.zakatLog||[]).some(l=>l.jenis==='penghasilan'&&(()=>{const d=new Date(l.tanggal);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})());

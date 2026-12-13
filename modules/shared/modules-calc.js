@@ -1,6 +1,6 @@
 
 // Dipindah ke modules/shared/modules-calc.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-const MODULE_CALC_VERSION='s3296-heap-per-tahap-3321';
+const MODULE_CALC_VERSION='s3330-iscasheffective-batch5-3330';
 // S1845 PERF: reuse the shared transaction-date cache when available. Keep a local
 // fallback so this file remains independently loadable in focused tests/legacy builds.
 function _calcTxDateMs(t){
@@ -71,7 +71,7 @@ const pseudoBudget={catIds};
 const fromMs=from.getTime(),nowMs=now.getTime();
 const total=D.transactions.filter(t=>{
 const ms=_calcTxDateMs(t);
-return ms>=fromMs&&ms<=nowMs&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&budgetMatchesTx(pseudoBudget,t);
+return ms>=fromMs&&ms<=nowMs&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))&&budgetMatchesTx(pseudoBudget,t);
 }).reduce((s,t)=>s+t.amount,0);
 return (total/months)*12;
 },
@@ -95,7 +95,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-months+1,1);
 let inc=0,exp=0;
 D.transactions.forEach(t=>{
 const d=new Date(_calcTxDateMs(t));
-if(d<from||d>now||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
+if(d<from||d>now||!isCashEffective(t)||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
 if(t.type==='income')inc+=Number(t.amount)||0;
 else if(t.type==='expense')exp+=Number(t.amount)||0;
 });
@@ -345,7 +345,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-months+1,1);
 // S2338: parse each transaction date once while summing eligible income.
 let total=0;
 D.transactions.forEach(t=>{
-if(t.type!=='income'||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
+if(t.type!=='income'||!isCashEffective(t)||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
 const d=new Date(_calcTxDateMs(t));
 if(d>=from&&d<=now)total+=(t.amount||0);
 });
@@ -382,7 +382,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-monthsAvail+1,1);
 // S2337: satu pemindaian transaksi untuk seluruh bulan yang dibutuhkan.
 // Batas akhir tiap bulan tetap 23:59:59 (tanpa mengubah perilaku historis).
 for(const t of D.transactions){
-if(t.type!=='income'||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))continue;
+if(t.type!=='income'||!isCashEffective(t)||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))continue;
 const d=new Date(_calcTxDateMs(t));
 if(d<from||d>now)continue;
 const monthOffset=(now.getFullYear()-d.getFullYear())*12+(now.getMonth()-d.getMonth());
@@ -491,7 +491,7 @@ const from=new Date(now.getFullYear(),now.getMonth()-months+1,1);
 let inc=0,exp=0;
 (D.transactions||[]).forEach(t=>{
 const d=new Date(_calcTxDateMs(t));
-if(d<from||d>now||t.hitungKas===false||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
+if(d<from||d>now||!isCashEffective(t)||(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))return;
 if(t.type==='income')inc+=Number(t.amount)||0;
 else if(t.type==='expense')exp+=Number(t.amount)||0;
 });
@@ -742,7 +742,7 @@ const y=(ctx&&ctx.y!=null)?ctx.y:now.getFullYear();
 // (bukan di inc/exp terpisah) supaya SEMUA konsumen ctx.txM di bawah (termasuk yg
 // dioper ke KeuanganInsight.compute()) otomatis ikut bersih -- 1 titik guard, bukan
 // disebar ulang tiap tempat txM dipakai.
-const txM=(ctx&&ctx.txM)||D.transactions.filter(t=>{const d=new Date(_calcTxDateMs(t));return d.getMonth()===m&&d.getFullYear()===y&&t.hitungKas!==false;});
+const txM=(ctx&&ctx.txM)||D.transactions.filter(t=>{const d=new Date(_calcTxDateMs(t));return d.getMonth()===m&&d.getFullYear()===y&&isCashEffective(t);});
 const inc=(ctx&&ctx.inc!=null)?ctx.inc:txM.filter(t=>t.type==='income'&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0)+(typeof pencairanKlienBulanSafe==='function'?pencairanKlienBulanSafe(y+'-'+String(m+1).padStart(2,'0')):0);
 const exp=(ctx&&ctx.exp!=null)?ctx.exp:txM.filter(t=>t.type==='expense'&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0);
 // 1-2. Defisit bulan berjalan & anggaran ketat/jebol — logic SEKARANG hidup satu-satunya di

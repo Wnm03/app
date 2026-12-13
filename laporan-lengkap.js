@@ -26,7 +26,7 @@ const today=hariIni||(typeof todayStr==='function'?todayStr():new Date().toISOSt
 const arr=k=>Array.isArray(D[k])?D[k]:[];
 const klien=t=>typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t);
 // --- arus kas (basis "pribadi", sama dengan dashboard: tanpa transfer, tanpa 'catatan saja', tanpa aliran klien/titipan/pinjaman)
-const txs=arr('transactions').filter(t=>t&&(t.type==='income'||t.type==='expense')&&t.hitungKas!==false&&/^\d{4}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)<=today&&!klien(t));
+const txs=arr('transactions').filter(t=>t&&(t.type==='income'||t.type==='expense')&&isCashEffective(t)&&/^\d{4}-\d{2}/.test(String(t.date||''))&&String(t.date).slice(0,10)<=today&&!klien(t));
 const perBulan={};
 txs.forEach(t=>{const k=String(t.date).slice(0,7);const b=perBulan[k]||(perBulan[k]={masuk:0,keluar:0});if(t.type==='income')b.masuk+=_llNum(t.amount);else b.keluar+=_llNum(t.amount);});
 const arusKas=_llDeretBulan(Object.keys(perBulan)).map(k=>({ym:k,masuk:(perBulan[k]||{}).masuk||0,keluar:(perBulan[k]||{}).keluar||0}));

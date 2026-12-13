@@ -75,7 +75,8 @@ function loadSource(files,globals={},exports=[]){
     BillDebtPiutangCanonicalWriter:'modules/finance/bill-debt-piutang-canonical-writer.js',
     BillDebtPiutangReconciler:'modules/finance/bill-debt-piutang-reconciler.js',
     StockCommandSOT:'modules/vehicle/stock-command-sot.js',
-    VehicleStockSOT:'modules/vehicle/vehicle-stock-sot.js'
+    VehicleStockSOT:'modules/vehicle/vehicle-stock-sot.js',
+    isCashEffective:'modules/shared/cash-effective.js'
   };
   const requested=Array.isArray(files)?files.slice():[];
   const provided=new Set(Object.keys(globals||{}));
@@ -231,6 +232,8 @@ function extractFunctionAutoStub(file,fnName,extraGlobals={} ){
   for(const key of knownHelperNames)if(!Object.prototype.hasOwnProperty.call(ctx,key))ctx[key]=makePermissiveStub(key);
 
   const sandbox=vm.createContext(ctx);
+  // S3326: predikat kas tunggal ikut dimuat bila fungsi yang diekstrak merujuknya (aturan sama dengan SOT_FILES di loadSource).
+  if(/\bisCashEffective\b/.test(snippet)&&!Object.prototype.hasOwnProperty.call(ctx,'isCashEffective'))vm.runInContext(fs.readFileSync(path.resolve(process.cwd(),'modules/shared/cash-effective.js'),'utf8'),sandbox,{filename:'modules/shared/cash-effective.js'});
   new vm.Script(`${snippet}\nthis.__fn=${fnName};`,{filename:`${file}#${fnName}`}).runInContext(sandbox);
   return sandbox.__fn;
 }

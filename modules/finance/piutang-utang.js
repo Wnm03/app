@@ -1114,6 +1114,7 @@ if(_bdpLinkedTxAlive(d)&&!isTitipanLinked)metaParts.push('🔒 Tercatat otomatis
 const isTxLinked=_bdpLinkedTxAlive(d);
 const isTitipanPinjamTxLinked=_bdpTitipanPinjamTxAlive(d);
 if(isTitipanPinjamTxLinked&&!isTitipanLinked&&!isTxLinked)metaParts.push('🔒 Pinjam Dana Titipan — pokok mengikuti transaksi sumber');
+if(d.selisihTitipan===true&&d.lunas!==true){let _selSt='';try{if(typeof DanaTitipanPortfolioAPI!=='undefined')_selSt=DanaTitipanPortfolioAPI.selisihDebtStatus(d.autoTitipanOwnerId).status;}catch(_selE){void _selE;}metaParts.push('🔒 Selisih Dana Titipan — nilai otomatis dari hak pokok'+(_selSt==='DRIFT'?' (menunggu sinkron saat simpan)':''));} // S3324
 // FIX (BUG-DEL-TITIPAN): sembunyikan tombol 🗑 utk baris titipan auto-sync,
 // konsisten dengan baris "Cicilan Barang" (billRowsHtml) yang memang sudah
 // read-only -- ganti jadi ikon 🔒 kecil ber-tooltip, biar user tidak

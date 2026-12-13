@@ -672,7 +672,7 @@ const sorted=[...txs].sort((a,b)=>_lapTxDateMs(b)-_lapTxDateMs(a));
 // laporan menyaring aliran klien (isAliranKlienSafe) seperti kartu asalnya (modules-render.js)
 // supaya total modal sama dengan angka kartu. Scope 'account' tetap lengkap (riwayat akun).
 const _skipKlien=scope==='dashboard'||scope==='keuangan'||scope==='laporan';
-const total=sorted.reduce((s,t)=>{if(t.hitungKas===false)return s;if(_skipKlien&&typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))return s;const a=Number(t.amount)||0;return s+((t.type==='income'||t.type==='transfer_in')?a:-a);},0);
+const total=sorted.reduce((s,t)=>{if(!isCashEffective(t))return s;if(_skipKlien&&typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))return s;const a=Number(t.amount)||0;return s+((t.type==='income'||t.type==='transfer_in')?a:-a);},0);
 document.getElementById('filterTxTitle').textContent=label||'Transaksi';
 document.getElementById('filterTxSummary').textContent=sorted.length+' transaksi · Total '+(total<0?'-':'')+fmt(Math.abs(total));
 // filterTxOwnerSplit (permintaan user: "riwayat transaksi ... tiap transaksi (modal/
@@ -716,8 +716,8 @@ const ownersRes={owners:resolvedSplit.owners};
 // diklik -- 0 refetch, cuma switch tampilan dari array yang sudah dihitung sekali di atas.
 const rows=ownersRes.owners.map(o=>{
 const ownerTxs=sorted.filter(t=>resolveTxOwnerAssignment(t,ownersRes.owners)===o.ownerId);
-const m=ownerTxs.filter(t=>t.type==='income'&&t.hitungKas!==false).reduce((s,t)=>s+t.amount,0);
-const e=ownerTxs.filter(t=>t.type==='expense'&&t.hitungKas!==false).reduce((s,t)=>s+t.amount,0);
+const m=ownerTxs.filter(t=>t.type==='income'&&isCashEffective(t)).reduce((s,t)=>s+t.amount,0);
+const e=ownerTxs.filter(t=>t.type==='expense'&&isCashEffective(t)).reduce((s,t)=>s+t.amount,0);
 const t=m-e;
 // Baris tambahan (permintaan user: "tambahkan modal dikomit dan total setelah
 // dikurangi pengeluaran hanya ditampilkan per navigasi pemilik porsi") -- "Modal

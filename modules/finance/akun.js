@@ -68,7 +68,7 @@ list.forEach(t=>{
 // Guard toggle hitungKas (AUDIT-hitung-kas-toggle-dan-ringkasan-tagihan.md Sesi T1):
 // transaksi bertanda hitungKas:false ("Catatan saja") sengaja SKIP dari saldo akun --
 // absen/undefined tetap dihitung (backward-compatible, 0 migrasi data lama).
-if(t.hitungKas===false)return;
+if(!isCashEffective(t))return;
 if(!projected&&_accTxIsFuture(t,today))return;
 if(t.type==='income')bal+=t.amount;
 else if(t.type==='expense')bal-=t.amount;
@@ -137,7 +137,7 @@ let bal=acc.baseBalance!==undefined?acc.baseBalance:(acc.balance||0);
 const _dk=t=>String(t&&t.date!=null?t.date:'').slice(0,10);
 const list=[...(_getTxByAccIndex().get(accId)||[])].sort((a,b)=>{const x=_dk(a),y=_dk(b);return x<y?-1:x>y?1:0;}); // S2830: urut tanggal (stabil untuk tanggal sama)
 list.forEach(t=>{
-if(t.hitungKas===false)return;
+if(!isCashEffective(t))return;
 if(t.type==='income')bal+=t.amount;
 else if(t.type==='expense')bal-=t.amount;
 else if(t.type==='transfer_out')bal-=t.amount;
@@ -331,7 +331,7 @@ let _opaLastErr=null;
 let _opaStatus=new Map();
 function _opaTargets(){const out=[];const ok=e=>e&&Array.isArray(e.owners)&&e.owners.length>=2;(D.accounts||[]).forEach(a=>{if(ok(a))out.push({e:a,accId:a.id});});(D.assets||[]).forEach(a=>{if(ok(a)&&a.accountId)out.push({e:a,accId:a.accountId});});(Array.isArray(D.investments)?D.investments:[]).forEach(h=>{if(ok(h)&&h.accountId)out.push({e:h,accId:h.accountId});});return out;}
 function _opaOwnerKey(t,ow){const o=t&&t.deductionOwnerId;if(o==null||o==='')return null;const s=String(o);const hit=ow.find(x=>x.id===s);if(hit)return hit.id;if(s==='SELF'){const me=ow.find(x=>x.isSelf||x.id==='SELF');if(me)return me.id;}return null;}
-function _opaDeltas(accId,ow,w,today){const sums={};ow.forEach(o=>{sums[o.id]=0;});const list=_getTxByAccIndex().get(accId)||[];list.forEach(t=>{if(!t||t.hitungKas===false||_accTxIsFuture(t,today))return;let d=0;const a=Number(t.amount)||0;if(t.type==='income'||t.type==='transfer_in')d=a;else if(t.type==='expense'||t.type==='transfer_out')d=-a;else return;if(!d)return;const k=_opaOwnerKey(t,ow);if(k!=null)sums[k]+=d;else ow.forEach(o=>{sums[o.id]+=d*(w[o.id]||0);});});return sums;}
+function _opaDeltas(accId,ow,w,today){const sums={};ow.forEach(o=>{sums[o.id]=0;});const list=_getTxByAccIndex().get(accId)||[];list.forEach(t=>{if(!isCashEffective(t)||_accTxIsFuture(t,today))return;let d=0;const a=Number(t.amount)||0;if(t.type==='income'||t.type==='transfer_in')d=a;else if(t.type==='expense'||t.type==='transfer_out')d=-a;else return;if(!d)return;const k=_opaOwnerKey(t,ow);if(k!=null)sums[k]+=d;else ow.forEach(o=>{sums[o.id]+=d*(w[o.id]||0);});});return sums;}
 function _opaSyncOne(tg,today){const e=tg.e,owners=e.owners;const ids=owners.map(o=>o&&o.ownerId!=null?String(o.ownerId):'');const porsi=owners.map(o=>Number(o&&o.porsi));if(ids.some(i=>!i)||new Set(ids).size!==ids.length||porsi.some(p=>!Number.isFinite(p)||p<0))return false;if(Math.abs(porsi.reduce((s,p)=>s+p,0)-100)>0.01)return false;const ow=owners.map((o,i)=>({id:ids[i],isSelf:!!o.isSelf}));const bal=_accCalcBalance(tg.accId,false,today);const an=e.ownerAnchor;let same=!!(an&&an.v===1&&Array.isArray(an.ids)&&an.ids.join('|')===ids.join('|')&&Array.isArray(an.P)&&an.P.every((p,i)=>Math.abs(p-porsi[i])<1e-9)&&Array.isArray(an.K)&&Array.isArray(an.w));let nom=null,w=null,s=null;if(same){w={};ids.forEach((id,i)=>{w[id]=an.w[i];});s=_opaDeltas(tg.accId,ow,w,today);nom=ids.map((id,i)=>an.K[i]+s[id]);if(Math.abs(nom.reduce((x,y)=>x+y,0)-bal)>1)same=false;}if(!same){w={};ids.forEach((id,i)=>{w[id]=porsi[i]/100;});s=_opaDeltas(tg.accId,ow,w,today);e.ownerAnchor={v:1,ids:ids.slice(),P:porsi.slice(),w:ids.map((id,i)=>w[id]),K:ids.map((id,i)=>porsi[i]/100*bal-s[id])};return true;}if(!(bal>0)){_opaStatus.set(String(tg.accId),'saldo');return false;}if(nom.some(n=>n<-0.5)){_opaStatus.set(String(tg.accId),'negatif');return false;}const tot=nom.reduce((x,y)=>x+y,0);const np=nom.map(n=>Math.max(0,n)/tot*100);if(np.every((p,i)=>Math.abs(p-porsi[i])<1e-9))return false;owners.forEach((o,i)=>{o.porsi=np[i];});an.P=np.slice();return true;}
 function _opaSyncAll(){if(_opaBusy||typeof D==='undefined'||!D)return false;_opaBusy=true;let ch=false;_opaStatus=new Map();try{const today=_accTodayKey();_opaTargets().forEach(tg=>{try{if(_opaSyncOne(tg,today))ch=true;}catch(_e){/* satu target gagal tidak boleh mengganggu yang lain */}});}catch(_e){_opaLastErr=_e;}finally{_opaBusy=false;}return ch;}
 // Konfirmasi bayar tagihan di akun berporsi (>=2 pemilik) tanpa pemilik pemotong: nominal dibagi proporsional (porsi sendiri ikut menyusut). true = lanjut.
@@ -443,7 +443,7 @@ function _dedOwnersOfSafe(accId){if(!_dedOwnCache){_dedOwnCache=new Map();Promis
 function isTxDeductionNonSelfSafe(t){const o=t&&t.deductionOwnerId;if(o==null||o===''||String(o)==='SELF')return false;const hit=_dedOwnersOfSafe(t.accountId).find(x=>x&&String(x.ownerId)===String(o));return !(hit&&hit.isSelf);}
 // S2845: ada transaksi titipan pemilik lain? + total pengeluaran titipan bulan tertentu (catatan Hub; baca-saja).
 function adaTxTitipanPemilikSafe(){return (D.transactions||[]).some(t=>t&&t.type==='expense'&&isTxDeductionNonSelfSafe(t));}
-function titipanPemilikBulanSafe(y,m0){let s=0;(D.transactions||[]).forEach(t=>{if(!t||t.type!=='expense'||t.hitungKas===false||!isTxDeductionNonSelfSafe(t))return;const d=new Date(t.date);if(d.getFullYear()!==y||d.getMonth()!==m0)return;s+=Number(t.amount)||0;});return s;}
+function titipanPemilikBulanSafe(y,m0){let s=0;(D.transactions||[]).forEach(t=>{if(!t||t.type!=='expense'||!isCashEffective(t)||!isTxDeductionNonSelfSafe(t))return;const d=new Date(t.date);if(d.getFullYear()!==y||d.getMonth()!==m0)return;s+=Number(t.amount)||0;});return s;}
 function catatanHubTitipanSafe(anchor){if(!anchor||!anchor.parentNode||typeof document==='undefined')return;const d=new Date(),v=titipanPemilikBulanSafe(d.getFullYear(),d.getMonth());let n=document.getElementById('dashHubHeroTitipan');if(!(v>0)){if(n&&n.parentNode)n.remove();return;}if(!n){n=document.createElement('div');n.id='dashHubHeroTitipan';n.style.cssText='font-size:11px;opacity:.8;margin-top:2px';anchor.parentNode.appendChild(n);}n.textContent='Pengeluaran bulan ini belum termasuk titipan pemilik lain '+fmtFull(v);}
 function catatanHubTalanganSafe(anchor){if(!anchor||!anchor.parentNode||typeof document==='undefined')return;const r=(typeof talanganBelumDiganti==='function')?talanganBelumDiganti():null;let n=document.getElementById('dashHubHeroTalangan');if(!r||!(r.total>0)){if(n&&n.parentNode)n.remove();return;}if(!n){n=document.createElement('div');n.id='dashHubHeroTalangan';n.style.cssText='font-size:11px;opacity:.8;margin-top:2px';anchor.parentNode.appendChild(n);}n.textContent='Talangan belum diganti pemilik titipan '+fmtFull(r.total)+(r.owners.length>1?' ('+r.owners.map(o=>o.ownerName+' '+fmtFull(o.amount)).join(', ')+')':'');}
 function isAliranKlienSafe(t){if(typeof isAliranKlien!=='function'){ensureKlienEngineSafe();}else if(isAliranKlien(t))return true;if(t&&t.talanganPelunasanOwnerId)return true;/* S2848: pelunasan talangan = bukan pendapatan pribadi */if(t&&t.renovModalContribution===true)return true;/* S3180: kontribusi modal proyek = investasi, bukan pengeluaran pribadi (saldo fisik tetap berkurang) */if(t&&(t.type==='income'||t.type==='expense')&&/^(piutang|utang)$/i.test(String(t.category||'').trim()))return true;/* A2#3 (v2925): beri/terima pinjaman & pelunasannya = perpindahan uang, bukan pendapatan/biaya */if(typeof isTxDeductionNonSelfSafe==='function'&&isTxDeductionNonSelfSafe(t))return true;if(t&&t.accountId!=null&&t.accountId!==''&&typeof isAccOwnershipSelf==='function'&&typeof sameId==='function'){const a=(D.accounts||[]).find(x=>x&&sameId(x.id,t.accountId));if(a&&!isAccOwnershipSelf(a))return true;}return false;}
@@ -480,7 +480,7 @@ list.forEach(t=>{
 const excl=isAliranKlienSafe(t),klien=(typeof isAliranKlienOnlySafe==='function')?isAliranKlienOnlySafe(t):excl;/* S2842: excl = klien ATAU akun non-SELF; klien murni utk label */
 if(!excl)pribadiTx.push(t);
 /* Catatan saja (hitungKas:false) tetap tampil di daftar tetapi TIDAK masuk total (selaras Beranda, saldo, filter-laporan, cashflow). Mis. jejak "Laba proyek" yang nilainya sudah masuk lewat pencairan klien -> sebelumnya terhitung ganda. */
-if(t.hitungKas===false)return;
+if(!isCashEffective(t))return;
 if(t.type==='income'){incF+=t.amount;if(klien)kIn+=t.amount;if(!excl)incP+=t.amount;}
 else if(t.type==='expense'){expF+=t.amount;if(klien)kOut+=t.amount;else if(excl&&isTxDeductionNonSelfSafe(t))tOut+=t.amount;if(!excl)expP+=t.amount;}
 });

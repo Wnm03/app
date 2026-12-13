@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3296-heap-per-tahap-3321';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3296-heap-per-tahap-3321';
+const APP_BUILD_VERSION = 's3330-iscasheffective-batch5-3330';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3330-iscasheffective-batch5-3330';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -728,7 +728,7 @@ if(_saveFinanceMutation&&typeof TitipanSync!=='undefined'&&typeof TitipanSync.re
 const _tTitipan=(typeof performance!=='undefined'&&performance.now)?performance.now():0;
 TitipanSync.reconcileAccounts({accountIds:_saveAccountIds});
 if(_tTitipan)_perfMark('save:TitipanSync',_tTitipan);
-}
+}if(_saveFinanceMutation&&typeof TitipanSync!=='undefined'&&typeof TitipanSync.reconcileSelisih==='function'){try{TitipanSync.reconcileSelisih();}catch(_selErr){console.warn('TitipanSync.reconcileSelisih gagal',_selErr);}} // S3322: utang selisih titipan = estimatedUnallocated
 if(_saveFinanceMutation&&typeof syncLinkedAssetNilaiFromAkun==='function')syncLinkedAssetNilaiFromAkun({accountIds:_saveAccountIds}); if(typeof DebtLedger!=='undefined'&&DebtLedger&&typeof DebtLedger.sync==='function'){try{DebtLedger.sync();}catch(_dlErr){console.warn('DebtLedger.sync gagal',_dlErr);}} // S3279: riwayat utang/piutang di gerbang save() tunggal
 if(_saveFinanceMutation&&typeof invalidateCashflowForecastCache==='function')invalidateCashflowForecastCache();
 if(_saveFinanceMutation&&typeof FinanceIntelligence!=='undefined'&&typeof FinanceIntelligence.invalidateCache==='function')FinanceIntelligence.invalidateCache();

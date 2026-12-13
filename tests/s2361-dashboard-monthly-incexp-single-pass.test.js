@@ -12,7 +12,7 @@ const body = src.slice(fnStart, fnEnd > 0 ? fnEnd : src.length);
 test('S2361: dashboard monthly income/expense menggunakan satu pass transaksi saat ctx inc/exp belum tersedia', () => {
   assert.match(body, /const txList=D\.transactions\|\|\[\];/);
   assert.match(body, /for\(const t of txList\)/);
-  assert.match(body, /if\(d\.getMonth\(\)!==m\|\|d\.getFullYear\(\)!==y\|\|t\.hitungKas===false\)continue;/);
+  assert.match(body, /if\(d\.getMonth\(\)!==m\|\|d\.getFullYear\(\)!==y\|\|!isCashEffective\(t\)\)continue;/);
   assert.match(body, /if\(t\.type==='income'\)inc\+=t\.amount;/);
   assert.match(body, /else if\(t\.type==='expense'\)exp\+=t\.amount;/);
   assert.doesNotMatch(body, /const txM=D\.transactions\|\|\[\]\)\.filter/);

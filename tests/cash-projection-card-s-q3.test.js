@@ -65,6 +65,7 @@ function loadSandbox(D, withCalc) {
     },
   };
   vm.createContext(context);
+  vm.runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'modules', 'shared', 'cash-effective.js'), 'utf8'), context, { filename: 'cash-effective.js' }); // S3326
   vm.runInContext(SRC_BILL, context, { filename: 'tagihan-kalender.js' });
   vm.runInContext(SRC_PROJ, context, { filename: 'cash-projection.js' });
   if (withCalc) vm.runInContext(SRC_CALC, context, { filename: 'modules-calc.js' });

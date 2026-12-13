@@ -57,7 +57,7 @@ const DashboardHubOverview = {
     const m = ref.getMonth(), y = ref.getFullYear();
     let inc = 0, exp = 0, count = 0;
     for (const t of D.transactions) {
-      if (!t || t.hitungKas === false) continue;
+      if (!isCashEffective(t)) continue;
       const d = new Date(t.date);
       if (d.getMonth() !== m || d.getFullYear() !== y) continue;
       if (t.type === 'income' && !(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))) { inc += Number(t.amount) || 0; count++; }
@@ -337,7 +337,7 @@ const DashboardHubOverview = {
     for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ y: d.getFullYear(), m: d.getMonth(), inc: 0, exp: 0, cats: {} }); }
     const idx = {}; months.forEach((mo, i) => { idx[mo.y + '-' + mo.m] = i; });
     D.transactions.forEach((t) => {
-      if (!t || t.hitungKas === false) return;
+      if (!isCashEffective(t)) return;
       const d = new Date(t.date); const i = idx[d.getFullYear() + '-' + d.getMonth()];
       if (i === undefined) return;
       const a = Number(t.amount) || 0;

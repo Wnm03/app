@@ -56,7 +56,7 @@ function loadCalc(txs, fi) {
     budgetMatchesTx: () => true, totalAssetValue: () => 0, totalSaldoAkun: () => 0, totalPiutangValue: () => 0
   };
   vm.createContext(ctx);
-  vm.runInContext(COUNTING_PRELUDE + file + '\nthis.FI=FI;', ctx);
+  vm.runInContext(COUNTING_PRELUDE + read('modules/shared/cash-effective.js') + '\n' + file + '\nthis.FI=FI;', ctx);
   return ctx;
 }
 

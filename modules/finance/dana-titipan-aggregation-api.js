@@ -1292,6 +1292,47 @@ listExistingOwners() {
   }
   return result;
 },
+
+// S3200: utang SELISIH titipan (baris D.debts bertanda `selisihTitipan:true` + `autoTitipanOwnerId`)
+// = hak pokok owner yang belum terwujud di investasi/transaksi, yaitu PERSIS `estimatedUnallocated`
+// dari build() (0 rumus baru). Sebelumnya nilainya diedit tangan lalu dijelaskan lewat `catatan`.
+// selisihDebtStatus() = baca-saja. syncSelisihDebt() = menulis HANYA bila status 'DRIFT' dan hanya
+// lewat BillDebtPiutangCanonicalWriter (+ DebtLedger.record bila ada). Tidak membuat/menghapus baris
+// dan tidak memanggil save(): pemanggil yang menyimpan (pola API lain di file ini).
+// Aman idempoten: debtPinjamTotal murni tampilan, jadi nilai utang tidak ikut menggeser estimatedUnallocated.
+selisihDebtStatus(ownerId) {
+  const base = { ownerId: ownerId == null ? null : String(ownerId), debtId: null, current: null, expected: null, diff: 0, status: 'NO_OWNER' };
+  if (ownerId == null || String(ownerId).trim() === '') return base;
+  const proj = this.build();
+  const o = (proj && proj.owners || []).find((x) => _dtAggIdEq(x.ownerId, ownerId));
+  if (!o) return base;
+  if (o.estimatedUnallocated == null) return Object.assign(base, { status: 'PRINCIPAL_NOT_SET' });
+  const expected = Math.max(0, Math.round(Number(o.estimatedUnallocated) || 0));
+  const rows = ((typeof D !== 'undefined' && D && Array.isArray(D.debts)) ? D.debts : [])
+    .filter((d) => d && d.selisihTitipan === true && d.lunas !== true && _dtAggIdEq(d.autoTitipanOwnerId, ownerId));
+  if (rows.length > 1) return Object.assign(base, { expected, status: 'AMBIGUOUS' });
+  if (!rows.length) return Object.assign(base, { expected, status: expected > 0 ? 'MISSING' : 'OK' });
+  const current = Math.round(Number(rows[0].nilai) || 0);
+  return Object.assign(base, { debtId: rows[0].id, current, expected, diff: expected - current, status: current === expected ? 'OK' : 'DRIFT' });
+},
+
+syncSelisihDebt(ownerId) {
+  const st = this.selisihDebtStatus(ownerId);
+  if (st.status !== 'DRIFT') return Object.assign({ changed: false }, st);
+  const W = (typeof BillDebtPiutangCanonicalWriter !== 'undefined') ? BillDebtPiutangCanonicalWriter : null;
+  if (!W || typeof W.updateById !== 'function') return Object.assign({ changed: false }, st, { status: 'NO_WRITER' });
+  const mutate = (r) => {
+    r.nilai = st.expected;
+    if (st.expected === 0) r.lunas = true;
+    r.catatan = String(r.catatan || '') + ' | Disinkronkan otomatis: Rp' + st.current + ' -> Rp' + st.expected + ' (estimatedUnallocated).';
+  };
+  W.updateById('debts', st.debtId, (r) => {
+    if (typeof DebtLedger !== 'undefined' && DebtLedger && typeof DebtLedger.record === 'function') {
+      DebtLedger.record(r, { k: 'NILAI', dari: st.current, ke: st.expected, auto: true }, mutate);
+    } else mutate(r);
+  });
+  return Object.assign({ changed: true }, st, { status: 'SYNCED', current: st.expected, diff: 0 });
+},
 };
 // S19-D #24: pembanding ID lokal (String equality, setara sameId()); sengaja tidak memakai `sameId` global karena banyak test terisolasi tidak menyuntikkannya.
 function _dtAggIdEq(a, b) { return String(a) === String(b); }

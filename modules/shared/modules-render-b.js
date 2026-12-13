@@ -68,8 +68,8 @@ fn();
 // laporan sekunder lain (modules-calc.js, filter-laporan.js, cashflow/forecast presenter dst) ADA
 // query masing2 yg beda & BELUM disentuh sesi ini, dicicil terpisah di Sesi T4+ per RENCANA KERJA.
 function _dashMonthlyIncExp(txM){
-const inc=txM.filter(t=>t.type==='income'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0);
-const exp=txM.filter(t=>t.type==='expense'&&t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0);
+const inc=txM.filter(t=>t.type==='income'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0);
+const exp=txM.filter(t=>t.type==='expense'&&isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t))).reduce((s,t)=>s+t.amount,0);
 return{inc,exp};
 }
 function renderDashboard(){
@@ -106,8 +106,8 @@ for(const t of D.transactions){
   const d=new Date(dms);
   if(d.getMonth()!==m||d.getFullYear()!==y)continue;
   txM.push(t);
-  if(t.type==='income'){const n=t.amount||0;inc+=n;if(t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))dashInc+=n;}
-  else if(t.type==='expense'){const n=t.amount||0;exp+=n;if(t.hitungKas!==false&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))dashExp+=n;}
+  if(t.type==='income'){const n=t.amount||0;inc+=n;if(isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))dashInc+=n;}
+  else if(t.type==='expense'){const n=t.amount||0;exp+=n;if(isCashEffective(t)&&!(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)))dashExp+=n;}
   else if(t.type==='transfer_in')inc+=t.amount||0;
   else if(t.type==='transfer_out')exp+=t.amount||0;
 }
@@ -687,7 +687,7 @@ const now=new Date();const bars=[];
 for(let i=5;i>=0;i--){
 const m=(now.getMonth()-i+12)%12,y=now.getFullYear()+(now.getMonth()-i<0?-1:0);
 // R6 #83: grafik kas harus sama dengan ringkasan saldo; transaksi Catatan saja tetap terlihat di daftar, bukan batang kas.
-const txM=D.transactions.filter(t=>{const d=new Date((typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime()));return t&&t.hitungKas!==false&&d.getMonth()===m&&d.getFullYear()===y;});
+const txM=D.transactions.filter(t=>{const d=new Date((typeof getCachedTxDateMs==='function'?getCachedTxDateMs(t):new Date(t&&t.date).getTime()));return t&&isCashEffective(t)&&d.getMonth()===m&&d.getFullYear()===y;});
 // Langkah 3: grafik 6 bulan ikut basis Laporan (pribadi: tanpa aliran klien + pencairan bulan itu). Tanpa proyek klien atau basis fisik = angka lama.
 const _gPr=(typeof getLapBasis==='function'&&getLapBasis()==='pribadi'&&typeof adaProyekKlienSafe==='function'&&(adaProyekKlienSafe()||(typeof adaAkunBukanPribadiSafe==='function'&&adaAkunBukanPribadiSafe())));/* S2842: basis pribadi juga bila ada akun non-SELF */
 const _gKl=(t)=>_gPr&&typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t);

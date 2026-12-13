@@ -21,7 +21,7 @@ test('S3214: hasil sama dgn definisi lama pada data sintetis (DP, refund, pembay
       sameId:(a,b)=>String(a)===String(b),renovClientAccountEligible:()=>true,_renovDpOutside:()=>({luarSaldo:false,nonSelf:false}),
       renovAkunTitipan:()=>false,_renovIdSelf:()=>true,renovAlasanPembayaranTitipan:()=>'x',renovPencairanValid:()=>0,renovPencairanLain:()=>0,
       _renovClientProjectAccounts:(pid)=>new Set((ctx.D.transactions).filter(t=>t&&t.type==='income'&&String(t.renovDpProjectId)===String(pid)&&t.accountId).map(t=>String(t.accountId)))};
-    vm.createContext(ctx);vm.runInContext(impl,ctx);return ctx;
+    vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'..','modules/shared/cash-effective.js'),'utf8'),ctx);vm.runInContext(impl,ctx);return ctx;
   };
   const lama=fnSrc.replace(/\/\* S3214[^*]*\*\//,'').replace("const _txById=new Map();txs.forEach(t=>{if(t&&!_txById.has(String(t.id)))_txById.set(String(t.id),t);});let _pa=null;const _projAcc=()=>_pa||(_pa=_renovClientProjectAccounts(p.id));","")
     .replace("_txById.get(String(pay.txId))","txs.find(t=>t&&sameId(t.id,pay.txId))").replace("_projAcc().has","_renovClientProjectAccounts(p.id).has")

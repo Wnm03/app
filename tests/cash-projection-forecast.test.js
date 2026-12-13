@@ -274,6 +274,7 @@ test('getCashProjectionDeficitAlert() — alertMonthsAhead membatasi jendela pin
 function loadBridgeSandbox(D, extraGlobals) {
   const context = { console, D, window: {}, document: { getElementById: () => null }, ...(extraGlobals || {}) };
   vm.createContext(context);
+  vm.runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'modules', 'shared', 'cash-effective.js'), 'utf8'), context, { filename: 'cash-effective.js' }); // S3326
   vm.runInContext(SRC_BILL, context, { filename: 'tagihan-kalender.js' });
   vm.runInContext(SRC_PROJ, context, { filename: 'cash-projection.js' });
   vm.runInContext(SRC_BRIDGE, context, { filename: 'deficit-notif-bridge.js' });
@@ -355,6 +356,7 @@ function loadForecastSandbox(D, extraGlobals) {
     ...(extraGlobals || {}),
   };
   vm.createContext(context);
+  vm.runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'modules', 'shared', 'cash-effective.js'), 'utf8'), context, { filename: 'cash-effective.js' }); // S3326
   vm.runInContext(SRC_BILL, context, { filename: 'tagihan-kalender.js' });
   vm.runInContext(SRC_PROJ, context, { filename: 'cash-projection.js' });
   const snippet = `${extractFnSource('_dashCashProjForecastHtml')}\nthis._dashCashProjForecastHtml = _dashCashProjForecastHtml;`;

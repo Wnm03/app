@@ -66,6 +66,7 @@ function loadSandbox(D) {
   vm.createContext(context);
   // Load dependency getMonthlyCashProjection() (butuh getBillStats() dst dari tagihan-kalender.js)
   // duluan, baru fungsi render yang di-extract dari modules-render.js.
+  vm.runInContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'modules', 'shared', 'cash-effective.js'), 'utf8'), context, { filename: 'cash-effective.js' }); // S3326
   vm.runInContext(SRC_BILL, context, { filename: 'tagihan-kalender.js' });
   vm.runInContext(SRC_PROJ, context, { filename: 'cash-projection.js' });
   // S667B: _renderCashProjectionCard() sekarang memanggil _dashCashProjSettingsToggle()

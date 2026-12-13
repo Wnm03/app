@@ -364,7 +364,7 @@ const LaporanAset={
 // D.transactions belum ada/bukan array, dianggap kosong (tidak error).
 riwayatTransaksi(){
 const assets=Aset.ownAssets().filter(a=>a.accountId);
-const allTx=(Array.isArray(D.transactions)?D.transactions:[]).filter(t=>t&&t.hitungKas!==false);
+const allTx=(Array.isArray(D.transactions)?D.transactions:[]).filter(t=>t&&isCashEffective(t));
 const akunTertaut=assets.map(a=>{
 const acc=(D.accounts||[]).find(x=>sameId(x.id,a.accountId));
 const txAkun=acc?allTx.filter(t=>sameId(t.accountId,acc.id)):[];
