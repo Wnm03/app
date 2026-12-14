@@ -126,6 +126,7 @@ updateProfilPTKPPreview();
 save();
 }
 function selectTanggungan(val,el){
+if(el&&el.classList.contains('active')&&Number(D.profile.tanggungan)===(parseInt(val)||0))return; // sudah terpilih: tidak perlu simpan ulang
 D.profile.tanggungan=Math.max(0,Math.min(3,parseInt(val)||0));
 document.querySelectorAll('#sTanggunganPicker .chip-btn').forEach(b=>b.classList.remove('active'));
 el.classList.add('active');
@@ -133,6 +134,7 @@ updateProfilPTKPPreview();
 save();
 }
 function selectStatusPekerjaan(val,el){
+if(el&&el.classList.contains('active')&&D.profile.statusPekerjaan===val)return; // sudah terpilih
 D.profile.statusPekerjaan=val;
 document.querySelectorAll('#sPekerjaanPicker .chip-btn').forEach(b=>b.classList.remove('active'));
 el.classList.add('active');

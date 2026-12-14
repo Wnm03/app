@@ -51,6 +51,8 @@ if(amt>MAX_AMOUNT){toast('⚠️ Jumlah terlalu besar (maks Rp 999.000.000.000)'
 // R8 #96/#97: validasi token linkage SEBELUM FinanceTxSOT membuat transaksi; batal/nominal salah tidak boleh meninggalkan tautan otomatis.
 if(!txEditId&&typeof SewaKios!=='undefined'&&SewaKios.pendingUnitId){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran sewa kios harus disimpan sebagai transaksi tunai agar tautan riwayat tidak terputus');return;}const r=SewaKios.validatePaymentLink(curTxType);if(!r.ok){toast('⚠️ '+r.reason);return;}}
 if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran upah tukang harus disimpan sebagai transaksi tunai agar absensi tidak terkunci tanpa pembayaran');return;}const r=Tukang.validatePendingPayment(curTxType,amt);if(!r.ok){toast('⚠️ '+r.reason);return;}}
+// S3351: upah dari akun titipan yang saldonya tidak cukup -> konfirmasi (saran: pakai Cash untuk sisanya).
+if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length&&typeof renovTitipanPayWarning==='function'){const _w=renovTitipanPayWarning((document.getElementById('txAcc')||{}).value,(document.getElementById('txDeductionOwner')||{}).value,amt);if(_w){const _ok=await askConfirm(_w);if(!_ok)return;}}
 const subCat=document.getElementById('txSubCat')?document.getElementById('txSubCat').value:'';
 const date=document.getElementById('txDate').value;
 if(typeof isTxDateImplausible==='function'&&isTxDateImplausible(date)){toast('⚠️ Tanggal '+date+' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000). Periksa tahunnya.');return;}
@@ -154,6 +156,8 @@ if(!ok)return;
 }
 const editingId=txEditId;
 const existingTx=editingId?D.transactions.find(t=>t.id===editingId):null;const _talOldAmtS2849=existingTx?existingTx.amount:0;// S2849
+// Pembayaran upah tukang: nominal/jenis harus tetap sama dengan total upah absensi yang ditautkan, kalau tidak absensi 'lunas' tapi kas beda.
+if(existingTx&&Array.isArray(existingTx.tukangPaymentEntryIds)&&existingTx.tukangPaymentEntryIds.length&&typeof Tukang!=='undefined'){const _tkTotal=Array.isArray(existingTx.tukangPayAlloc)?Math.round(existingTx.tukangPayAlloc.reduce((s1,r1)=>s1+(Number(r1&&r1.amount)||0),0)):Math.round(existingTx.tukangPaymentEntryIds.reduce((s0,id0)=>{const a0=(D.tukangAbsensi||[]).find(x=>sameId(x.id,id0));return s0+(a0?Number(a0.upah)||0:0);},0));if(curTxType!=='expense'||Math.round(Number(amt))!==_tkTotal){toast('⚠️ Transaksi ini membayar absensi tukang ('+fmtFull(_tkTotal)+'). Nominal tidak boleh diubah; hapus transaksi ini bila ingin membatalkan pembayaran.',6000);return;}}
 if(existingTx&&existingTx.renovModalContributionId&&typeof RenovModalFlow!=='undefined'){const _rmg=RenovModalFlow.editGuard(existingTx,{type:curTxType,amount:amt,accountId:accId,date});if(_rmg){toast('⚠️ '+_rmg,6000);return;}}// S3180
 // S3188: transaksi pinjam Dana Titipan (jalur lama, utang otomatis) tidak boleh dipindah ke akun
 // SELF murni lewat edit -- itu membuka lagi jebakan hitung dobel yang ditutup di titipan-expense-flow.

@@ -876,5 +876,10 @@ try{ renderVehicleSelect(); renderCnTab(); }catch(e){ threw=true; }
 _selfTestAssert(!threw,'Render Car Notes/daftar BBM tidak boleh throw error saat ada log BBM dengan km:null (mis. dari data import lama)');
 } finally { D.bbmLogs=backupBbm; curVehicleId=backupVeh; renderVehicleSelect(); renderCnTab(); }
 }},
+{name:'Tukang.integrityCheck(): alokasi pembayaran upah menunjuk absensi yang ada, jumlah = nominal transaksi (S3345)', fn:()=>{
+if(typeof Tukang==='undefined'||typeof Tukang.integrityCheck!=='function')return;
+const f=Tukang.integrityCheck();
+_selfTestAssert(Array.isArray(f)&&f.length===0,'Integritas alokasi upah tukang bermasalah: '+(f.slice(0,3).map(x=>x.kind+':'+x.detail).join('; ')));
+}},
  ];
 }

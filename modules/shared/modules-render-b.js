@@ -803,7 +803,9 @@ const st=dateStatusBadge(v[cfg.tglKey]);
 const biaya=v[cfg.biayaKey]||0;
 return `<div class="tx-meta u-flex u-jcb u-aic u-mt2">
         <span>${escapeHtml(cfg.label)}: <span class="${escapeHtml(st.col)} u-fw700">${escapeHtml(st.label)}</span></span>
-        <button class="btn btn-ghost btn-sm u-fs11" style="padding:2px 8px" data-stop="1" data-action="bayarPajakKendaraan" data-args="${escapeHtml(JSON.stringify([v.id, key]))}" ${biaya<=0?'title="Isi dulu estimasi biaya lewat ✏️"':''} aria-label="Isi dulu estimasi biaya lewat ✏️">✅ Bayar</button>
+        ${biaya>0
+          ?`<button class="btn btn-ghost btn-sm u-fs11" style="padding:2px 8px" data-stop="1" data-action="bayarPajakKendaraan" data-args="${escapeHtml(JSON.stringify([v.id, key]))}" aria-label="${escapeHtml('Bayar '+cfg.label+' '+(v.name||''))}">✅ Bayar</button>`
+          :`<button class="btn btn-ghost btn-sm u-fs11" style="padding:2px 8px" data-stop="1" data-action="openVehTaxModal" data-args="${escapeHtml(JSON.stringify([v.id]))}" title="Isi dulu estimasi biaya agar bisa dibayar" aria-label="${escapeHtml('Isi estimasi biaya '+cfg.label+' '+(v.name||''))}">✏️ Isi biaya</button>`}
       </div>`;
 }).join('');
 return `<div class="tx-item u-aifs u-pointer u-fdcol u-gap6" data-action="openVehTaxModal" data-args="${escapeHtml(JSON.stringify([v.id]))}">

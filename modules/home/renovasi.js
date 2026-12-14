@@ -285,7 +285,7 @@ editCurrentProject(){ if(Renov.curId)Renov.openProjectModal(Renov.curId); },
 async deleteProject(id){
 const p=D.renovProjects.find(x=>sameId(x.id,id));if(!p)return;
 if(renovHasClientObligations(p)||p.dana==='klien'||(p.labaLedger||[]).length){if(!await askConfirm(`Proyek "${escapeHtml(p.name)}" memiliki transaksi/kewajiban. Arsipkan? Riwayat dan perhitungan tetap dipertahankan.`,{title:'Arsipkan Proyek',okText:'Arsipkan'}))return;const old=p.status;p.status='arsip';p.archivedAt=new Date().toISOString();if(save()===false){p.status=old;delete p.archivedAt;toast('⚠️ Gagal mengarsipkan');return;}if(sameId(Renov.curId,id))Renov.curId=null;closeModal('renovDetailModal');Renov.render();toast('📦 Proyek diarsipkan; transaksi tetap tertaut');return;}
-if(!await askConfirm(`Hapus proyek kosong "${escapeHtml(p.name)}"?`,{title:'Hapus Proyek',okText:'Ya, Hapus'}))return;D.renovProjects=D.renovProjects.filter(x=>!sameId(x.id,id));if(save()===false){D.renovProjects.push(p);toast('⚠️ Gagal menghapus proyek');return;}if(sameId(Renov.curId,id))Renov.curId=null;closeModal('renovDetailModal');Renov.render();toast('🗑 Proyek kosong dihapus');
+if(!await askConfirm(`Hapus proyek kosong "${escapeHtml(p.name)}"?`,{title:'Hapus Proyek',okText:'Ya, Hapus'}))return;const _absensiReleased=[];(p.items||[]).forEach(it=>{if(it&&it.calcDetail&&it.calcDetail.type==='absensi'&&typeof Tukang!=='undefined'){Tukang.releaseEntries(it.calcDetail.entryIds);_absensiReleased.push(it);}});D.renovProjects=D.renovProjects.filter(x=>!sameId(x.id,id));if(save()===false){D.renovProjects.push(p);_absensiReleased.forEach(it=>Tukang.markUsed(it.calcDetail.entryIds,it.id));toast('⚠️ Gagal menghapus proyek');return;}if(sameId(Renov.curId,id))Renov.curId=null;closeModal('renovDetailModal');Renov.render();toast('🗑 Proyek kosong dihapus');
 },
 openDetail(id){
 Renov.curId=id;
@@ -401,6 +401,11 @@ add(['=== RINGKASAN ===']);add(['RAB','Rencana Item','Terbayar','Sisa Belanja','
 add(['=== DP / TERMIN ===']);add(['Label','Jenis','Tanggal','Akun','Nominal','Catatan','ID Transaksi']);dpTxs.forEach(tx=>{const acc=(D.accounts||[]).find(a=>sameId(a.id,tx.accountId));add([tx.renovDpLabel||'',tx.renovDpKind||'dp',tx.date||'',acc?acc.name:tx.accountId,tx.amount,tx.note||'',tx.id]);});rows.push('');
 add(['=== DAFTAR ITEM ===']);add(['Item','Kategori','Ukuran','Harga Rencana','Terbayar','Sisa','Status','Akun','Tanggal']);items.forEach(it=>{const acc=(D.accounts||[]).find(a=>sameId(a.id,it.accountId)),amount=_renovItemPaidAmount(it);add([it.name,it.grup||it.category||'',it.ukuran||'',it.harga,amount,Math.max(0,(Number(it.harga)||0)-amount),amount>=(Number(it.harga)||0)?'Lunas':amount>0?'Sebagian':'Belum dibayar',acc?acc.name:it.accountId||'',it.paidDate||it.tglBayar||'']);});rows.push('');
 add(['=== RIWAYAT CICILAN ===']);add(['Item','ID Pembayaran','Tanggal','Akun','Label','Nominal','ID Transaksi']);items.forEach(it=>(it.payments||[]).forEach(pay=>{const acc=(D.accounts||[]).find(a=>sameId(a.id,pay.accountId));add([it.name,pay.id,pay.date||'',acc?acc.name:pay.accountId||'',pay.label||'',pay.amount,pay.txId]);}));
+/* S3351: laporan proyek pribadi lengkap — sumber dana per akun/penanggung dan absensi tukang. */
+{const _src=new Map();items.forEach(it=>{const pays=Array.isArray(it.payments)&&it.payments.length?it.payments:(it.paid&&it.txId!=null?[{txId:it.txId,amount:it.harga,accountId:it.accountId}]:[]);pays.forEach(pay=>{const tx=(D.transactions||[]).find(t=>t&&sameId(t.id,pay.txId));const accId=(tx&&tx.accountId)||pay.accountId;const acc=(D.accounts||[]).find(a=>sameId(a.id,accId));const ded=(tx&&tx.deductionOwnerId)||'';const own=ded?(ded==='SELF'?'Milik Sendiri':((typeof renovOwnerNameById==='function'&&renovOwnerNameById(ded))||String(ded))):'';const k=(acc?acc.name:String(accId))+'|'+own+'|'+((typeof renovAkunTitipan==='function'&&renovAkunTitipan(accId))?'Titipan':'Pribadi');_src.set(k,(_src.get(k)||0)+(Number(pay.amount)||0));});});
+if(_src.size){rows.push('');add(['=== SUMBER DANA ===']);add(['Akun','Penanggung','Jenis Dana','Nominal']);[..._src.entries()].forEach(([k,v])=>{const a=k.split('|');add([a[0],a[1],a[2],v]);});}
+const _abs=(D.tukangAbsensi||[]).filter(a=>a&&typeof Tukang!=='undefined'&&sameId(Tukang.projectOf(a),p.id)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+if(_abs.length){rows.push('');add(['=== ABSENSI TUKANG ===']);add(['Tanggal','Pekerja','Jam Kerja','Jam Lembur','Upah','Dibayar','Sisa']);_abs.forEach(a=>{const w=(D.tukangWorkers||[]).find(x=>sameId(x.id,a.workerId));add([a.date,w?w.name:'(dihapus)',a.jamKerja||0,a.jamLembur||0,Math.round(Number(a.upah)||0),Tukang.paidAmount(a),Tukang.remaining(a)]);});}}
 {const bh=renovBagiHasilRows(p);if(bh){add(['=== LABA BERSIH & BAGI HASIL ===']);add(['Laba Bersih',bh.laba,bh.manual?'manual':'otomatis']);add(['Penerima','Porsi (%)','Bagian Laba (Rp)','Sudah Dicairkan','Belum Dicairkan']);bh.rows.forEach(r=>add([r.ownerName,r.porsi,r.nominal,r.dicairkan==null?'':r.dicairkan,r.belum==null?'':r.belum]));}}
 const csv='\uFEFF'+rows.join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=('renovasi-'+String(p.name||'proyek').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.csv');document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast('✅ CSV proyek berhasil disiapkan');return csv;
 },
@@ -737,6 +742,8 @@ if(!accountId){toast('⚠️ Pilih akun pembayaran');return;}
 if(p.dana==='klien'&&!['proyek','talangan-tagih','talangan-pribadi'].includes(sourceChoice)){toast('⚠️ Konfirmasi sumber dana pembayaran');return;}
 if(owners.length>1&&!deductionOwnerId){toast('⚠️ Pilih pemilik/penanggung akun');return;}
 if(!date){toast('⚠️ Tanggal pembayaran wajib diisi');return;}
+// S3351: akun titipan yang saldonya tidak cukup -> konfirmasi (saran: bayar sisa dari Cash/uang pribadi sebagai cicilan terpisah).
+if(typeof renovTitipanPayWarning==='function'){const _w=renovTitipanPayWarning(accountId,deductionOwnerId,amount);if(_w){const _ok=await askConfirm(_w);if(!_ok)return;}}
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT){toast('⚠️ FinanceTxSOT tidak tersedia');return;}
 Renov._paymentInFlight=true;
 let tx=null,payment=null,legacyBefore=null,committed=false;const hadPayments=Array.isArray(it.payments);
@@ -1014,6 +1021,9 @@ if(Array.isArray(it.payments)){
 it.payments=it.payments.filter(pay=>!(t.renovPaymentId!=null&&sameId(pay.id,t.renovPaymentId))&&!sameId(pay.txId,t.id));
 if(it.txId!=null&&sameId(it.txId,t.id)){it.txId=null;it.paidDate=null;}
 it.paid=_renovItemPaidAmount(it)>=(Number(it.harga)||0);
+} else if(Array.isArray(t.tukangPaymentEntryIds)&&t.tukangPaymentEntryIds.length||Array.isArray(t.tukangPayAlloc)&&t.tukangPayAlloc.length){
+// S3351: item upah otomatis dari bayar upah tidak boleh tertinggal sebagai rencana "belum dibayar" (menggandakan total proyek saat upah dibayar ulang).
+p.items=p.items.filter(x=>!sameId(x.id,it.id));
 } else {
 it.paid=false;it.txId=null;it.paidDate=null;
 }

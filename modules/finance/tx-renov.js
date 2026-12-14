@@ -491,6 +491,22 @@ return r;
 // Dana Proyek = DP/Termin masuk - belanja yang benar-benar keluar dari rekening proyek (+ yang tak punya catatan transaksi).
 function renovProjectFund(p,incoming){const b=renovFundBreakdown(p);return{fund:incoming-b.proyek-b.tanpa,breakdown:b};}
 // S2831 — nama pemilik utk sebuah ownerId (registry -> baris owners akun/aset/investasi/komitmen titipan). '' bila tak ketemu.
+// S3353: peringatan pembayaran dari akun titipan. Dua ukuran: saldo akun, dan sisa titipan PEMILIK (pokok - terpakai - masuk holding, sama dgn kartu Dana Titipan).
+// Return string pesan (kosong bila aman / tidak bisa dihitung). Tidak memblokir; pemanggil yang meminta konfirmasi.
+function renovTitipanPayWarning(accountId,ownerId,amount){
+try{
+if(typeof renovAkunTitipan!=='function'||!renovAkunTitipan(accountId))return '';
+const amt=Number(amount)||0;if(!(amt>0))return '';
+const fm=(n)=>typeof fmtFull==='function'?fmtFull(n):String(n);
+if(typeof recalcAccBalance==='function'){const sal=Number(recalcAccBalance(accountId))||0;if(sal<amt)return 'Saldo akun titipan ini hanya '+fm(Math.max(0,sal))+', kurang dari '+fm(amt)+'. Saldo akan minus. Lanjut? (Disarankan: bayar sebesar saldo dari titipan, sisanya dari Cash/uang pribadi sebagai pembayaran terpisah.)';}
+if(ownerId&&String(ownerId)!=='SELF'&&typeof DanaTitipanPortfolioAPI!=='undefined'&&DanaTitipanPortfolioAPI&&typeof DanaTitipanPortfolioAPI.build==='function'){
+const r=DanaTitipanPortfolioAPI.build();const o=((r&&r.owners)||[]).find(x=>x&&String(x.ownerId!=null?x.ownerId:x.id)===String(ownerId));
+if(o&&o.principalAmount!==null&&o.principalAmount!==undefined){
+let sisa=0;if(o.allocationStatus==='OK'){sisa=(typeof DanaTitipanPortfolioPresenter!=='undefined'&&DanaTitipanPortfolioPresenter&&typeof DanaTitipanPortfolioPresenter._ownerAlign==='function')?DanaTitipanPortfolioPresenter._ownerAlign(o).sisa:Math.max(0,Number(o.estimatedUnallocated)||0);}
+if(sisa<amt)return 'Sisa titipan '+(o.ownerName||o.name||'pemilik')+' hanya '+fm(Math.max(0,sisa))+' (sisanya sudah terpakai/masuk holding), kurang dari '+fm(amt)+'. Pembayaran ini akan melebihi titipan pemilik. Lanjut? (Disarankan: bayar kekurangannya dari Cash/uang pribadi.)';}}
+}catch(_e){void _e;}
+return '';
+}
 function renovOwnerNameById(ownerId){
 const id=String(ownerId==null?'':ownerId);if(!id)return '';
 if(typeof OwnerRegistry!=='undefined'&&OwnerRegistry&&typeof OwnerRegistry.listAll==='function'){const r=OwnerRegistry.listAll().find(x=>x&&String(x.id)===id);if(r&&r.name)return String(r.name);}
