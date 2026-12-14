@@ -14,8 +14,8 @@
 > utk ditinjau, bukan vonis akhir. Kalau file ini kelihatan tidak sinkron,
 > jalankan ulang generatornya, JANGAN diedit tangan.
 
-Terakhir digenerate: 2026-12-13T09:35:37.184Z
-Total file test (`tests/*.test.js`): 1843 · Total module family: 16
+Terakhir digenerate: 2026-12-14T05:18:22.986Z
+Total file test (`tests/*.test.js`): 1847 · Total module family: 16
 
 | Module family | File source (.js) | File test yang menyentuh | Status |
 |---|---:|---:|---|
@@ -33,5 +33,5 @@ Total file test (`tests/*.test.js`): 1843 · Total module family: 16
 | `modules/asset` | 27 | 256 |  |
 | `modules/vehicle` | 194 | 455 |  |
 | `root` | 24 | 461 |  |
-| `modules/finance` | 78 | 547 |  |
+| `modules/finance` | 78 | 551 |  |
 | `modules/shared` | 62 | 700 |  |

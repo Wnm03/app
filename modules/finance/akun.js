@@ -779,6 +779,8 @@ let confirmMsg=hasLinkedData
 if(linkedTitipanDebtCount>0)confirmMsg+=` ⚠️ ${linkedTitipanDebtCount} baris "Dana Titipan Akun" di Buku Utang milik akun ini akan IKUT TERHAPUS (porsi kepemilikannya tidak bisa dipindah ke akun lain secara otomatis).`;
 if(!await askConfirm(confirmMsg))return;
 if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;
+// S3335: proyeksi servis di SOT kendaraan (vehicles[].sot.maintenanceState.items[].lastService) menyimpan SALINAN baris servisLogs lengkap dengan accountId -> ikut dipindah & di-rollback.
+const _vehMaintSnap=JSON.stringify((D.vehicles||[]).map((v)=>(v&&v.sot&&v.sot.maintenanceState)?v.sot.maintenanceState:null));
 const _accountDeleteSnapshot={
   accounts:JSON.stringify(D.accounts||[]),
   transactions:JSON.stringify(D.transactions||[]),
@@ -820,12 +822,15 @@ try{
   (D.investmentTx||[]).forEach(t=>{if(t&&t.accountId===acc.id)t.accountId=target.id;});
   (D.servisLogs||[]).forEach(s=>{if(s&&Array.isArray(s.checklist))s.checklist.forEach(c=>{if(c&&c.accountId===acc.id)c.accountId=target.id;});});
   (D.renovProjects||[]).forEach(p=>{if(!p)return;(Array.isArray(p.labaLedger)?p.labaLedger:[]).forEach(e=>{if(e&&e.accountId===acc.id)e.accountId=target.id;});const f=p.pencairanFinal;if(f){if(f.sumberAkunId===acc.id)f.sumberAkunId=target.id;(Array.isArray(f.rows)?f.rows:[]).forEach(r=>{if(r&&r.accountId===acc.id)r.accountId=target.id;});}});
+  // S3335: salinan lastService di proyeksi servis SOT kendaraan (accountId + checklist[].accountId).
+  (D.vehicles||[]).forEach(v=>{const ms=v&&v.sot&&v.sot.maintenanceState;if(!ms||!Array.isArray(ms.items))return;ms.items.forEach(it=>{const ls=it&&it.lastService;if(!ls||typeof ls!=='object')return;if(ls.accountId===acc.id)ls.accountId=target.id;if(Array.isArray(ls.checklist))ls.checklist.forEach(c=>{if(c&&c.accountId===acc.id)c.accountId=target.id;});});});
   // Audit #5: Dana Pensiun menyimpan accId -> ikut dipindah ke akun tujuan.
   if(D.pensiun&&D.pensiun.accId!==undefined&&D.pensiun.accId!==null&&sameId(D.pensiun.accId,acc.id))D.pensiun.accId=target.id;
   const _saved=save();
   if(_saved===false)throw new Error('save() menolak penghapusan akun');
 }catch(_accountDeleteErr){
   D.accounts=JSON.parse(_accountDeleteSnapshot.accounts);
+  try{const _vm=JSON.parse(_vehMaintSnap);(D.vehicles||[]).forEach((v,i)=>{if(_vm[i]&&v&&v.sot)v.sot.maintenanceState=_vm[i];});}catch(_vmErr){void _vmErr;}
   if(typeof FinanceTxSOT!=='undefined'&&typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(JSON.parse(_accountDeleteSnapshot.transactions));else throw new Error('FINANCE_TX_SOT_REQUIRED');
   BillDebtPiutangCanonicalWriter.replace('bills', JSON.parse(_accountDeleteSnapshot.bills));
   BillDebtPiutangCanonicalWriter.replace('billsArchive', JSON.parse(_accountDeleteSnapshot.billsArchive));

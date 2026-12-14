@@ -408,6 +408,9 @@ if(String(id).startsWith('vbill_')){toast('Tagihan ini belum dibayar');return;}
 if(typeof ensureShopIfData==='function'&&!(await ensureShopIfData())){toast('⛔ Modul Shop gagal dimuat — transaksi tidak dihapus. Cek koneksi lalu coba lagi');return;}
 {const _t0=D.transactions.find(x=>x.id===id);const _blk=stockPurchaseDeleteBlockers(_t0);
 if(_blk.length){toast('⛔ Pembelian tidak bisa dihapus: stok sudah terjual/terpakai sebagian — '+_blk.map(b=>b.name+' (stok '+b.stock+', pembelian '+b.qty+')').join(', ')+'. Gunakan retur atau penyesuaian stok.',7000);return;}}
+// S3333 (T2-10, sebelum dialog konfirmasi): transfer bagi hasil proyek Renovasi (pencairanFinal.rows[].transferPairId) tidak boleh dihapus dari Transaksi: menghapus pasangan transfer mengubah saldo akun & utang titipan sementara proyek tetap tercatat selesai.
+const _t10=D.transactions.find(x=>x.id===id);
+if(_t10&&(_t10.type==='transfer_out'||_t10.type==='transfer_in')&&_t10.transferPairId!=null&&Array.isArray(D.renovProjects)){const _bhp=D.renovProjects.find(p=>p&&p.pencairanFinal&&Array.isArray(p.pencairanFinal.rows)&&p.pencairanFinal.rows.some(r=>r&&r.transferPairId!=null&&String(r.transferPairId)===String(_t10.transferPairId)));if(_bhp){toast('⛔ Transfer ini adalah bagi hasil proyek '+(_bhp.name||'')+' dan tidak bisa dihapus dari Transaksi. Batalkan pencairan dari proyeknya.',7000);return;}}
 if(!await askConfirm('Hapus transaksi ini?'))return;
 const t=D.transactions.find(x=>x.id===id);
 // S2851: modul Renovasi lazy -> muat dulu bila transaksi bertaut proyek; gagal = batal (cegah payment/piutang yatim diam-diam)

@@ -448,7 +448,9 @@ const _txRenovBillLink=typeof getTxRenovPanelProject==='function'?getTxRenovPane
 const _txRenovItemSelEl=document.getElementById('txRenovItem');
 const _txRenovItemPick=(_txRenovBillLink&&_txRenovItemSelEl&&_txRenovItemSelEl.value&&(_txRenovBillLink.items||[]).some(x=>x&&sameId(x.id,_txRenovItemSelEl.value)))?_txRenovItemSelEl.value:'';
 const _txRenovBillMeta=_txRenovBillLink?{renovProjectLinkId:_txRenovBillLink.id,...(_txRenovItemPick?{renovItemLinkId:_txRenovItemPick}:{}),...(deductionOwnerIdVal?{deductionOwnerId:deductionOwnerIdVal}:{})}:{};
-if(tenor===1){
+// S3334: tenor>=2 dengan tanggal cicilan ke-1 di masa depan = DIJADWALKAN seperti tenor 1x (tanpa transaksi langsung); sisaTenor penuh, jatuh tempo = tanggal itu.
+const _cicilanFuture=tenor>=2&&!!date&&typeof todayStr==='function'&&date>todayStr();
+if(tenor===1||_cicilanFuture){
 // FIX s284 -- Tenor 1x = "Bayar Bulan Depan": transaksi BELUM dibayar, dijadwalkan sbg
 // tagihan cicilan (sisaTenor:1) jatuh tempo ke tanggal `due` (field Jatuh Tempo, sudah
 // TIDAK disembunyikan lagi utk tenor 1x -- lihat updateCicilanTenorUI()). TIDAK ada
@@ -467,13 +469,13 @@ const txCicilanSharedOtherNameNewEl=document.getElementById('txCicilanSharedOthe
 const txCicilanSharedAutoPiutangNewEl=document.getElementById('txCicilanSharedAutoPiutang');
 const cicilanSharedOtherNameNew=cicilanShared&&txCicilanSharedOtherNameNewEl?txCicilanSharedOtherNameNewEl.value.trim():'';
 const cicilanSharedAutoPiutangNew=!!(cicilanShared&&txCicilanSharedAutoPiutangNewEl&&txCicilanSharedAutoPiutangNewEl.checked);
-BillDebtPiutangCanonicalWriter.add('bills',{id:billId,name:nama,amount:perBulanMine,nextDue:due,freq:'bulanan',sisaTenor:1,category:cat,subcategory:subCat,accountId:accId,note:note,kind:'cicilan',totalHarga:total,tenor,bunga,shared:cicilanShared,sharedPct:cicilanSharedPct,totalAmount:cicilanShared?perBulan:null,isKpr:isKprNew,sharedOtherName:cicilanSharedOtherNameNew,sharedAutoPiutang:cicilanSharedAutoPiutangNew,..._txRenovBillMeta});
+BillDebtPiutangCanonicalWriter.add('bills',{id:billId,name:nama,amount:perBulanMine,nextDue:due,freq:'bulanan',sisaTenor:tenor,category:cat,subcategory:subCat,accountId:accId,note:note,kind:'cicilan',totalHarga:total,tenor,bunga,shared:cicilanShared,sharedPct:cicilanSharedPct,totalAmount:cicilanShared?perBulan:null,isKpr:isKprNew,sharedOtherName:cicilanSharedOtherNameNew,sharedAutoPiutang:cicilanSharedAutoPiutangNew,..._txRenovBillMeta});
 txEditId=null;
 rememberLastAccForCat(cat,accId);
 if(_txCatLearnSource){learnCatFromItemName(_txCatLearnSource,cat);_txCatLearnSource=null;}
 save();closeModal('txModal');if(typeof refreshAfterMutation==='function')refreshAfterMutation({domain:'finance'});
 if(typeof AIBus!=="undefined")FinanceEventOutbox.emitOrEnqueue("finance.updated",{category:cat,kind:"cicilan-baru"});
-toast(`✅ Cicilan ${nama} dijadwalkan, bayar nanti (${due}). Belum tercatat sbg transaksi -- akan otomatis tercatat begitu ditandai Bayar di 🧾 Tagihan.`);
+toast(_cicilanFuture?`✅ Cicilan ${nama} ${tenor}x dijadwalkan mulai ${due}. Cicilan ke-1 belum tercatat sbg transaksi -- tercatat saat ditandai Bayar di 🧾 Tagihan.`:`✅ Cicilan ${nama} dijadwalkan, bayar nanti (${due}). Belum tercatat sbg transaksi -- akan otomatis tercatat begitu ditandai Bayar di 🧾 Tagihan.`);
 return;
 }
 if(existingTx){if(typeof FinanceTxSOT!=='undefined') FinanceTxSOT.removeById(existingTx.id); else throw new Error('FINANCE_TX_SOT_REQUIRED');}

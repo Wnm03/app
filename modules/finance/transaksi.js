@@ -1079,6 +1079,7 @@ const tenor=tenorEl?(parseInt(tenorEl.value)||1):1;
 if(txEditLinkedBillId||tenor<2||!dueEl||!dueEl.value){el.style.display='none';el.textContent='';return;}
 const d=new Date(dueEl.value);
 if(isNaN(d.getTime())){el.style.display='none';el.textContent='';return;}
+if(typeof todayStr==='function'&&dueEl.value>todayStr()){el.textContent='📅 Tanggal di masa depan: cicilan ke-1 dijadwalkan jatuh tempo '+new Date(dueEl.value).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})+', belum tercatat sebagai transaksi.';el.style.display='block';return;}
 if(typeof _amc015==='function')_amc015(d,1);else d.setMonth(d.getMonth()+1);
 el.textContent='➡️ Cicilan ke-2 jatuh tempo '+d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
 el.style.display='block';

@@ -93,6 +93,8 @@ const LINK_REGISTRY=[
 {id:'renov.payment.accountId',from:'renovProjects.items.payments',path:'accountId',to:'accounts',del:'migrate',guarded:true},
 {id:'investmentTx.accountId',from:'investmentTx',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292: delAcc memindahkan'},
 {id:'servis.checklist.accountId',from:'servisLogs.checklist',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292'},
+{id:'vehicle.maintState.lastService.accountId',from:'vehicles.sot.maintenanceState.items.lastService',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3335: salinan baris servisLogs di proyeksi SOT kendaraan'},
+{id:'vehicle.maintState.lastService.checklist.accountId',from:'vehicles.sot.maintenanceState.items.lastService.checklist',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3335'},
 {id:'renov.labaLedger.accountId',from:'renovProjects.labaLedger',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292'},
 {id:'renov.pencairanFinal.sumberAkunId',from:'renovProjects.pencairanFinal',path:'sumberAkunId',to:'accounts',del:'migrate',guarded:true,note:'S3292: akun asal transfer pencairan'},
 {id:'renov.pencairanFinal.row.accountId',from:'renovProjects.pencairanFinal.rows',path:'accountId',to:'accounts',del:'migrate',guarded:true,note:'S3292'},

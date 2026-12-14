@@ -271,11 +271,19 @@ const DebtCashSync = (function () {
     return ch === 0 ? 'cancel' : (ch === 1 ? 'keep' : null);
   }
   // S3290 (T2-03): transaksi kas "Bayar/Terima sebagian" (kasTx[]) yang dihapus dari Transaksi -> sisa catatan dikembalikan.
+  // S3332 (T2-09): transaksi pelunasan penuh biasa (linkedPayoffTxId) juga dikenali; titipan & piutang Shop punya penanganan hapus sendiri -> dikecualikan.
+  function _isGenericPayoff(r, txId) {
+    if (!r || !r.lunas || r.linkedPayoffTxId == null || String(r.linkedPayoffTxId) !== String(txId) || r.autoTitipanOwnerId) return false;
+    try { if (typeof _shopReceivableOwner === 'function' && _shopReceivableOwner(r)) return false; } catch (e) { void e; }
+    return true;
+  }
   function partialRefsForTx(txId) {
     const out = [];
     if (txId == null || typeof D === 'undefined' || !D) return out;
     [['debt', 'debts'], ['piutang', 'piutang']].forEach((p) => (D[p[1]] || []).forEach((r) => {
-      if (r && Array.isArray(r.kasTx) && r.kasTx.some((i) => String(i) === String(txId))) out.push({ kind: p[0], key: p[1], rec: r });
+      if (!r) return;
+      const inKas = Array.isArray(r.kasTx) && r.kasTx.some((i) => String(i) === String(txId));
+      if (inKas || _isGenericPayoff(r, txId)) out.push({ kind: p[0], key: p[1], rec: r, inKas });
     }));
     return out;
   }
@@ -290,7 +298,7 @@ const DebtCashSync = (function () {
   }
   // S3291 (T2-06) + S3292: transaksi kas "Bayar/Terima sebagian" dan pelunasan penuh otomatis tidak boleh diedit dari layar Transaksi (nominal/akun/jenis mengubah arti pembayaran tanpa menyesuaikan catatan). '' = boleh.
   function editBlockMessage(txId) {
-    const partialRefs = partialRefsForTx(txId);
+    const partialRefs = partialRefsForTx(txId).filter((x) => x.inKas);
     const seen = {};
     const refs = partialRefs.concat(payoffRefsForTx(txId)).filter((x) => { const k = x.key + ':' + x.rec.id; if (seen[k]) return false; seen[k] = 1; return true; });
     if (!refs.length) return '';
@@ -304,7 +312,8 @@ const DebtCashSync = (function () {
   function _closesRecord(ref, txId) { return !!(ref.rec.lunas && ref.rec.linkedPayoffTxId != null && String(ref.rec.linkedPayoffTxId) === String(txId)); }
   function deleteWarning(tx, refs) {
     const amt = Math.round(Number(tx && tx.amount) || 0);
-    return '⚠️ Transaksi ini adalah ' + (tx && tx.type === 'income' ? 'penerimaan sebagian piutang' : 'pembayaran sebagian utang') + ' ' + _fmt(amt) + ' untuk: '
+    const _po = refs.length > 0 && refs.every((x) => !x.inKas);
+    return '⚠️ Transaksi ini adalah ' + (_po ? (tx && tx.type === 'income' ? 'pelunasan piutang' : 'pelunasan utang') : (tx && tx.type === 'income' ? 'penerimaan sebagian piutang' : 'pembayaran sebagian utang')) + ' ' + _fmt(amt) + ' untuk: '
       + refs.map((x) => x.rec.name || '(tanpa nama)').join(', ') + '. Jika dihapus, ' + refs.map((x) => (_closesRecord(x, tx.id)
         ? 'catatan ' + (x.rec.name || '') + ' dibuka kembali (belum lunas)'
         : (x.rec.lunas ? 'catatan ' + (x.rec.name || '') + ' tetap lunas' : 'sisa ' + (x.rec.name || '') + ' bertambah ' + _fmt(amt)))).join('; ') + '. Tetap hapus?';
@@ -320,7 +329,7 @@ const DebtCashSync = (function () {
       const closes = _closesRecord(ref, tx.id), wasLunas = !!ref.rec.lunas;
       W.updateById(ref.key, ref.rec.id, (x) => {
         x.kasTx = (Array.isArray(x.kasTx) ? x.kasTx : []).filter((i) => String(i) !== String(tx.id));
-        if (closes) { x.lunas = false; x.linkedPayoffTxId = null; x.payoffAuto = false; } else if (!wasLunas) x.nilai = Math.round(Number(x.nilai) || 0) + amt;
+        if (closes) { x.lunas = false; x.linkedPayoffTxId = null; x.payoffAuto = false; } else if (!wasLunas && ref.inKas) x.nilai = Math.round(Number(x.nilai) || 0) + amt;
       });
       out.restored++;
     });
