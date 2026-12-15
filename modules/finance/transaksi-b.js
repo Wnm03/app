@@ -34,6 +34,45 @@ await _saveTxInner();
 _txSaving=false;
 }
 }
+// S3355: titipan/saldo kurang saat bayar upah -> tawarkan pecah 2 transaksi (sisa titipan + sisanya dari Cash). 'done' = kedua bagian diproses, 'abort' = batal/gagal di bagian 1 (form dipulihkan), 'normal' = lanjut konfirmasi biasa.
+let _txSplitUpahBusy=false;
+async function _txSplitUpahOffer(sf,accId,amt){
+if(_txSplitUpahBusy)return 'normal';/* tak menawarkan pecah bersarang */
+try{
+if(!sf||sf.kind==='saldo'||typeof renovSplitFallbackAccount!=='function'||typeof Tukang==='undefined'||typeof Tukang.splitAlloc!=='function')return 'normal';
+const av=Math.floor(Number(sf.avail)||0);if(!(av>0)||!(amt>av))return 'normal';
+const cash=renovSplitFallbackAccount(accId,amt-av);if(!cash)return 'normal';
+const sp=Tukang.splitAlloc(amt,av);if(!sp.ok)return 'normal';
+const ok=await askConfirm('Titipan hanya cukup '+fmtFull(av)+'. Pecah jadi 2 pembayaran upah: '+fmtFull(av)+' dari akun titipan + '+fmtFull(amt-av)+' dari '+cash.name+'?',{title:'Pecah Pembayaran',danger:false,okText:'Pecah 2 transaksi',cancelText:'Tidak, lanjut biasa'});
+if(!ok)return 'normal';
+const el=id=>document.getElementById(id);
+const uid2=sfx=>'tkp_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)+sfx;
+const saved={ids:Tukang._pendingPaymentEntryIds.slice(),manual:Tukang._manualAlloc,token:Tukang._payToken,amt:el('txAmt').value};
+const tok1=saved.token||uid2('a'),tok2=uid2('b');
+const rchk=el('txAddRenov'),rpan=el('txRenovPanel'),rprj=el('txRenovProject'),rit=el('txRenovItem');
+const rsnap={chk:!!(rchk&&rchk.checked),disp:rpan?rpan.style.display:'',prj:rprj?rprj.value:'',item:rit?rit.value:'',st:(typeof _txRenovStatus!=='undefined')?_txRenovStatus:null};
+const setPart=(alloc,token)=>{Tukang._pendingPaymentEntryIds=alloc.map(r=>r.entryId);const m={};alloc.forEach(r=>{m[String(r.entryId)]=r.amount;});Tukang._manualAlloc=m;Tukang._payToken=token;};
+const has=tok=>(D.transactions||[]).some(t=>t&&t.tukangPayToken===tok);
+_txSplitUpahBusy=true;
+try{
+setPart(sp.a1,tok1);el('txAmt').value=String(av);
+await _saveTxInner();
+if(!has(tok1)){Tukang._pendingPaymentEntryIds=saved.ids;Tukang._manualAlloc=saved.manual;Tukang._payToken=saved.token;el('txAmt').value=saved.amt;return 'abort';}
+/* bagian 2: akun pengganti; panel proyek dipulihkan (penutupan modal bisa mereset). */
+const accEl=el('txAcc');accEl.value=String(cash.id);accEl.dispatchEvent(new Event('change'));
+const ownEl=el('txDeductionOwner');if(ownEl)ownEl.value='';
+if(rchk)rchk.checked=rsnap.chk;if(rpan)rpan.style.display=rsnap.disp;
+if(rprj&&rsnap.prj)rprj.value=rsnap.prj;
+if(rsnap.chk&&typeof updateTxRenovItemOptions==='function'){try{updateTxRenovItemOptions();}catch(_e){void _e;}}
+if(rit&&rsnap.item)rit.value=rsnap.item;
+if(typeof _txRenovStatus!=='undefined'&&rsnap.st!==null)_txRenovStatus=rsnap.st;
+setPart(sp.a2,tok2);el('txAmt').value=String(amt-av);
+await _saveTxInner();
+}finally{_txSplitUpahBusy=false;}
+if(!has(tok2))toast('⚠️ Bagian titipan '+fmtFull(av)+' sudah tercatat; sisa '+fmtFull(amt-av)+' dari '+cash.name+' belum. Bayar sisanya dari riwayat absensi.',6000);
+return 'done';
+}catch(_e){console.error('[Tukang] pecah bayar upah gagal',_e);toast('⚠️ Pecah pembayaran gagal: '+(_e&&_e.message||'kesalahan'));return 'abort';}
+}
 async function _saveTxInner(){
 // S3291 (T2-06): pertahanan berlapis bila form edit terbuka dari jalur lain.
 if(txEditId&&typeof DebtCashSync!=='undefined'&&typeof DebtCashSync.editBlockMessage==='function'){const _eb=DebtCashSync.editBlockMessage(txEditId);if(_eb){toast(_eb,7000);return;}}
@@ -50,9 +89,9 @@ const MAX_AMOUNT=999000000000;
 if(amt>MAX_AMOUNT){toast('⚠️ Jumlah terlalu besar (maks Rp 999.000.000.000)');return;}
 // R8 #96/#97: validasi token linkage SEBELUM FinanceTxSOT membuat transaksi; batal/nominal salah tidak boleh meninggalkan tautan otomatis.
 if(!txEditId&&typeof SewaKios!=='undefined'&&SewaKios.pendingUnitId){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran sewa kios harus disimpan sebagai transaksi tunai agar tautan riwayat tidak terputus');return;}const r=SewaKios.validatePaymentLink(curTxType);if(!r.ok){toast('⚠️ '+r.reason);return;}}
-if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran upah tukang harus disimpan sebagai transaksi tunai agar absensi tidak terkunci tanpa pembayaran');return;}const r=Tukang.validatePendingPayment(curTxType,amt);if(!r.ok){toast('⚠️ '+r.reason);return;}}
+if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length){if(curPayMethod!=='tunai'){toast('⚠️ Pembayaran upah tukang harus disimpan sebagai transaksi tunai agar absensi tidak terkunci tanpa pembayaran');return;}const r=Tukang.validatePendingPayment(curTxType,amt);if(!r.ok){toast('⚠️ '+r.reason);return;}const _kl=Tukang.klienLinkCheck();if(!_kl.ok){toast('⚠️ '+_kl.reason);return;}}
 // S3351: upah dari akun titipan yang saldonya tidak cukup -> konfirmasi (saran: pakai Cash untuk sisanya).
-if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length&&typeof renovTitipanPayWarning==='function'){const _w=renovTitipanPayWarning((document.getElementById('txAcc')||{}).value,(document.getElementById('txDeductionOwner')||{}).value,amt);if(_w){const _ok=await askConfirm(_w);if(!_ok)return;}}
+if(!txEditId&&typeof Tukang!=='undefined'&&Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length&&typeof renovTitipanShortfall==='function'){const _sf=renovTitipanShortfall((document.getElementById('txAcc')||{}).value,(document.getElementById('txDeductionOwner')||{}).value,amt);if(_sf){const _sp=await _txSplitUpahOffer(_sf,(document.getElementById('txAcc')||{}).value,amt);if(_sp==='done'||_sp==='abort')return;const _ok=await askConfirm(_sf.msg);if(!_ok)return;}}
 const subCat=document.getElementById('txSubCat')?document.getElementById('txSubCat').value:'';
 const date=document.getElementById('txDate').value;
 if(typeof isTxDateImplausible==='function'&&isTxDateImplausible(date)){toast('⚠️ Tanggal '+date+' tidak wajar (lebih dari 1 tahun ke depan atau sebelum tahun 2000). Periksa tahunnya.');return;}

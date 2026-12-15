@@ -187,6 +187,22 @@ const projId=(projSel&&projSel.value)?projSel.value:(projSel&&projSel.options&&p
 const p=projId?D.renovProjects.find(x=>sameId(x.id,projId)):null;
 if(!p)return '⚠️ Pilih dulu Proyek Renovasi-nya (item tidak dicatat ke Renovasi, transaksi Keuangan tetap tersimpan)';
 const itemName=(note||cat||'Item Renovasi').trim()||'Item Renovasi';
+// S3358: pembayaran upah (tx ber-tukangPayAlloc) ke proyek KLIEN -> item ber-payments[] + sumberDana (bukan item lama tanpa sumberDana yang membuat status dana KUNING dan talangan tak terhitung).
+const _wtx=(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&FinanceTxSOT.findById)?FinanceTxSOT.findById(txId):null;
+const _wage=!!(_wtx&&Array.isArray(_wtx.tukangPayAlloc)&&_wtx.tukangPayAlloc.length);
+if(_wage&&p.dana==='klien'){
+const _sel=document.getElementById('txTukangSumber'),_sd=(typeof Tukang!=='undefined'&&Tukang._sumberUpah)||(_sel?_sel.value:'');if(typeof Tukang!=='undefined')Tukang._sumberUpah=null;
+if(!['proyek','talangan-tagih','talangan-pribadi'].includes(_sd))throw new Error('Sumber dana upah proyek klien belum dikonfirmasi');
+const payId=uid();
+const it2={id:uid(),name:itemName,ukuran:'',harga:amt,hargaTotal:null,category:cat,accountId:accId,note:'',tglBayar:date,calcDetail:null,paid:true,upahTukang:true,payments:[{id:payId,txId:txId,amount:amt,date:date,accountId:accId,label:'Upah tukang',sumberDana:_sd}]};
+p.items.push(it2);
+FinanceTxSOT.patchMetaById(txId,{renovProjectLinkId:p.id,renovItemLinkId:it2.id,renovPaymentId:payId});
+if(_sd==='talangan-tagih'&&typeof renovEnsureTalanganPiutang==='function'){const r=renovEnsureTalanganPiutang(p,it2,it2.payments[0]);if(!r.ok)throw new Error(r.reason);}
+save();
+if(typeof Renov!=='undefined'){Renov.render();if(sameId(Renov.curId,p.id))Renov.renderDetail();}
+if(typeof FinanceEventOutbox!=="undefined"&&FinanceEventOutbox&&typeof FinanceEventOutbox.emitOrEnqueue==="function")FinanceEventOutbox.emitOrEnqueue("finance.updated",{kind:"renov",action:"link-paid",projectId:p.id,itemId:it2.id,txId:txId,amount:amt});
+return `🔨 Upah \"${itemName}\" dicatat & lunas di proyek klien \"${p.name}\"`;
+}
 const it={id:uid(),name:itemName,ukuran:'',harga:amt,hargaTotal:null,category:cat,accountId:accId,note:'',tglBayar:date,calcDetail:null,paid:true,txId:txId,paidDate:date};
 p.items.push(it);
 if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT&&FinanceTxSOT.findById(txId))FinanceTxSOT.patchMetaById(txId,{renovProjectLinkId:p.id,renovItemLinkId:it.id});
@@ -493,19 +509,52 @@ function renovProjectFund(p,incoming){const b=renovFundBreakdown(p);return{fund:
 // S2831 — nama pemilik utk sebuah ownerId (registry -> baris owners akun/aset/investasi/komitmen titipan). '' bila tak ketemu.
 // S3353: peringatan pembayaran dari akun titipan. Dua ukuran: saldo akun, dan sisa titipan PEMILIK (pokok - terpakai - masuk holding, sama dgn kartu Dana Titipan).
 // Return string pesan (kosong bila aman / tidak bisa dihitung). Tidak memblokir; pemanggil yang meminta konfirmasi.
-function renovTitipanPayWarning(accountId,ownerId,amount){
+// S3354: kekurangan dana pembayaran dari akun titipan / saldo akun biasa. null = cukup. {avail,msg,kind}: avail = bagian yang masih bisa dibayar dari akun ini.
+function renovTitipanShortfall(accountId,ownerId,amount){
 try{
-if(typeof renovAkunTitipan!=='function'||!renovAkunTitipan(accountId))return '';
-const amt=Number(amount)||0;if(!(amt>0))return '';
+const amt=Number(amount)||0;if(!(amt>0))return null;
 const fm=(n)=>typeof fmtFull==='function'?fmtFull(n):String(n);
-if(typeof recalcAccBalance==='function'){const sal=Number(recalcAccBalance(accountId))||0;if(sal<amt)return 'Saldo akun titipan ini hanya '+fm(Math.max(0,sal))+', kurang dari '+fm(amt)+'. Saldo akan minus. Lanjut? (Disarankan: bayar sebesar saldo dari titipan, sisanya dari Cash/uang pribadi sebagai pembayaran terpisah.)';}
+const sal=(typeof recalcAccBalance==='function')?(Number(recalcAccBalance(accountId))||0):null;
+if(typeof renovAkunTitipan!=='function'||!renovAkunTitipan(accountId)){
+/* Akun biasa (mis. Cash): saldo minus tidak boleh lolos diam-diam. */
+if(sal!==null&&sal<amt){const a=(D.accounts||[]).find(x=>x&&sameId(x.id,accountId));return{kind:'saldo',avail:Math.floor(Math.max(0,sal)),msg:'Saldo '+(a&&a.name?a.name:'akun ini')+' hanya '+fm(Math.max(0,sal))+', kurang dari '+fm(amt)+'. Saldo akan minus. Lanjut?'};}
+return null;}
+/* S3355: avail = MINIMUM dari saldo akun dan sisa titipan pemilik, supaya bagian pertama pecah bayar benar-benar cukup di kedua batas. */
+let salMsg=null,ownMsg=null,ownAvail=null;
+if(sal!==null&&sal<amt)salMsg='Saldo akun titipan ini hanya '+fm(Math.max(0,sal))+', kurang dari '+fm(amt)+'. Saldo akan minus. Lanjut? (Disarankan: bayar sebesar saldo dari titipan, sisanya dari Cash/uang pribadi sebagai pembayaran terpisah.)';
 if(ownerId&&String(ownerId)!=='SELF'&&typeof DanaTitipanPortfolioAPI!=='undefined'&&DanaTitipanPortfolioAPI&&typeof DanaTitipanPortfolioAPI.build==='function'){
 const r=DanaTitipanPortfolioAPI.build();const o=((r&&r.owners)||[]).find(x=>x&&String(x.ownerId!=null?x.ownerId:x.id)===String(ownerId));
 if(o&&o.principalAmount!==null&&o.principalAmount!==undefined){
 let sisa=0;if(o.allocationStatus==='OK'){sisa=(typeof DanaTitipanPortfolioPresenter!=='undefined'&&DanaTitipanPortfolioPresenter&&typeof DanaTitipanPortfolioPresenter._ownerAlign==='function')?DanaTitipanPortfolioPresenter._ownerAlign(o).sisa:Math.max(0,Number(o.estimatedUnallocated)||0);}
-if(sisa<amt)return 'Sisa titipan '+(o.ownerName||o.name||'pemilik')+' hanya '+fm(Math.max(0,sisa))+' (sisanya sudah terpakai/masuk holding), kurang dari '+fm(amt)+'. Pembayaran ini akan melebihi titipan pemilik. Lanjut? (Disarankan: bayar kekurangannya dari Cash/uang pribadi.)';}}
+ownAvail=Math.max(0,sisa);
+if(sisa<amt)ownMsg='Sisa titipan '+(o.ownerName||o.name||'pemilik')+' hanya '+fm(Math.max(0,sisa))+' (sisanya sudah terpakai/masuk holding), kurang dari '+fm(amt)+'. Pembayaran ini akan melebihi titipan pemilik. Lanjut? (Disarankan: bayar kekurangannya dari Cash/uang pribadi.)';}}
+if(!salMsg&&!ownMsg)return null;
+const lim=[sal===null?null:Math.max(0,sal),ownAvail].filter(x=>x!==null);
+return{kind:salMsg?'akun':'pemilik',avail:Math.floor(Math.max(0,Math.min(...lim))),msg:salMsg||ownMsg};/* dibulatkan ke bawah: nominal transaksi harus rupiah utuh */
 }catch(_e){void _e;}
-return '';
+return null;
+}
+function renovTitipanPayWarning(accountId,ownerId,amount){const r=renovTitipanShortfall(accountId,ownerId,amount);return r?r.msg:'';}
+// S3354: akun pengganti untuk sisa bayar (uang pribadi): akun SELF murni non-titipan, utamakan "Cash" lalu yang saldonya cukup.
+function renovSplitFallbackAccount(excludeId,need){
+try{
+const cand=(D.accounts||[]).filter(a=>a&&!sameId(a.id,excludeId)&&a.includeInBalance!==false&&(typeof isAccOwnershipSelf!=='function'||isAccOwnershipSelf(a))&&!(typeof renovAkunTitipan==='function'&&renovAkunTitipan(a.id)));
+const bal=a=>Number(typeof recalcAccBalance==='function'?recalcAccBalance(a.id):0)||0;
+const score=a=>(/cash|tunai/i.test(String(a.name||'')+' '+String(a.id||''))?2:0)+(bal(a)>=need?1:0);
+cand.sort((x,y)=>score(y)-score(x));
+return cand[0]||null;
+}catch(_e){return null;}
+}
+// S3354: label sumber dana item dari riwayat pembayaran (bukan akun default item), mis. "🏦 Saldo tagihan (titipan) + 💵 Cash".
+function renovItemSourceLabel(it){
+try{
+const pays=(it&&Array.isArray(it.payments))?it.payments:[];if(!pays.length)return '';
+const seen=new Map();pays.forEach(pay=>{if(!pay||pay.accountId==null||pay.accountId==='')return;const k=String(pay.accountId);if(!seen.has(k)){const a=(D.accounts||[]).find(x=>x&&sameId(x.id,pay.accountId));seen.set(k,{a,tit:typeof renovAkunTitipan==='function'&&renovAkunTitipan(pay.accountId)});}});
+if(!seen.size)return '';
+const esc=typeof escapeHtml==='function'?escapeHtml:(x=>x);
+const parts=[...seen.values()].sort((x,y)=>(y.tit?1:0)-(x.tit?1:0)).map(v=>(v.tit?'🏦 ':((v.a&&v.a.emoji)||'💵')+' ')+esc(v.a?v.a.name:'?')+(v.tit?' (titipan)':''));
+return parts.join(' + ');
+}catch(_e){return '';}
 }
 function renovOwnerNameById(ownerId){
 const id=String(ownerId==null?'':ownerId);if(!id)return '';

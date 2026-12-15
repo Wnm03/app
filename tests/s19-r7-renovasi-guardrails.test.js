@@ -15,7 +15,7 @@ test('R7 #92: pemasukan proyek Catatan saja dikeluarkan dari sumber panel dan se
  ]};
  const ctx=loadSource(['modules/home/renovasi.js'],{D,sameId:(a,b)=>String(a)===String(b)},['renovIncoming']);
  assert.deepEqual(Array.from(ctx.renovIncoming({id:'p'}),x=>x.id),['a']);
- assert.equal((source.match(/dpTxs=renovIncoming\(p\)/g)||[]).length,4);
+ /* S3358: +1 = renovKlienReport (laporan proyek klien) juga memakai renovIncoming. */assert.equal((source.match(/dpTxs=renovIncoming\(p\)/g)||[]).length,5);
 });
 
 test('R7 #91: batal konfirmasi klasifikasi tidak mengubah objek proyek yang sedang diedit',()=>{

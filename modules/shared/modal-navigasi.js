@@ -238,8 +238,10 @@ const run=()=>{
 // S2313 U-04: 'start' menggulung halaman ~539px saat render awal Mobil; 'nearest' hanya menggulung bila tab di luar layar.
 // S3272: kalau tab berada di luar layar SECARA VERTIKAL (render awal di HP pendek, mis. 360x640), jangan gulung halaman --
 // itu membuat #scrollRoot ikut turun ~233px dan nav-scroll.js menyembunyikan nav bawah. Cukup gulung bar tab secara horizontal.
+// S3359: 'nearest' tetap menggulung ~25px saat tab hanya TERPOTONG sebagian (mis. di bawah header/nav) -- itu penyebab auto-scroll 25px saat app dibuka.
+// Halaman kini hanya digulung bila tab benar-benar ada di ATAS layar (top<0); selain itu cukup geser bar tab ke samping.
 let _vertOff=false;
-try{const _r=el.getBoundingClientRect();const _vh=(typeof window!=='undefined'&&window.innerHeight)||0;_vertOff=!!(_vh&&(_r.bottom<0||_r.top>_vh));}catch(e){void e;}
+try{const _r=el.getBoundingClientRect();_vertOff=!(_r.top<0);}catch(e){void e;}
 if(_vertOff){
 try{const _bar=el.parentElement;if(_bar&&_bar.scrollWidth>_bar.clientWidth){_bar.scrollLeft=Math.max(0,el.offsetLeft-(_bar.clientWidth-el.offsetWidth)/2);}}catch(e){void e;}
 }else{

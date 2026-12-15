@@ -452,12 +452,21 @@ updateKfBadge();
 // inti dulu baru widget tambahan nyusul. 0 perubahan logika/rumus masing-masing presenter —
 // murni KAPAN dipanggil.
 runDeferredOrNow(function(){
+// S3364 PERF: satu render-scope utk seluruh blok presenter (memo saldoPribadi dkk dibuang di akhir blok / saat save()).
+const _kwRS=(typeof kwRenderScope==='function')?kwRenderScope:function(f){return f();};
+_kwRS(function(){
 renderBudgets();
 BudgetReko.init();
 Pensiun.render();
 if(typeof Renov!=='undefined')Renov.render();
 if(typeof SewaKios!=='undefined')SewaKios.render();
 if(typeof FinanceDashboard!=='undefined')FinanceDashboard.render();
+// S3364 PERF (tab Uang): 8 presenter ini HANYA mengisi panel #keuanganTab-laporan. Kalau panel itu
+// sedang tersembunyi (Ringkasan/Transaksi/Tagihan/dst) render-nya dilewati; setKeuanganTab('laporan')
+// memanggil renderKeuangan() lagi SETELAH panel ditampilkan, jadi isinya tetap terbarui saat dibuka.
+// Elemen panel tidak ada (harness tes/halaman lain) = perilaku lama, render tetap jalan.
+const _lapPanelEl=document.getElementById('keuanganTab-laporan');
+if(!_lapPanelEl||!_lapPanelEl.classList.contains('u-dnone')){
 if(typeof BudgetRecommendationPresenter!=='undefined')BudgetRecommendationPresenter.render();
 if(typeof CashFlowProjectionPresenter!=='undefined')CashFlowProjectionPresenter.render();
 if(typeof FinancialGoalPresenter!=='undefined')FinancialGoalPresenter.render();
@@ -466,6 +475,8 @@ if(typeof DebtOptimizerPresenter!=='undefined')DebtOptimizerPresenter.render();
 if(typeof RetirementPlannerPresenter!=='undefined')RetirementPlannerPresenter.render();
 if(typeof FinancialHealthScorePresenter!=='undefined')FinancialHealthScorePresenter.render();
 if(typeof FinancialRiskDashboardPresenter!=='undefined')FinancialRiskDashboardPresenter.render();
+}
+});
 });
 }
 
@@ -631,7 +642,14 @@ if(typeof DanaTitipanPortfolioPresenter!=='undefined')DanaTitipanPortfolioPresen
 // Dana Titipan). Container LAMA #danaTitipanPortfolioList di atas TETAP
 // dirender apa adanya (baris sebelum ini tidak diubah) — 2 tempat, 1 sumber
 // data (DanaTitipanPortfolioAPI.build()), 0 SSOT baru.
+// S3366 PERF (tab Laporan): sub-tab Dana Titipan (#laporanTab-titipan, +-120 ms) hanya diisi saat sub-tab itu
+// sedang tampil. Saat disembunyikan dilewati; setLaporanTab('titipan') mengisinya SETELAH pane ditampilkan,
+// jadi isinya selalu segar saat dibuka. Pane tidak ada (harness tes/halaman lain) = perilaku lama, render tetap jalan.
+// Pemanggil lain (akun.js, investasi-*, titipan-*) memanggil renderInto('danaTitipanTabList') langsung dan tidak berubah.
+const _titPaneEl=document.getElementById('laporanTab-titipan');
+if(!_titPaneEl||!_titPaneEl.classList.contains('u-dnone')){
 if(typeof DanaTitipanPortfolioPresenter!=='undefined'&&typeof DanaTitipanPortfolioPresenter.renderInto==='function')DanaTitipanPortfolioPresenter.renderInto('danaTitipanTabList');
+}
 const km={};
 txs.forEach(t=>{if(!km[t.category])km[t.category]={inc:0,exp:0,n:0};if(t.type==='income')km[t.category].inc+=t.amount;else km[t.category].exp+=t.amount;km[t.category].n++;});
 const ks=Object.entries(km).sort((a,b)=>(b[1].inc+b[1].exp)-(a[1].inc+a[1].exp));

@@ -489,6 +489,7 @@ if(pick==='pribadi'){
 if(on(flt.proyek)&&flt.proyek!=='__none')alasan='filter Proyek';
 else if(on(flt.sumber))alasan='filter Sumber Dana';
 else if(on(flt.acc))alasan='filter Akun';
+else if(on(flt.penanggung))alasan='filter Penanggung';/* S3354: pengeluaran ditanggung pemilik lain disembunyikan basis Pribadi -> filter Penanggung memakai arus fisik */
 if(alasan)efektif='fisik';
 }
 let pencairan=0;

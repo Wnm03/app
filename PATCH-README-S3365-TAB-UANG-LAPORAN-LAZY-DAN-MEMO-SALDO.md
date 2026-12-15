@@ -1,0 +1,7 @@
+# S3364–S3365 — Tab Uang lebih ringan (build 3365)
+- S3364 `modules/shared/modules-render-b.js`: 8 presenter Laporan (Anggaran, Arus Kas, Target, Investasi, Utang, Pensiun, Skor Kesehatan, Risiko) hanya dirender bila panel `#keuanganTab-laporan` tampil. Membuka tab Laporan memanggil `renderKeuangan()` setelah panel tampil, jadi isinya tetap terbarui.
+- S3365 `modules/home/renovasi.js`: `saldoPribadi()` dibungkus `kwScopeMemo` (memo hanya dalam satu render-scope, dibuang saat scope selesai atau `save()`); sebelumnya tiap panggilan memindai semua transaksi per proyek klien dan dipanggil berkali-kali per render. `modules/shared/modules-render-b.js` + `modules/finance/tx-list-cashflow.js`: blok presenter dan cabang tab Laporan dijalankan di dalam `kwRenderScope`.
+- Rumus tidak berubah. Isi 8 grid Laporan identik dgn build 3363 (hash sama) pada backup 14 Des 2026.
+- Patch kumulatif (termasuk 3354–3363). Timpa di atas app-main (6).zip. Bundle sudah di-rebuild, versi 3365; FILE-HASHES-SHA256.txt sudah direfresh.
+- Uji: full suite 11.889 test (11.885 lulus, 0 gagal, 4 dilewati). Chromium sandbox, CPU 4x, 1.324 transaksi, median 3 putaran (3363 → 3365): buka Uang ~800–950 → ~390 ms, tab Transaksi ~590–990 → ~450–490 ms, kembali Ringkasan ~920 → ~400 ms, buka tab Laporan ~900–1000 → ~1000 ms (JS turun ±35%, tetapi waktu total didominasi layout/paint DOM, jadi belum terasa). Belum diuji di HP asli.
+- Skrip ukur: `BACKUP=... ROOT=... node e2e/s3364-tab-uang-browser.js`

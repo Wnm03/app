@@ -302,6 +302,72 @@ function scheduleShopDemandLoad() {
   else setTimeout(run, 1500);
   return true;
 }
+// S3368: offline lengkap. Fitur lazy baru tersedia offline setelah pernah dibuka online (muat pertama sebelum SW mengontrol
+// halaman tidak lewat SW). Saat idle setelah boot, halaman mengirim SEMUA URL grup lazy + pustaka CDN kecil ke service worker
+// (pesan KW_WARM, lihat warmFeatureCache/warmRuntimeCache di sw.js); SW hanya mengunduh yang belum ada di cache. URL harus
+// IDENTIK dengan yang diminta saat fitur dibuka (Shop ber-?v= build aktif, grup lain tanpa query, tiga modul lama ber-?v=1568).
+// Pustaka besar (XLSX, ZXing, pdf.js, Tesseract) tidak di-warm: disimpan SW otomatis saat pertama dipakai online.
+const OFFLINE_WARM_CDN_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+];
+const OFFLINE_WARM_LEGACY_LAZY = [
+  'modules/home/renovasi.js?v=1568',
+  'modules/business/sewakios.js?v=1568',
+  'modules/shop/business-intelligence-presenter.js?v=1568',
+];
+const OFFLINE_WARM_DELAY_MS = 6000;
+function offlineWarmUrls() {
+  const base = (typeof location !== 'undefined' && location.href) || '';
+  const suffix = _shopFeatureBuildSuffix();
+  const abs = (rel) => { try { return new URL(rel, base).href; } catch (_e) { return rel; } };
+  const urls = [];
+  const seen = new Set();
+  const add = (rel) => { const u = abs(rel); if (!seen.has(u)) { seen.add(u); urls.push(u); } };
+  SHOP_FEATURE_SCRIPTS.forEach((src) => add(src + suffix));
+  [
+    VEHICLE_CATALOG_FEATURE_SCRIPTS, HONDA_PDF_FEATURE_SCRIPTS, DATA_HEALTH_FEATURE_SCRIPTS,
+    LAPORAN_EXPORT_FEATURE_SCRIPTS, LAPORAN_LENGKAP_FEATURE_SCRIPTS, SHOP_PDF_IMPORT_FEATURE_SCRIPTS,
+  ].forEach((group) => group.forEach((src) => add(src)));
+  OFFLINE_WARM_LEGACY_LAZY.forEach((src) => add(src));
+  return urls;
+}
+function _offlineWarmAllowed() {
+  try {
+    if (typeof navigator === 'undefined') return false;
+    if (navigator.onLine === false) return false;
+    const c = navigator.connection;
+    if (c && (c.saveData === true || /^(slow-)?2g$/.test(String(c.effectiveType || '')))) return false;
+  } catch (_e) { /* info koneksi opsional */ }
+  return true;
+}
+async function offlineWarmNow() {
+  const sw = (typeof navigator !== 'undefined') && navigator.serviceWorker;
+  if (!sw || !_offlineWarmAllowed()) return false;
+  let target = sw.controller;
+  if (!target) { try { const reg = await sw.ready; target = reg && reg.active; } catch (_e) { target = null; } }
+  if (!target || typeof target.postMessage !== 'function') return false;
+  target.postMessage({ type: 'KW_WARM', urls: offlineWarmUrls(), cdn: OFFLINE_WARM_CDN_URLS.slice() });
+  return true;
+}
+let _offlineWarmScheduled = false;
+// Dipanggil saat boot. Tidak melakukan apa pun tanpa service worker (tes/VM/file://). Hemat data: dilewati saat Hemat Data/2G/offline,
+// lalu dicoba lagi sekali ketika koneksi kembali.
+function scheduleOfflineWarm() {
+  if (_offlineWarmScheduled) return false;
+  if (typeof navigator === 'undefined' || !navigator.serviceWorker) return false;
+  _offlineWarmScheduled = true;
+  const run = () => { offlineWarmNow().catch(() => { /* opsional */ }); };
+  const idle = () => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 20000 });
+    else run();
+  };
+  setTimeout(idle, OFFLINE_WARM_DELAY_MS);
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('online', () => setTimeout(run, 3000), { once: true });
+  }
+  return true;
+}
 if (typeof window !== 'undefined') {
   window.ensureShopFeatureScripts = ensureShopFeatureScripts;
   window.isShopFeatureLoaded = isShopFeatureLoaded;
@@ -309,4 +375,7 @@ if (typeof window !== 'undefined') {
   window.scheduleShopDemandLoad = scheduleShopDemandLoad;
   window.hasShopData = _hasShopData;
   window.ensureShopIfData = ensureShopIfData;
+  window.scheduleOfflineWarm = scheduleOfflineWarm;
+  window.offlineWarmUrls = offlineWarmUrls;
+  window.offlineWarmNow = offlineWarmNow;
 }

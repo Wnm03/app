@@ -8,8 +8,8 @@ test('bayar upah mengisi deductionOwnerId untuk akun satu pemilik',()=>{
   assert.ok(s.indexOf('_meta.deductionOwnerId')<s.indexOf('FinanceTxSOT.patchMetaById(txId,_meta)'));
 });
 test('konfirmasi saldo titipan tidak cukup di bayar item dan bayar upah',()=>{
-  assert.match(rd('modules/home/renovasi.js'),/renovTitipanPayWarning\(accountId,deductionOwnerId,amount\)[\s\S]{0,200}askConfirm\(_w\)/);
-  assert.match(rd('modules/finance/transaksi-b.js'),/renovTitipanPayWarning\([\s\S]{0,200}askConfirm\(_w\)/);
+  assert.match(rd('modules/home/renovasi.js'),/renovTitipanShortfall\(accountId,deductionOwnerId,amount\)[\s\S]{0,1800}askConfirm\(_sf\.msg\)/);
+  assert.match(rd('modules/finance/transaksi-b.js'),/renovTitipanShortfall\([\s\S]{0,600}askConfirm\(_sf\.msg\)/);
 });
 test('hapus transaksi upah menghapus item upah otomatis (bukan menyisakan rencana belum dibayar)',()=>{
   assert.match(rd('modules/home/renovasi.js'),/tukangPaymentEntryIds[\s\S]{0,300}p\.items=p\.items\.filter\(x=>!sameId\(x\.id,it\.id\)\)/);

@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3330-iscasheffective-batch5-3353';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3330-iscasheffective-batch5-3353';
+const APP_BUILD_VERSION = 's3363-dana-darurat-bulan-cover-3368';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3363-dana-darurat-bulan-cover-3368';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -1731,7 +1731,7 @@ renderSiapPulang();
 checkAndFireReminders();
 });
 setTimeout(checkWeeklySalaryReset,600);
-setTimeout(checkMonthlySalaryReminder,600); if(typeof scheduleShopDemandLoad==='function'){try{scheduleShopDemandLoad();}catch(e){void e;}} // S3197: Shop lazy, muat saat idle bila ada data Shop
+setTimeout(checkMonthlySalaryReminder,600); if(typeof scheduleShopDemandLoad==='function'){try{scheduleShopDemandLoad();}catch(e){void e;}} if(typeof scheduleOfflineWarm==='function'){try{scheduleOfflineWarm();}catch(e){void e;}} // S3197: Shop lazy, muat saat idle bila ada data Shop; S3368: warm semua grup lazy + pustaka PDF ke cache SW saat idle
 refreshCurrentPage();
 // S1811: diagnostic/self-test dan silent Google Drive reconnect dipindah keluar dari
 // critical first-second startup window. Keduanya tetap otomatis sekali per boot, tetapi

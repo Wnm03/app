@@ -2304,3 +2304,8 @@ html body #page-shop[data-active-shop-tab="etalase"] .shop-kpi-strip > .shop-gri
 
 /* S3321: logo putih -> hitam di tema terang */
 body[data-theme="light"] img[src="logo-app.svg"],body[data-theme="modern"] img[src="logo-app.svg"]{filter:invert(1)}
+
+/* S3359: judul kartu Widget (ikon + teks + grup tombol) terdorong ke tengah karena .card-title memakai
+   justify-content:space-between dengan 3 item flex (svg, teks, grup tombol). Rata kiri; grup tombol tetap di kanan. */
+html body[data-theme] .card-title:has(> svg.ico:first-child ~ *){justify-content:flex-start}
+html body[data-theme] .card-title > svg.ico:first-child ~ *:last-child{margin-left:auto;flex-shrink:0}

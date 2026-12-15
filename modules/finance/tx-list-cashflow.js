@@ -912,7 +912,7 @@ if(typeof window.__moduleLoadFail==='function')window.__moduleLoadFail('modules/
 });
 }
 }
-if(t==='laporan'){populateCatFilter();populateAccFilters();renderLaporan();renderKeuangan();}
+if(t==='laporan'){populateCatFilter();populateAccFilters();(typeof kwRenderScope==='function'?kwRenderScope:function(f){return f();})(function(){renderLaporan();renderKeuangan();});}
 }
 
 // 2026-07-17: split tab 📊 Laporan jadi 3 sub-tab (Ringkasan / Arus Kas &
@@ -946,6 +946,13 @@ document.getElementById('laporanTab-transaksi').classList.toggle('u-dnone', t!==
 document.getElementById('laporanTab-transaksi').style.display='';
 const titipanTabEl=document.getElementById('laporanTab-titipan');
 if(titipanTabEl){ titipanTabEl.classList.toggle('u-dnone', t!=='titipan'); titipanTabEl.style.display=''; }
+// S3366 PERF: renderLaporan() melewati sub-tab Dana Titipan saat tersembunyi, jadi isinya diisi di sini
+// begitu pane ditampilkan (selalu render ulang = selalu segar; sebelumnya diisi sekaligus bersama Laporan).
+// Pane tidak ada di DOM = tidak render (sama seperti guard `if (!el) return` di renderInto).
+if(t==='titipan'&&titipanTabEl&&typeof DanaTitipanPortfolioPresenter!=='undefined'&&typeof DanaTitipanPortfolioPresenter.renderInto==='function'){
+const _renderTitipan=function(){DanaTitipanPortfolioPresenter.renderInto('danaTitipanTabList');};
+if(typeof kwRenderScope==='function')kwRenderScope(_renderTitipan);else _renderTitipan();
+}
 const lapBc=document.getElementById('laporanBreadcrumbSub');
 if(lapBc)lapBc.textContent=LAPORAN_SUBTAB_LABEL[t]||t;
 }

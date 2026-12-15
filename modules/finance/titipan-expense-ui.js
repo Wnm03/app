@@ -159,7 +159,7 @@ const TitipanExpenseUI = {
     const active = this._activeOwnerIds();
     const owners = active ? allOwners.filter((o) => o && active.has(String(o.ownerId))) : allOwners;
     this._draft = owners.map((o) => ({ ownerId: o.ownerId, ownerName: o.ownerName, selected: owners.length === 1, porsi: null }));
-    this._accTouched = false;
+    this._accTouched = false; this._showAccAutoHint(null);
     this._splitMode = 'manual';
     this._renderOwnersList();
 
@@ -318,12 +318,28 @@ const TitipanExpenseUI = {
     const accEl = document.getElementById('titipanExpenseAcc');
     if (!accEl) return;
     const acc = this._accountForOwner(sel[0].ownerId);
+    const before = accEl.value;
     if (acc != null) accEl.value = String(acc);
+    this._showAccAutoHint(acc != null && String(acc) !== String(before) ? accEl : null);
     this._refreshDirectionWarning();
   },
 
+  // S3360 — petunjuk satu baris: akun berpindah otomatis mengikuti pemilik (aturan S2893) supaya tidak terasa "berubah sendiri".
+  // Elemen #titipanExpenseAccAutoHint ada di template modal; disembunyikan bila akun tidak berpindah / dipilih manual.
+  _showAccAutoHint(accEl) {
+    try {
+      const h = document.getElementById('titipanExpenseAccAutoHint');
+      if (!h) return;
+      if (!accEl) { h.style.display = 'none'; return; }
+      const opt = accEl.options && accEl.selectedIndex >= 0 ? accEl.options[accEl.selectedIndex] : null;
+      const nm = opt && opt.text ? opt.text : 'akun pemilik';
+      h.textContent = 'Akun otomatis dipindah ke ' + nm + ' (akun milik pemilik yang dicentang). Ubah manual kalau perlu.';
+      h.style.display = '';
+    } catch (_e) { void _e; }
+  },
+
   // S2893 — onAccountPick(): pengguna memilih akun sendiri -> jangan ditimpa lagi.
-  onAccountPick() { this._accTouched = true; this._refreshDirectionWarning(); },
+  onAccountPick() { this._accTouched = true; this._showAccAutoHint(null); this._refreshDirectionWarning(); },
 
   // toggleOwner(i, checked) — murni ubah draft di memori + render ulang
   // list (supaya kolom porsi muncul/hilang sesuai jumlah tercentang) +

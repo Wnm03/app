@@ -830,6 +830,82 @@
   window.addEventListener('load',init);
 })();
 
+/* S3367 — Pasang Aplikasi (install PWA). beforeinstallprompt (Chromium/Android) + panduan manual iOS Safari.
+   Tanpa pengingat berulang: notice muncul paling banyak sekali per 30 hari (tombol "Nanti"), kartu di Pengaturan tetap tersedia kapan saja.
+   Tidak menyentuh D / penyimpanan data; hanya localStorage kecil `kw_pwa_install_dismissed` (timestamp). */
+(function(){
+  'use strict';
+  var KEY='kw_pwa_install_dismissed';
+  var TUNDA_MS=30*24*3600*1000;
+  var deferred=null;
+  function standalone(){
+    try{return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true);}catch(e){void e;return false;}
+  }
+  function isIos(){
+    try{var ua=navigator.userAgent||'';return /iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}catch(e){void e;return false;}
+  }
+  function ditunda(){
+    try{var t=Number(localStorage.getItem(KEY)||0);return t>0&&Date.now()-t<TUNDA_MS;}catch(e){void e;return false;}
+  }
+  function tunda(){try{localStorage.setItem(KEY,String(Date.now()));}catch(e){void e;}}
+  function status(){
+    if(standalone())return 'terpasang';
+    if(deferred)return 'siap';
+    if(isIos())return 'ios';
+    return 'manual';
+  }
+  var TEKS={
+    terpasang:'Sudah terpasang sebagai aplikasi di perangkat ini.',
+    siap:'Bisa dipasang di layar utama: buka tanpa bilah browser, lebih cepat, dan tetap jalan offline.',
+    ios:'Di iPhone/iPad: ketuk tombol Bagikan di Safari, lalu pilih "Tambah ke Layar Utama".',
+    manual:'Buka menu browser (⋮), lalu pilih "Pasang aplikasi" atau "Tambahkan ke layar utama". Kalau tidak ada pilihannya, browser ini belum mendukung atau app sudah terpasang.'
+  };
+  function renderKartu(){
+    var st=status();
+    var teks=document.getElementById('pwaInstallStatus');
+    var btn=document.getElementById('pwaInstallBtn');
+    if(teks)teks.textContent=TEKS[st];
+    if(btn)btn.classList.toggle('u-dnone',st!=='siap');
+  }
+  function tutupNotice(){var n=document.getElementById('pwaInstallNotice');if(n)n.remove();}
+  function pasang(){
+    if(!deferred){renderKartu();return Promise.resolve(false);}
+    var ev=deferred;deferred=null;tutupNotice();
+    try{ev.prompt();}catch(e){void e;renderKartu();return Promise.resolve(false);}
+    return Promise.resolve(ev.userChoice).then(function(c){
+      var ok=!!(c&&c.outcome==='accepted');
+      if(!ok)tunda();
+      renderKartu();return ok;
+    }).catch(function(){renderKartu();return false;});
+  }
+  function tampilNotice(){
+    if(!deferred||ditunda()||standalone()||document.getElementById('pwaInstallNotice')||!document.body)return;
+    var box=document.createElement('div');
+    box.id='pwaInstallNotice';box.className='pwa-runtime-notice pwa-runtime-notice-update';box.setAttribute('role','status');
+    box.innerHTML='<span>📲 Pasang Keluarga W di layar utama?</span><button type="button" data-pwa-install-dismiss>Nanti</button><button type="button" data-pwa-install-go>Pasang</button>';
+    box.querySelector('[data-pwa-install-dismiss]').addEventListener('click',function(){tunda();box.remove();});
+    box.querySelector('[data-pwa-install-go]').addEventListener('click',function(){pasang();});
+    document.body.appendChild(box);
+  }
+  function tungguAppSiap(){
+    var tries=0;
+    (function cek(){
+      var app=document.getElementById('mainApp');
+      if(app&&getComputedStyle(app).display!=='none'){tampilNotice();return;}
+      if(++tries<20)setTimeout(cek,1500);
+    })();
+  }
+  window.PwaInstall={pasang:pasang,status:status,renderKartu:renderKartu};
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;renderKartu();tungguAppSiap();
+  });
+  window.addEventListener('appinstalled',function(){
+    deferred=null;tutupNotice();renderKartu();
+    try{localStorage.removeItem(KEY);}catch(e){void e;}
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',renderKartu,{once:true});else renderKartu();
+})();
+
 // S3232: pintasan ikon aplikasi (?aksi=...) dan getaran halus saat simpan berhasil.
 (function(){
   'use strict';
@@ -866,3 +942,4 @@
     }catch(e){void e;}
   };
 })();
+

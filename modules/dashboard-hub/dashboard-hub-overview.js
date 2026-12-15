@@ -303,7 +303,37 @@ const DashboardHubOverview = {
     return tiles;
   },
 
+  // S3362 — satu baris Dana Darurat (terkumpul/target). Read-only; angka = sumber yang sama dgn renderTarget().
+  danaDarurat() {
+    if (typeof DanaDaruratAI === 'undefined' || typeof D === 'undefined' || !D) return null;
+    const t = DanaDaruratAI.currentDD();
+    if (!t || !(Number(t.amount) > 0)) return null;
+    const acc = t.accountId ? (D.accounts || []).find((a) => a.id === t.accountId) : null;
+    const saved = Number(acc && typeof recalcAccBalance === 'function' ? recalcAccBalance(acc.id) : t.saved) || 0;
+    // S3363 — bulan ter-cover: rumus sama dgn renderTarget() (saved / (FI.annualExpense()/12)).
+    const avg = (typeof FI !== 'undefined') ? _dhoTry(() => FI.annualExpense() / 12, 0) : 0;
+    const months = avg > 0 ? (saved / avg).toFixed(1) : null;
+    return { saved, amount: Number(t.amount), months, gap: Math.max(0, Number(t.amount) - saved), pct: Math.max(0, Math.min(100, Math.round((saved / t.amount) * 100))) };
+  },
+
+  renderDanaDarurat() {
+    const el = document.getElementById('dashHubDanaDaruratLine');
+    if (!el || !el.classList) return;
+    const d = _dhoTry(() => this.danaDarurat(), null);
+    el.classList.toggle('u-dnone', !d);
+    if (!d) { el.innerHTML = ''; return; }
+    const f = (n) => (typeof fmtFull === 'function') ? fmtFull(n) : _dhoMoneySigned(n);
+    el.innerHTML = `<div class="dhb-ov-tile-h"><span>🚨</span><b>Dana Darurat · ${d.pct}%</b><span>›</span></div>
+      <div class="u-fs12 u-t2">${_dhoEsc(f(d.saved))} / ${_dhoEsc(f(d.amount))}</div>
+      <div class="u-fs11 u-t2 u-mt4">${d.months !== null ? '≈ ' + d.months + ' bulan pengeluaran · ' : ''}${d.gap > 0 ? 'kurang ' + _dhoEsc(f(d.gap)) : '✅ tercapai'}</div>`;
+  },
+
+  goDanaDarurat() {
+    if (typeof dashHubNavigateToFeature === 'function') dashHubNavigateToFeature({ page: 'settings', group: 'stgGroup2', goTo: 'targetList' });
+  },
+
   renderTiles() {
+    this.renderDanaDarurat();
     const el = document.getElementById('dashHubOverviewTiles');
     if (!el) return;
     const tiles = this.tiles();

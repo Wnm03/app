@@ -19,7 +19,7 @@ _pendingPaymentEntryIds:null,
 _pendingPaymentRange:null,
 _manualAlloc:null,
 _payToken:null,
-cancelPendingPayment(){Tukang._pendingPaymentEntryIds=null;Tukang._pendingPaymentRange=null;Tukang._manualAlloc=null;Tukang._payToken=null;Tukang._hidePayHint();},
+cancelPendingPayment(){Tukang._sumberUpah=null;Tukang._pendingPaymentEntryIds=null;Tukang._pendingPaymentRange=null;Tukang._manualAlloc=null;Tukang._payToken=null;Tukang._hidePayHint();},
 // S3341 Tahap 1 — SOT pembayaran upah = tx.tukangPayAlloc [{entryId,amount}] di transaksi pengeluaran (FinanceTxSOT).
 // Status absensi (dibayar/sisa) SELALU diturunkan dari sana; tidak ada nominal bayar yang disalin ke absensi.
 // Kompat data lama: tx lama ber-tukangPaymentEntryIds tanpa alokasi, atau absensi ber-paidTxId, dianggap lunas penuh.
@@ -122,7 +122,7 @@ const base='Sisa upah terpilih '+fmtFull(rem)+'. Kurangi nominal untuk bayar seb
 if(manual){const sum=Tukang._allocSum();el.textContent=(Number.isFinite(v)&&v!==sum?'⚠️ Nominal ('+fmtFull(v)+') tidak sama dengan jumlah alokasi manual ('+fmtFull(sum)+'). ':'Alokasi manual: '+fmtFull(sum)+' dari sisa '+fmtFull(rem)+'. ')+tail;return;}
 el.textContent=Number.isFinite(v)&&v>0&&v<=rem?base+' Sisa setelah bayar: '+fmtFull(rem-v)+'.':(Number.isFinite(v)&&v>rem?'⚠️ Nominal melebihi sisa upah ('+fmtFull(rem)+').':base);
 };
-Tukang._repaintHint=paint;
+Tukang._repaintHint=()=>{paint();Tukang._syncSumberDana();};
 btn.onclick=()=>{
 if(Tukang._manualAlloc){Tukang._manualAlloc=null;paint();return;}
 const v=parseInt(String(amtEl.value||'').replace(/[^\d]/g,''),10);
@@ -137,8 +137,8 @@ Tukang._manualAlloc[id]=Math.max(0,Math.round(Number(t.value)||0));
 amtEl.value=Tukang._allocSum();
 paint();
 };
-if(!amtEl._tkHintBound){amtEl._tkHintBound=true;const _re=()=>{if(Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length&&Tukang._repaintHint)Tukang._repaintHint();};amtEl.addEventListener('input',_re);const _c=document.getElementById('txCat');if(_c)_c.addEventListener('change',_re);['txAddRenov','txRenovProject'].forEach(i=>{const e=document.getElementById(i);if(e)e.addEventListener('change',_re);});}
-paint();
+if(!amtEl._tkHintBound){amtEl._tkHintBound=true;const _re=()=>{if(Tukang._pendingPaymentEntryIds&&Tukang._pendingPaymentEntryIds.length&&Tukang._repaintHint)Tukang._repaintHint();};amtEl.addEventListener('input',_re);const _c=document.getElementById('txCat');if(_c)_c.addEventListener('change',_re);['txAddRenov','txRenovProject','txAcc'].forEach(i=>{const e=document.getElementById(i);if(e)e.addEventListener('change',_re);});}
+paint();Tukang._syncSumberDana();
 },
 isPaid(a){return Tukang.paidAmount(a)>0;},
 payNote(a){
@@ -934,6 +934,52 @@ if(String(ps.value)!==String(info.projectId))return;
 if(typeof updateTxRenovItemOptions==='function')updateTxRenovItemOptions();
 if(Tukang._repaintHint)Tukang._repaintHint();
 },
+// S3358 — upah ke proyek KLIEN: selector sumber dana (Dana Proyek / talangan ditagih / talangan pribadi) muncul hanya saat panel "Catat juga ke Proyek Renovasi" menautkan proyek klien.
+// Default "Dana Proyek" bila akun sumber = akun tempat DP proyek masuk (sama aturan renovClientFundState). Dipakai applyTxRenovFromTx untuk membuat item upah ber-payments[]+sumberDana.
+_klienLinkedProject(){
+if(typeof document==='undefined'||!document.getElementById)return null;
+const chk=document.getElementById('txAddRenov'),ps=document.getElementById('txRenovProject');
+if(!chk||!chk.checked||!ps||!ps.value)return null;
+const pol=Tukang.projectPolicy(ps.value);
+return pol&&pol.dana==='klien'?pol:null;
+},
+_syncSumberDana(){
+if(typeof document==='undefined'||!document.getElementById||!document.createElement)return;
+const wrap=document.getElementById('txTukangWrap');
+if(!wrap)return;
+let box=document.getElementById('txTukangSumberWrap');
+const pol=Tukang._klienLinkedProject();
+if(!pol){if(box&&box.parentNode)box.parentNode.removeChild(box);return;}
+if(!box){
+box=document.createElement('div');box.id='txTukangSumberWrap';box.style.cssText='margin-top:8px';
+box.innerHTML='<label class="fl" for="txTukangSumber">Sumber dana upah (proyek klien)</label><select class="fi" id="txTukangSumber"><option value="">Konfirmasi sumber dana</option><option value="proyek">Dana Proyek (rekening proyek klien)</option><option value="talangan-tagih">Talangan, ditagih ke klien (jadi piutang)</option><option value="talangan-pribadi">Talangan pribadi (tidak ditagih)</option></select><div class="u-fs11 u-t2">Pilih sesuai sumber uang sebenarnya, bukan hanya nama rekening.</div>';
+wrap.appendChild(box);
+const sel0=document.getElementById('txTukangSumber');if(sel0)sel0.addEventListener('change',()=>{sel0._tkTouched=true;});
+}
+const sel=document.getElementById('txTukangSumber');
+if(sel&&!sel._tkTouched){
+const acc=(document.getElementById('txAcc')||{}).value;
+let isProjAcc=false;
+try{isProjAcc=!!(acc&&typeof _renovClientProjectAccounts==='function'&&_renovClientProjectAccounts(pol.projectId).has(String(acc)));}catch(_e){void _e;}
+sel.value=isProjAcc?'proyek':'';
+}
+},
+// Validasi pra-simpan: upah absensi proyek klien wajib ditautkan ke proyeknya + sumber dana wajib diisi. {ok:true} bila bukan alur upah / bukan proyek klien.
+klienLinkCheck(){
+const ids=Tukang._pendingPaymentEntryIds;
+if(!ids||!ids.length)return {ok:true};
+const info=Tukang.pendingProjectInfo();
+const linked=Tukang._klienLinkedProject();
+const chk=typeof document!=='undefined'&&document.getElementById?document.getElementById('txAddRenov'):null,ps=typeof document!=='undefined'&&document.getElementById?document.getElementById('txRenovProject'):null;
+if(info&&info.projectId){
+const pol=Tukang.projectPolicy(info.projectId);
+if(pol&&pol.dana==='klien'&&!(chk&&chk.checked&&ps&&sameId(ps.value,info.projectId)))return {ok:false,reason:'Upah proyek klien harus ditautkan ke proyeknya (panel "Catat juga ke Proyek Renovasi") agar masuk biaya dan mengurangi laba'};
+}
+if(!linked)return {ok:true};
+const sel=document.getElementById('txTukangSumber'),v=sel?sel.value:'';
+if(!['proyek','talangan-tagih','talangan-pribadi'].includes(v))return {ok:false,reason:'Konfirmasi sumber dana upah proyek klien (Dana Proyek / talangan)'};
+return {ok:true,klien:true,projectId:linked.projectId,sumber:v};
+},
 validatePendingPayment(type,amount){
 const ids=Tukang._pendingPaymentEntryIds;
 if(!ids||!ids.length)return {ok:true};
@@ -943,6 +989,17 @@ const _tok=Tukang._payToken;
 if(_tok&&(D.transactions||[]).some(t=>t&&t.tukangPayToken===_tok))return {ok:false,reason:'Pembayaran upah ini sudah tercatat; buka ulang riwayat bila ingin membayar lagi'};
 return Tukang.allocate(ids,amount,Tukang._manualAlloc);
 },
+// S3355: pecah satu pembayaran upah jadi dua transaksi. Alokasi (manual/otomatis) dipotong urut tanggal: first -> bagian 1, sisanya -> bagian 2.
+// {ok,a1,a2} (tiap alokasi [{entryId,amount}]); ok:false bila alokasi/nominal tak valid. Tidak mengubah data.
+splitAlloc(total,first){
+const v=Tukang.validatePendingPayment('expense',total);if(!v.ok)return v;
+const f=Math.floor(Number(first)||0);if(!(f>0)||f>=Math.round(Number(total)))return {ok:false,reason:'Nominal bagian pertama tidak valid'};
+const dOf=id=>{const a=(D.tukangAbsensi||[]).find(x=>sameId(x.id,id));return a?String(a.date):'';};
+const rows=v.alloc.slice().sort((x,y)=>dOf(x.entryId)<dOf(y.entryId)?-1:(dOf(x.entryId)>dOf(y.entryId)?1:0));
+let left=f;const a1=[],a2=[];
+rows.forEach(r=>{const t=Math.min(left,r.amount);if(t>0)a1.push({entryId:r.entryId,amount:t});left-=t;const rest=r.amount-t;if(rest>0)a2.push({entryId:r.entryId,amount:rest});});
+return {ok:true,a1,a2};
+},
 applyPendingPayment(txId){
 const ids=Tukang._pendingPaymentEntryIds;
 if(!ids||!ids.length)return;
@@ -950,6 +1007,8 @@ const tx=(D.transactions||[]).find(x=>sameId(x.id,txId));
 const valid=Tukang.validatePendingPayment(tx&&tx.type,tx&&tx.amount);
 if(!valid.ok)throw new Error(valid.reason);
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT)throw new Error('FINANCE_TX_SOT_REQUIRED');
+/* S3358: tangkap sumber dana upah klien SEBELUM hint dibersihkan; dibaca applyTxRenovFromTx (dipanggil sesudah ini). */
+try{const _kl=Tukang.klienLinkCheck();Tukang._sumberUpah=_kl&&_kl.klien?_kl.sumber:null;}catch(_e){Tukang._sumberUpah=null;}
 const _meta={tukangPayAlloc:valid.alloc,tukangPaymentEntryIds:valid.alloc.map(r=>r.entryId)};
 if(Tukang._payToken)_meta.tukangPayToken=Tukang._payToken;
 // S3351: akun satu pemilik -> isi penanggung otomatis agar audit proyek ("tanpa-penanggung") tidak memunculkan peringatan palsu tiap bayar upah.
