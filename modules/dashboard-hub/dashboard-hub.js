@@ -319,6 +319,50 @@ function _dashHubHeroMonthTx() {
   return { inc, exp };
 }
 
+// Tren arus kas 30 hari + pembanding pengeluaran vs bulan lalu (periode tanggal sama). Murni tampilan, SVG inline, offline.
+function _dashHubTrend30() {
+  if (typeof D === 'undefined' || !Array.isArray(D.transactions)) return null;
+  const DAY = 86400000, now = new Date(), y = now.getFullYear(), m = now.getMonth(), dom = now.getDate();
+  const t0 = new Date(y, m, dom).getTime(), pm = new Date(y, m - 1, 1);
+  const net = new Array(30).fill(0);
+  let expNow = 0, expPrev = 0, any = false;
+  for (const t of D.transactions) {
+    if (!t || t.hitungKas === false || (t.type !== 'income' && t.type !== 'expense')) continue;
+    if (typeof isAliranKlienSafe === 'function' && isAliranKlienSafe(t)) continue;
+    const p = String(t.date || '').slice(0, 10).split('-').map(Number);
+    if (p.length < 3 || !p[0] || !p[1] || !p[2]) continue;
+    const a = Number(t.amount) || 0;
+    const idx = 29 - Math.round((t0 - new Date(p[0], p[1] - 1, p[2]).getTime()) / DAY);
+    if (idx >= 0 && idx < 30) { net[idx] += t.type === 'income' ? a : -a; any = true; }
+    if (t.type === 'expense' && p[2] <= dom) {
+      if (p[0] === y && p[1] - 1 === m) expNow += a;
+      else if (p[0] === pm.getFullYear() && p[1] - 1 === pm.getMonth()) expPrev += a;
+    }
+  }
+  if (!any) return null;
+  const cum = []; let c = 0;
+  for (const v of net) { c += v; cum.push(c); }
+  return { cum, total: c, expNow, expPrev, pct: expPrev > 0 ? (expNow - expPrev) / expPrev * 100 : null };
+}
+
+function _dashHubTrendHtml(tr, money) {
+  const mn = Math.min(0, ...tr.cum), mx = Math.max(0, ...tr.cum), rg = (mx - mn) || 1;
+  const W = 120, H = 32, pad = 3;
+  const pts = tr.cum.map((v, i) => [(i / 29 * W).toFixed(1), (H - pad - (v - mn) / rg * (H - 2 * pad)).toFixed(1)]);
+  const line = pts.map((q, i) => (i ? 'L' : 'M') + q[0] + ' ' + q[1]).join('');
+  const last = pts[pts.length - 1], zero = (H - pad - (0 - mn) / rg * (H - 2 * pad)).toFixed(1);
+  const tone = tr.total >= 0 ? 'green' : 'red';
+  let delta = '';
+  if (tr.pct !== null) {
+    const up = tr.pct > 0.5, down = tr.pct < -0.5;
+    delta = '<span class="dhh-delta ' + (up ? 'red' : (down ? 'green' : '')) + '"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg> Pengeluaran ' +
+      (up ? '+' : (down ? '\u2212' : '')) + Math.abs(Math.round(tr.pct)) + '% vs tgl sama bln lalu</span>';
+  }
+  return '<svg class="dhh-spark ' + tone + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Tren arus kas 30 hari">' +
+    '<line x1="0" x2="' + W + '" y1="' + zero + '" y2="' + zero + '" class="dhh-spark-zero"/><path d="' + line + '" class="dhh-spark-line"/></svg>' +
+    '<div class="dhh-trend-txt"><span class="dhh-cap">Arus kas 30 hari</span><b class="' + tone + '">' + (tr.total >= 0 ? '+' : '\u2212') + money(Math.abs(tr.total)) + '</b>' + delta + '</div>';
+}
+
 const DashboardHubHero = {
   renderFeatureGrid() {
     const el = document.getElementById('dashboardHubGrid');
@@ -391,6 +435,13 @@ const DashboardHubHero = {
     const { inc, exp } = _dashHubHeroMonthTx();
     incEl.textContent = money(inc);
     expEl.textContent = money(exp);
+
+    const trEl = document.getElementById('dashHubHeroTrend');
+    if (trEl) {
+      const tr = _dashHubTrend30();
+      trEl.hidden = !tr;
+      trEl.innerHTML = tr ? _dashHubTrendHtml(tr, money) : '';
+    }
   },
 };
 
@@ -429,7 +480,7 @@ const DashboardHubTickerModern = {
     const items = [
       { label: 'Masuk', value: money(inc), cls: 'green' },
       { label: 'Keluar', value: money(exp), cls: 'red' },
-      { label: 'Bersih', value: (net < 0 ? '-' : '') + money(Math.abs(net)), cls: net < 0 ? 'red' : 'green' },
+      { label: 'Arus kas bersih', value: (net < 0 ? '-' : '') + money(Math.abs(net)), cls: net < 0 ? 'red' : 'green' },
       { label: 'Transaksi', value: String(count), cls: '' },
     ];
 

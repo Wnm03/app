@@ -1,0 +1,17 @@
+/* S3377 text-polish: ritme baca (jarak antar baris/teks) dan ukuran teks kecil. Dimuat terakhir, setelah tokens.css. */
+body{line-height:1.4}
+.dashhub-cat-desc{margin-top:4px}
+.stat-label{margin-bottom:6px}
+body[data-theme] .dashhub-hero-balance-label{font-size:12px}
+.empty{line-height:1.5}
+p{line-height:1.5}
+body[data-theme] .stat-val.u-pointer,body[data-theme] #mNet{margin-right:-4px}
+.stat-val{font-variant-numeric:tabular-nums}
+html body #pzKekayaanCard-cbody>.u-flex>.stat-val.u-pointer{margin-right:-4px}
+p,.u-fs12,.u-fs12t2,.u-t2,.dashhub-cat-desc,.empty,.tx-sub,.tx-meta{text-wrap:pretty}
+h1,h2,h3,.card-title,.page-title{text-wrap:balance}
+.tx-amount,.tx-amt-hint{font-variant-numeric:tabular-nums}
+/* S3378 tablet: kolom konten maks. 720px di 768-1023px (>=1024px: sidebar + layout lebar Fase 4). */
+@media (min-width:768px) and (max-width:1023px){html body[data-theme] :is(.page,#page-carnotes,#page-ai){max-width:720px;margin-inline:auto}}
+#kasirCheckoutSection .fl{text-wrap:pretty}
+#fuelIntelWrap{width:100%}

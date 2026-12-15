@@ -525,7 +525,7 @@ el.innerHTML=_poWarning+(lines.length?lines.map((l,i)=>{
 // "🤖 Rekomendasi Harga Jual AI" di Etalase, biar kelihatan di titik jual (bukan cuma pas
 // buka Etalase) kalau Harga Jual produk ini sudah menyimpang jauh dari estimasi.
 const priceChk=(typeof PriceRekoWidget!=='undefined')?PriceRekoWidget.checkOne(l.product):null;
-const priceHint=priceChk?`<div class="u-mt2" style="font-size:11px;color:${priceChk.diffPct<0?'var(--accent2)':'var(--accent4)'};font-weight:600">${priceChk.diffPct<0?'⬇️':'⬆️'} Reko Etalase: ${fmt(priceChk.reko)} <span class="u-t2" style="font-weight:400;cursor:pointer;text-decoration:underline" data-action="openPriceRekoWidgetDetail" data-args="${escapeHtml(JSON.stringify([l.productId]))}">detail →</span></div>`:'';
+const priceHint=priceChk?`<div class="u-mt2" style="font-size:11px;color:${priceChk.diffPct<0?'var(--accent2)':'var(--accent4)'};font-weight:600">${priceChk.diffPct<0?'▼':'▲'} Reko Etalase: ${fmt(priceChk.reko)} <span class="u-t2" style="font-weight:400;cursor:pointer;text-decoration:underline" data-action="openPriceRekoWidgetDetail" data-args="${escapeHtml(JSON.stringify([l.productId]))}">detail →</span></div>`:'';
 return`
       <div class="tx-item">
         <div class="tx-icon u-bgaccsoft">🪨</div>

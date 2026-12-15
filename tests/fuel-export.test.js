@@ -312,7 +312,7 @@ test('render() — tombol Export FuelDashboard ditambahkan di btn-row, data-acti
   });
   ctx.FuelDashboard.render();
   const html = els.fuelDashBody.innerHTML;
-  assert.match(html, /⬇️ Export/);
+  assert.match(html, /#i-download"\/><\/svg> Export/);
   assert.match(html, /data-action="FuelDashboard\.exportVehicleHTML" data-args="\[.*v1.*\]"/);
 });
 
@@ -543,7 +543,7 @@ test('render() — tombol Export All FuelCompare ditambahkan, data-action="FuelC
   });
   ctx.FuelCompare.render();
   const html = els.fuelCompareBody.innerHTML;
-  assert.match(html, /⬇️ Export All/);
+  assert.match(html, /i-download"\/><\/svg> Export All/);
   assert.match(html, /data-action="FuelCompare\.exportFleetHTML"/);
 });
 

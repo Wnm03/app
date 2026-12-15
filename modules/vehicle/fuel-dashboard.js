@@ -124,7 +124,7 @@ _fuelGaugeHtml(fuel) {
   const literLabel = (fuel.remainingLiter !== null && fuel.remainingLiter !== undefined) ? `${fuel.remainingLiter} Liter` : '-';
   const pctLabel = (fuel.fuelPercent !== null && fuel.fuelPercent !== undefined) ? `${fuel.fuelPercent}%` : '-';
   const reserveHtml = fuel.reserve
-    ? `<div class="u-fs12 red" style="margin-top:4px;font-weight:700">⚠️ Sudah masuk cadangan (reserve)</div>`
+    ? `<div class="u-fs12 red" style="margin-top:4px;font-weight:700"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Sudah masuk cadangan (reserve)</div>`
     : '';
   return `
     <div style="background:var(--surface3);border-radius:12px;padding:14px;text-align:center;margin-bottom:10px">
@@ -164,7 +164,7 @@ _body(vid, vehicles, summary) {
   const name = veh ? (veh.emoji ? veh.emoji + ' ' : '') + veh.name : '';
   return `
     <div class="dashhub-cat-head">
-      <div class="dashhub-cat-icon">⛽</div>
+      <div class="dashhub-cat-icon"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg></div>
       <div>
         <div class="dashhub-cat-label">Fuel Dashboard</div>
         <div class="dashhub-cat-desc">${escapeHtml(name)}</div>
@@ -175,10 +175,10 @@ _body(vid, vehicles, summary) {
     ${this._healthHtml(summary.healthScore)}
     ${this._highestInsightHtml(summary.highestInsight)}
     <div class="btn-row" style="margin-bottom:0">
-      <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([vid]))}">📊 Lihat Detail</button>
-      <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Koreksi estimasi BBM dengan speedometer">⚙️ Koreksi</button>
-      <button class="btn btn-ghost btn-sm" data-action="FuelDashboard.exportVehicleHTML" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Export Fuel Dashboard kendaraan ini">⬇️ Export HTML</button>
-      <button class="btn btn-ghost btn-sm" data-action="FuelDashboard.exportVehicleJSON" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Export JSON Fuel Dashboard kendaraan ini">🗂️ JSON</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([vid]))}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Lihat Detail</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Koreksi estimasi BBM dengan speedometer"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Koreksi</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelDashboard.exportVehicleHTML" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Export Fuel Dashboard kendaraan ini"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Export HTML</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelDashboard.exportVehicleJSON" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Export JSON Fuel Dashboard kendaraan ini"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> JSON</button>
     </div>
   `;
 },

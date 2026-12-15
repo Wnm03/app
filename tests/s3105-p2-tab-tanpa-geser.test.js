@@ -37,7 +37,7 @@ test('S3105: kartu Pengaturan "Profil" diberi nama berbeda dari "Profil Pribadi"
     const html = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     const i = html.indexOf('id="cardStgProfil"');
     assert.ok(i > 0, f);
-    assert.ok(html.slice(i, i + 700).includes('<span>👤 Nama &amp; Gaji</span>'), f);
+    assert.ok(html.slice(i, i + 700).includes('Nama &amp; Gaji</span>') && html.slice(i, i + 700).includes('#i-user'), f);
     assert.ok(html.includes('id="sNama"') && html.includes('id="cardStgProfilPribadi"'), f);
   }
 });

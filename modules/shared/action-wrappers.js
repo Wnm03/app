@@ -134,6 +134,8 @@ function closeNavFabFallback(){
   const trigger=document.getElementById('navFabMain');
   if(trigger)trigger.setAttribute('aria-expanded','false');
 }
+// Tap di luar menu Tambah (scrim / FAB) menutup menu.
+if(typeof document!=='undefined')document.addEventListener('pointerdown',function(e){const m=document.getElementById('navFabFallbackMenu');if(!m||m.hidden||m.contains(e.target))return;closeNavFabFallback();},true);
 function navQuickOpenIncome(){closeNavFabFallback();openTxModal('income');}
 function navQuickOpenExpense(){closeNavFabFallback();openTxModal('expense');}
 function navQuickOpenBbm(){closeNavFabFallback();openBbmModal();}

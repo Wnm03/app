@@ -216,7 +216,7 @@ if(!el)return;
 el.classList.toggle('kasir-grid-list',Kasir.viewMode==='list');
 document.querySelectorAll('#kasirViewToggle .chip-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===Kasir.viewMode));
 if(!D.products.length){
-el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produk — tambah dulu di tab 📦 Etalase</div></div>';
+el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produk</div><button class="btn btn-primary btn-sm" data-action="setShopTab" data-args=\'["etalase"]\'>Tambah produk</button></div>';
 return;
 }
 // M24 (audit UI 2026-12-02): produk bisa dijual tampil duluan, lalu preorder aktif, terakhir stok habis —
@@ -238,7 +238,7 @@ if(p.diskonPersen)harga=(typeof shopDiscountedPrice==='function')?shopDiscounted
 // global-security.js).
 const priceChk=(typeof PriceRekoWidget!=='undefined')?PriceRekoWidget.checkOne(p):null;
 const warnCls=isList?'kasir-tile-pricewarn kasir-tile-pricewarn-inline':'kasir-tile-pricewarn';
-const priceWarn=priceChk?`<button type="button" class="${warnCls}" data-action="Kasir.openPriceReko" data-args='${escapeHtml(JSON.stringify([p.id]))}' title="${priceChk.diffPct<0?'Harga di bawah':'Harga di atas'} estimasi Etalase (reko ${fmtFull(priceChk.reko)}) — tap utk detail" aria-label="Peringatan harga">${priceChk.diffPct<0?'⬇️':'⬆️'}</button>`:'';
+const priceWarn=priceChk?`<button type="button" class="${warnCls}" data-action="Kasir.openPriceReko" data-args='${escapeHtml(JSON.stringify([p.id]))}' title="${priceChk.diffPct<0?'Harga di bawah':'Harga di atas'} estimasi Etalase (reko ${fmtFull(priceChk.reko)}) — tap utk detail" aria-label="Peringatan harga">${priceChk.diffPct<0?'▼':'▲'}</button>`:'';
 const stockLvl=habis?'stock-out':((p.stock||0)<=3?'stock-low':'stock-ok');
 const rowAction=habis?(preorderAktif?'Kasir.openPreorderForm':'Kasir.stockOutNotice'):'Kasir.addToCart';
 const rowAttrs=` data-action="${rowAction}" data-args='["${escapeHtml(p.id)}"]'`;
@@ -263,7 +263,7 @@ return`<div class="kasir-tile ${stockLvl}${habis&&!preorderAktif?' kasir-tile-di
     </div>`;
 }).join(''):'<div class="empty"><div class="empty-text">Produk tidak ditemukan</div></div>';
 },
-// openPriceReko(pid) — dipanggil dari badge ⬇️/⬆️ di tile grid. Reuse PriceRekoWidget.openDetail
+// openPriceReko(pid) — dipanggil dari badge ▼/▲ di tile grid. Reuse PriceRekoWidget.openDetail
 // yg sudah ada (buka productModal produk itu & auto-expand panel "Rekomendasi Harga Jual"),
 // biar 1 alur "lihat & perbaiki harga" konsisten dipakai dari Etalase MAUPUN dari Kasir.
 openPriceReko(pid){
@@ -371,7 +371,7 @@ const priceChk=(typeof PriceRekoWidget!=='undefined')?PriceRekoWidget.checkOne(l
 const editing=Kasir.priceEditIdx===i;
 const edited=l.hargaOverride!=null&&l.hargaOverride>0&&Math.round(l.harga)!==Math.round(l.hargaDefault);
 const belowCost=(typeof ShopCartAdvice!=='undefined')&&ShopCartAdvice.isBelowCost(l);
-const priceHint=priceChk?`<div class="u-mt2" style="font-size:10.5px;color:${priceChk.diffPct<0?'var(--accent2)':'var(--accent4)'};font-weight:600">${priceChk.diffPct<0?'⬇️':'⬆️'} Reko Etalase: ${fmt(priceChk.reko)}</div>`:'';
+const priceHint=priceChk?`<div class="u-mt2" style="font-size:10.5px;color:${priceChk.diffPct<0?'var(--accent2)':'var(--accent4)'};font-weight:600">${priceChk.diffPct<0?'▼':'▲'} Reko Etalase: ${fmt(priceChk.reko)}</div>`:'';
 return`
       <div class="kasir-cart-item-wrap">
       <div class="tx-item kasir-cart-item">

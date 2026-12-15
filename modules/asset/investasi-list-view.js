@@ -305,7 +305,7 @@ const InvestmentListUI = {
     box.innerHTML = lines.map((l) => '<div>' + escapeHtml(l) + '</div>').join('') + subHtml + histHtml
       + '<div class="u-mt4" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" ' + btn + 'data-action="InvestmentListUI.onEditEmasHaircut">⚙️ Potongan emas</button>'
       + '<button type="button" ' + btn + 'data-action="InvestmentListUI.onNewMoneyAdvice">💡 Arah dana baru</button>'
-      + '<button type="button" ' + btn + 'data-action="InvestmentListUI.onExportCsv">⬇️ Ekspor CSV</button></div>';
+      + '<button type="button" ' + btn + 'data-action="InvestmentListUI.onExportCsv"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Ekspor CSV</button></div>';
     void healthN;
     if (InvestmentListUI._lastAdviceAmt > 0) { try { InvestmentListUI._showAdvice(Investment.newMoneyAdvice(InvestmentListUI._lastAdviceAmt)); } catch (err) { /* abaikan */ } }
   },

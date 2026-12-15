@@ -1139,15 +1139,9 @@ if(!box)return;
 // "Dashboard"). Aset non-SELF tetap ada apa adanya di Aset.renderList().
 const list=Aset.ownAssets();
 box.classList.remove('u-dnone');
-if(!list.length){
-const t=document.getElementById('assetDashTotal');if(t)t.textContent=fmtFull(0);
-const b=document.getElementById('assetDashBuku');if(b)b.textContent=fmtFull(0);
-const p=document.getElementById('assetDashPasar');if(p)p.textContent=fmtFull(0);
-const s=document.getElementById('assetDashSelisih');if(s)s.textContent='';
-const k=document.getElementById('assetDashKategori');if(k)k.innerHTML='<div class="u-fs12 u-t2 u-lh15">Belum ada aset tercatat — tambah aset pertama lewat 📋 Buku Aset di bawah untuk melihat ringkasan di sini.</div>';
-const d=document.getElementById('assetDashDiversifikasi');if(d)d.innerHTML='';
-return;
-}
+const _cta=document.getElementById('assetEmptyCta');
+if(_cta){if(list.length)_cta.classList.add('u-dnone');else _cta.classList.remove('u-dnone');}
+if(!list.length){box.classList.add('u-dnone');return;}
 let totalPasar=0,totalBuku=0;
 const perKategori={};
 list.forEach(a=>{
@@ -1293,13 +1287,14 @@ return{holdingsCount:tracked.length,totalModal,totalNilai,gain,roiPct,yieldPct,b
 renderInvestasi(){
 const box=document.getElementById('assetInvestasiDashboard');
 if(!box)return;
+if(!Aset.ownAssets().length){box.classList.add('u-dnone');return;}
 const perf=Aset.investmentPerformance();
 box.classList.remove('u-dnone');
 if(!perf.holdingsCount){
 const r=document.getElementById('assetInvestasiROI');if(r)r.textContent='—';
 const y=document.getElementById('assetInvestasiYield');if(y)y.textContent='—';
 const g=document.getElementById('assetInvestasiGain');if(g)g.innerHTML='';
-const rk=document.getElementById('assetInvestasiRingkasan');if(rk)rk.innerHTML='<div class="u-fs12 u-t2 u-lh15">Belum ada aset dengan data modal (Modal Investasi, atau Harga Beli × Jumlah Unit) — isi salah satunya di 📋 Buku Aset supaya ROI/Yield bisa dihitung.</div>';
+const rk=document.getElementById('assetInvestasiRingkasan');if(rk)rk.innerHTML='<div class="u-fs12 u-t2 u-lh15">Belum ada aset dengan data modal (Modal Investasi, atau Harga Beli × Jumlah Unit) — isi salah satunya di Buku Aset supaya ROI/Yield terhitung.</div>';
 return;
 }
 const{totalModal,totalNilai,gain,roiPct,yieldPct,best,worst,tracked}=perf;

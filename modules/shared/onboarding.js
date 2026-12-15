@@ -19,10 +19,10 @@ function updateOnboardPreview(){
 const box=document.getElementById('obPreviewBox'); if(!box)return;
 const gaji=parseInt(document.getElementById('ob_gaji').value)||0;
 const kirim=parseInt(document.getElementById('ob_kirim').value)||0;
-if(!gaji&&!kirim){box.innerHTML='📊 <span class="u-ctext3">Isi gaji harian & kiriman untuk melihat perkiraan kasar. Boleh dikosongkan; bisa diatur nanti di Absensi.</span>';return;}
+if(!gaji&&!kirim){box.innerHTML='<svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> <span class="u-ctext3">Isi gaji harian & kiriman untuk melihat perkiraan kasar. Boleh dikosongkan; bisa diatur nanti di Absensi.</span>';return;}
 const estBulanan=gaji*26;
 const estSisaKirim=estBulanan-(kirim*4);
-box.innerHTML='📊 <b>Perkiraan kasar</b> (26 hari kerja/bulan):<br>'
+box.innerHTML='<svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> <b>Perkiraan kasar</b> (26 hari kerja/bulan):<br>'
 +'Gaji sebulan: <b>'+fmtFull(estBulanan)+'</b><br>'
 +'Setelah kiriman rutin: <b style="color:'+(estSisaKirim>=0?'#22c55e':'#ef4444')+'">'+fmtFullSigned(estSisaKirim)+'</b><br>'
 +'<span class="u-ctext3">Nanti bisa diatur presisi lewat Absensi harian</span>';

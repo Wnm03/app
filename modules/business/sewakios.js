@@ -158,7 +158,7 @@ return `<div class="card u-mb8" style="padding:12px">
         <div class="u-fs11 u-t2 u-mt2">${roiLine}</div>
         ${tagihLine}
         ${occLine}
-        <button class="btn btn-income btn-full btn-sm u-mt8" data-action="SewaKios.catatSewa" data-args="${escapeHtml(JSON.stringify([u.id]))}">💰 Catat Sewa Diterima</button>
+        <button class="btn btn-income btn-full btn-sm u-mt8" data-action="SewaKios.catatSewa" data-args="${escapeHtml(JSON.stringify([u.id]))}"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg> Catat Sewa Diterima</button>
       </div>`;
 }).join('');
 },

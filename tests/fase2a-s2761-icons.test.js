@@ -18,7 +18,7 @@ test('Fase 2A: header & FAB memakai <use href> dan tidak lagi emoji; atribut a11
   const hdr = h.slice(h.indexOf('id="mainHeader"'), h.indexOf('<!-- NAV -->'));
   const head = hdr.slice(0, hdr.indexOf('</div>\n</div>') > 0 ? hdr.indexOf('</div>\n</div>') : 1500);
   assert.ok(!/🔎|⚙️|💾/.test(head.slice(0, 1500)), 'tidak ada emoji ikon di header');
-  assert.match(h, /data-action="openGlobalSearch" aria-label="Buka pencarian"[^>]*><svg class="ico"/);
+  assert.match(h, /data-action="openGlobalSearch" aria-label="Cari data"[^>]*><svg class="ico"/);
   assert.match(h, /id="backupBadge"[^>]*aria-label="Cadangkan data sekarang"><svg class="ico"/);
   assert.match(h, /id="selfTestNavBadge"/);
   assert.match(h, /<span class="nav-fab-icon" aria-hidden="true"><svg class="ico"[^>]*><use href="#i-plus"/);

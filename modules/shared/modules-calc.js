@@ -1,6 +1,6 @@
 
 // Dipindah ke modules/shared/modules-calc.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-const MODULE_CALC_VERSION='s3363-dana-darurat-bulan-cover-3368';
+const MODULE_CALC_VERSION='s3363-dana-darurat-bulan-cover-3426';
 // S1845 PERF: reuse the shared transaction-date cache when available. Keep a local
 // fallback so this file remains independently loadable in focused tests/legacy builds.
 function _calcTxDateMs(t){
@@ -570,7 +570,7 @@ const _pensHtml=`
       <div class="u-fs12 u-t2 u-lh15" style="margin:10px 0">🔄 <b>Sync dari Keuangan:</b> rata-rata surplus ${months} bln terakhir = ${fmtFull(surplus)}. Rekomendasi kontribusi (${rekoPct}% dari surplus) = <b>${fmtFull(reko)}/bln</b>${acc?` ke akun ${acc.emoji} ${escapeHtml(acc.name)}`:''}.${Pensiun.monthsOfDataAvailable()<2?' ⚠️ Histori transaksi masih <2 bulan, jadi rata-rata surplus di atas masih kasar — cek lagi setelah datanya lebih panjang.':''}</div>
       <div class="btn-row3 u-mb8">
         <button class="btn btn-ghost" data-action="Pensiun.syncFromKeuangan">🔄 Sync Reko</button>
-        <button class="btn btn-primary" data-action="Pensiun.catatKontribusi">💰 Catat Kontribusi</button>
+        <button class="btn btn-primary" data-action="Pensiun.catatKontribusi"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg> Catat Kontribusi</button>
         <button class="btn btn-ghost" data-action="Pensiun.openSettings">⚙️ Atur</button>
       </div>
       ${(p.riwayatKontribusi&&p.riwayatKontribusi.length)?`<div class="u-fs11 u-ctext3 u-mt4">Riwayat kontribusi tercatat: ${p.riwayatKontribusi.length}x, total ${fmtFull(p.riwayatKontribusi.reduce((s,r)=>s+(r.amount||0),0))}.</div>`:''}

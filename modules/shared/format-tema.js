@@ -88,6 +88,18 @@ let _toastShowing=false;
 let _toastQueue=[];
 const _TOAST_GAP_MS=200;
 const _TOAST_QUEUE_MAX=4;
+// Emoji status di awal pesan toast -> ikon garis dari sprite (konsisten dgn UI lain). Teks pesan tetap apa adanya.
+const _TOAST_ICO={'✅':'check','⚠️':'alert','🗑️':'trash','🗑':'trash','❌':'x-c','ℹ️':'info'};
+function _toastSetMsg(t,msg){
+  msg=String(msg==null?'':msg);
+  const m=/^(✅|⚠️|🗑️|🗑|❌|ℹ️)\s*/.exec(msg);
+  if(!m||!_TOAST_ICO[m[1]]){t.textContent=msg;return;}
+  t.textContent='';
+  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),u=document.createElementNS(ns,'use');
+  svg.setAttribute('class','ico toast-ico');svg.setAttribute('aria-hidden','true');
+  u.setAttribute('href','#i-'+_TOAST_ICO[m[1]]);svg.appendChild(u);
+  t.appendChild(svg);t.appendChild(document.createTextNode(' '+msg.slice(m[0].length)));
+}
 function _toastShowNext(){
   if(_toastQueue.length===0){_toastShowing=false;return;}
   _toastShowing=true;
@@ -106,7 +118,7 @@ function _toastShowNext(){
     t.innerHTML='';
     const span=document.createElement('span');
     span.className='toast-msg';
-    span.textContent=msg;
+    _toastSetMsg(span,msg);
     const btn=document.createElement('button');
     btn.type='button';
     btn.className='toast-undo-btn';
@@ -120,7 +132,7 @@ function _toastShowNext(){
     t.appendChild(span);
     t.appendChild(btn);
   } else {
-    t.textContent=msg;
+    _toastSetMsg(t,msg);
   }
   t.classList.add('show');
   _toastHideTimer=setTimeout(()=>{
@@ -218,7 +230,7 @@ t=canonicalizeTheme(t);
 D.profile.theme=t; save();
 applyEffectiveTheme();
 document.querySelectorAll('.theme-card').forEach(c=>c.classList.toggle('active',c.dataset.t===t));
-toast(t==='auto'?'Tema otomatis aktif 🌗 (ikut jam HP)':'Tema '+t+' aktif ✨');
+toast(t==='auto'?'Tema otomatis aktif (ikut jam HP)':'Tema '+t+' aktif');
 // RENCANA-MODERNISASI-UI.md: tema "modern" (s637/s639) punya markup terstruktur
 // (tabel Ledger Pro Uang & list padat Aset) yg di-gate via cek D.profile.theme
 // DI DALAM fungsi render tab masing2 -- bukan lewat CSS murni spt ticker Beranda

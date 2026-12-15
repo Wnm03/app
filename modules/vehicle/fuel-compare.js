@@ -263,7 +263,7 @@ render(sortKey) {
       </div>
     </div>
     <div class="btn-row" style="margin-bottom:10px">
-      <button class="btn btn-ghost btn-sm" data-action="FuelCompare.exportFleetHTML" aria-label="Export perbandingan seluruh armada">⬇️ Export All</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelCompare.exportFleetHTML" aria-label="Export perbandingan seluruh armada"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Export All</button>
       <button class="btn btn-ghost btn-sm" data-action="FuelCompare.exportFleetJSON" aria-label="Export JSON perbandingan seluruh armada">🗂️ JSON</button>
     </div>
     <div class="u-flex u-gap6 u-mb10" style="overflow-x:auto;padding-bottom:2px">

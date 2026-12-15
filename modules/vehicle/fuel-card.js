@@ -118,7 +118,7 @@ _emptyBody(reason) {
     : (reason === 'engine'
       ? 'Mesin Fuel Intelligence belum siap dimuat. Muat ulang halaman.'
       : 'Data kendaraan aktif tidak ditemukan. Pilih ulang kendaraan di Car Notes.');
-  return '<div class="u-fs12 u-t2">⛽ ' + msg + '</div>';
+  return '<div class="u-fs12 u-t2"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> ' + msg + '</div>';
 },
 
 _money(n) {
@@ -262,8 +262,8 @@ _estimationLimitedHint(vehicleId) {
 // angkanya tanpa buka detail (permintaan eksplisit user, "Saran tambahan"
 // rencana Fuel Estimation Auto-Update).
 SOURCE_BADGE_LABEL: {
-  'manual-bar-correction': '🔧 Manual',
-  'auto-bbm-log-full': '⛽ Auto dari BBM log',
+  'manual-bar-correction': '<svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> Manual',
+  'auto-bbm-log-full': '<svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Auto dari BBM log',
 },
 
 // _daysSince(iso) — selisih hari (integer, floor) antara sekarang & iso
@@ -296,11 +296,11 @@ _sourceBadgeHtml(vehicleId) {
   if (!fs || !fs.estimatedSource) return '';
   const days = this._daysSince(fs.correctedAt);
   if (days === null) return '';
-  const label = this.SOURCE_BADGE_LABEL[fs.estimatedSource] || '📉 Estimasi';
+  const label = this.SOURCE_BADGE_LABEL[fs.estimatedSource] || '<svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg> Estimasi';
   const ageText = days === 0 ? 'hari ini' : (days === 1 ? '1 hari lalu' : `${days} hari lalu`);
   const score = this._currentConfidence(vehicleId);
   const scorePart = (typeof score === 'number') ? ` · Skor ${Math.round(score)}/100` : '';
-  return `<div class="u-fs11 u-t2" style="margin:4px 0 0">${escapeHtml(label)} · ${escapeHtml(ageText)}${escapeHtml(scorePart)}</div>`;
+  return `<div class="u-fs11 u-t2" style="margin:4px 0 0">${label} · ${escapeHtml(ageText)}${escapeHtml(scorePart)}</div>`;
 },
 
 // _briefingHtml(vehicleId) — Sesi 156d: section "Fuel Briefing" (dulu
@@ -338,16 +338,16 @@ _briefingHtml(vehicleId) {
   if (!rows.length && !insight.title && !insight.description && !insight.recommendation) return '';
 
   let html = rows.length
-    ? `<div class="u-fs11 u-fw700 u-t2 u-mb6 u-mt10">📋 Ringkasan BBM</div>`
+    ? `<div class="u-fs11 u-fw700 u-t2 u-mb6 u-mt10"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Ringkasan BBM</div>`
       + `<div class="u-fs12 u-lh15 u-t2">${escapeHtml(rows.join(' · '))}.</div>`
     : '';
 
   if (insight.title || insight.description) {
     const insightText = [insight.title, insight.description].filter(Boolean).join(': ');
-    html += `<div class="u-fs12 u-lh15 u-t2 u-mt4">📌 ${escapeHtml(insightText)}</div>`;
+    html += `<div class="u-fs12 u-lh15 u-t2 u-mt4"><svg class="ico" aria-hidden="true"><use href="#i-pulse"/></svg> ${escapeHtml(insightText)}</div>`;
   }
   if (insight.recommendation) {
-    html += `<div class="u-fs12 u-lh15 u-t2 u-mt4">💡 ${escapeHtml(insight.recommendation)}</div>`;
+    html += `<div class="u-fs12 u-lh15 u-t2 u-mt4"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> ${escapeHtml(insight.recommendation)}</div>`;
   }
 
   return html;
@@ -532,19 +532,19 @@ _body(insight) {
   const effText = eff
     ? `${eff.kmPerLiter.toFixed(1)} km/L · ${this._money(eff.rpPerKm)}/km`
     : 'Data efisiensi belum cukup';
-  const statusText = alertItem ? alertItem.message : (eff ? '✅ Efisiensi BBM terpantau normal' : 'Catat isi BBM (Full Tank) biar dapat insight efisiensi');
+  const statusText = alertItem ? alertItem.message : (eff ? 'Efisiensi BBM terpantau normal' : 'Catat isi BBM (Full Tank) biar dapat insight efisiensi');
   const statusCls = overdue ? 'red' : (dueSoon ? 'orange' : '');
   const kmClamped = this._kmClampedHint(insight.vehicleId);
   const kmClampedHtml = kmClamped.ok
-    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5">⚠️ Estimasi mulai kurang akurat, cek odometer.</div>`
+    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Estimasi mulai kurang akurat, cek odometer.</div>`
     : '';
   const partialFillDrift = this._partialFillDriftHint(insight.vehicleId);
   const partialFillDriftHtml = partialFillDrift.ok
-    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5">⚠️ Sudah beberapa kali isi BBM parsial berturut-turut. Disarankan Full Tank atau koreksi manual biar akurat lagi.</div>`
+    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Sudah beberapa kali isi BBM parsial berturut-turut. Disarankan Full Tank atau koreksi manual biar akurat lagi.</div>`
     : '';
   const lowConfidence = this._lowConfidenceHint(insight.vehicleId);
   const lowConfidenceHtml = lowConfidence.ok
-    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5">⚠️ Estimasi mulai kurang akurat. Disarankan sinkronkan dengan speedometer.</div>`
+    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Estimasi mulai kurang akurat. Disarankan sinkronkan dengan speedometer.</div>`
     : '';
   // audit S444+: _estimationLimitedHint() — sisi UI dari estimationLimited
   // (lihat catatan fungsinya). Hanya tampil kalau penyebabnya kmPerLiter
@@ -555,14 +555,20 @@ _body(insight) {
   // yang sama persis (langsung ke-heal juga). Independen dari 3 hint di
   // atas — bisa tampil bersamaan.
   const odometerStale = this._odometerStaleHint(insight.vehicleId);
-  const odometerStaleHtml = odometerStale.ok ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5">⚠️ KM terakhir ${odometerStale.days} hari lalu. Perbarui KM untuk meningkatkan akurasi fuel bar.</div>` : '';
+  const odometerStaleHtml = odometerStale.ok ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> KM terakhir ${odometerStale.days} hari lalu. Perbarui KM untuk meningkatkan akurasi fuel bar.</div>` : '';
   const estLimited = this._estimationLimitedHint(insight.vehicleId);
   const estLimitedHtml = (estLimited.ok && estLimited.reason === 'kmPerLiter')
-    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5">⚠️ Estimasi belum mengurangi konsumsi km (butuh min. 2x catat "Isi Full Tank" dengan km naik). Liter di atas belum berkurang otomatis sampai data ini cukup.</div>`
+    ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Estimasi belum mengurangi konsumsi km (butuh min. 2x catat "Isi Full Tank" dengan km naik). Liter di atas belum berkurang otomatis sampai data ini cukup.</div>`
     : '';
+  // S3377: akun kosong (tanpa efisiensi, tanpa pengingat, tanpa gauge) = satu kalimat + satu aksi.
+  const _tankProfile = (typeof FuelTankProfile !== 'undefined') ? FuelTankProfile.get(insight.vehicleId) : undefined;
+  if (_tankProfile !== undefined && !(_tankProfile && _tankProfile.tankCapacityLiter) && !alertItem && !eff && !this._gaugeHtml(insight.vehicleId) && !kmClamped.ok && !partialFillDrift.ok && !lowConfidence.ok && !odometerStale.ok && !estLimitedHtml) {
+    return `<div style="padding:0 14px 14px"><div class="u-fs12 u-t2" data-fuel-active-vehicle="1" data-fuel-gauge-hint="1" style="margin:0 0 10px;line-height:1.5">${escapeHtml(insight.emoji ? insight.emoji + ' ' : '')}${escapeHtml(insight.name)} · Atur profil tangki agar estimasi BBM tampil.</div>
+    <button class="btn btn-ghost btn-sm" data-action="FuelTankProfileUI.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Atur profil tangki kendaraan"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Atur Tangki</button></div>`;
+  }
   return `
     <div class="u-fs12 u-fw700 u-t2" data-fuel-active-vehicle="1" style="margin:0 0 6px;line-height:1.5">${escapeHtml(insight.emoji ? insight.emoji + ' ' : '')}${escapeHtml(insight.name)} <span class="u-t2">· ${escapeHtml(effText)}</span></div>
-    <div class="u-fs12${statusCls ? ' ' + statusCls : ''}" style="margin:6px 0 10px;line-height:1.5">${escapeHtml(statusText)}</div>
+    <div class="u-fs12${statusCls ? ' ' + statusCls : ''}" style="margin:6px 0 10px;line-height:1.5">${(!alertItem&&eff)?'<svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> ':''}${escapeHtml(statusText)}</div>
     ${this._gaugeHtml(insight.vehicleId) || this._gaugeEmptyHintHtml(insight.vehicleId)}
     ${this._sourceBadgeHtml(insight.vehicleId)}
     ${kmClampedHtml}
@@ -573,9 +579,9 @@ _body(insight) {
     ${this._quarantineNoticeHtml(insight.vehicleId)}
     ${this._briefingHtml(insight.vehicleId)}
     <div class="btn-row3" style="margin:10px 0 0">
-      <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}">📊 Lihat Detail</button>
-      <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Koreksi estimasi BBM dengan speedometer">⚙️ Koreksi</button>
-      <button class="btn btn-ghost btn-sm" data-action="FuelTankProfileUI.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Atur profil tangki kendaraan">⛽ Atur Tangki</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Lihat Detail</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Koreksi estimasi BBM dengan speedometer"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Koreksi</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelTankProfileUI.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Atur profil tangki kendaraan"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Atur Tangki</button>
     </div>
   `;
 },

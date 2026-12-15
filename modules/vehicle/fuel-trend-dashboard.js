@@ -271,7 +271,7 @@ _body(vid, vehicles, summary, trend) {
   const name = veh ? (veh.emoji ? veh.emoji + ' ' : '') + veh.name : '';
   return `
     <div class="dashhub-cat-head">
-      <div class="dashhub-cat-icon">📈</div>
+      <div class="dashhub-cat-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg></div>
       <div>
         <div class="dashhub-cat-label">Fuel Trend Dashboard</div>
         <div class="dashhub-cat-desc">${escapeHtml(name)}</div>
@@ -284,8 +284,8 @@ _body(vid, vehicles, summary, trend) {
     ${this._maintenanceSectionHtml(trend)}
     ${this._highestInsightHtml(summary.highestInsight)}
     <div class="btn-row" style="margin-bottom:0">
-      <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([vid]))}">📊 Lihat Detail</button>
-      <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Koreksi estimasi BBM dengan speedometer">⚙️ Koreksi</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([vid]))}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Lihat Detail</button>
+      <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([vid]))}" aria-label="Koreksi estimasi BBM dengan speedometer"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Koreksi</button>
     </div>
   `;
 },

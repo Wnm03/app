@@ -58,7 +58,7 @@
 
   Rincian 105 blok yang dipindah, jadi 2 file baru:
     - 101 blok `<script>document.write(MODAL_HTML[N]);</script>` (N=0..100)
-      -> `<script src="modules/shared/modal-write.js?v=3368"
+      -> `<script src="modules/shared/modal-write.js?v=3426"
          data-modal-index="N"></script>`. modal-write.js baca
       data-modal-index via document.currentScript, lalu document.write()
       MODAL_HTML[N] yang sama seperti sebelumnya -- posisi insert di DOM
@@ -70,7 +70,7 @@
     - 4 blok boot-time (debug console Eruda, _loadScriptOnce()+ensure*()
       lazy-load helper, __moduleLoadFail + global runtime error banner,
       anti-flash reload saat Service Worker controllerchange) -> digabung
-      1 file `modules/shared/boot-early.js?v=3368`, dipanggil lewat SATU
+      1 file `modules/shared/boot-early.js?v=3426`, dipanggil lewat SATU
       `<script src="...">` (tanpa defer/async) persis di posisi blok
       pertama; urutan relatif ke bundle-load-guard.js (harus tetap SEBELUM)
       tidak berubah.
@@ -186,20 +186,21 @@
 <!-- S3196: preconnect/dns-prefetch ke accounts.google.com dibuang -- skrip Google dimuat lazy (ensureGoogleGSI) hanya saat Drive/Sheets dipakai; di buka-pertama itu handshake sia-sia. -->
 <title>Keluarga W</title>
 <!-- S3084 PERF: bundle A dimuat lewat document.write (bundle-load-guard) sehingga tak terlihat preload scanner; preload dengan URL identik. Bundle B sengaja TIDAK di-preload (dilarang tests/dashboard-slim-performance-regression.test.js). -->
-<link rel="preload" as="script" href="app-bundle-a.min.js?v=3368">
-<link rel="stylesheet" href="styles.css?v=3368">
-<link rel="stylesheet" href="modern-ui-layer.css?v=3368">
-<link rel="stylesheet" href="minimal-ui-theme.css?v=3368">
-<link rel="stylesheet" href="pwa-ui-layer.css?v=3368">
-<link rel="stylesheet" href="tokens.css?v=3368">
-<script src="nav-scroll.js?v=3368" defer></script>
-<script src="modules/shared/boot-early.js?v=3368"></script>
+<link rel="preload" as="script" href="app-bundle-a.min.js?v=3426">
+<link rel="stylesheet" href="styles.css?v=3426">
+<link rel="stylesheet" href="modern-ui-layer.css?v=3426">
+<link rel="stylesheet" href="minimal-ui-theme.css?v=3426">
+<link rel="stylesheet" href="pwa-ui-layer.css?v=3426">
+<link rel="stylesheet" href="tokens.css?v=3426">
+<link rel="stylesheet" href="text-polish.css?v=3426">
+<script src="nav-scroll.js?v=3426" defer></script>
+<script src="modules/shared/boot-early.js?v=3426"></script>
 
 
 
-<script src="modules/shared/segmented-control.js?v=3368"></script>
-<script src="modules/shared/list-clamp.js?v=3368" defer></script>
-<script src="modules/shared/bundle-load-guard.js?v=3368" data-guard-src="app-bundle-a.min.js?v=3368" data-guard-id="appBundleAScript"></script>
+<script src="modules/shared/segmented-control.js?v=3426"></script>
+<script src="modules/shared/list-clamp.js?v=3426" defer></script>
+<script src="modules/shared/bundle-load-guard.js?v=3426" data-guard-src="app-bundle-a.min.js?v=3426" data-guard-id="appBundleAScript"></script>
 <link rel="icon" type="image/svg+xml" href="icon-192.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" id="pwaManifestLink" href="manifest.json">
@@ -207,7 +208,7 @@
 </head>
 <body data-theme="dark">
 <svg class="ico-sprite" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute"><defs>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="i-backup" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><line x1="5" y1="10" x2="5" y2="19"/><line x1="10" y1="10" x2="10" y2="19"/><line x1="14" y1="10" x2="14" y2="19"/><line x1="19" y1="10" x2="19" y2="19"/><line x1="3" y1="21" x2="21" y2="21"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><line x1="12" y1="13" x2="12" y2="21"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8H18a1 1 0 0 0 1-.8L20.5 8H6"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><polyline points="14 3 14 8 19 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><line x1="3" y1="21" x2="15" y2="21"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><line x1="7" y1="8" x2="11" y2="8"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></symbol><symbol id="i-minus-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol><symbol id="i-plus-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.4 2.4-2.6-.6-.6-2.6z"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 6"/><polyline points="15 6 21 6 21 12"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2"/><circle cx="16.5" cy="14" r="1"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><polyline points="3 12 7 12 10 4 14 20 17 12 21 12"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol><symbol id="i-transfer" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol></defs></svg>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="15" x2="8.01" y2="15"/><line x1="12" y1="15" x2="12.01" y2="15"/><line x1="16" y1="15" x2="16.01" y2="15"/><line x1="8" y1="18.5" x2="12" y2="18.5"/></symbol><symbol id="i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol><symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol><symbol id="i-backup" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol><symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><line x1="5" y1="10" x2="5" y2="19"/><line x1="10" y1="10" x2="10" y2="19"/><line x1="14" y1="10" x2="14" y2="19"/><line x1="19" y1="10" x2="19" y2="19"/><line x1="3" y1="21" x2="21" y2="21"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol><symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5z"/><path d="M3 8v8l9 5 9-5V8"/><line x1="12" y1="13" x2="12" y2="21"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="16" y1="3" x2="16" y2="7"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.4a1 1 0 0 0 1 .8H18a1 1 0 0 0 1-.8L20.5 8H6"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol><symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><polyline points="14 3 14 8 19 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol><symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><line x1="3" y1="21" x2="15" y2="21"/><path d="M14 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3"/><line x1="7" y1="8" x2="11" y2="8"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></symbol><symbol id="i-minus-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="8" y1="12" x2="16" y2="12"/></symbol><symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol><symbol id="i-plus-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></symbol><symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol><symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.4 2.4-2.6-.6-.6-2.6z"/></symbol><symbol id="i-trend" viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 6"/><polyline points="15 6 21 6 21 12"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2"/><circle cx="16.5" cy="14" r="1"/></symbol><symbol id="i-pulse" viewBox="0 0 24 24"><polyline points="3 12 7 12 10 4 14 20 17 12 21 12"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="8 12.5 11 15.5 16 9"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol><symbol id="i-transfer" viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol><symbol id="i-id" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16a3 3 0 0 1 6 0M14 10h4M14 14h4"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M3 17v-5l2-5h14l2 5v5zM3 12h18"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></symbol><symbol id="i-bike" viewBox="0 0 24 24"><circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9H8"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 1.5-2.2-.5-1.3.4-2.3 1.7-2.3H18a3 3 0 0 0 3-3C21 7 17 3 12 3z"/><circle cx="7.5" cy="11" r=".8"/><circle cx="10" cy="7.5" r=".8"/><circle cx="15" cy="7.5" r=".8"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol><symbol id="i-ruler" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></symbol><symbol id="i-bug" viewBox="0 0 24 24"><rect x="8" y="8" width="8" height="12" rx="4"/><path d="M9 8a3 3 0 0 1 6 0M4 12h4M16 12h4M5 19l3-2M19 19l-3-2M5 6l3 2M19 6l-3 2"/></symbol><symbol id="i-x-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></symbol><symbol id="i-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol><symbol id="i-chev-l" viewBox="0 0 24 24"><polyline points="15 6 9 12 15 18"/></symbol><symbol id="i-chev-r" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol></defs></svg>
 
 
 <!-- ONBOARDING -->
@@ -230,9 +231,9 @@
     <div class="fg"><label class="fl" for="ob_pin">PIN Keamanan (4 digit)</label><input class="fi" id="ob_pin" type="password" maxlength="4" placeholder="••••" inputmode="numeric"></div>
     <div class="fg"><label class="fl" for="ob_tema">Pilih Tema</label>
       <select class="fs" id="ob_tema">
-        <option value="dark">🌙 Dark (Default)</option>
-        <option value="light">☀️ Light</option>
-        <option value="auto">🌗 Otomatis</option>
+        <option value="dark">Dark (Default)</option>
+        <option value="light">Light</option>
+        <option value="auto">Otomatis</option>
         <option value="graphite">◼ Graphite</option>
         <option value="modern">▤ Modern</option>
       </select>
@@ -263,7 +264,7 @@
 <div class="header u-dnone" id="mainHeader">
   <div><div class="header-brand">Keluarga <span id="hNama">W</span></div><div class="header-sub" id="headerDate"></div></div>
   <div class="u-flexc8">
-    <div class="header-badge" data-action="openGlobalSearch" aria-label="Buka pencarian" title="Cari (Ctrl+K atau /)" role="button" tabindex="0"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></div>
+    <div class="header-badge" data-action="openGlobalSearch" aria-label="Cari data" title="Cari data (Ctrl+K atau /)" role="button" tabindex="0"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></div>
     <div class="header-badge u-rel" data-action="showPage" data-args='["settings"]' aria-label="Buka Pengaturan" role="button" tabindex="0"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg><span class="u-dnone u-abs" id="selfTestNavBadge" style="top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:var(--accent2);border:1.5px solid var(--header-bg)" title="Ada tes diagnostik yang gagal"></span></div>
     <div class="header-badge" id="backupBadge" data-action="runFullBackup" role="button" tabindex="0" aria-label="Cadangkan data sekarang"><svg class="ico" aria-hidden="true"><use href="#i-backup"/></svg> Backup</div>
   </div>
@@ -329,12 +330,13 @@
     </div>
   <div class="page-settings-btn">
     <div class="month-nav u-flex1" style="margin-bottom:0">
-      <button class="month-nav-btn" data-action="changeMonth" data-args='[-1]' aria-label="Sebelumnya">‹</button>
+      <button class="month-nav-btn" data-action="changeMonth" data-args='[-1]' aria-label="Sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
       <div class="month-nav-label" id="monthLabel"></div>
-      <button class="month-nav-btn" data-action="changeMonth" data-args='[1]' aria-label="Berikutnya">›</button>
+      <button class="month-nav-btn" data-action="changeMonth" data-args='[1]' aria-label="Berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
     </div>
     <button class="qs-btn" style="margin-left:10px" data-action="openQS" data-args='["qsKeuangan"]' aria-label="Buka menu cepat"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   </div>
+  <div class="card u-mb12 u-dnone keu-empty-cta" id="keuEmptyCta"><div class="u-fs13 u-t2 u-mb8">Belum ada transaksi. Catat yang pertama untuk melihat ringkasan bulanan.</div><button type="button" class="btn btn-primary btn-full" data-action="openTxModal" data-args='["expense"]'>Catat transaksi pertama</button></div>
   <div class="u-fs11 u-t2 u-mb6" id="keuSummaryFilterNote" style="display:none">Ringkasan bulan ini tidak terpengaruh filter daftar transaksi.</div>
   <div class="grid2 u-mb8">
     <div class="stat-box clickable" data-action="showFilteredTx" data-args='["keuangan-summary", "income", "\ud83d\udc9a Pemasukan"]'><div class="stat-label"><svg class="ico" aria-hidden="true"><use href="#i-plus-c"/></svg> Pemasukan</div><div class="stat-val green" id="mIncome">Rp 0</div></div>
@@ -342,17 +344,17 @@
   </div>
   <div class="card u-mb12" style="margin-top:-4px;padding:12px 14px">
     <div class="u-flex u-jcb u-aic">
-      <span class="u-fs12t2">Saldo bersih</span>
+      <span class="u-fs12t2">Arus kas bersih</span>
       <span class="stat-val u-pointer" id="mNet" style="font-size:20px" data-action="showFilteredTx" data-args='["keuangan-summary", "all", "\ud83d\udcb0 Saldo Bersih"]' aria-label="Lihat detail transaksi Saldo Bersih">Rp 0</span>
     </div>
   </div>
   <div class="card u-mb12 u-dnone" id="keuAbsensiGajiCard" style="padding:12px 14px">
     <div class="u-flex u-jcb u-aic">
       <div>
-        <div class="u-fs12t2">👷 Gaji minggu ini dari Absensi (<span id="keuAbsensiGajiCount">0</span> hari, belum dicatat)</div>
+        <div class="u-fs12t2"><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Gaji minggu ini dari Absensi (<span id="keuAbsensiGajiCount">0</span> hari, belum dicatat)</div>
         <div class="stat-val green" style="font-size:18px;margin-top:2px" id="keuAbsensiGajiTotal">Rp 0</div>
       </div>
-      <button class="btn btn-income btn-sm" data-action="openWeeklyResetManual">💰 Catat</button>
+      <button class="btn btn-income btn-sm" data-action="openWeeklyResetManual"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg> Catat</button>
     </div>
   </div>
   <!-- Dipindah dari tab Zakat (halaman Pajak) -- ini murni ringkasan kekayaan,
@@ -367,15 +369,15 @@
         <div class="stat-box"><div class="stat-label">Utang</div><div class="stat-val red u-fs13" id="kbUtang">Rp 0</div></div>
       </div>
       <div class="u-flex u-jcb u-aic u-mt10 divider-top">
-        <span class="u-fs12t2">🤝 Piutang (akan diterima)</span>
+        <span class="u-fs12t2"><svg class="ico" aria-hidden="true"><use href="#i-transfer"/></svg> Piutang (akan diterima)</span>
         <span class="stat-val green u-fs14 u-pointer" id="kbPiutang" data-action="goToList" data-args='["piutangList", null, null, null, null, "utangpiutang"]' aria-label="Lihat daftar piutang">Rp 0</span>
       </div>
       <div class="u-flex u-jcb u-aic u-mt10 divider-top">
-        <span class="u-fs12t2">📦 Inventori Bisnis (modal stok)</span>
+        <span class="u-fs12t2"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Inventori Bisnis (modal stok)</span>
         <span class="stat-val u-fs14 u-pointer" id="kbInventori" data-action="showPage" data-args='["shop", "$el"]' aria-label="Lihat etalase produk">Rp 0</span>
       </div>
       <div class="u-flex u-jcb u-aic u-mt10 divider-top">
-        <span class="u-fs12t2">Kekayaan Bersih</span>
+        <span class="u-fs12t2"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg> Kekayaan Bersih</span>
         <span class="stat-val purple u-fs18" id="kbNetWorth">Rp 0</span>
       </div>
       </div>
@@ -394,11 +396,11 @@
     <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg> Semua Transaksi <span class="u-flex u-gap6 u-aic"><button class="card-setting-btn" id="kfToggleBtn" data-action="toggleKeuFilter"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> Filter</button><button class="card-setting-btn" data-action="openQS" data-args='["qsKeuangan"]'><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Atur</button><span class="card-collapse-toggle" id="keuAllTxCard-chev" data-action="toggleCardCollapse" data-args='["keuAllTxCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div>
     <div class="card-collapse-body" id="keuAllTxCard-cbody">
     <div class="month-nav u-mb10">
-      <button class="month-nav-btn" data-action="changeTxListMonth" data-args='[-1]' aria-label="Bulan sebelumnya">‹</button>
+      <button class="month-nav-btn" data-action="changeTxListMonth" data-args='[-1]' aria-label="Bulan sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
       <div class="month-nav-label" id="txListMonthLabel"></div>
-      <button class="month-nav-btn" data-action="changeTxListMonth" data-args='[1]' aria-label="Bulan berikutnya">›</button>
+      <button class="month-nav-btn" data-action="changeTxListMonth" data-args='[1]' aria-label="Bulan berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
     </div>
-    <div class="month-nav u-mb10 u-dnone" id="txListYearNav"><button class="month-nav-btn" data-action="changeTxListYear" data-args='[-1]' aria-label="Tahun sebelumnya">‹</button><div class="month-nav-label" id="txListYearLabel"></div><button class="month-nav-btn" data-action="changeTxListYear" data-args='[1]' aria-label="Tahun berikutnya">›</button></div>
+    <div class="month-nav u-mb10 u-dnone" id="txListYearNav"><button class="month-nav-btn" data-action="changeTxListYear" data-args='[-1]' aria-label="Tahun sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button><div class="month-nav-label" id="txListYearLabel"></div><button class="month-nav-btn" data-action="changeTxListYear" data-args='[1]' aria-label="Tahun berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button></div>
     <div class="filter-scroll u-mb10" id="txListPeriodeChips">
       <button class="chip-btn" data-action="setTxListPeriode" data-args='["hari", "$el"]'>Hari Ini</button>
       <button class="chip-btn" data-action="setTxListPeriode" data-args='["minggu", "$el"]'>Minggu Ini</button>
@@ -437,7 +439,7 @@
       <div class="u-tar"><span class="u-fs12 u-cacc u-pointer" data-action="resetKeuFilter">↺ Reset Filter</span></div>
     </div>
     <div class="fg u-mb10">
-      <input type="text" class="fi" id="kfSearch" placeholder="🔎 Cari catatan, kategori/sub, akun, nominal…" data-oninput="onKfSearchInput">
+      <span class="fi-search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="text" class="fi" id="kfSearch" placeholder="Cari catatan, kategori/sub, akun, nominal…" data-oninput="onKfSearchInput"></span>
     </div>
     <div id="allTxVirtualBills"></div>
     <div id="allTx"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg></div><div class="empty-text">Belum ada transaksi</div></div></div>
@@ -457,7 +459,7 @@
         <button class="chip-btn" data-action="filterCat" data-args='["income", "$el"]'>Pemasukan</button>
         <button class="chip-btn" data-action="filterCat" data-args='["expense", "$el"]'>Pengeluaran</button>
       </div>
-      <input type="text" class="fi u-mb8" id="catSearchInput" placeholder="🔍 Cari kategori / subkategori…" data-oninput="onCatSearchInput" autocomplete="off" aria-label="Cari kategori atau subkategori">
+      <span class="fi-search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="text" class="fi u-mb8" id="catSearchInput" placeholder="Cari kategori / subkategori…" data-oninput="onCatSearchInput" autocomplete="off" aria-label="Cari kategori atau subkategori"></span>
       <div id="catList"></div>
       <div class="div"></div>
       <button class="btn btn-primary btn-full btn-sm" data-action="openCatModalQuick">+ Tambah Kategori</button>
@@ -507,9 +509,9 @@
       <button class="type-btn" id="billTabLunasBtn" data-action="setBillListTab" data-args='["lunas"]'>Lunas</button>
     </div>
     <div class="month-nav u-mb8">
-      <button class="month-nav-btn" data-action="changeBillStatMonth" data-args='[-1]' aria-label="Sebelumnya">‹</button>
+      <button class="month-nav-btn" data-action="changeBillStatMonth" data-args='[-1]' aria-label="Sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
       <div class="month-nav-label" id="keuBillMonthLabel">-</div>
-      <button class="month-nav-btn" data-action="changeBillStatMonth" data-args='[1]' aria-label="Berikutnya">›</button>
+      <button class="month-nav-btn" data-action="changeBillStatMonth" data-args='[1]' aria-label="Berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
     </div>
     <div class="bill-stat-pills" id="keuBillStatGrid">
       <div class="bill-stat-pill"><span class="stat-label">Bulan Ini</span><span class="stat-val red" id="keuBillMonthTotal">Rp 0</span></div>
@@ -529,9 +531,9 @@
         <select class="fs" id="billFilterKind" data-onchange="applyBillFilter"><option value="all">Semua Jenis</option><option value="tagihan">Tagihan</option><option value="cicilan">Cicilan</option><option value="langganan">Langganan</option></select>
         <input class="fi" id="billFilterSearch" placeholder="Cari nama tagihan..." data-oninput="applyBillFilter" autocomplete="off">
         <div class="month-nav u-mb0" style="grid-column:1/-1">
-          <button class="month-nav-btn" data-action="navBillFilterMonth" data-args='[-1]' aria-label="Bulan sebelumnya">‹</button>
+          <button class="month-nav-btn" data-action="navBillFilterMonth" data-args='[-1]' aria-label="Bulan sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
           <div class="month-nav-label">Geser Bulan/Tahun Filter</div>
-          <button class="month-nav-btn" data-action="navBillFilterMonth" data-args='[1]' aria-label="Bulan berikutnya">›</button>
+          <button class="month-nav-btn" data-action="navBillFilterMonth" data-args='[1]' aria-label="Bulan berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
         </div>
         <select class="fs" id="billFilterBulan" data-onchange="applyBillFilter">
           <option value="all">Semua Bulan</option>
@@ -612,8 +614,8 @@
 
     <div class="stg-group" id="pzPiutangUtangGroup">
       <div class="stg-group-head" data-action="toggleStgGroup" data-args='["pzPiutangUtangGroup"]' role="button" tabindex="0" aria-expanded="false" aria-controls="pzPiutangUtangGroup-body">
-        <div class="stg-group-head-left"><div class="stg-group-icon">🤝</div><div><div class="stg-group-title">Piutang & Utang</div><div class="stg-group-sub">Piutang, Buku Utang, Strategi Pelunasan</div></div></div>
-        <div class="stg-group-chevron">▼</div>
+        <div class="stg-group-head-left"><div class="stg-group-icon"><svg class="ico" aria-hidden="true"><use href="#i-transfer"/></svg></div><div><div class="stg-group-title">Piutang & Utang</div><div class="stg-group-sub">Piutang, Buku Utang, Strategi Pelunasan</div></div></div>
+        <div class="stg-group-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></div>
       </div>
       <div class="stg-group-body" id="pzPiutangUtangGroup-body"><div class="stg-group-body-inner">
     <div class="card u-mb12">
@@ -639,7 +641,7 @@
     <div class="card u-mb12">
       <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg> Strategi Pelunasan Utang <span class="card-collapse-toggle" id="pzDebtStratCard-chev" data-action="toggleCardCollapse" data-args='["pzDebtStratCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
       <div class="card-collapse-body" id="pzDebtStratCard-cbody">
-      <div class="u-hint10">Urutan mana yang sebaiknya dilunasi duluan, dihitung otomatis dari data 📕 Buku Utang di atas. <b>Avalanche</b> = bunga tertinggi dulu (paling hemat total bunga). <b>Snowball</b> = saldo terkecil dulu (lebih cepat "menang" secara psikologis, biar makin termotivasi).</div>
+      <div class="u-hint10">Urutan mana yang sebaiknya dilunasi duluan, dihitung otomatis dari data Buku Utang di atas. <b>Avalanche</b> = bunga tertinggi dulu (paling hemat total bunga). <b>Snowball</b> = saldo terkecil dulu (lebih cepat "menang" secara psikologis, biar makin termotivasi).</div>
       <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control" id="dsMethodChips" data-segmented-control="debt-strategy" aria-label="Strategi pelunasan utang">
         <button type="button" class="chip-btn" data-action="setDebtStrategyMethod" data-args='["avalanche"]'><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg> Avalanche (hemat bunga)</button>
         <button type="button" class="chip-btn" data-action="setDebtStrategyMethod" data-args='["snowball"]'>Snowball (cepat menang)</button>
@@ -961,11 +963,11 @@
        jadi nav ini SENGAJA tanpa u-dnone di markup supaya konsisten dgn
        filterPeriode default 'bulan' (features-helpers-global-security.js). -->
   <div class="month-nav u-mb10" id="lapMonthNav">
-    <button class="month-nav-btn" data-action="changeLapMonth" data-args='[-1]' aria-label="Bulan sebelumnya">‹</button>
+    <button class="month-nav-btn" data-action="changeLapMonth" data-args='[-1]' aria-label="Bulan sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button>
     <div class="month-nav-label" id="lapMonthLabel"></div>
-    <button class="month-nav-btn" data-action="changeLapMonth" data-args='[1]' aria-label="Bulan berikutnya">›</button>
+    <button class="month-nav-btn" data-action="changeLapMonth" data-args='[1]' aria-label="Bulan berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button>
   </div>
-  <div class="month-nav u-mb10 u-dnone" id="lapYearNav"><button class="month-nav-btn" data-action="changeLapYear" data-args='[-1]' aria-label="Tahun sebelumnya">‹</button><div class="month-nav-label" id="lapYearLabel"></div><button class="month-nav-btn" data-action="changeLapYear" data-args='[1]' aria-label="Tahun berikutnya">›</button></div>
+  <div class="month-nav u-mb10 u-dnone" id="lapYearNav"><button class="month-nav-btn" data-action="changeLapYear" data-args='[-1]' aria-label="Tahun sebelumnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-l"/></svg></button><div class="month-nav-label" id="lapYearLabel"></div><button class="month-nav-btn" data-action="changeLapYear" data-args='[1]' aria-label="Tahun berikutnya"><svg class="ico" aria-hidden="true"><use href="#i-chev-r"/></svg></button></div>
   <div class="filter-scroll" id="periodeChips">
     <button class="chip-btn" data-action="setPeriode" data-args='["hari", "$el"]'>Hari Ini</button>
     <button class="chip-btn" data-action="setPeriode" data-args='["minggu", "$el"]'>Minggu Ini</button>
@@ -1214,7 +1216,7 @@
   <div class="card" id="shopModalStokCard" style="margin-bottom:var(--sp-3)">
     <div class="u-flex" style="justify-content:space-between;align-items:center;gap:8px">
       <div>
-        <div class="u-fs11 u-t2">💰 Modal Stok Tertanam</div>
+        <div class="u-fs11 u-t2"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg> Modal Stok Tertanam</div>
         <div class="u-fs18" style="font-weight:700" id="cModalStok">Rp 0</div>
       </div>
       <div class="u-fs11 u-t2" style="text-align:right">
@@ -1247,7 +1249,7 @@
   <div id="shopTab-kasir" class="kasir-wrap">
 <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control prime-chips" role="group" aria-label="Mode kasir"><button type="button" class="chip-btn active" data-action="setShopTab" data-args='["kasir"]'><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Kasir AI</button><button type="button" class="chip-btn" data-action="setShopTab" data-args='["jual"]'><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg> Manual</button></div>
 
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Kasir AI</h2><p>Transaksi cepat dengan pencarian produk, keranjang, dan pembayaran.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="kasir-toolbar"><div class="search-wrap u-mb10" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text3)"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="fi" id="kasirSearch" style="padding-left:38px" placeholder="Cari produk..." data-oninput="Kasir.onSearch" data-oninput-args='["$value"]' autocomplete="off"></div><div class="u-flex u-gap8" style="align-items:center"><div class="u-flex u-gap8 u-flex1 segmented-control" id="kasirPriceToggle" data-segmented-control="kasir-price" aria-label="Jenis harga"><button type="button" class="chip-btn active u-flex1" data-action="Kasir.setPriceType" data-args='["jual", "$el"]'>Harga Jual</button><button type="button" class="chip-btn u-flex1" data-action="Kasir.setPriceType" data-args='["reseller", "$el"]'>Harga Reseller</button></div><div class="u-flex u-gap6 kasir-view-toggle segmented-control is-grid seg-2" id="kasirViewToggle" data-segmented-control="kasir-view" aria-label="Tampilan kasir"><button type="button" class="chip-btn active" data-view="grid" data-action="Kasir.setViewMode" data-args='["grid", "$el"]' title="Tampilan grid" aria-label="Tampilan grid">▦</button><button type="button" class="chip-btn" data-view="list" data-action="Kasir.setViewMode" data-args='["list", "$el"]' title="Tampilan list ringkas" aria-label="Tampilan list ringkas"></button></div></div></div><div class="kasir-kat-chips" id="kasirKategoriChips" style="display:none"></div><div class="kasir-grid" id="kasirGrid"></div><div class="card u-mt12" id="kasirDailyRecapCard"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Rekap kasir hari ini <button type="button" class="card-setting-btn" data-action="Kasir.renderDailyRecap">↻ Perbarui</button></div><div id="kasirDailyRecapBody" class="u-fs12 u-t2">Ringkasan read-only dari transaksi tersimpan.</div></div><div class="card u-mt12" id="kasirAiCard" style="display:none"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Saran AI Kasir</div><div id="kasirAiBody"></div></div><div class="kasir-cart-card u-mt12" id="kasirCheckoutSection"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg> Keranjang <span class="u-flex u-gap6" style="flex-wrap:wrap"><button type="button" class="card-setting-btn" data-action="Kasir.holdCart">⏸ Tahan</button><button type="button" class="card-setting-btn" data-action="Kasir.aiSuggest"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Saran AI</button></span></div><div id="kasirCartList" class="u-mb10"></div><div id="kasirHeldCarts" class="u-mb10" aria-live="polite"></div><div class="kasir-cart-fields"><div class="u-grid2"><div class="fg"><label class="fl" for="kasirDiskon">Diskon (Rp)</label><input type="number" class="fi" id="kasirDiskon" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div><div class="fg"><label class="fl" for="kasirOngkir">Ongkos Kirim (Rp)</label><input type="number" class="fi" id="kasirOngkir" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div></div><div class="fg"><label class="fl" for="kasirCustName">Nama Pembeli (opsional)</label><input type="text" class="fi" id="kasirCustName" placeholder="Bu Rina" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirCustPhone">No. HP (opsional)</label><input type="text" class="fi" id="kasirCustPhone" placeholder="08xx" autocomplete="off"></div><!-- kw-kasir-audit-1: Alamat opsional — dulu Kasir selalu kirim address:'' kosong ke recordShopSale(), beda dari Order yang punya field ini (oCustAddr). Additive, tidak mengubah recordShopSale(). --><div class="fg"><label class="fl" for="kasirCustAddr">Alamat (opsional)</label><input type="text" class="fi" id="kasirCustAddr" placeholder="Alamat kirim" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirAcc">Uang Masuk ke Akun</label><select class="fs" id="kasirAcc" data-onchange="Kasir.onAccSelectChange"></select></div><!-- kw-kasir-audit-2: Toggle "sudah diserahkan" — dulu Kasir selalu hardcode delivered:true. Sama pola dgn oDelivered di orderModal. --><div class="setting-item" style="padding:10px 0"><div id="kasirDeliveredLbl" style="font-size:12px;font-weight:600">✅ Sudah diserahkan ke pelanggan</div><label class="tgl-switch"><input type="checkbox" id="kasirDelivered" checked data-onchange="toggleKasirDeliveredField"><span class="tgl-track"></span></label></div><!-- kw-kasir-audit-3: DP/Uang Diterima — dulu Kasir selalu dianggap lunas penuh, beda dari Order (oDP) yang sisa Total-DP-nya otomatis tercatat sbg Piutang. --><div class="fg"><label class="fl" for="kasirDP">Uang Diterima / DP (Rp) <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3)">(opsional, kosongkan kalau lunas penuh)</span></label><input type="number" class="fi" id="kasirDP" placeholder="Kosongkan = lunas penuh" inputmode="numeric" data-oninput="Kasir.renderCart"><div style="font-size:12px;color:var(--text2);margin-top:4px">Kalau diisi lebih kecil dari Total Tagihan, sisanya otomatis tercatat sbg Piutang.</div></div>
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Kasir AI</h2><p>Transaksi cepat dengan pencarian produk, keranjang, dan pembayaran.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="kasir-toolbar"><div class="search-wrap u-mb10" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text3)"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="fi" id="kasirSearch" style="padding-left:38px" placeholder="Cari produk..." data-oninput="Kasir.onSearch" data-oninput-args='["$value"]' autocomplete="off"></div><div class="u-flex u-gap8" style="align-items:center"><div class="u-flex u-gap8 u-flex1 segmented-control" id="kasirPriceToggle" data-segmented-control="kasir-price" aria-label="Jenis harga"><button type="button" class="chip-btn active u-flex1" data-action="Kasir.setPriceType" data-args='["jual", "$el"]'>Harga Jual</button><button type="button" class="chip-btn u-flex1" data-action="Kasir.setPriceType" data-args='["reseller", "$el"]'>Harga Reseller</button></div><div class="u-flex u-gap6 kasir-view-toggle segmented-control is-grid seg-2" id="kasirViewToggle" data-segmented-control="kasir-view" aria-label="Tampilan kasir"><button type="button" class="chip-btn active" data-view="grid" data-action="Kasir.setViewMode" data-args='["grid", "$el"]' title="Tampilan grid" aria-label="Tampilan grid"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg></button><button type="button" class="chip-btn" data-view="list" data-action="Kasir.setViewMode" data-args='["list", "$el"]' title="Tampilan list ringkas" aria-label="Tampilan list ringkas"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></button></div></div></div><div class="kasir-kat-chips" id="kasirKategoriChips" style="display:none"></div><div class="kasir-grid" id="kasirGrid"></div><div class="card u-mt12" id="kasirDailyRecapCard"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Rekap kasir hari ini <button type="button" class="card-setting-btn" data-action="Kasir.renderDailyRecap">↻ Perbarui</button></div><div id="kasirDailyRecapBody" class="u-fs12 u-t2">Ringkasan read-only dari transaksi tersimpan.</div></div><div class="card u-mt12" id="kasirAiCard" style="display:none"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Saran AI Kasir</div><div id="kasirAiBody"></div></div><div class="kasir-cart-card u-mt12" id="kasirCheckoutSection"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg> Keranjang <span class="u-flex u-gap6" style="flex-wrap:wrap"><button type="button" class="card-setting-btn" data-action="Kasir.holdCart">⏸ Tahan</button><button type="button" class="card-setting-btn" data-action="Kasir.aiSuggest"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Saran AI</button></span></div><div id="kasirCartList" class="u-mb10"></div><div id="kasirHeldCarts" class="u-mb10" aria-live="polite"></div><div class="kasir-cart-fields"><div class="u-grid2"><div class="fg"><label class="fl" for="kasirDiskon">Diskon (Rp)</label><input type="number" class="fi" id="kasirDiskon" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div><div class="fg"><label class="fl" for="kasirOngkir">Ongkos Kirim (Rp)</label><input type="number" class="fi" id="kasirOngkir" placeholder="0" inputmode="numeric" data-oninput="Kasir.renderCart"></div></div><div class="fg"><label class="fl" for="kasirCustName">Nama Pembeli (opsional)</label><input type="text" class="fi" id="kasirCustName" placeholder="Bu Rina" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirCustPhone">No. HP (opsional)</label><input type="text" class="fi" id="kasirCustPhone" placeholder="08xx" autocomplete="off"></div><!-- kw-kasir-audit-1: Alamat opsional — dulu Kasir selalu kirim address:'' kosong ke recordShopSale(), beda dari Order yang punya field ini (oCustAddr). Additive, tidak mengubah recordShopSale(). --><div class="fg"><label class="fl" for="kasirCustAddr">Alamat (opsional)</label><input type="text" class="fi" id="kasirCustAddr" placeholder="Alamat kirim" autocomplete="off"></div><div class="fg"><label class="fl" for="kasirAcc">Uang Masuk ke Akun</label><select class="fs" id="kasirAcc" data-onchange="Kasir.onAccSelectChange"></select></div><!-- kw-kasir-audit-2: Toggle "sudah diserahkan" — dulu Kasir selalu hardcode delivered:true. Sama pola dgn oDelivered di orderModal. --><div class="setting-item" style="padding:10px 0"><div id="kasirDeliveredLbl" style="font-size:12px;font-weight:600">✅ Sudah diserahkan ke pelanggan</div><label class="tgl-switch"><input type="checkbox" id="kasirDelivered" checked data-onchange="toggleKasirDeliveredField"><span class="tgl-track"></span></label></div><!-- kw-kasir-audit-3: DP/Uang Diterima — dulu Kasir selalu dianggap lunas penuh, beda dari Order (oDP) yang sisa Total-DP-nya otomatis tercatat sbg Piutang. --><div class="fg"><label class="fl" for="kasirDP">Uang Diterima / DP (Rp) <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text3)">(opsional, kosongkan kalau lunas penuh)</span></label><input type="number" class="fi" id="kasirDP" placeholder="Kosongkan = lunas penuh" inputmode="numeric" data-oninput="Kasir.renderCart"><div style="font-size:12px;color:var(--text2);margin-top:4px">Kalau diisi lebih kecil dari Total Tagihan, sisanya otomatis tercatat sbg Piutang.</div></div>
         <div class="fg u-mb0"><label class="fl" for="kasirNote">Catatan (opsional)</label><input type="text" class="fi" id="kasirNote" placeholder="Catatan tambahan..."></div>
       </div>
 
@@ -1293,7 +1295,7 @@
   <div id="shopTab-etalase" class="u-dnone">
 <div class="u-flex u-gap8 u-fwrap u-mb12 segmented-control prime-chips" role="group" aria-label="Produk dan supplier"><button type="button" class="chip-btn active" data-action="setShopTab" data-args='["etalase"]'><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Produk</button><button type="button" class="chip-btn" data-action="setShopTab" data-args='["produsen"]'><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Produsen &amp; Supplier</button></div>
 
-    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Etalase Produk</h2><p>Produk, kategori, harga, stok, import, dan rekomendasi.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><button class="btn btn-primary btn-full" style="padding:14px;margin:12px 0" data-action="openProductModal" aria-label="Edit/Buka">+ Tambah Produk</button><details class="shop-import-export"><summary>📦 Impor / Ekspor <span aria-hidden="true">▾</span></summary><div class="shop-import-export-actions"><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportKatalogModal">📋 Import Katalog & Harga</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="exportShopEtalaseXLSX">📤 Export Excel (Etalase)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportShopExcelModal" data-args='["etalase"]'>📥 Import Excel (Etalase)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openShopCsvImportModal">📊 Import CSV</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="ShopPdfImportUI.open">📄 Import PDF (Supplier)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="ShopScanUI.scanCamera">📷 Scan Nota/Struk Supplier</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openShopJsonModal">🗂️ Import/Export JSON (Shop)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="Etalase.openMergeModal">🔗 Gabungkan Harga Produk</button></div></details><div class="u-fs12 u-t2 u-mb8">💡 Stok juga otomatis bertambah kalau kamu catat pengeluaran kategori "Bisnis" sub "Shop" di tab Keuangan — 2 arah, tetap sinkron.</div><div class="card" id="priceRekoWidgetCard" style="display:none"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Rekomendasi Harga Jual AI <span class="card-collapse-toggle" id="priceRekoWidgetCard-chev" data-action="toggleCardCollapse" data-args='["priceRekoWidgetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="priceRekoWidgetCard-cbody"><div class="u-fs12 u-t2 u-mb8">Estimasi cepat & gratis (rule-based, dari margin rata-rata produk sekategori + biaya transport BBM) — bukan hasil AI+web search. Tap 🔍 di produk yang ditandai buat verifikasi ke harga pasar sungguhan via AI.</div><div class="u-fs12 u-t2 u-mb6">🧮 Atau hitung ulang Harga Jual SEMUA produk sekaligus (bukan cuma yang ditandai) pakai Harga Beli masing-masing + Transport & Target Margin di bawah ini:</div><div class="u-grid2 u-mb8"><div class="fg u-mb0"><label class="fl" for="priceRekoBulkTransport">Transport (Rp)</label><input type="number" class="fi" id="priceRekoBulkTransport" placeholder="0" inputmode="numeric"></div><div class="fg u-mb0"><label class="fl" for="priceRekoBulkMargin">Target Margin (%)</label><input type="number" class="fi" id="priceRekoBulkMargin" placeholder="50" inputmode="numeric"></div></div><button class="btn btn-primary btn-full btn-sm u-mb8" id="priceRekoWidgetApplyAll" data-action="PriceRekoWidget.applyBulk" aria-label="Terapkan ke Semua Produk">🧮 Terapkan ke Semua Produk (<span id="priceRekoWidgetCount">0</span>)</button><div id="priceRekoWidgetList"></div></div></div><div class="card" id="stockRekoWidgetCard" style="display:none"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Rekomendasi Restock AI <span class="card-collapse-toggle" id="stockRekoWidgetCard-chev" data-action="toggleCardCollapse" data-args='["stockRekoWidgetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="stockRekoWidgetCard-cbody"><div class="u-fs12 u-t2 u-mb8">Estimasi cepat & gratis (rule-based, dari kecepatan jual histori Penjualan Shop) — produk yang stoknya diperkirakan habis dalam ≤14 hari ditandai di sini, lengkap saran jumlah tambahan.</div><button class="btn btn-ghost btn-full btn-sm u-mb8 u-dnone" id="stockRekoWidgetApplyAll" data-action="StockRekoWidget.applyAll" aria-label="Tambah Semua Stok">➕ Tambah Semua Stok (<span id="stockRekoWidgetCount">0</span>)</button><div id="stockRekoWidgetList"></div></div></div><div class="card" id="weightBulkWidgetCard" style="display:none"><div class="card-title">Isi Berat Massal <span class="card-collapse-toggle" id="weightBulkWidgetCard-chev" data-action="toggleCardCollapse" data-args='["weightBulkWidgetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="weightBulkWidgetCard-cbody"><div class="u-fs12 u-t2 u-mb8">Produk yang berat per unit-nya belum diisi (Etalase) — isi angkanya per baris (kg) lalu tap ✅ satu-satu, atau isi beberapa baris sekaligus lalu tap "Simpan Semua" di bawah. Boleh dicicil, tidak perlu isi semuanya sekaligus.</div><button class="btn btn-primary btn-full btn-sm u-mb8" id="weightBulkWidgetApplyAll" data-action="WeightBulkWidget.applyBulk" aria-label="Simpan Semua Berat">⚖️ Simpan Semua yang Sudah Diisi (<span id="weightBulkWidgetCount">0</span> produk)</button><div id="weightBulkWidgetList"></div></div></div><div class="card"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Etalase Produk</div><div id="etalaseFilterSearch" class="u-mb8"></div><div id="etalaseFilterToolbar" class="u-mb8"></div><div id="productList" class="shop-product-grid" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produk</div></div></div></div>
+    <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">RUANG KERJA</span><h2>Etalase Produk</h2><p>Produk, kategori, harga, stok, import, dan rekomendasi.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><button class="btn btn-primary btn-full" style="padding:14px;margin:12px 0" data-action="openProductModal" aria-label="Edit/Buka">+ Tambah Produk</button><details class="shop-import-export"><summary><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Impor / Ekspor <span aria-hidden="true">▾</span></summary><div class="shop-import-export-actions"><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportKatalogModal">📋 Import Katalog & Harga</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="exportShopEtalaseXLSX">📤 Export Excel (Etalase)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openImportShopExcelModal" data-args='["etalase"]'>📥 Import Excel (Etalase)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openShopCsvImportModal">📊 Import CSV</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="ShopPdfImportUI.open">📄 Import PDF (Supplier)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="ShopScanUI.scanCamera">📷 Scan Nota/Struk Supplier</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="openShopJsonModal">🗂️ Import/Export JSON (Shop)</button><button class="btn btn-ghost btn-full btn-sm u-mb8" data-action="Etalase.openMergeModal">🔗 Gabungkan Harga Produk</button></div></details><div class="u-fs12 u-t2 u-mb8"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> Stok juga otomatis bertambah kalau kamu catat pengeluaran kategori "Bisnis" sub "Shop" di tab Keuangan — 2 arah, tetap sinkron.</div><div class="card" id="priceRekoWidgetCard" style="display:none"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> Rekomendasi Harga Jual AI <span class="card-collapse-toggle" id="priceRekoWidgetCard-chev" data-action="toggleCardCollapse" data-args='["priceRekoWidgetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="priceRekoWidgetCard-cbody"><div class="u-fs12 u-t2 u-mb8">Estimasi cepat & gratis (rule-based, dari margin rata-rata produk sekategori + biaya transport BBM) — bukan hasil AI+web search. Tap 🔍 di produk yang ditandai buat verifikasi ke harga pasar sungguhan via AI.</div><div class="u-fs12 u-t2 u-mb6">🧮 Atau hitung ulang Harga Jual SEMUA produk sekaligus (bukan cuma yang ditandai) pakai Harga Beli masing-masing + Transport & Target Margin di bawah ini:</div><div class="u-grid2 u-mb8"><div class="fg u-mb0"><label class="fl" for="priceRekoBulkTransport">Transport (Rp)</label><input type="number" class="fi" id="priceRekoBulkTransport" placeholder="0" inputmode="numeric"></div><div class="fg u-mb0"><label class="fl" for="priceRekoBulkMargin">Target Margin (%)</label><input type="number" class="fi" id="priceRekoBulkMargin" placeholder="50" inputmode="numeric"></div></div><button class="btn btn-primary btn-full btn-sm u-mb8" id="priceRekoWidgetApplyAll" data-action="PriceRekoWidget.applyBulk" aria-label="Terapkan ke Semua Produk">🧮 Terapkan ke Semua Produk (<span id="priceRekoWidgetCount">0</span>)</button><div id="priceRekoWidgetList"></div></div></div><div class="card" id="stockRekoWidgetCard" style="display:none"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Rekomendasi Restock AI <span class="card-collapse-toggle" id="stockRekoWidgetCard-chev" data-action="toggleCardCollapse" data-args='["stockRekoWidgetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="stockRekoWidgetCard-cbody"><div class="u-fs12 u-t2 u-mb8">Estimasi cepat & gratis (rule-based, dari kecepatan jual histori Penjualan Shop) — produk yang stoknya diperkirakan habis dalam ≤14 hari ditandai di sini, lengkap saran jumlah tambahan.</div><button class="btn btn-ghost btn-full btn-sm u-mb8 u-dnone" id="stockRekoWidgetApplyAll" data-action="StockRekoWidget.applyAll" aria-label="Tambah Semua Stok">➕ Tambah Semua Stok (<span id="stockRekoWidgetCount">0</span>)</button><div id="stockRekoWidgetList"></div></div></div><div class="card" id="weightBulkWidgetCard" style="display:none"><div class="card-title">Isi Berat Massal <span class="card-collapse-toggle" id="weightBulkWidgetCard-chev" data-action="toggleCardCollapse" data-args='["weightBulkWidgetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="weightBulkWidgetCard-cbody"><div class="u-fs12 u-t2 u-mb8">Produk yang berat per unit-nya belum diisi (Etalase) — isi angkanya per baris (kg) lalu tap ✅ satu-satu, atau isi beberapa baris sekaligus lalu tap "Simpan Semua" di bawah. Boleh dicicil, tidak perlu isi semuanya sekaligus.</div><button class="btn btn-primary btn-full btn-sm u-mb8" id="weightBulkWidgetApplyAll" data-action="WeightBulkWidget.applyBulk" aria-label="Simpan Semua Berat">⚖️ Simpan Semua yang Sudah Diisi (<span id="weightBulkWidgetCount">0</span> produk)</button><div id="weightBulkWidgetList"></div></div></div><div class="card"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Etalase Produk</div><div id="etalaseFilterSearch" class="u-mb8"></div><div id="etalaseFilterToolbar" class="u-mb8"></div><div id="productList" class="shop-product-grid" data-pwa-large-list-target data-pwa-large-list-threshold="120"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div><div class="empty-text">Belum ada produk</div></div></div></div>
     <div class="card" id="etalaseKategoriCard">
       <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg> Kategori Produk <span class="card-collapse-toggle" id="etalaseKategoriCard-chev" data-action="toggleCardCollapse" data-args='["etalaseKategoriCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div>
       <div class="card-collapse-body" id="etalaseKategoriCard-cbody">
@@ -1446,7 +1448,7 @@
        markup/id/logic — murni urutan DOM yang berubah. -->
   <section class="cn-vehicle-summary" aria-label="Ringkasan kendaraan aktif">
     <div class="cn-vehicle-summary-head">
-      <div class="cn-vehicle-summary-label">🚗 Kendaraan aktif</div>
+      <div class="cn-vehicle-summary-label"><svg class="ico" aria-hidden="true"><use href="#i-car"/></svg> Kendaraan aktif</div>
       <button class="cn-summary-link" type="button" data-action="openVehicleModal" aria-label="Kelola kendaraan">Kelola</button>
     </div>
     <div class="vehicle-select" id="vehicleSelect"></div>
@@ -1456,8 +1458,8 @@
         <button class="cn-km-value" id="cnCurKm" type="button" data-action="startEditCurKm" title="Tap untuk edit langsung" aria-label="Edit odometer saat ini">0 km</button>
         <div class="cn-summary-metric-source" id="cnCurKmSrc"></div>
       </div>
-      <button class="cn-summary-action" type="button" data-action="openKmModal" aria-label="Update odometer">📏<span>Perbarui KM</span></button>
-      <button class="cn-summary-action" type="button" data-action="VehicleCatalogUI.open" aria-label="Buka katalog suku cadang">📦<span>Katalog</span></button>
+      <button class="cn-summary-action" type="button" data-action="openKmModal" aria-label="Update odometer"><svg class="ico" aria-hidden="true"><use href="#i-ruler"/></svg><span>Perbarui KM</span></button>
+      <button class="cn-summary-action" type="button" data-action="VehicleCatalogUI.open" aria-label="Buka katalog suku cadang"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>Katalog</span></button>
     </div>
   </section>
 
@@ -1487,18 +1489,18 @@
        renderCnTab() apa adanya (data selalu fresh, murni DOM visibility
        yang berubah lewat setCnTab()). -->
   <div id="cnTab-insight" class="u-dnone">
-  <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>Insight AI</h2><p>Ringkasan biaya, kesehatan kendaraan, rekomendasi, dan tren.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><!-- Vehicle Dashboard/Insight/Brief/Alert/Insight Feed/Analytics/ Decision/Automation (Sesi 77-83, Batch 7) — DIPINDAH ke sini (Sesi 133, permintaan eksplisit user "pindahkan insight AI ke tab masing-masing fitur") dari sub-tab "insight" Dashboard Hub. TIDAK ADA perubahan logic/rumus/presenter — murni lokasi container HTML dipindah, diisi render() yang sama persis (sekarang dipanggil dari renderCnTab(), modules/shared/ modules-render.js, bukan lagi dari DashboardHub.render()). --><!-- Sesi 158 (permintaan eksplisit user): tab Insight AI dipecah lagi jadi 2 sub-tab bersarang (Ringkasan / Rekomendasi & Tren) — pola SAMA PERSIS dgn setPjkTab/setLaporanTab/setKelolaTab (sub-tab nested di dalam satu tab cn-tab). Class BARU .cni-subtab(s), BUKAN reuse .cn-tab/.pjk-subtab/dst — alasan sama persis komentar di styles.css utk class subtab lain: cegah tabrakan query `#page-carnotes .cn-tab` (dipakai setCnTab()) & query subtab page lain. Grouping: "Ringkasan" = 3 card ringkasan angka cepat (vehdashWrap/vehinsightWrap/vehBriefWrap, 100% reuse render() yang sudah ada); "Rekomendasi & Tren" = 4 card actionable/detail (vehAttentionWrap/vehAnalyticsWrap/vehAutomationWrap/vehSpecCard). TIDAK ADA render/rumus baru — murni reorganisasi DOM + toggle visibility (pola sama persis setPjkTab()), render() card tetap dipanggil apa adanya dari renderCnTab() terlepas dari sub-tab mana yang aktif (sama seperti renderPajakZakat() mengisi kedua sub-tab Pajak sekaligus). Vehicle selector + Odometer TETAP di luar (di atas tab #cnTab-insight ini) supaya konteks multi-kendaraan tetap kelihatan di kedua sub-tab, tidak berubah. --><div class="cn-tabs cni-subtabs segmented-control" data-segmented-control="insight-subtabs" aria-label="Insight AI"><button type="button" class="cni-subtab active" data-action="setCnInsightTab" data-args='["ringkasan", "$el"]'>Ringkasan</button><button type="button" class="cni-subtab" data-action="setCnInsightTab" data-args='["rekomendasi", "$el"]'>Rekomendasi &amp; Tren</button></div><div class="page-breadcrumb"><span class="pb-current" id="cniBreadcrumbSub">Ringkasan</span></div><div id="cniTab-ringkasan"><!-- VEHICLE DASHBOARD FOUNDATION (Sesi 77, Batch 7). Section di dalam Dashboard Hub, sama seperti #findashWrap di atas — diisi oleh VehicleDashboard.render() (dipanggil dari DashboardHub.render() di dashboard-hub.js), 100% reuse VehicleIntelligence.summary() (Sesi 76). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehdashWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehdashWrap","$event"]'><div class="dashhub-cat-icon">🚗</div><div><div class="dashhub-cat-label">Dasbor Kendaraan</div><div class="dashhub-cat-desc">Total kendaraan, servis lewat jatuh tempo & skor kesehatan armada — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="vehdashWrap-chev" data-action="toggleCardCollapse" data-args='["vehdashWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehdashWrap-cbody"><div class="findash-grid" id="vehdashGrid"></div></div></div><!-- VEHICLE AI HOOK FOUNDATION (Sesi 79, Batch 7). Section di dalam Dashboard Hub, sama seperti #vehdashWrap di atas — diisi oleh VehicleInsightPresenter.render() (dipanggil dari DashboardHub.render() di dashboard-hub.js), 100% reuse VehicleAIHook.fleetSummary() (Sesi 79, gabungan VehicleIntelligence.summary() Sesi 76 + VehicleReminder. summary() Sesi 78). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehinsightWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehinsightWrap","$event"]'><div class="dashhub-cat-icon">🔔</div><div><div class="dashhub-cat-label">Vehicle Insight</div><div class="dashhub-cat-desc">Reminder servis, pajak & BBM kendaraan — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="vehinsightWrap-chev" data-action="toggleCardCollapse" data-args='["vehinsightWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehinsightWrap-cbody"><div class="findash-grid" id="vehinsightGrid"></div></div></div><!-- VEHICLE AI DASHBOARD INTEGRATION (Sesi 80, Batch 7). 3 section di dalam Dashboard Hub, sama seperti #vehinsightWrap di atas — diisi oleh VehicleDailyBrief.render()/VehicleAlertPanel.render()/ VehicleInsightFeed.render() (dipanggil dari DashboardHub.render() di dashboard-hub.js), 100% reuse VehicleAIHook.fleetSummary() (Sesi 79). UI hanya presenter, tidak ada rumus baru di sini. Ketiganya SILENT (body dikosongkan) kalau tidak ada apa pun buat ditampilkan (pola sama AIDailyBriefingCard/AIStatusCard di ai-chat.js) — beda dari #vehdashWrap/#vehinsightWrap yang selalu tampilkan angka ringkasan. KONSOLIDASI (Sesi 156d, permintaan eksplisit user): section "Fuel Briefing" 1 kendaraan yang dulu ditambahkan di sini oleh VehicleDailyBrief (TASK-151B) DIPINDAH ke #fuelIntelWrap di bawah (FuelCard) — dua-duanya sama-sama soal BBM kendaraan aktif, jadi digabung jadi SATU card, bukan 2 card berurutan. #vehBriefBody sekarang HANYA berisi ringkasan armada harian (jumlah kendaraan, skor kesehatan, reminder aktif). DISEMBUNYIKAN (Sesi 171, temuan audit): angka2 di atas 100% presentasi ganda dari #vehdashWrap/#vehinsightWrap (sumber sama, VehicleAIHook. fleetSummary()) — VehicleDailyBrief.render() sudah tidak dipanggil lagi (lihat modules-render.js renderCnTab()), wrap ini disembunyikan via CSS supaya tidak nongol sbg card kosong. Markup TIDAK dihapus. --><div class="dashhub-wrap card u-mb12" id="vehBriefWrap" style="display:none"><div id="vehBriefBody"></div></div></div><!-- /Sesi 158: sub-tab "Ringkasan" (#cniTab-ringkasan) selesai di sini. --><div id="cniTab-rekomendasi" class="u-dnone"><!-- VEHICLE ATTENTION CARD (Sesi 156b, permintaan eksplisit user: gabungkan Alert Panel (#vehAlertWrap) + Insight Feed (#vehInsightFeedWrap) + Decision (#vehDecisionWrap, DIPINDAH ke sini dari bawah #vehAutomationWrap) jadi SATU card ranked "🧭 Perlu Perhatian" — satu daftar/satu prioritas, bukan 3 versi beda dari info yang sama. Diisi oleh VehicleAttentionPresenter.render() (modules/vehicle/vehicle-attention-presenter.js, BARU), 100% reuse VehicleRecommendationEngine/VehiclePriorityScoring/ VehicleActionRecommendation (dulu dipakai VehicleDecisionPresenter) + VehicleAIHook (dulu dipakai VehicleAlertPanel/VehicleInsightFeed) — TIDAK ada rumus/skoring baru. VehicleAlertPanel.render()/ VehicleInsightFeed.render()/VehicleDecisionPresenter.render() (file lama) TIDAK dihapus tapi TIDAK LAGI dipanggil dari renderCnTab() (lihat modules-render.js) supaya tidak dobel isi container yang sudah tidak ada. Silent kalau tidak ada apa pun buat ditampilkan (pola sama persis panel lama). --><div class="dashhub-wrap card u-mb12" id="vehAttentionWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehAttentionWrap","$event"]'><div class="dashhub-cat-icon"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg></div><div><div class="dashhub-cat-label">Vehicle Attention</div><div class="dashhub-cat-desc">Servis/pajak/BBM &amp; insight yang perlu perhatian — dari rekomendasi yang sudah ada</div></div><span class="card-collapse-toggle" id="vehAttentionWrap-chev" data-action="toggleCardCollapse" data-args='["vehAttentionWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehAttentionWrap-cbody"><div id="vehAttentionBody"></div></div></div><!-- VEHICLE ANALYTICS FOUNDATION (Sesi 81, Batch 7). Section di dalam Dashboard Hub, sama seperti #vehinsightWrap di atas — diisi oleh VehicleAnalyticsPresenter.render() (dipanggil dari DashboardHub. render() di dashboard-hub.js), 100% reuse VehicleCostSummary. summary() (Sesi 81, sendiri 100% reuse VehicleTrendAPI) + VehicleIntelligence.fleetSummary() (Sesi 76). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehAnalyticsWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehAnalyticsCard","$event"]'><div class="dashhub-cat-icon">📊</div><div class="u-flex1"><div class="dashhub-cat-label">Vehicle Analytics</div><div class="dashhub-cat-desc">Tren biaya BBM &amp; servis bulanan kendaraan — dari data yang sudah ada</div></div><span class="card-collapse-toggle collapsed" id="vehAnalyticsCard-chev" data-action="toggleCardCollapse" data-args='["vehAnalyticsCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body collapsed" id="vehAnalyticsCard-cbody"><div id="vehicleServiceAnalyticsFilter" class="u-mb10"></div><div id="vehicleServiceAnalyticsResult" class="u-mb10"></div><div class="findash-grid" id="vehanalyticsGrid"></div></div></div><!-- Sesi 157 (permintaan eksplisit user): #fuelIntelWrap/#fuelDashWrap/ #fuelCompareWrap/#fuelTrendWrap DIPINDAH dari sini ke tab ⛽ BBM (#cnTab-bbm di bawah) — 4-4nya soal BBM, jadi digabung satu tempat dgn tab BBM, bukan dipisah dari card BBM lain di tab Insight AI. TIDAK ADA perubahan markup/id/render() card itu sendiri, murni lokasi container yang pindah. --><!-- VEHICLE AUTOMATION FOUNDATION (Sesi 83, Batch 7). Section di dalam Dashboard Hub, sama seperti #vehAnalyticsWrap di atas — diisi oleh VehicleAutomationPresenter.render() (dipanggil dari DashboardHub. render() di dashboard-hub.js), 100% reuse VehicleReminderScheduler. summary() + VehicleMaintenanceAutomation.plan() + VehicleTaxDocumentAutomation.plan() (sesi ini, sendiri 100% reuse VehicleAutomationAPI -> VehicleRecommendationEngine/ VehiclePriorityScoring/VehicleActionRecommendation, pipeline Decision Engine Sesi 82). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/ findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehAutomationWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehAutomationWrap","$event"]'><div class="dashhub-cat-icon">🤖</div><div><div class="dashhub-cat-label">Vehicle Automation</div><div class="dashhub-cat-desc">Jadwal servis &amp; pajak/dokumen otomatis — dari rekomendasi yang sudah ada</div></div><span class="card-collapse-toggle" id="vehAutomationWrap-chev" data-action="toggleCardCollapse" data-args='["vehAutomationWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehAutomationWrap-cbody"><div class="findash-grid" id="vehAutomationGrid"></div></div></div><div class="card u-mb12" id="fuelPriceRefSummaryCard"></div><div class="card u-mb12" id="vehSpecCard"></div></div><!-- /Sesi 158: sub-tab "Rekomendasi & Tren" (#cniTab-rekomendasi) selesai di sini. --></div><!-- /INSIGHT AI TAB (Sesi 157) --><!-- PAJAK & SIM TAB (Sesi 157) — dulu selalu tampil di bawah vehSpecCard, sekarang tab sendiri (🚦 Pajak & SIM) supaya tidak ikut menambah panjang tab BBM/Servis. TIDAK ADA perubahan markup/id/render() card itu sendiri (renderVehTaxSim() tetap dipanggil apa adanya dari renderCnTab()), murni lokasi container yang pindah. --><div id="cnTab-pajak" class="u-dnone"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>Pajak & SIM</h2><p>Pantau jatuh tempo STNK, plat, dan SIM.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mb12"><div class="card-title">Pajak Kendaraan &amp; SIM <span class="card-collapse-toggle" id="cnPajakSimCard-chev" data-action="toggleCardCollapse" data-args='["cnPajakSimCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="cnPajakSimCard-cbody"><div class="u-hint10">Pantau masa berlaku STNK Tahunan, ganti plat 5 Tahunan, dan SIM biar nggak kelewat jatuh tempo.</div><div id="vehTaxList" class="u-mb10" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div><div style="height:1px;background:var(--border);margin:10px 0"></div><div class="u-flex u-aic u-jcb u-mb8"><span class="u-fs13 u-fw700">🪪 Masa Berlaku SIM</span><button class="card-setting-btn" data-action="openSimModal" aria-label="Edit/Buka">＋ Tambah SIM</button></div><div id="simList" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div></div></div></div><!-- /PAJAK & SIM TAB (Sesi 157) --><!-- JALAN (RIDE) TAB (Sesi 532, fix audit: tab 'jalan' sudah lama ada di setCnTab() (vehicle-core.js) & RideUI (S525) sudah lengkap dikoding+ditest, tapi pane #cnTab-jalan ini sendiri belum pernah dibuat -- makanya tab tidak pernah muncul di Car Notes (dead id, lihat catatan "WIRING STATUS" di header ride-ui.js). Pane ini 0 logic baru -- 100% markup DOM murni; tombol Start/Pause/Resume/ Stop/Discard reuse data-action="RideUI.*" (pola sama semua tombol lain di app ini), field id (rideStatusText/rideDistanceText/dst) mengikuti PERSIS yang sudah dibaca RideUI.render() (lihat file tsb) -- 0 perubahan ke RideUI/RideGpsRecorder/RideStorage/ RideActivityMetrics. RideUI.render() sendiri SELALU guard getElementById null, jadi aman ditambah tanpa menyentuh modul Ride sama sekali. RE-APPLIED (Sesi 543, audit): wiring ini sempat hilang lagi di build v1266-1267 (Sesi 538) karena index.html/ app_production.html ter-rebuild dari base lama sebelum Sesi 532 — dipasang ulang persis sama seperti versi Sesi 532 asli. --><div id="cnTab-jalan" class="u-dnone"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>Jalan</h2><p>Catat perjalanan dan metrik jarak kendaraan.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mb12"><div class="card-title">Rekam Perjalanan</div><div class="u-flex u-jcb u-aic u-mb8"><span class="u-fs13 u-fw700" id="rideStatusText">Siap merekam</span></div><div class="u-fs11" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px"><span class="u-t2">Jarak</span><span class="u-fw700" id="rideDistanceText">0.00 km</span><span class="u-t2">Durasi</span><span class="u-fw700" id="rideDurationText">0 dtk</span><span class="u-t2">Kecepatan Rata-rata</span><span class="u-fw700" id="rideAvgSpeedText">0.0 km/j</span><span class="u-t2">Kecepatan Maks</span><span class="u-fw700" id="rideMaxSpeedText">0.0 km/j</span></div><div class="u-fs11 red u-mt6" id="rideErrorText"></div><div class="u-flex u-gap6 u-mt10" style="flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" id="rideStartBtn" data-action="RideUI.start" aria-label="Mulai rekam perjalanan">▶️ Mulai</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="ridePauseBtn" data-action="RideUI.pause" aria-label="Jeda rekaman">⏸ Jeda</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="rideResumeBtn" data-action="RideUI.resume" aria-label="Lanjutkan rekaman">▶️ Lanjut</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="rideStopBtn" data-action="RideUI.stop" aria-label="Selesai &amp; simpan rekaman">⏹ Selesai</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="rideDiscardBtn" data-action="RideUI.discard" aria-label="Buang rekaman">🗑️ Buang</button></div></div></div><!-- /JALAN (RIDE) TAB (Sesi 532, re-applied Sesi 543) --><!-- Sesi 157: periode chips ini cuma relevan buat tab BBM/Servis (filter renderBbmList()/renderServisList() lewat cnPeriode) — dibungkus #cnPeriodeWrap, toggle visibility di setCnTab() (tampil kalau tab aktif bbm/servis, sembunyi kalau insight/pajak). Isi/id chip di dalamnya TIDAK berubah sama sekali. --><div id="cnPeriodeWrap"><div class="filter-scroll" id="cnPeriodeChips"><button class="chip-btn" data-action="setCnPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setCnPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setCnPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setCnPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setCnPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setCnPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="cnCustomRange"><div class="u-grid2"><div><label class="fl" for="cnFrom">Dari</label><input type="date" class="fi" id="cnFrom" data-onchange="renderCnTab"></div><div><label class="fl" for="cnTo">Sampai</label><input type="date" class="fi" id="cnTo" data-onchange="renderCnTab"></div></div></div></div><!-- Sprint 2 Tahap 3: FAB Car Notes, menyamakan standar UI dgn Finance 2.0 (Sprint 2 Tahap 1) & Shop FAB (Sprint 2 Tahap 2). Reuse PENUH komponen CSS `.keu-fab*` yang sudah ada di styles.css (tidak ada class CSS baru & tidak ada override posisi — halaman Car Notes tidak punya elemen fixed lain seperti `.kasir-floatbar` di Shop, jadi posisi default `.keu-fab` sudah aman dipakai apa adanya). Aksi FAB reuse openBbmModal()/openServisModal() yang sudah ada (vehicle-core.js/ sparepart-servis.js, tidak disentuh). Ditaruh di luar #cnTab-bbm dan #cnTab-servis supaya tetap tampil di kedua tab Car Notes (pola sama dgn #keuFab di #page-keuangan & #shopFab di #page-shop, tidak menyentuh setCnTab()). --><div class="keu-fab" id="carNotesFab"><div class="keu-fab-actions"><button type="button" class="keu-fab-action" data-action="carNotesFabOpenBbm" aria-label="Catat Isi BBM"><span class="keu-fab-action-icon"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> </span><span class="keu-fab-action-label">Isi BBM</span></button><button type="button" class="keu-fab-action" data-action="carNotesFabOpenServis" aria-label="Catat Servis/Sparepart"><span class="keu-fab-action-icon"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> </span><span class="keu-fab-action-label">Servis</span></button></div><button type="button" class="keu-fab-main" id="carNotesFabMain" data-action="carNotesFabToggleMain" data-args='["$el"]' aria-label="Aksi cepat Car Notes" aria-expanded="false"><span class="keu-fab-main-icon">＋</span></button></div><!-- BBM TAB --><div id="cnTab-bbm"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>BBM</h2><p>Riwayat pengisian, konsumsi, dan biaya bahan bakar.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><!-- Sesi 158 (permintaan eksplisit user): tab BBM dipecah lagi jadi 2 sub-tab bersarang (Ringkasan / Analisis Lanjutan) — pola SAMA PERSIS sub-tab Insight AI (.cni-subtab) di atas & setPjkTab/ setLaporanTab/setKelolaTab (nested sub-tab). Class BARU .cnb-subtab(s) (Car Notes BBM), alasan sama: cegah tabrakan query `#page-carnotes .cn-tab`/`.cni-subtab`. Grouping: "Ringkasan" = Fuel Intelligence + 3 angka cepat + tren mini + tombol catat + riwayat (yang paling sering dibuka); "Analisis Lanjutan" = 3 card detail/perbandingan (Fuel Dashboard/Compare/ Trend, ketiganya SUDAH default collapsed dari Sesi 157, tetap collapsed di sini) — TIDAK ADA render/rumus baru, murni reorganisasi DOM + toggle visibility, render() card tetap dipanggil apa adanya dari renderCnTab() terlepas sub-tab aktif. --><div class="cn-tabs cnb-subtabs"><button type="button" class="cnb-subtab active" data-action="setCnBbmTab" data-args='["ringkasan", "$el"]'>Ringkasan</button><button type="button" class="cnb-subtab" data-action="setCnBbmTab" data-args='["analisis", "$el"]'>Analisis Lanjutan</button></div><div class="page-breadcrumb">⛽ BBM › <span class="pb-current" id="cnbBreadcrumbSub">Ringkasan</span></div><div id="cnbTab-ringkasan"><!-- FUEL INTELLIGENCE CARD (TASK-141) — DIPINDAH ke sini (Sesi 157, permintaan eksplisit user) dari tab Insight AI, 100% reuse FuelCard.render()/FuelIntelligenceEngine.vehicleInsight(). Silent (disembunyikan) kalau belum ada kendaraan aktif/data. --><div class="dashhub-wrap card u-mb12" id="fuelIntelWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["fuelIntelWrap","$event"]'><div class="dashhub-cat-icon">⛽</div><div><div class="dashhub-cat-label">Fuel Intelligence</div><div class="dashhub-cat-desc">Estimasi BBM real-time &amp; rekomendasi kendaraan aktif — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="fuelIntelWrap-chev" data-action="toggleCardCollapse" data-args='["fuelIntelWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="fuelIntelWrap-cbody"><div id="fuelIntelBody"></div></div></div><div class="bbm-stat-grid"><div class="bbm-stat clickable" data-action="goToList" data-args='["bbmList"]'><div class="bbm-val" id="bbmAvgKmL">0</div><div class="bbm-lbl">Rata² km/liter</div></div>
+  <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>Insight AI</h2><p>Ringkasan biaya, kesehatan kendaraan, rekomendasi, dan tren.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><!-- Vehicle Dashboard/Insight/Brief/Alert/Insight Feed/Analytics/ Decision/Automation (Sesi 77-83, Batch 7) — DIPINDAH ke sini (Sesi 133, permintaan eksplisit user "pindahkan insight AI ke tab masing-masing fitur") dari sub-tab "insight" Dashboard Hub. TIDAK ADA perubahan logic/rumus/presenter — murni lokasi container HTML dipindah, diisi render() yang sama persis (sekarang dipanggil dari renderCnTab(), modules/shared/ modules-render.js, bukan lagi dari DashboardHub.render()). --><!-- Sesi 158 (permintaan eksplisit user): tab Insight AI dipecah lagi jadi 2 sub-tab bersarang (Ringkasan / Rekomendasi & Tren) — pola SAMA PERSIS dgn setPjkTab/setLaporanTab/setKelolaTab (sub-tab nested di dalam satu tab cn-tab). Class BARU .cni-subtab(s), BUKAN reuse .cn-tab/.pjk-subtab/dst — alasan sama persis komentar di styles.css utk class subtab lain: cegah tabrakan query `#page-carnotes .cn-tab` (dipakai setCnTab()) & query subtab page lain. Grouping: "Ringkasan" = 3 card ringkasan angka cepat (vehdashWrap/vehinsightWrap/vehBriefWrap, 100% reuse render() yang sudah ada); "Rekomendasi & Tren" = 4 card actionable/detail (vehAttentionWrap/vehAnalyticsWrap/vehAutomationWrap/vehSpecCard). TIDAK ADA render/rumus baru — murni reorganisasi DOM + toggle visibility (pola sama persis setPjkTab()), render() card tetap dipanggil apa adanya dari renderCnTab() terlepas dari sub-tab mana yang aktif (sama seperti renderPajakZakat() mengisi kedua sub-tab Pajak sekaligus). Vehicle selector + Odometer TETAP di luar (di atas tab #cnTab-insight ini) supaya konteks multi-kendaraan tetap kelihatan di kedua sub-tab, tidak berubah. --><div class="cn-tabs cni-subtabs segmented-control" data-segmented-control="insight-subtabs" aria-label="Insight AI"><button type="button" class="cni-subtab active" data-action="setCnInsightTab" data-args='["ringkasan", "$el"]'>Ringkasan</button><button type="button" class="cni-subtab" data-action="setCnInsightTab" data-args='["rekomendasi", "$el"]'>Rekomendasi &amp; Tren</button></div><div class="page-breadcrumb"><span class="pb-current" id="cniBreadcrumbSub">Ringkasan</span></div><div id="cniTab-ringkasan"><!-- VEHICLE DASHBOARD FOUNDATION (Sesi 77, Batch 7). Section di dalam Dashboard Hub, sama seperti #findashWrap di atas — diisi oleh VehicleDashboard.render() (dipanggil dari DashboardHub.render() di dashboard-hub.js), 100% reuse VehicleIntelligence.summary() (Sesi 76). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehdashWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehdashWrap","$event"]'><div class="dashhub-cat-icon">🚗</div><div><div class="dashhub-cat-label">Dasbor Kendaraan</div><div class="dashhub-cat-desc">Total kendaraan, servis lewat jatuh tempo & skor kesehatan armada — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="vehdashWrap-chev" data-action="toggleCardCollapse" data-args='["vehdashWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehdashWrap-cbody"><div class="findash-grid" id="vehdashGrid"></div></div></div><!-- VEHICLE AI HOOK FOUNDATION (Sesi 79, Batch 7). Section di dalam Dashboard Hub, sama seperti #vehdashWrap di atas — diisi oleh VehicleInsightPresenter.render() (dipanggil dari DashboardHub.render() di dashboard-hub.js), 100% reuse VehicleAIHook.fleetSummary() (Sesi 79, gabungan VehicleIntelligence.summary() Sesi 76 + VehicleReminder. summary() Sesi 78). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehinsightWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehinsightWrap","$event"]'><div class="dashhub-cat-icon">🔔</div><div><div class="dashhub-cat-label">Vehicle Insight</div><div class="dashhub-cat-desc">Reminder servis, pajak & BBM kendaraan — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="vehinsightWrap-chev" data-action="toggleCardCollapse" data-args='["vehinsightWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehinsightWrap-cbody"><div class="findash-grid" id="vehinsightGrid"></div></div></div><!-- VEHICLE AI DASHBOARD INTEGRATION (Sesi 80, Batch 7). 3 section di dalam Dashboard Hub, sama seperti #vehinsightWrap di atas — diisi oleh VehicleDailyBrief.render()/VehicleAlertPanel.render()/ VehicleInsightFeed.render() (dipanggil dari DashboardHub.render() di dashboard-hub.js), 100% reuse VehicleAIHook.fleetSummary() (Sesi 79). UI hanya presenter, tidak ada rumus baru di sini. Ketiganya SILENT (body dikosongkan) kalau tidak ada apa pun buat ditampilkan (pola sama AIDailyBriefingCard/AIStatusCard di ai-chat.js) — beda dari #vehdashWrap/#vehinsightWrap yang selalu tampilkan angka ringkasan. KONSOLIDASI (Sesi 156d, permintaan eksplisit user): section "Fuel Briefing" 1 kendaraan yang dulu ditambahkan di sini oleh VehicleDailyBrief (TASK-151B) DIPINDAH ke #fuelIntelWrap di bawah (FuelCard) — dua-duanya sama-sama soal BBM kendaraan aktif, jadi digabung jadi SATU card, bukan 2 card berurutan. #vehBriefBody sekarang HANYA berisi ringkasan armada harian (jumlah kendaraan, skor kesehatan, reminder aktif). DISEMBUNYIKAN (Sesi 171, temuan audit): angka2 di atas 100% presentasi ganda dari #vehdashWrap/#vehinsightWrap (sumber sama, VehicleAIHook. fleetSummary()) — VehicleDailyBrief.render() sudah tidak dipanggil lagi (lihat modules-render.js renderCnTab()), wrap ini disembunyikan via CSS supaya tidak nongol sbg card kosong. Markup TIDAK dihapus. --><div class="dashhub-wrap card u-mb12" id="vehBriefWrap" style="display:none"><div id="vehBriefBody"></div></div></div><!-- /Sesi 158: sub-tab "Ringkasan" (#cniTab-ringkasan) selesai di sini. --><div id="cniTab-rekomendasi" class="u-dnone"><!-- VEHICLE ATTENTION CARD (Sesi 156b, permintaan eksplisit user: gabungkan Alert Panel (#vehAlertWrap) + Insight Feed (#vehInsightFeedWrap) + Decision (#vehDecisionWrap, DIPINDAH ke sini dari bawah #vehAutomationWrap) jadi SATU card ranked "🧭 Perlu Perhatian" — satu daftar/satu prioritas, bukan 3 versi beda dari info yang sama. Diisi oleh VehicleAttentionPresenter.render() (modules/vehicle/vehicle-attention-presenter.js, BARU), 100% reuse VehicleRecommendationEngine/VehiclePriorityScoring/ VehicleActionRecommendation (dulu dipakai VehicleDecisionPresenter) + VehicleAIHook (dulu dipakai VehicleAlertPanel/VehicleInsightFeed) — TIDAK ada rumus/skoring baru. VehicleAlertPanel.render()/ VehicleInsightFeed.render()/VehicleDecisionPresenter.render() (file lama) TIDAK dihapus tapi TIDAK LAGI dipanggil dari renderCnTab() (lihat modules-render.js) supaya tidak dobel isi container yang sudah tidak ada. Silent kalau tidak ada apa pun buat ditampilkan (pola sama persis panel lama). --><div class="dashhub-wrap card u-mb12" id="vehAttentionWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehAttentionWrap","$event"]'><div class="dashhub-cat-icon"><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg></div><div><div class="dashhub-cat-label">Vehicle Attention</div><div class="dashhub-cat-desc">Servis/pajak/BBM &amp; insight yang perlu perhatian — dari rekomendasi yang sudah ada</div></div><span class="card-collapse-toggle" id="vehAttentionWrap-chev" data-action="toggleCardCollapse" data-args='["vehAttentionWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehAttentionWrap-cbody"><div id="vehAttentionBody"></div></div></div><!-- VEHICLE ANALYTICS FOUNDATION (Sesi 81, Batch 7). Section di dalam Dashboard Hub, sama seperti #vehinsightWrap di atas — diisi oleh VehicleAnalyticsPresenter.render() (dipanggil dari DashboardHub. render() di dashboard-hub.js), 100% reuse VehicleCostSummary. summary() (Sesi 81, sendiri 100% reuse VehicleTrendAPI) + VehicleIntelligence.fleetSummary() (Sesi 76). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehAnalyticsWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehAnalyticsCard","$event"]'><div class="dashhub-cat-icon">📊</div><div class="u-flex1"><div class="dashhub-cat-label">Vehicle Analytics</div><div class="dashhub-cat-desc">Tren biaya BBM &amp; servis bulanan kendaraan — dari data yang sudah ada</div></div><span class="card-collapse-toggle collapsed" id="vehAnalyticsCard-chev" data-action="toggleCardCollapse" data-args='["vehAnalyticsCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body collapsed" id="vehAnalyticsCard-cbody"><div id="vehicleServiceAnalyticsFilter" class="u-mb10"></div><div id="vehicleServiceAnalyticsResult" class="u-mb10"></div><div class="findash-grid" id="vehanalyticsGrid"></div></div></div><!-- Sesi 157 (permintaan eksplisit user): #fuelIntelWrap/#fuelDashWrap/ #fuelCompareWrap/#fuelTrendWrap DIPINDAH dari sini ke tab ⛽ BBM (#cnTab-bbm di bawah) — 4-4nya soal BBM, jadi digabung satu tempat dgn tab BBM, bukan dipisah dari card BBM lain di tab Insight AI. TIDAK ADA perubahan markup/id/render() card itu sendiri, murni lokasi container yang pindah. --><!-- VEHICLE AUTOMATION FOUNDATION (Sesi 83, Batch 7). Section di dalam Dashboard Hub, sama seperti #vehAnalyticsWrap di atas — diisi oleh VehicleAutomationPresenter.render() (dipanggil dari DashboardHub. render() di dashboard-hub.js), 100% reuse VehicleReminderScheduler. summary() + VehicleMaintenanceAutomation.plan() + VehicleTaxDocumentAutomation.plan() (sesi ini, sendiri 100% reuse VehicleAutomationAPI -> VehicleRecommendationEngine/ VehiclePriorityScoring/VehicleActionRecommendation, pipeline Decision Engine Sesi 82). UI hanya presenter, tidak ada rumus baru di sini. CSS TIDAK baru — reuse penuh class findash-grid/ findash-card (grid generik). --><div class="dashhub-wrap card u-mb12" id="vehAutomationWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["vehAutomationWrap","$event"]'><div class="dashhub-cat-icon">🤖</div><div><div class="dashhub-cat-label">Vehicle Automation</div><div class="dashhub-cat-desc">Jadwal servis &amp; pajak/dokumen otomatis — dari rekomendasi yang sudah ada</div></div><span class="card-collapse-toggle" id="vehAutomationWrap-chev" data-action="toggleCardCollapse" data-args='["vehAutomationWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="vehAutomationWrap-cbody"><div class="findash-grid" id="vehAutomationGrid"></div></div></div><div class="card u-mb12" id="fuelPriceRefSummaryCard"></div><div class="card u-mb12" id="vehSpecCard"></div></div><!-- /Sesi 158: sub-tab "Rekomendasi & Tren" (#cniTab-rekomendasi) selesai di sini. --></div><!-- /INSIGHT AI TAB (Sesi 157) --><!-- PAJAK & SIM TAB (Sesi 157) — dulu selalu tampil di bawah vehSpecCard, sekarang tab sendiri (🚦 Pajak & SIM) supaya tidak ikut menambah panjang tab BBM/Servis. TIDAK ADA perubahan markup/id/render() card itu sendiri (renderVehTaxSim() tetap dipanggil apa adanya dari renderCnTab()), murni lokasi container yang pindah. --><div id="cnTab-pajak" class="u-dnone"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>Pajak & SIM</h2><p>Pantau jatuh tempo STNK, plat, dan SIM.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mb12"><div class="card-title">Pajak Kendaraan &amp; SIM <span class="card-collapse-toggle" id="cnPajakSimCard-chev" data-action="toggleCardCollapse" data-args='["cnPajakSimCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="cnPajakSimCard-cbody"><div class="u-hint10">Pantau masa berlaku STNK Tahunan, ganti plat 5 Tahunan, dan SIM biar nggak kelewat jatuh tempo.</div><div id="vehTaxList" class="u-mb10" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div><div style="height:1px;background:var(--border);margin:10px 0"></div><div class="u-flex u-aic u-jcb u-mb8"><span class="u-fs13 u-fw700">🪪 Masa Berlaku SIM</span><button class="card-setting-btn" data-action="openSimModal" aria-label="Edit/Buka">＋ Tambah SIM</button></div><div id="simList" data-pwa-large-list-target data-pwa-large-list-threshold="120"></div></div></div></div><!-- /PAJAK & SIM TAB (Sesi 157) --><!-- JALAN (RIDE) TAB (Sesi 532, fix audit: tab 'jalan' sudah lama ada di setCnTab() (vehicle-core.js) & RideUI (S525) sudah lengkap dikoding+ditest, tapi pane #cnTab-jalan ini sendiri belum pernah dibuat -- makanya tab tidak pernah muncul di Car Notes (dead id, lihat catatan "WIRING STATUS" di header ride-ui.js). Pane ini 0 logic baru -- 100% markup DOM murni; tombol Start/Pause/Resume/ Stop/Discard reuse data-action="RideUI.*" (pola sama semua tombol lain di app ini), field id (rideStatusText/rideDistanceText/dst) mengikuti PERSIS yang sudah dibaca RideUI.render() (lihat file tsb) -- 0 perubahan ke RideUI/RideGpsRecorder/RideStorage/ RideActivityMetrics. RideUI.render() sendiri SELALU guard getElementById null, jadi aman ditambah tanpa menyentuh modul Ride sama sekali. RE-APPLIED (Sesi 543, audit): wiring ini sempat hilang lagi di build v1266-1267 (Sesi 538) karena index.html/ app_production.html ter-rebuild dari base lama sebelum Sesi 532 — dipasang ulang persis sama seperti versi Sesi 532 asli. --><div id="cnTab-jalan" class="u-dnone"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>Jalan</h2><p>Catat perjalanan dan metrik jarak kendaraan.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mb12"><div class="card-title">Rekam Perjalanan</div><div class="u-flex u-jcb u-aic u-mb8"><span class="u-fs13 u-fw700" id="rideStatusText">Siap merekam</span></div><div class="u-fs11" style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px"><span class="u-t2">Jarak</span><span class="u-fw700" id="rideDistanceText">0.00 km</span><span class="u-t2">Durasi</span><span class="u-fw700" id="rideDurationText">0 dtk</span><span class="u-t2">Kecepatan Rata-rata</span><span class="u-fw700" id="rideAvgSpeedText">0.0 km/j</span><span class="u-t2">Kecepatan Maks</span><span class="u-fw700" id="rideMaxSpeedText">0.0 km/j</span></div><div class="u-fs11 red u-mt6" id="rideErrorText"></div><div class="u-flex u-gap6 u-mt10" style="flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" id="rideStartBtn" data-action="RideUI.start" aria-label="Mulai rekam perjalanan">▶️ Mulai</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="ridePauseBtn" data-action="RideUI.pause" aria-label="Jeda rekaman">⏸ Jeda</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="rideResumeBtn" data-action="RideUI.resume" aria-label="Lanjutkan rekaman">▶️ Lanjut</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="rideStopBtn" data-action="RideUI.stop" aria-label="Selesai &amp; simpan rekaman">⏹ Selesai</button><button type="button" class="btn btn-ghost btn-sm u-dnone" id="rideDiscardBtn" data-action="RideUI.discard" aria-label="Buang rekaman">🗑️ Buang</button></div></div></div><!-- /JALAN (RIDE) TAB (Sesi 532, re-applied Sesi 543) --><!-- Sesi 157: periode chips ini cuma relevan buat tab BBM/Servis (filter renderBbmList()/renderServisList() lewat cnPeriode) — dibungkus #cnPeriodeWrap, toggle visibility di setCnTab() (tampil kalau tab aktif bbm/servis, sembunyi kalau insight/pajak). Isi/id chip di dalamnya TIDAK berubah sama sekali. --><div id="cnPeriodeWrap"><div class="filter-scroll" id="cnPeriodeChips"><button class="chip-btn" data-action="setCnPeriode" data-args='["hari", "$el"]'>Harian</button><button class="chip-btn" data-action="setCnPeriode" data-args='["minggu", "$el"]'>Mingguan</button><button class="chip-btn" data-action="setCnPeriode" data-args='["bulan", "$el"]'>Bulanan</button><button class="chip-btn" data-action="setCnPeriode" data-args='["tahun", "$el"]'>Tahunan</button><button class="chip-btn active" data-action="setCnPeriode" data-args='["selamanya", "$el"]'>Selamanya</button><button class="chip-btn" data-action="setCnPeriode" data-args='["custom", "$el"]'>Custom</button></div><div class="u-dnone u-mb10" id="cnCustomRange"><div class="u-grid2"><div><label class="fl" for="cnFrom">Dari</label><input type="date" class="fi" id="cnFrom" data-onchange="renderCnTab"></div><div><label class="fl" for="cnTo">Sampai</label><input type="date" class="fi" id="cnTo" data-onchange="renderCnTab"></div></div></div></div><!-- Sprint 2 Tahap 3: FAB Car Notes, menyamakan standar UI dgn Finance 2.0 (Sprint 2 Tahap 1) & Shop FAB (Sprint 2 Tahap 2). Reuse PENUH komponen CSS `.keu-fab*` yang sudah ada di styles.css (tidak ada class CSS baru & tidak ada override posisi — halaman Car Notes tidak punya elemen fixed lain seperti `.kasir-floatbar` di Shop, jadi posisi default `.keu-fab` sudah aman dipakai apa adanya). Aksi FAB reuse openBbmModal()/openServisModal() yang sudah ada (vehicle-core.js/ sparepart-servis.js, tidak disentuh). Ditaruh di luar #cnTab-bbm dan #cnTab-servis supaya tetap tampil di kedua tab Car Notes (pola sama dgn #keuFab di #page-keuangan & #shopFab di #page-shop, tidak menyentuh setCnTab()). --><div class="keu-fab" id="carNotesFab"><div class="keu-fab-actions"><button type="button" class="keu-fab-action" data-action="carNotesFabOpenBbm" aria-label="Catat Isi BBM"><span class="keu-fab-action-icon"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> </span><span class="keu-fab-action-label">Isi BBM</span></button><button type="button" class="keu-fab-action" data-action="carNotesFabOpenServis" aria-label="Catat Servis/Sparepart"><span class="keu-fab-action-icon"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> </span><span class="keu-fab-action-label">Servis</span></button></div><button type="button" class="keu-fab-main" id="carNotesFabMain" data-action="carNotesFabToggleMain" data-args='["$el"]' aria-label="Aksi cepat Car Notes" aria-expanded="false"><span class="keu-fab-main-icon">＋</span></button></div><!-- BBM TAB --><div id="cnTab-bbm"><div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">KENDARAAN</span><h2>BBM</h2><p>Riwayat pengisian, konsumsi, dan biaya bahan bakar.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><!-- Sesi 158 (permintaan eksplisit user): tab BBM dipecah lagi jadi 2 sub-tab bersarang (Ringkasan / Analisis Lanjutan) — pola SAMA PERSIS sub-tab Insight AI (.cni-subtab) di atas & setPjkTab/ setLaporanTab/setKelolaTab (nested sub-tab). Class BARU .cnb-subtab(s) (Car Notes BBM), alasan sama: cegah tabrakan query `#page-carnotes .cn-tab`/`.cni-subtab`. Grouping: "Ringkasan" = Fuel Intelligence + 3 angka cepat + tren mini + tombol catat + riwayat (yang paling sering dibuka); "Analisis Lanjutan" = 3 card detail/perbandingan (Fuel Dashboard/Compare/ Trend, ketiganya SUDAH default collapsed dari Sesi 157, tetap collapsed di sini) — TIDAK ADA render/rumus baru, murni reorganisasi DOM + toggle visibility, render() card tetap dipanggil apa adanya dari renderCnTab() terlepas sub-tab aktif. --><div class="cn-tabs cnb-subtabs"><button type="button" class="cnb-subtab active" data-action="setCnBbmTab" data-args='["ringkasan", "$el"]'>Ringkasan</button><button type="button" class="cnb-subtab" data-action="setCnBbmTab" data-args='["analisis", "$el"]'>Analisis Lanjutan</button></div><div class="page-breadcrumb">⛽ BBM › <span class="pb-current" id="cnbBreadcrumbSub">Ringkasan</span></div><div id="cnbTab-ringkasan"><!-- FUEL INTELLIGENCE CARD (TASK-141) — DIPINDAH ke sini (Sesi 157, permintaan eksplisit user) dari tab Insight AI, 100% reuse FuelCard.render()/FuelIntelligenceEngine.vehicleInsight(). Silent (disembunyikan) kalau belum ada kendaraan aktif/data. --><div class="dashhub-wrap card u-mb12" id="fuelIntelWrap"><div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='["fuelIntelWrap","$event"]'><div class="dashhub-cat-icon"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg></div><div><div class="dashhub-cat-label">Fuel Intelligence</div><div class="dashhub-cat-desc">Estimasi BBM real-time &amp; rekomendasi kendaraan aktif — dari data yang sudah ada</div></div><span class="card-collapse-toggle" id="fuelIntelWrap-chev" data-action="toggleCardCollapse" data-args='["fuelIntelWrap","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="fuelIntelWrap-cbody"><div id="fuelIntelBody"></div></div></div><div class="bbm-stat-grid"><div class="bbm-stat clickable" data-action="goToList" data-args='["bbmList"]'><div class="bbm-val" id="bbmAvgKmL">0</div><div class="bbm-lbl">Rata² km/liter</div></div>
       <div class="bbm-stat clickable" data-action="goToList" data-args='["bbmList"]'><div class="bbm-val" id="bbmTotalL" style="font-size:15px">0 L</div><div class="bbm-lbl">Total liter</div></div>
       <div class="bbm-stat clickable" data-action="goToList" data-args='["bbmList"]'><div class="bbm-val u-fs13" id="bbmTotalCost">Rp 0</div><div class="bbm-lbl">Total biaya</div></div>
     </div>
     <div class="card u-mb12" id="bbmTrendCard"></div>
-    <button class="btn btn-primary btn-full cn-primary-action u-mb12" data-action="openBbmModal" aria-label="Catat isi BBM"><span>⛽</span> Catat Isi BBM</button>
+    <button class="btn btn-primary btn-full cn-primary-action u-mb12" data-action="openBbmModal" aria-label="Catat isi BBM"><span><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg></span> Catat Isi BBM</button>
     <div class="card u-mb12" id="bbmDataToolsCard">
       <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> Perawatan Data BBM</div>
       <div class="u-fs12 u-t2 u-mb8">Cek dan rapikan catatan BBM. Tidak ada data yang berubah tanpa konfirmasi Anda.</div>
-      <button class="btn btn-ghost btn-sm btn-full u-mb8" data-action="bbmToolReviewSegments" aria-label="Tinjau segmen konsumsi ganjil">📊 Tinjau segmen ganjil <span id="bbmToolReviewCount" class="u-t2"></span></button>
-      <button class="btn btn-ghost btn-sm btn-full u-mb8" data-action="bbmToolCleanup" aria-label="Rapikan data BBM">🧹 Rapikan data BBM <span id="bbmToolCleanupCount" class="u-t2"></span></button>
-      <button class="btn btn-ghost btn-sm btn-full" data-action="bbmToolBackfillJenis" aria-label="Isi jenis BBM yang kosong">⛽ Isi jenis kosong <span id="bbmToolJenisCount" class="u-t2"></span></button>
+      <button class="btn btn-ghost btn-sm btn-full u-mb8" data-action="bbmToolReviewSegments" aria-label="Tinjau segmen konsumsi ganjil"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Tinjau segmen ganjil <span id="bbmToolReviewCount" class="u-t2"></span></button>
+      <button class="btn btn-ghost btn-sm btn-full u-mb8" data-action="bbmToolCleanup" aria-label="Rapikan data BBM"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> Rapikan data BBM <span id="bbmToolCleanupCount" class="u-t2"></span></button>
+      <button class="btn btn-ghost btn-sm btn-full" data-action="bbmToolBackfillJenis" aria-label="Isi jenis BBM yang kosong"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Isi jenis kosong <span id="bbmToolJenisCount" class="u-t2"></span></button>
     </div>
     <div class="card"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Riwayat Isi BBM <span class="card-collapse-toggle" id="cnBbmListCard-chev" data-action="toggleCardCollapse" data-args='["cnBbmListCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="cnBbmListCard-cbody"><div class="u-gap8 u-mb8 u-grid2-nogap"><select class="fs" id="bbmHistoryJenis" data-onchange="renderCnTab"><option value="all">Semua Jenis BBM</option><option value="pertalite">Pertalite</option><option value="pertamax">Pertamax</option><option value="pertamaxTurbo">Pertamax Turbo</option><option value="solar">Solar</option><option value="dexlite">Dexlite</option><option value="pertaminaDex">Pertamina Dex</option><option value="unknown">Jenis lain/tidak diketahui</option></select><input class="fi" id="bbmHistorySearch" placeholder="Cari tanggal, SPBU, catatan..." data-oninput="onBbmHistoryFilterInput" autocomplete="off"></div><div id="bbmList"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg></div><div class="empty-text">Belum ada catatan BBM</div></div></div></div></div>
     </div>
@@ -1539,8 +1541,8 @@
       <div class="bbm-stat clickable" data-action="goToList" data-args='["servisList"]'><div class="bbm-val u-fs13" id="servisTotalCost">Rp 0</div><div class="bbm-lbl">Total Biaya</div></div>
       <div class="bbm-stat clickable" data-action="goToList" data-args='["servisList"]'><div class="bbm-val u-fs13" id="servisLastKm">-</div><div class="bbm-lbl">KM Terakhir</div></div>
     </div>
-    <button class="btn btn-primary btn-full cn-primary-action u-mb12" data-action="openServisModal" aria-label="Catat servis dan sparepart"><span>🔧</span> Catat Servis/Sparepart</button>
-    <button class="btn btn-ghost btn-full btn-sm u-mb12" data-action="Torsi.open">🔩 Torsi Sparepart & Kalkulator Kunci</button>
+    <button class="btn btn-primary btn-full cn-primary-action u-mb12" data-action="openServisModal" aria-label="Catat servis dan sparepart"><span><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg></span> Catat Servis/Sparepart</button>
+    <button class="btn btn-ghost btn-full btn-sm u-mb12" data-action="Torsi.open"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> Torsi Sparepart & Kalkulator Kunci</button>
     <div class="card u-mb12" id="serviceIntegrityCard"><div class="u-fs11 u-t2">Memeriksa integritas tautan servis dan keuangan…</div></div>
     <div class="card"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> Riwayat Servis <span class="u-flexc8"><button class="card-setting-btn" data-action="openQS" data-args='["qsCarnotes"]'><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Atur</button><span class="card-collapse-toggle" id="cnServisListCard-chev" data-action="toggleCardCollapse" data-args='["cnServisListCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div><div class="card-collapse-body" id="cnServisListCard-cbody"><div class="u-mb8"><input class="fi" id="servisHistorySearch" placeholder="Cari tanggal, item, kategori, komponen, catatan..." data-oninput="onServisHistorySearchInput" autocomplete="off"></div><div id="servisList"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg></div><div class="empty-text">Belum ada catatan servis</div></div></div></div></div>
     <details class="card u-p0">
@@ -1561,7 +1563,7 @@
       <summary class="u-pointer u-flex u-aic u-jcb summary-toggle"><span class="card-title u-mb0"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Stok Sparepart</span></summary>
       <div class="summary-body-pad">
         <div class="u-hint10">Kelola stok fisik sparepart di gudang/bengkel. Setiap item bisa dikaitkan ke kategori servis di atas supaya kodenya konsisten. Stok di bawah minimum akan ditandai merah.</div>
-        <div class="fg u-mb10"><input type="text" class="fi" id="stockSearchInput" placeholder="🔍 Cari nama part / kode / kategori / catatan..." autocomplete="off" data-oninput="Sparepart.onStockSearchInput" data-oninput-args='["$value"]'></div>
+        <div class="fg u-mb10"><span class="fi-search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="text" class="fi" id="stockSearchInput" placeholder="Cari nama part / kode / kategori / catatan..." autocomplete="off" data-oninput="Sparepart.onStockSearchInput" data-oninput-args='["$value"]'></span></div>
         <div id="stockList"></div>
         <div class="div"></div>
         <button class="btn btn-primary btn-full btn-sm" data-action="openStockModal" aria-label="Edit/Buka">+ Tambah Stok Sparepart</button>
@@ -1603,7 +1605,7 @@
     </div>
 
   <div class="card u-mb12" style="padding:12px 14px;background:linear-gradient(135deg,var(--accent3-soft),var(--surface2));border:1px solid var(--accent3)">
-    <details class="u-fs12 u-lh16 u-t2" id="pajakDisclaimer"><summary class="u-pointer">ℹ️ Semua angka di halaman ini adalah <b>estimasi referensi</b> — ketuk untuk rincian</summary><div class="u-mt8">Semua angka berbasis data transaksi Anda &amp; aturan yang berlaku umum tahun 2026 (UU HPP, PMK 101/2016, ketetapan nisab BAZNAS). Bukan pengganti konsultasi resmi ke <b>DJP (pajak.go.id)</b> atau <b>BAZNAS/lembaga zakat</b> terpercaya. Nilai nisab &amp; harga emas bisa berubah — cek &amp; sesuaikan berkala di ⚙️ Pengaturan Referensi (di tab Zakat).</div></details>
+    <details class="u-fs12 u-lh16 u-t2" id="pajakDisclaimer"><summary class="u-pointer"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> Semua angka di halaman ini adalah <b>estimasi referensi</b> — ketuk untuk rincian</summary><div class="u-mt8">Semua angka berbasis data transaksi Anda &amp; aturan yang berlaku umum tahun 2026 (UU HPP, PMK 101/2016, ketetapan nisab BAZNAS). Bukan pengganti konsultasi resmi ke <b>DJP (pajak.go.id)</b> atau <b>BAZNAS/lembaga zakat</b> terpercaya. Nilai nisab &amp; harga emas bisa berubah — cek &amp; sesuaikan berkala di ⚙️ Pengaturan Referensi (di tab Zakat).</div></details>
   </div>
 
   <div class="cn-tabs">
@@ -1615,13 +1617,13 @@
   <!-- ZAKAT TAB -->
   <div id="pajakTab-zakat">
     <div class="pwa-workspace-head"><div><span class="pwa-workspace-kicker">PAJAK & ZAKAT</span><h2>Zakat</h2><p>Penghasilan, maal, fitrah, status, dan riwayat pembayaran.</p></div><span class="pwa-workspace-dot" aria-hidden="true"></span></div><div class="card u-mb12"><div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg> Zakat Penghasilan (Profesi) <span class="u-flexc8"><span class="card-setting-btn u-pointer" data-action="hitungZakatPenghasilan">Hitung dari Transaksi</span><span class="card-collapse-toggle" id="pzZakatPenghasilanCard-chev" data-action="toggleCardCollapse" data-args='["pzZakatPenghasilanCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div><div class="card-collapse-body" id="pzZakatPenghasilanCard-cbody"><div class="u-hint10">Dihitung otomatis dari total transaksi <b>Pemasukan</b> bulan berjalan. Kadar 2,5% jika penghasilan ≥ nisab bulanan.</div><div class="grid2 u-mb10"><div class="stat-box clickable" data-action="showFilteredTx" data-args='["dashboard", "income", "\ud83d\udc9a Penghasilan Bulan Ini (dasar Zakat Penghasilan)"]'><div class="stat-label">Penghasilan Bulan Ini</div><div class="stat-val green" id="zpIncomeBulan">Rp 0</div></div>
-        <div class="stat-box"><div class="stat-label" title="Nisab = batas minimal penghasilan bulanan yang mewajibkan zakat (setara 85 gram emas / 12 bulan)">Nisab / Bulan ℹ️</div><div class="stat-val" id="zpNisabBulan">Rp 0</div></div>
+        <div class="stat-box"><div class="stat-label" title="Nisab = batas minimal penghasilan bulanan yang mewajibkan zakat (setara 85 gram emas / 12 bulan)">Nisab / Bulan <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></div><div class="stat-val" id="zpNisabBulan">Rp 0</div></div>
       </div>
       <div class="u-r12 u-mb10" id="zpStatusBox" style="padding:12px;background:var(--surface3)">
         <div class="u-flex u-jcb u-aic u-mb4"><span class="u-fs12t2">Status</span><span class="u-fw700 u-fs13" id="zpStatus">-</span></div>
         <div class="u-flex u-jcb u-aic"><span class="u-fs12t2">Zakat wajib dibayar (2,5%)</span><span id="zpJumlah" class="stat-val orange u-fs16">Rp 0</span></div>
       </div>
-      <button class="btn btn-primary btn-full btn-sm" data-action="catatZakatDibayar" data-args='["penghasilan"]'>✅ Catat Sudah Bayar Bulan Ini</button>
+      <button class="btn btn-primary btn-full btn-sm" data-action="catatZakatDibayar" data-args='["penghasilan"]'><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Catat Sudah Bayar Bulan Ini</button>
       </div>
     </div>
 
@@ -1631,14 +1633,14 @@
       <div class="u-hint10">Dihitung dari Saldo Akun + Aset yang ditandai "Hitung ke Zakat Maal" di Buku Aset − Utang. Wajib jika totalnya mencapai nisab <b>85 gram emas</b> dan sudah mengendap 1 tahun (haul).</div>
       <div class="grid2 u-mb10">
         <div class="stat-box clickable" data-action="goToList" data-args='["assetList", "aset"]'><div class="stat-label">Total Harta Zakatable</div><div class="stat-val" id="zmTotalHarta">Rp 0</div></div>
-        <div class="stat-box"><div class="stat-label" title="Nisab = batas minimal harta yang mewajibkan zakat maal, setara harga 85 gram emas saat ini">Nisab (85gr emas) ℹ️</div><div class="stat-val" id="zmNisab">Rp 0</div></div>
+        <div class="stat-box"><div class="stat-label" title="Nisab = batas minimal harta yang mewajibkan zakat maal, setara harga 85 gram emas saat ini">Nisab (85gr emas) <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg></div><div class="stat-val" id="zmNisab">Rp 0</div></div>
       </div>
       <div class="u-r12 u-mb10" id="zmStatusBox" style="padding:12px;background:var(--surface3)">
         <div class="u-flex u-jcb u-aic u-mb4"><span class="u-fs12t2">Status</span><span class="u-fw700 u-fs13" id="zmStatus">-</span></div>
         <div class="u-flex u-jcb u-aic"><span class="u-fs12t2">Zakat maal (2,5%)</span><span id="zmJumlah" class="stat-val orange u-fs16">Rp 0</span></div>
       </div>
       <div class="u-fs12 u-t2 u-mb8" id="zmHaulInfo"></div>
-      <button class="btn btn-ghost btn-full btn-sm" data-action="catatZakatDibayar" data-args='["maal"]'>✅ Catat Sudah Bayar &amp; Mulai Haul Baru</button>
+      <button class="btn btn-ghost btn-full btn-sm" data-action="catatZakatDibayar" data-args='["maal"]'><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> Catat Sudah Bayar &amp; Mulai Haul Baru</button>
       </div>
     </div>
 
@@ -1662,7 +1664,7 @@
       <div class="fg u-mb10"><label class="fl" for="pzFitrahJiwa">Zakat Fitrah / Jiwa</label><input type="text" inputmode="numeric" class="fi" id="pzFitrahJiwa" data-oninput="savePajakSettings"></div>
       <button class="btn btn-ghost btn-full" id="refAiCheckBtn" data-action="RefAI.check"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> Cek Pembaruan via AI</button>
       <div class="u-fs11 u-ctext3 u-mt6 u-lh14" id="refCheckedNote"></div>
-      <div class="u-fs11 u-ctext3 u-mt8 u-lh14">ℹ️ NJOPTKP &amp; Tarif PBB-P2 (di kartu Estimasi PBB) <b>tidak</b> ikut dicek AI — nilainya beda tiap daerah, cek Perda/SPPT setempat sendiri.</div>
+      <div class="u-fs11 u-ctext3 u-mt8 u-lh14"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> NJOPTKP &amp; Tarif PBB-P2 (di kartu Estimasi PBB) <b>tidak</b> ikut dicek AI — nilainya beda tiap daerah, cek Perda/SPPT setempat sendiri.</div>
     </div>
   </details></div>
 
@@ -1678,7 +1680,7 @@
   </div>
 </div>
 
-<script src="modules/shared/modal-write.js?v=3368" data-modal-range="0-103"></script>
+<script src="modules/shared/modal-write.js?v=3426" data-modal-range="0-103"></script>
 <!-- MODAL: HASIL CEK REFERENSI VIA AI -->
 <!-- modal:refAiModal externalized to modals.js -->
 <!-- MODAL: RIWAYAT SKOR HIDUP SEIMBANG -->
@@ -1709,8 +1711,9 @@
     </div>
 
     
+    <div class="card u-mb12 u-dnone" id="assetEmptyCta"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg></div><div class="empty-text">Belum ada aset. Catat aset pertama untuk melihat ringkasan, nilai buku, dan ROI.</div></div><button class="btn btn-primary btn-full" data-action="openAssetModal">Tambah aset pertama</button></div>
     <div class="card u-mb12 u-dnone" id="assetDashboard">
-      <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Dasbor Aset</div>
+      <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Ringkasan Aset</div>
       <div class="budget-summary-grid">
         <div class="budget-sum-box"><div class="budget-sum-val purple" id="assetDashTotal">Rp 0</div><div class="budget-sum-lbl">Total Aset</div></div>
         <div class="budget-sum-box"><div class="budget-sum-val" id="assetDashBuku">Rp 0</div><div class="budget-sum-lbl">Nilai Buku</div></div>
@@ -1725,7 +1728,7 @@
     
     <div class="card u-mb12 u-dnone" id="assetInvestasiDashboard">
       <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg> Ringkasan Performa Investasi</div>
-      <div class="u-hint10">Cuma mencakup aset yang ada data modalnya (Modal Investasi, atau Harga Beli × Jumlah Unit) — aset tanpa data modal dikecualikan biar ROI/Yield gak keisi angka semu.</div>
+      <div class="u-hint10">Hanya menghitung aset yang punya data modal (Modal Investasi, atau Harga Beli × Jumlah Unit). Aset tanpa data modal tidak ikut, supaya ROI dan Yield tidak menyesatkan.</div>
       <div class="budget-summary-grid">
         <div class="budget-sum-box"><div class="budget-sum-val" id="assetInvestasiROI">—</div><div class="budget-sum-lbl">ROI</div></div>
         <div class="budget-sum-box"><div class="budget-sum-val" id="assetInvestasiYield">—</div><div class="budget-sum-lbl">Yield (CAGR/tahun)</div></div>
@@ -1770,12 +1773,12 @@
       </div>
       <div id="assetList"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg></div><div class="empty-text">Belum ada aset tercatat</div></div></div>
       <div class="u-grid2 u-mb10">
-        <button class="btn btn-ghost btn-sm" data-action="Aset.exportXLSX">⬇️ Export Aset (Excel)</button>
-        <button class="btn btn-ghost btn-sm" data-action="clickAssetImportFile">⬆️ Import Aset</button>
+        <button class="btn btn-ghost btn-sm" data-action="Aset.exportXLSX"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Export Aset (Excel)</button>
+        <button class="btn btn-ghost btn-sm" data-action="clickAssetImportFile"><svg class="ico" aria-hidden="true"><use href="#i-upload"/></svg> Import Aset</button>
       </div>
       <input type="file" id="assetImportFile" accept=".xlsx,.xls" style="display:none" data-onchange="Aset.importXLSX" data-onchange-args='["$event"]'>
-      <button class="btn btn-ghost btn-full btn-sm u-mb10" data-action="GoldImport.open">📋 Impor Nota Emas (Massal)</button>
-      <button class="btn btn-ghost btn-full btn-sm u-mb10" data-action="GoldZakat.open">🕌 Analisa Emas & Zakat</button>
+      <button class="btn btn-ghost btn-full btn-sm u-mb10" data-action="GoldImport.open"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Impor Nota Emas (Massal)</button>
+      <button class="btn btn-ghost btn-full btn-sm u-mb10" data-action="GoldZakat.open"><svg class="ico" aria-hidden="true"><use href="#i-bank"/></svg> Analisa Emas & Zakat</button>
       <div class="fg u-mt10" style="margin-bottom:0"><label class="fl" for="zmUtang">Utang Lain-lain (belum tercatat di Buku Utang)</label><input type="text" inputmode="numeric" class="fi" id="zmUtang" placeholder="0" data-oninput="hitungZakatMaal"></div>
       <div class="u-fs11 u-ctext3 u-mt4">💡 Untuk utang dengan nama pemberi pinjaman, bunga, & jatuh tempo yang jelas, catat di kartu 📕 Buku Utang di 🕌 Pajak &amp; Zakat supaya lebih rapi & bisa dipantau per-item.</div>
       </div>
@@ -1819,15 +1822,15 @@
       <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Laporan Aset <span class="u-flexc8"><span class="card-setting-btn u-pointer" data-action="printWindow"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Cetak</span><span class="card-collapse-toggle" id="laporanAsetCard-chev" data-action="toggleCardCollapse" data-args='["laporanAsetCard","$event"]' aria-label="Buka/tutup bagian">▾</span></span></div>
       <div class="card-collapse-body" id="laporanAsetCard-cbody">
       <div class="u-hint10">Rekap 1 halaman dari sisi Aset saja: Daftar Aset, Riwayat Transaksi (akun tertaut), Nilai Aset, Penyusutan, &amp; Ringkasan Kekayaan. Untuk Kekayaan Bersih gabungan akun+utang, lihat kartu 🏦 Kekayaan Bersih di Dashboard.</div>
-      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase">📋 Daftar Aset</div>
+      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg> Daftar Aset</div>
       <div id="lapAsetDaftar"></div>
-      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase">📜 Riwayat Transaksi</div>
+      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase"><svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Riwayat Transaksi</div>
       <div id="lapAsetRiwayat"></div>
-      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase">💰 Nilai Aset</div>
+      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase"><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg> Nilai Aset</div>
       <div id="lapAsetNilai"></div>
-      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase">📉 Penyusutan</div>
+      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase"><svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg> Penyusutan</div>
       <div id="lapAsetPenyusutan"></div>
-      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase">🧮 Ringkasan Kekayaan</div>
+      <div class="u-fs12 u-fw700 u-mb6 u-mt10" style="letter-spacing:0.5px;text-transform:uppercase"><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> Ringkasan Kekayaan</div>
       <div id="lapAsetRingkasan" class="u-fs12 u-t2 u-lh15"></div>
       </div>
     </div>
@@ -1983,7 +1986,7 @@
 </div>
 
 <div class="card" style="margin-bottom:14px">
-  <input type="text" class="fi" id="stgSearchInput" placeholder="🔍 Cari pengaturan (mis. PIN, tema)" data-oninput="stgSearch" data-oninput-args='["$value"]' aria-label="Cari pengaturan">
+  <span class="fi-search"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg><input type="text" class="fi" id="stgSearchInput" placeholder="Cari pengaturan (mis. PIN, tema)" data-oninput="stgSearch" data-oninput-args='["$value"]' aria-label="Cari pengaturan"></span>
   <div class="u-fs12 u-t2 u-mt8 u-dnone" id="stgSearchResult"></div>
 </div>
 
@@ -2003,8 +2006,8 @@
 
   <div class="card card-collapse" id="cardStgProfil">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgProfil"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgProfilBody">
-      <span>👤 Nama &amp; Gaji</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-user"/></svg> Nama &amp; Gaji</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgProfilBody">
     <div class="fg"><label class="fl" for="sNama">Nama Panggilan</label><input class="fi" id="sNama" placeholder="W" data-oninput="autoSaveProfile"></div>
@@ -2021,7 +2024,7 @@
     <div class="fg u-dnone" id="sGajiBulananWrap">
       <label class="fl" for="sGajiBulananTetap">Gaji Bulanan Tetap (Rp)</label><input class="fi" id="sGajiBulananTetap" type="text" inputmode="numeric" placeholder="0" data-oninput="autoSaveProfile">
       <label class="fl" style="margin-top:10px" for="sGajiBulananTanggal">Tanggal Gajian (1-31)</label><input class="fi" id="sGajiBulananTanggal" type="number" min="1" max="31" inputmode="numeric" placeholder="25" data-oninput="autoSaveProfile">
-      <button type="button" class="btn btn-ghost btn-full btn-sm u-mt8" data-action="openMonthlyGajiModal">💰 Catat Gaji Bulan Ini</button>
+      <button type="button" class="btn btn-ghost btn-full btn-sm u-mt8" data-action="openMonthlyGajiModal"><svg class="ico" aria-hidden="true"><use href="#i-cash"/></svg> Catat Gaji Bulan Ini</button>
     </div>
     <div class="fg"><label class="fl" for="sKirim">Kiriman Mingguan (Rp)</label><input class="fi" id="sKirim" type="text" inputmode="numeric" data-oninput="autoSaveProfile"></div>
     <div class="fg"><label class="fl" for="sLemburMx">Kali Lipat Lembur (dari upah/jam)</label><input class="fi" id="sLemburMx" type="number" step="0.1" inputmode="decimal" placeholder="1.5" data-oninput="autoSaveProfile"></div>
@@ -2037,8 +2040,8 @@
 
   <div class="card card-collapse" id="cardStgProfilPribadi">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgProfilPribadi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgProfilPribadiBody">
-      <span>🪪 Profil Pribadi</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-id"/></svg> Profil Pribadi</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgProfilPribadiBody">
     <div class="u-hint10">Dipakai otomatis di seluruh aplikasi: estimasi usia di Kebebasan Finansial (FI) & status PTKP di kalkulator PPh 21 — tidak perlu isi ulang manual tiap buka fitur itu. Bisa diedit kapan saja di sini.</div>
@@ -2076,8 +2079,8 @@
 
   <div class="card card-collapse" id="cardStgAlokasi">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgAlokasi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgAlokasiBody">
-      <span>💰 Saran Alokasi Gaji</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-wallet"/></svg> Saran Alokasi Gaji</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgAlokasiBody">
     <div class="u-hint10">Dihitung dari rata-rata transaksi Pemasukan asli kamu (bukan dari field "Gaji Pokok Harian" di atas, yang khusus utk kalkulator upah harian/lembur). Rumus umum: Dana Darurat 6× & Target Pensiun/FI ikut asumsi SWR-mu = target, sisanya saran alokasi bulanan 50% biaya hidup / 30% investasi / 20% self-reward. Cuma saran hitung-hitungan — tidak otomatis tersimpan ke mana pun.</div>
@@ -2088,8 +2091,8 @@
 
   <div class="card card-collapse" id="cardStgAi">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgAi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgAiBody">
-      <span>🤖 AI Asisten</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-spark"/></svg> AI Asisten</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgAiBody">
     <div class="fg u-mb6"><label class="fl" for="sApiProvider">Provider AI</label>
@@ -2132,14 +2135,14 @@
 
   <div class="card card-collapse" id="cardStgTemaTampilan">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgTemaTampilan"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgTemaTampilanBody">
-      <span>🎨 Tema Tampilan</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-palette"/></svg> Tema Tampilan</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgTemaTampilanBody">
     <div class="theme-grid" id="themeGrid">
-      <div class="theme-card" data-action="setTheme" data-args='["dark"]' data-t="dark" title="Gelap netral keabu-biruan — pilihan default, nyaman di mata untuk pemakaian sehari-hari"><div class="theme-card-preview">🌙</div><div class="theme-card-name">Dark</div></div>
-      <div class="theme-card" data-action="setTheme" data-args='["light"]' data-t="light" title="Terang — cocok dipakai siang hari atau di luar ruangan yang terik"><div class="theme-card-preview">☀️</div><div class="theme-card-name">Light</div></div>
-      <div class="theme-card" data-action="setTheme" data-args='["auto"]' data-t="auto" title="Ganti otomatis: Light jam 06.00–18.00, Dark di luar jam itu — ikut waktu di HP ini"><div class="theme-card-preview">🌗</div><div class="theme-card-name">Otomatis</div></div>
+      <div class="theme-card" data-action="setTheme" data-args='["dark"]' data-t="dark" title="Gelap netral keabu-biruan — pilihan default, nyaman di mata untuk pemakaian sehari-hari"><div class="theme-card-preview"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></div><div class="theme-card-name">Dark</div></div>
+      <div class="theme-card" data-action="setTheme" data-args='["light"]' data-t="light" title="Terang — cocok dipakai siang hari atau di luar ruangan yang terik"><div class="theme-card-preview"><svg class="ico" aria-hidden="true"><use href="#i-sun"/></svg></div><div class="theme-card-name">Light</div></div>
+      <div class="theme-card" data-action="setTheme" data-args='["auto"]' data-t="auto" title="Ganti otomatis: Light jam 06.00–18.00, Dark di luar jam itu — ikut waktu di HP ini"><div class="theme-card-preview"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></div><div class="theme-card-name">Otomatis</div></div>
       <!-- s640 (RENCANA-MODERNISASI-UI.md): pendaftaran tema "modern" ke
            pemilihan tema, setelah s635-s639 (token, ticker Beranda, tabel
            Uang, class money Titipan, tabel Aset) diaudit & 4587 test pass.
@@ -2155,8 +2158,8 @@
 
   <div class="card card-collapse" id="cardKartuBeranda">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardKartuBeranda"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardKartuBerandaBody">
-      <span>🧩 Kartu di Beranda</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg> Kartu di Beranda</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardKartuBerandaBody">
       <div class="u-hint10">Matikan kartu yang tidak kamu pakai (mis. Sewa Kios, Pensiun, Dana Pendidikan, Jadwal Pulang) — kartunya hilang dari Beranda DAN berhenti dihitung tiap buka Beranda, jadi lebih ringan. Kartu inti (Penasihat, Skor Hidup Seimbang, Saldo Akun, Transaksi Terakhir) selalu tampil.</div>
@@ -2174,7 +2177,7 @@
   <div class="card card-collapse" id="cardDashboardSettings">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardDashboardSettings"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardDashboardSettingsBody">
       <span><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Pengaturan Dashboard</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardDashboardSettingsBody">
       <div class="u-hint10">Atur tampilan &amp; urutan kartu di halaman Dashboard Hub — kepadatan, mode ringkas, tab default yang terbuka, dan urutan kartu di Beranda.</div>
@@ -2224,8 +2227,8 @@
        gampang diakses langsung dari Keuangan, bukan terkubur di Pengaturan. -->
   <div class="card card-collapse" id="cardStgAkunMetodePembayaran">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgAkunMetodePembayaran"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgAkunMetodePembayaranBody">
-      <span>🏦 Akun & Metode Pembayaran</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-bank"/></svg> Akun & Metode Pembayaran</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgAkunMetodePembayaranBody">
     <div class="u-hint10">Kelola daftar akun & saldo sekarang ada langsung di tab Keuangan.</div>
@@ -2236,8 +2239,8 @@
   <!-- KATEGORI, IMPORT, SPAREPART: dipindah ke halaman fitur masing-masing biar Pengaturan gak kepanjangan -->
   <div class="card card-collapse" id="cardStgPengaturanLanjutanPerFit">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgPengaturanLanjutanPerFit"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgPengaturanLanjutanPerFitBody">
-      <span>🔗 Pengaturan Lanjutan per Fitur</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Pengaturan Lanjutan per Fitur</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgPengaturanLanjutanPerFitBody">
     <div class="u-hint10">Kelola kategori, import data, dan kategori sparepart sekarang ada langsung di halaman fiturnya masing-masing (buka, lalu scroll ke bawah).</div>
@@ -2249,8 +2252,8 @@
   <!-- TAGIHAN / CICILAN / LANGGANAN -->
   <div class="card card-collapse" id="cardStgTagihanCicilanLangganan">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgTagihanCicilanLangganan"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgTagihanCicilanLanggananBody">
-      <span>🔔 Tagihan, Cicilan & Langganan</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Tagihan, Cicilan & Langganan</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgTagihanCicilanLanggananBody">
     <div id="billList"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg></div><div class="empty-text">Belum ada tagihan terjadwal</div></div></div>
@@ -2262,8 +2265,8 @@
   <!-- TARGET -->
   <div class="card card-collapse" id="cardStgTargetKeuangan">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgTargetKeuangan"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgTargetKeuanganBody">
-      <span>🎯 Target Keuangan</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg> Target Keuangan</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgTargetKeuanganBody">
     <div id="targetList"><div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></div><div class="empty-text">Belum ada target</div></div></div>
@@ -2279,8 +2282,8 @@
   </div>
   <div class="card card-collapse" id="cardStgDanaPendidikan">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgDanaPendidikan"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgDanaPendidikanBody">
-      <span>🎓 Dana Pendidikan</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-cap"/></svg> Dana Pendidikan</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgDanaPendidikanBody">
     <div id="eduFundList"><div class="empty"><div class="empty-icon"></div><div class="empty-text">Belum ada rencana dana pendidikan</div></div></div>
@@ -2297,8 +2300,8 @@
 
   <div class="card card-collapse" id="cardStgAbsensiKalkulatorGajiHar">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgAbsensiKalkulatorGajiHar"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgAbsensiKalkulatorGajiHarBody">
-      <span>🧮 Absensi & Kalkulator Gaji Harian</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-calc"/></svg> Absensi & Kalkulator Gaji Harian</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgAbsensiKalkulatorGajiHarBody">
     <div class="u-hint10">Catat jam masuk/pulang harian dan hitung otomatis estimasi gaji bulan ini. Bisa juga dibuka cepat dari Dashboard / Keuangan.</div>
@@ -2314,8 +2317,8 @@
 
   <div class="card card-collapse" id="cardStgPengingat">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgPengingat"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgPengingatBody">
-      <span>⏰ Pengingat</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg> Pengingat</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgPengingatBody">
     <div id="reminderList"></div>
@@ -2333,8 +2336,8 @@
   <!-- REMINDER NOTIFIKASI & WHATSAPP -->
   <div class="card card-collapse" id="cardStgReminderNotifikasi">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgReminderNotifikasi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgReminderNotifikasiBody">
-      <span>🔔 Reminder Notifikasi</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Reminder Notifikasi</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgReminderNotifikasiBody">
     <div class="setting-item">
@@ -2349,8 +2352,8 @@
   <!-- NOTIFIKASI KONDISI EKONOMI (EIE, fase 3) -->
   <div class="card card-collapse" id="cardStgNotifikasiKondisiEkonomi">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgNotifikasiKondisiEkonomi"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgNotifikasiKondisiEkonomiBody">
-      <span>🌦️ Notifikasi Kondisi Ekonomi</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-pulse"/></svg> Notifikasi Kondisi Ekonomi</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgNotifikasiKondisiEkonomiBody">
     <div class="setting-item">
@@ -2364,8 +2367,8 @@
   <!-- GOOGLE (GABUNGAN): hubungkan + sync Drive & Sheets (S2744) -->
   <div class="card card-collapse" id="cardStgGoogle">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgGoogle"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgGoogleBody">
-      <span>🔗 Google (Drive + Sheets)</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg> Google (Drive + Sheets)</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgGoogleBody">
     <div class="setting-item">
@@ -2381,8 +2384,8 @@
   <!-- GOOGLE DRIVE BACKUP -->
   <div class="card card-collapse" id="cardStgBackupAuto">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgBackupAuto"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgBackupAutoBody">
-      <span>☁️ Backup Otomatis ke Google Drive</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg> Backup Otomatis ke Google Drive</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgBackupAutoBody">
     <div class="fg"><label class="fl" for="gdClientId">Google OAuth Client ID</label><input class="fi" id="gdClientId" placeholder="xxxxxxxx.apps.googleusercontent.com" data-oninput="gdriveSaveClientId"></div>
@@ -2401,8 +2404,8 @@
   <!-- GOOGLE SHEETS SYNC -->
   <div class="card card-collapse" id="cardStgSheets">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgSheets"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgSheetsBody">
-      <span>📊 Sinkron ke Google Sheets</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Sinkron ke Google Sheets</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgSheetsBody">
     <div class="u-fs12 u-t2 u-lh15 u-mb10">Pakai Client ID yang sama dengan Google Drive di atas (isi dulu kartu Drive kalau belum). "Sync Sekarang" bikin 1 Spreadsheet baru otomatis (atau pakai yang sudah ada kalau kamu isi ID-nya di bawah), 1 tab per modul. Baris yang isinya sama persis dilewati; yang berubah ditimpa; yang baru ditambahkan; <b>baris yang item-nya sudah dihapus di HP ikut dihapus dari Sheets</b>. Sheets tidak bisa dipakai memulihkan data ke HP; untuk memulihkan pakai Restore dari Drive.</div>
@@ -2419,15 +2422,15 @@
   </div>
 
   <div class="card" id="cardStgPasangApp">
-    <div class="card-title"><span>📲 Pasang Aplikasi</span></div>
+    <div class="card-title"><span><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Pasang Aplikasi</span></div>
     <div class="u-fs12 u-t2 u-lh15" id="pwaInstallStatus">Memeriksa...</div>
     <button class="btn btn-primary btn-full btn-sm u-mt8 u-dnone" id="pwaInstallBtn" type="button" data-action="PwaInstall.pasang">📲 Pasang di Layar Utama</button>
   </div>
 
   <div class="card card-collapse" id="cardStgKapasitas">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgKapasitas"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgKapasitasBody">
-      <span>📦 Kapasitas Penyimpanan HP</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg> Kapasitas Penyimpanan HP</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgKapasitasBody">
     <div class="u-hint10">Semua data app ini disimpan di penyimpanan lokal browser (localStorage), yang biasanya dibatasi ±5MB per aplikasi oleh HP/browser. Kalau sudah penuh, data baru bisa gagal tersimpan. Pantau di sini sebelum kepenuhan.</div>
@@ -2443,7 +2446,7 @@
   <div class="card card-collapse" id="cardStgBackupRestore">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgBackupRestore"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgBackupRestoreBody">
       <span><svg class="ico" aria-hidden="true"><use href="#i-backup"/></svg> Backup & Restore</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgBackupRestoreBody">
     <button class="export-btn" data-action="openBackupModal" aria-label="Edit/Buka">📤 Backup Data (Pilih Modul & Format)</button>
@@ -2470,8 +2473,8 @@
 
   <div class="card card-collapse" id="cardStgPinAndKunciOtomatis">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgPinAndKunciOtomatis"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgPinAndKunciOtomatisBody">
-      <span>🔒 PIN &amp; Kunci Otomatis</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> PIN &amp; Kunci Otomatis</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgPinAndKunciOtomatisBody">
     <div class="setting-item" id="stgPinActiveRow"><div><div class="setting-label">Ganti PIN</div><div class="setting-sub">Ubah PIN keamanan 4 digit</div></div><button class="btn btn-sm btn-ghost" data-action="gantiPin">Ganti</button></div>
@@ -2495,7 +2498,7 @@
   <div class="card card-collapse" id="cardStgKeamananLainnya">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgKeamananLainnya"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgKeamananLainnyaBody">
       <span><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Keamanan & Lainnya</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgKeamananLainnyaBody">
     <div class="setting-item"><div><div class="setting-label">Reset Aplikasi</div><div class="setting-sub">Hapus semua data</div></div><button class="btn btn-sm btn-danger" data-action="resetApp">Reset</button></div>
@@ -2510,8 +2513,8 @@
 
   <div class="card card-collapse" id="cardStgKepemilikan">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgKepemilikan"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgKepemilikanBody">
-      <span>🏷️ Kepemilikan</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-tag"/></svg> Kepemilikan</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgKepemilikanBody">
     <div class="u-hint10">Ringkasan kepemilikan (read-only) dari Akun/Aset/Investasi/Kendaraan — dibaca langsung dari Ownership Engine. Untuk ubah kepemilikan satu item, buka form item tsb di halaman masing-masing (Akun/Aset/Investasi/Kendaraan).</div>
@@ -2525,8 +2528,8 @@
 
   <div class="card card-collapse" id="cardStgKelolaDaftarPemilik">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgKelolaDaftarPemilik"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgKelolaDaftarPemilikBody">
-      <span>🗂️ Kelola Daftar Pemilik</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg> Kelola Daftar Pemilik</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgKelolaDaftarPemilikBody">
     <div class="u-hint10">Daftar pemilik (mis. Budi, Cici) yang dipakai lintas Aset/Investasi/Dana Titipan. Ubah nama di sini otomatis tampil di semua tempat yang memakainya — tidak perlu diedit satu-satu. Gabung dipakai kalau 2 entri ternyata orang yang sama (mis. dulu diketik "Budi" & "Budi W" terpisah).</div>
@@ -2548,8 +2551,8 @@
 
   <div class="card card-collapse" id="cardStgDashboardHub">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgDashboardHub"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgDashboardHubBody">
-      <span>🧭 Dashboard Hub</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-compass"/></svg> Dashboard Hub</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgDashboardHubBody">
     <div class="u-hint10">Dashboard Hub sekarang sudah jadi halaman Beranda default (tombol Beranda di navigasi bawah menunjuk ke sini). Tombol di bawah ini akses cadangan/pintasan langsung ke halaman yang sama, dipertahankan dari versi awal fitur ini.</div>
@@ -2560,8 +2563,8 @@
 
   <div class="card card-collapse" id="cardStgUkuranFileAndAmbangBatas">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgUkuranFileAndAmbangBatas"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgUkuranFileAndAmbangBatasBody">
-      <span>📏 Ukuran File &amp; Ambang Batas</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-ruler"/></svg> Ukuran File &amp; Ambang Batas</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgUkuranFileAndAmbangBatasBody">
     <div class="u-fs12 u-t2" style="line-height:1.7">
@@ -2574,8 +2577,8 @@
 
   <div class="card card-collapse" id="cardStgDebugConsole">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgDebugConsole"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgDebugConsoleBody">
-      <span>🐞 Debug Console</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-bug"/></svg> Debug Console</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgDebugConsoleBody">
     <div class="u-hint10">Munculkan panel console developer langsung di layar HP — buat lihat error JavaScript tanpa perlu colok ke PC. Aktif sampai kamu matikan lagi (butuh internet buat load pertama kali).</div>
@@ -2586,7 +2589,7 @@
   <div class="card card-collapse" id="cardStgErrorLog">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgErrorLog"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgErrorLogBody">
       <span>Log Error</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgErrorLogBody">
     <div class="u-hint10">Error tak terduga dicatat di perangkat ini (maks. 40, tanpa URL/path). Salin laporannya bila perlu dikirim untuk diagnosa.</div>
@@ -2627,8 +2630,8 @@
 
   <div class="card card-collapse" id="cardStgCekKesehatanData">
     <div class="card-title card-collapse-head" data-action="toggleSingleCardCollapse" data-args='["cardStgCekKesehatanData"]' role="button" tabindex="0" aria-expanded="false" aria-controls="cardStgCekKesehatanDataBody">
-      <span>🩺 Cek Kesehatan Data</span>
-      <span class="card-collapse-chevron">▼</span>
+      <span><svg class="ico" aria-hidden="true"><use href="#i-pulse"/></svg> Cek Kesehatan Data</span>
+      <span class="card-collapse-chevron"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></span>
     </div>
     <div class="single-collapse-body" id="cardStgCekKesehatanDataBody">
     <div class="u-fs12 u-t2 u-mb10">Pindai data untuk cari kejanggalan (referensi rusak, stok minus, dll) sebelum jadi masalah besar.</div>
@@ -2652,7 +2655,7 @@
   </div></div>
 
 <div class="card u-mt4">
-  <div class="card-title">ℹ️ Tentang Aplikasi</div>
+  <div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg> Tentang Aplikasi</div>
   <div class="u-fs12 u-t2" style="line-height:1.7">
     <div>Versi build: <b class="u-ctext" id="aboutBuildVersion">-</b></div>
     <div>Skema data: <b class="u-ctext" id="aboutSchemaVersion">-</b></div>
@@ -2880,6 +2883,7 @@
       <div class="dashhub-hero-balance-label">Saldo Semua Akun</div>
       <div class="dashhub-hero-balance-val" id="dashHubHeroSaldo">Rp 0</div>
     </div>
+    <div class="dashhub-hero-trend" id="dashHubHeroTrend" hidden></div>
     <div class="dashhub-hero-stats">
       <div>
         <div class="dashhub-hero-stat-label">Pemasukan Bulan Ini</div>
@@ -3497,10 +3501,10 @@
 </nav>
 <!-- S2814: menu aksi cepat "+" HARUS di luar <nav>: nav punya backdrop-filter (jadi containing block elemen fixed) + overflow:hidden, sehingga menu terpotong/tak bisa diketuk. -->
 <div class="nav-fab-menu" id="navFabFallbackMenu" role="group" aria-label="Aksi cepat" hidden>
-    <button type="button" data-action="navQuickOpenExpense"><span aria-hidden="true">🔴</span> Pengeluaran</button>
-    <button type="button" data-action="navQuickOpenIncome"><span aria-hidden="true">💚</span> Pemasukan</button>
-    <button type="button" data-action="navQuickOpenBbm"><span aria-hidden="true">⛽</span> Isi BBM</button>
-    <button type="button" data-action="navQuickOpenServis"><span aria-hidden="true">🔧</span> Servis</button>
+    <button type="button" data-action="navQuickOpenExpense"><svg class="ico" aria-hidden="true"><use href="#i-minus-c"/></svg> Pengeluaran</button>
+    <button type="button" data-action="navQuickOpenIncome"><svg class="ico" aria-hidden="true"><use href="#i-plus-c"/></svg> Pemasukan</button>
+    <button type="button" data-action="navQuickOpenBbm"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Isi BBM</button>
+    <button type="button" data-action="navQuickOpenServis"><svg class="ico" aria-hidden="true"><use href="#i-tool"/></svg> Servis</button>
   </div>
 
 
@@ -3748,7 +3752,7 @@
 <!-- modal:monthlyGajiModal (FIX: modal hilang dari HTML, MODAL_HTML index drift) -->
 <!-- modal:fuelRefModal (S751, sesi 2/3 dari fitur Referensi Harga BBM via AI) -->
 
-<script src="modules/shared/bundle-load-guard.js?v=3368" data-guard-src="app-bundle-b.min.js?v=3368" data-guard-id="appBundleBScript"></script>
+<script src="modules/shared/bundle-load-guard.js?v=3426" data-guard-src="app-bundle-b.min.js?v=3426" data-guard-id="appBundleBScript"></script>
 <!-- S2015-S2030 historical runtime wrappers removed from HTML. Native APP MAIN SOT + compatibility layer own production runtime; historical files remain audit/test artifacts. -->
 </body>
 </html>

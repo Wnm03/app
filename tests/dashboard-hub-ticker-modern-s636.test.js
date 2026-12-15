@@ -85,10 +85,10 @@ test('render() — bersih negatif dapat class "red", bersih/positif dapat class 
   assert.match(tickerEl.innerHTML, /stat-val red">-Rp 300\.000/);
 });
 
-test('render() — 4 item ditampilkan: Masuk, Keluar, Bersih, Transaksi', () => {
+test('render() — 4 item ditampilkan: Masuk, Keluar, Arus kas bersih, Transaksi', () => {
   const { ctx, tickerEl } = makeCtx(baseD());
   ctx.DashboardHubTickerModern.render();
-  ['Masuk', 'Keluar', 'Bersih', 'Transaksi'].forEach((label) => {
+  ['Masuk', 'Keluar', 'Arus kas bersih', 'Transaksi'].forEach((label) => {
     assert.match(tickerEl.innerHTML, new RegExp(label));
   });
 });

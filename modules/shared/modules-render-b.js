@@ -327,6 +327,10 @@ const txListMonthLabelEl=document.getElementById('txListMonthLabel');
 if(txListMonthLabelEl)txListMonthLabelEl.textContent=MONTHS_FULL[curMonth]+' '+curYear;
 const txListYearLabel=document.getElementById('txListYearLabel');if(txListYearLabel)txListYearLabel.textContent=(new Date().getFullYear()+(typeof txListYearOffset==='number'?txListYearOffset:0));
 renderKeuAbsensiGajiCard();
+// S3374 empty state: belum ada transaksi sama sekali -> satu CTA, deretan "Rp 0" disembunyikan lewat CSS.
+{const kr=document.getElementById('kelolaTab-ringkasan'),kc=document.getElementById('keuEmptyCta'),kEmpty=!(D.transactions&&D.transactions.length);
+if(kr){if(kEmpty)kr.classList.add('keu-empty');else kr.classList.remove('keu-empty');}
+if(kc){if(kEmpty)kc.classList.remove('u-dnone');else kc.classList.add('u-dnone');}}
 // S1843 PERF: one pass for month filtering + all four totals. This preserves the exact
 // semantic split between transfer-inclusive inc/exp and real income/expense totals.
 const txM=[];let inc=0,exp=0,incReal=0,expReal=0;
@@ -1160,7 +1164,7 @@ if(typeof LocalSnapshots!=='undefined'&&LocalSnapshots&&typeof LocalSnapshots.re
 updateDebugConsoleBtn();
 const abvEl=document.getElementById('aboutBuildVersion'); if(abvEl) abvEl.textContent=APP_BUILD_VERSION;
 const asvEl=document.getElementById('aboutSchemaVersion'); if(asvEl) asvEl.textContent='v'+SCHEMA_VERSION;
-const apsEl=document.getElementById('aboutProdSyncStatus'); if(apsEl){ const ps=computeProductionSyncStatus(); apsEl.textContent=ps.label; apsEl.style.color=ps.inSync?'var(--accent3)':'#e0a030'; }
+const apsEl=document.getElementById('aboutProdSyncStatus'); if(apsEl){ const ps=computeProductionSyncStatus(); apsEl.textContent=String(ps.label).replace(/^(✅|⚠️|⚠)\s*/,'');{const ns='http://www.w3.org/2000/svg',sv=document.createElementNS(ns,'svg'),u=document.createElementNS(ns,'use');sv.setAttribute('class','ico');sv.setAttribute('aria-hidden','true');u.setAttribute('href',ps.inSync?'#i-check':'#i-alert');sv.appendChild(u);apsEl.insertBefore(sv,apsEl.firstChild);apsEl.insertBefore(document.createTextNode(' '),sv.nextSibling);} apsEl.style.color=ps.inSync?'var(--accent3)':'#e0a030'; }
 const fsCurEl=document.getElementById('fileSizeCurrent'), fsStatEl=document.getElementById('fileSizeStatus');
 if(fsCurEl&&fsStatEl){
 const _fsApply=()=>{const fs=computeFileSizeStatus();fsCurEl.textContent=fmtBytes(fs.size);fsStatEl.textContent=fs.label;fsStatEl.style.color=fs.color;};

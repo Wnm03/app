@@ -1154,9 +1154,9 @@ return{km:max,source};
 // kmSourceLabel() — label kecil buat #cnCurKmSrc (Car Notes odometer),
 // dipasangkan dgn getVehicleKmSource() di atas.
 function kmSourceLabel(source){
-if(source==='bbm')return'📋 dari log BBM';
-if(source==='servis')return'🔧 dari log Servis';
-if(source==='manual')return'✍️ dari input manual';
+if(source==='bbm')return'dari log BBM';
+if(source==='servis')return'dari log Servis';
+if(source==='manual')return'dari input manual';
 return'';
 }
 // healFuelStateReferenceKm() — SELF-HEAL (audit S444+, temuan "fuel bar

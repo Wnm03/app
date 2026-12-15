@@ -117,7 +117,7 @@ const nisabEl=document.getElementById('zpNisabBulan');if(nisabEl)nisabEl.textCon
 const wajib=incomeBulan>=nisab;
 const zakat=wajib?Math.round(incomeBulan*0.025):0;
 const statusEl=document.getElementById('zpStatus');
-if(statusEl){statusEl.textContent=wajib?'✅ Wajib Zakat':'⬜ Belum Wajib (di bawah nisab)';statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
+if(statusEl){statusEl.textContent=wajib?'Wajib Zakat':'Belum Wajib (di bawah nisab)';statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
 const jumlahEl=document.getElementById('zpJumlah');if(jumlahEl)jumlahEl.textContent=fmtFull(zakat);
 },
 hitungMaal(){
@@ -171,7 +171,7 @@ haulMsg='Harta belum mencapai nisab, haul belum dihitung.';
 }
 const statusEl=document.getElementById('zmStatus');
 const wajib=cukupNisab&&haulOk;
-if(statusEl){statusEl.textContent=wajib?'✅ Wajib Zakat':(cukupNisab?'⏳ Sudah nisab, tunggu haul':'⬜ Belum Wajib');statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
+if(statusEl){statusEl.textContent=wajib?'Wajib Zakat':(cukupNisab?'Sudah nisab, tunggu haul':'Belum Wajib');statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
 const jumlahEl=document.getElementById('zmJumlah');if(jumlahEl)jumlahEl.textContent=fmtFull(wajib?Math.round(totalHarta*0.025):0);
 const haulEl=document.getElementById('zmHaulInfo');if(haulEl)haulEl.textContent=haulMsg;
 },
@@ -202,7 +202,7 @@ renderLog(){
 const el=document.getElementById('zakatLogList');
 if(!el)return;
 const log=D.pajakZakat.zakatLog||[];
-if(!log.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-moon"/></svg></div><div class="empty-text">Belum ada riwayat</div></div>';return;}
+if(!log.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg></div><div class="empty-text">Belum ada riwayat</div></div>';return;}
 el.innerHTML=log.slice(0,20).map(l=>`<div class="tx-item"><div class="tx-icon" style="background:var(--accent3-soft)">🕌</div><div class="tx-info"><div class="tx-name">Zakat ${l.jenis==='penghasilan'?'Penghasilan':'Maal'}</div><div class="tx-meta">${escapeHtml(l.tanggal)}</div></div><div class="tx-amount green">${fmtFull(l.jumlah)}</div><button class="tx-del" data-action="delZakatLog" data-args="${escapeHtml(JSON.stringify([l.id]))}" aria-label="Hapus">🗑</button></div>`).join('');
 },
 async delLog(id){

@@ -137,7 +137,7 @@ test('render() — tombol "⚙️ Koreksi" tampil & memanggil FuelBarCorrection.
     curVehicleId: 'v1',
   });
   ctx.FuelCard.render();
-  assert.match(els.fuelIntelBody.innerHTML, /⚙️ Koreksi/);
+  assert.match(els.fuelIntelBody.innerHTML, /Koreksi<\/button>/);
   assert.match(els.fuelIntelBody.innerHTML, /data-action="FuelBarCorrection\.open"/);
   assert.match(els.fuelIntelBody.innerHTML, /data-args="\[.*v1.*\]"/);
   assert.match(els.fuelIntelBody.innerHTML, /aria-label="Koreksi estimasi BBM dengan speedometer"/);
@@ -266,7 +266,7 @@ test('render() — estimatedSource manual -> badge "🔧 Manual" + umur estimasi
     },
   });
   ctx.FuelCard.render();
-  assert.match(els.fuelIntelBody.innerHTML, /🔧 Manual/);
+  assert.match(els.fuelIntelBody.innerHTML, /#i-tool"\/><\/svg> Manual/);
   assert.match(els.fuelIntelBody.innerHTML, /hari ini/);
 });
 
@@ -285,7 +285,7 @@ test('render() — estimatedSource auto-bbm-log-full -> badge "⛽ Auto dari BBM
     },
   });
   ctx.FuelCard.render();
-  assert.match(els.fuelIntelBody.innerHTML, /⛽ Auto dari BBM log/);
+  assert.match(els.fuelIntelBody.innerHTML, /#i-fuel"\/><\/svg> Auto dari BBM log/);
   assert.match(els.fuelIntelBody.innerHTML, /3 hari lalu/);
 });
 
@@ -303,7 +303,7 @@ test('render() — estimatedSource tidak dikenali -> fallback badge generik "�
     },
   });
   ctx.FuelCard.render();
-  assert.match(els.fuelIntelBody.innerHTML, /📉 Estimasi/);
+  assert.match(els.fuelIntelBody.innerHTML, /#i-trend"\/><\/svg> Estimasi/);
 });
 
 test('render() — belum ada fuelState sama sekali -> tidak ada badge sumber', () => {
@@ -315,7 +315,7 @@ test('render() — belum ada fuelState sama sekali -> tidak ada badge sumber', (
     D: { vehicles: [{ id: 'v1' }] },
   });
   ctx.FuelCard.render();
-  assert.doesNotMatch(els.fuelIntelBody.innerHTML, /🔧 Manual|⛽ Auto dari BBM log|📉 Estimasi/);
+  assert.doesNotMatch(els.fuelIntelBody.innerHTML, /> Manual|> Auto dari BBM log|#i-trend"\/><\/svg> Estimasi/);
 });
 
 test('render() — fuelState ada tapi tanpa estimatedSource -> tidak ada badge sumber', () => {
@@ -327,7 +327,7 @@ test('render() — fuelState ada tapi tanpa estimatedSource -> tidak ada badge s
     D: { vehicles: [{ id: 'v1', fuelState: { confidenceScore: 80 } }] },
   });
   ctx.FuelCard.render();
-  assert.doesNotMatch(els.fuelIntelBody.innerHTML, /🔧 Manual|⛽ Auto dari BBM log|📉 Estimasi/);
+  assert.doesNotMatch(els.fuelIntelBody.innerHTML, /> Manual|> Auto dari BBM log|#i-trend"\/><\/svg> Estimasi/);
 });
 
 test('render() — correctedAt tidak valid -> tidak ada badge sumber (bukan "NaN hari lalu")', () => {
@@ -345,7 +345,7 @@ test('render() — correctedAt tidak valid -> tidak ada badge sumber (bukan "NaN
   });
   ctx.FuelCard.render();
   assert.doesNotMatch(els.fuelIntelBody.innerHTML, /NaN/);
-  assert.doesNotMatch(els.fuelIntelBody.innerHTML, /🔧 Manual/);
+  assert.doesNotMatch(els.fuelIntelBody.innerHTML, /#i-tool"\/><\/svg> Manual/);
 });
 
 test('_daysSince() — correctedAt di masa depan (clock skew) -> clamp ke 0, bukan minus', () => {
@@ -392,7 +392,7 @@ test('render() — Fuel Briefing tampil di dalam card yang sama (bukan card terp
   ctx.FuelCard.render();
   const html = els.fuelIntelBody.innerHTML;
   assert.match(html, /data-fuel-active-vehicle="1"/);
-  assert.match(html, /📋 Ringkasan BBM/);
+  assert.match(html, /#i-doc"\/><\/svg> Ringkasan BBM/);
   assert.match(html, /Fuel Health 80\/100/);
   assert.match(html, /Sisa BBM 5\.5 L \(40%\)/);
   assert.match(html, /Estimasi jarak tersisa 120 km/);
@@ -441,7 +441,7 @@ test('render() — FuelInsightEngine belum dimuat -> Fuel Briefing dilewati, car
   ctx.FuelCard.render();
   const html = els.fuelIntelBody.innerHTML;
   assert.doesNotMatch(html, /Fuel Intelligence/);
-  assert.doesNotMatch(html, /📋 Ringkasan BBM/);
+  assert.doesNotMatch(html, /#i-doc"\/><\/svg> Ringkasan BBM/);
 });
 
 test('render() — FuelInsightEngine.getSummary() {ok:false}/throw -> Fuel Briefing dilewati, tidak menggagalkan render', () => {
@@ -455,7 +455,7 @@ test('render() — FuelInsightEngine.getSummary() {ok:false}/throw -> Fuel Brief
   ctx.FuelCard.render();
   const html = els.fuelIntelBody.innerHTML;
   assert.doesNotMatch(html, /Fuel Intelligence/);
-  assert.doesNotMatch(html, /📋 Ringkasan BBM/);
+  assert.doesNotMatch(html, /#i-doc"\/><\/svg> Ringkasan BBM/);
 });
 
 // --- SESI 416-lanjutan (FUEL-AUTOSYNC-06, "Sesi 3": auto-refresh gauge
@@ -671,7 +671,7 @@ test('_sourceBadgeHtml() via render() — decayedConfidenceScore tersedia -> bad
     FuelStateEstimator: { estimateCurrentLiter: () => ({ ok: true, liter: 4, decayedConfidenceScore: 62 }) },
   });
   ctx.FuelCard.render();
-  assert.match(els.fuelIntelBody.innerHTML, /🔧 Manual/);
+  assert.match(els.fuelIntelBody.innerHTML, /#i-tool"\/><\/svg> Manual/);
   assert.match(els.fuelIntelBody.innerHTML, /Skor 62\/100/);
 });
 
@@ -709,7 +709,7 @@ test('_sourceBadgeHtml() via render() — tidak ada skor sama sekali -> badge te
   });
   ctx.FuelCard.render();
   const html = els.fuelIntelBody.innerHTML;
-  assert.match(html, /🔧 Manual/);
+  assert.match(html, /#i-tool"\/><\/svg> Manual/);
   assert.doesNotMatch(html, /Skor/);
 });
 

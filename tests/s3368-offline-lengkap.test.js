@@ -8,6 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { loadBundlesVm, evalIn } = require('./helpers/loadBundleVm');
+// Versi cache dibaca dari sw.js (build menaikkan CACHE_NAME tiap `npm run build`), bukan di-hardcode.
+const SW_CACHE = /CACHE_NAME\s*=\s*'([^']+)'/.exec(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'))[1];
 
 const root = path.resolve(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -99,7 +101,7 @@ test('S3368: offline.html — Indonesia, tombol coba lagi, tanpa script/sumber l
 
 test('S3368: navigasi gagal total tanpa cache shell -> offline.html (bukan teks polos); shell ada -> shell tetap menang', async () => {
   const t = loadSw();
-  const cache = await t.caches.open('kw-cache-v3368');
+  const cache = await t.caches.open(SW_CACHE);
   await cache.put(ORIGIN + '/offline.html', fakeResponse('OFFLINE-PAGE'));
   const a = navEvent(ORIGIN + '/app_production.html');
   t.listeners.fetch(a.ev);
@@ -250,10 +252,10 @@ function evalSw(t, expr) { return vm.runInContext(expr, t.sandbox); }
 test('S3368: activate membuang kw-cache-* lama dan kw-runtime-* usang, TAPI mempertahankan kw-runtime-v1 lintas build', async () => {
   const t = loadSw();
   await t.caches.open('kw-cache-v3300'); await t.caches.open('kw-runtime-v0'); await t.caches.open('kw-runtime-v1'); await t.caches.open('bukan-milik-kita');
-  await (await t.caches.open('kw-cache-v3368')).put(ORIGIN + '/index.html', fakeResponse('i'));
+  await (await t.caches.open(SW_CACHE)).put(ORIGIN + '/index.html', fakeResponse('i'));
   await t.dispatch('activate', {});
   const keys = await t.caches.keys();
-  assert.ok(keys.includes('kw-cache-v3368') && keys.includes('kw-runtime-v1') && keys.includes('bukan-milik-kita'));
+  assert.ok(keys.includes(SW_CACHE) && keys.includes('kw-runtime-v1') && keys.includes('bukan-milik-kita'));
   assert.ok(!keys.includes('kw-cache-v3300') && !keys.includes('kw-runtime-v0'));
 });
 
@@ -278,7 +280,7 @@ test('S3368: isWarmableFeatureUrl hanya menerima JS same-origin di root/modules 
 test('S3368: KW_WARM mengunduh hanya yang valid dan belum ada; CDN lewat daftar izin; KW_WARM_SHOP lama tetap jalan', async () => {
   const fetched = [];
   const t = loadSw({ fetchImpl: async (u, opts) => { fetched.push([String(u), opts]); return fakeResponse('F:' + u); } });
-  const cache = await t.caches.open('kw-cache-v3368');
+  const cache = await t.caches.open(SW_CACHE);
   await cache.put(ORIGIN + '/data-health-check.js', fakeResponse('SUDAH-ADA'));
   await t.dispatch('message', { data: { type: 'KW_WARM', urls: [
     ORIGIN + '/data-health-check.js', ORIGIN + '/laporan-export.js', ORIGIN + '/modules/vehicle/vehicle-scanner.js',
@@ -289,7 +291,7 @@ test('S3368: KW_WARM mengunduh hanya yang valid dan belum ada; CDN lewat daftar 
   assert.equal((await cache.match(ORIGIN + '/data-health-check.js')).body, 'SUDAH-ADA', 'yang sudah ada tidak ditimpa');
   assert.ok(await cache.match(ORIGIN + '/laporan-export.js'));
   assert.ok(await (await t.caches.open('kw-runtime-v1')).match(PINNED_OK[0]));
-  const shop = ORIGIN + '/modules/shop/purchase-engine.js?v=3368';
+  const shop = ORIGIN + '/modules/shop/purchase-engine.js?v=' + SW_CACHE.replace(/^kw-cache-v/, '');
   await t.dispatch('message', { data: { type: 'KW_WARM_SHOP', urls: [shop, ORIGIN + '/modules/shop/purchase-engine.js?v=1111'] } });
   assert.ok(await cache.match(shop));
   assert.ok(!(await cache.match(ORIGIN + '/modules/shop/purchase-engine.js?v=1111')), 'KW_WARM_SHOP tetap hanya ?v= build aktif');

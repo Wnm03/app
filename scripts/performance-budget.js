@@ -20,6 +20,7 @@ const budgets = {
   'minimal-ui-theme.css': 8_000,
   'pwa-ui-layer.css': 17_000, // S3210: +2.000 untuk kartu peringatan saldo minus & polish PWA; CSS rilis sudah minified
   'tokens.css': 21_000,
+  'text-polish.css': 3_000,
   'app-bundle-a.min.js': 1_600_000,
   'app-bundle-b.min.js': 5_000_000,
 };

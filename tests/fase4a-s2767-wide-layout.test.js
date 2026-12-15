@@ -25,6 +25,6 @@ test('S2767: grid 2 kolom hanya untuk Aset & Car Notes (bukan Keuangan Kelola)',
 test('S2767: sidebar memisahkan Tambah dan ikon pencarian punya title shortcut di kedua HTML', () => {
   assert.match(read('tokens.css'), /\.nav \.nav-fab\{margin-top:12px/);
   for (const f of ['index.html', 'app_production.html']) {
-    assert.match(read(f), /aria-label="Buka pencarian" title="Cari \(Ctrl\+K atau \/\)"/);
+    assert.match(read(f), /aria-label="Cari data" title="Cari data \(Ctrl\+K atau \/\)"/);
   }
 });

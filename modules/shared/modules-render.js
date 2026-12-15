@@ -10,7 +10,7 @@
 // semua isinya fungsi global (function foo(){...}) yang otomatis nempel ke scope global
 // begitu file-nya di-load -- urutan load modules-render.js lalu modules-render-b.js
 // (lihat scripts/build.js GROUP_A) cukup supaya semuanya tetap saling bisa panggil.
-const MODULE_RENDER_VERSION='s3363-dana-darurat-bulan-cover-3368';
+const MODULE_RENDER_VERSION='s3363-dana-darurat-bulan-cover-3426';
 
 function renderAsetCore(){
 // Shared UI renderer for Ringkasan/Buku/Analisis. Aset.renderList() remains the existing
@@ -401,7 +401,7 @@ const projected=used+amt;
 const sisaAfter=lim-projected;
 const pctAfter=lim>0?Math.round((projected/lim)*100):0;
 if(sisaAfter<0){
-lines.push(`<div>🚨 Anggaran "<b>${escapeHtml(b.name)}</b>" akan <b>lewat ${fmt(Math.abs(sisaAfter))}</b> kalau transaksi ini disimpan (${pctAfter}% terpakai).</div>`);
+lines.push(`<div><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Anggaran "<b>${escapeHtml(b.name)}</b>" akan <b>lewat ${fmt(Math.abs(sisaAfter))}</b> kalau transaksi ini disimpan (${pctAfter}% terpakai).</div>`);
 }else if(pctAfter>=80){
 lines.push(`<div>⚠️ Anggaran "<b>${escapeHtml(b.name)}</b>" akan terpakai <b>${pctAfter}%</b>, sisa ${fmt(sisaAfter)}.</div>`);
 }else{

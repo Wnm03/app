@@ -191,7 +191,13 @@ const DashboardHubOverview = {
       const rate = cur.inc > 0 ? Math.round(net / cur.inc * 100) : null;
       const rows = [['Masuk', _dhoMoney(cur.inc), 'pos'], ['Keluar', _dhoMoney(cur.exp), 'neg']];
       if (rate !== null) rows.push(['Tingkat tabungan', rate + '%', rate >= 20 ? 'pos' : (rate < 0 ? 'neg' : '')]);
-      if (prev.count) { const d = cur.exp - prev.exp; rows.push(['Pengeluaran vs bulan lalu', (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + _dhoMoney(d), d > 0 ? 'neg' : (d < 0 ? 'pos' : '')]); }
+      if (prev.count) {
+        // Basis tanggal sama (seragam dengan hero Beranda); fallback ke total bulan lalu bila pembanding kosong.
+        const tr = (typeof _dashHubTrend30 === 'function') ? _dashHubTrend30() : null;
+        const sameDay = !!(tr && tr.expPrev > 0);
+        const d = sameDay ? (tr.expNow - tr.expPrev) : (cur.exp - prev.exp);
+        rows.push([sameDay ? 'Pengeluaran vs tgl sama bln lalu' : 'Pengeluaran vs bulan lalu', (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + _dhoMoney(d), d > 0 ? 'neg' : (d < 0 ? 'pos' : '')]);
+      }
       let hint = '';
       if (cur.exp > cur.inc && cur.inc > 0) hint = 'Pengeluaran sudah melebihi pemasukan bulan ini.';
       else if (rate !== null && rate < 10 && rate >= 0) hint = 'Tingkat tabungan di bawah 10% — cek pos pengeluaran terbesar.';
@@ -323,7 +329,7 @@ const DashboardHubOverview = {
     el.classList.toggle('u-dnone', !d);
     if (!d) { el.innerHTML = ''; return; }
     const f = (n) => (typeof fmtFull === 'function') ? fmtFull(n) : _dhoMoneySigned(n);
-    el.innerHTML = `<div class="dhb-ov-tile-h"><span>🚨</span><b>Dana Darurat · ${d.pct}%</b><span>›</span></div>
+    el.innerHTML = `<div class="dhb-ov-tile-h"><span><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg></span><b>Dana Darurat · ${d.pct}%</b><span>›</span></div>
       <div class="u-fs12 u-t2">${_dhoEsc(f(d.saved))} / ${_dhoEsc(f(d.amount))}</div>
       <div class="u-fs11 u-t2 u-mt4">${d.months !== null ? '≈ ' + d.months + ' bulan pengeluaran · ' : ''}${d.gap > 0 ? 'kurang ' + _dhoEsc(f(d.gap)) : '✅ tercapai'}</div>`;
   },

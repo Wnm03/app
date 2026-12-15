@@ -322,7 +322,7 @@ if(kategoriSorted.length&&totalNilai>0){
 const[topJenis,topNilai]=kategoriSorted[0];
 const pct=topNilai/totalNilai*100;
 if(pct>=AssetInsight.CONCENTRATION_THRESHOLD){
-insights.push(`⚠️ <b>${Math.round(pct)}%</b> dari total Aset kamu ada di kategori <b>${escapeHtml(topJenis)}</b> — pertimbangkan diversifikasi ke jenis aset lain supaya tidak terlalu bergantung pada satu instrumen.`);
+insights.push(`<svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> <b>${Math.round(pct)}%</b> dari total Aset kamu ada di kategori <b>${escapeHtml(topJenis)}</b> — pertimbangkan diversifikasi ke jenis aset lain supaya tidak terlalu bergantung pada satu instrumen.`);
 }
 }
 // (2) Performer terbaik/terburuk — cuma aset yg ada data modalnya (sama
@@ -341,10 +341,10 @@ if(!worst||pct<worst.pct)worst={name:a.name,pct};
 });
 if(best&&(!worst||best.name!==worst.name||tracked.length===1)){
 const _perfLabel=tracked.length===1?'Performa':(best.pct<0?'Penurunan terkecil':'Performa terbaik');
-insights.push(`📈 ${_perfLabel}: <b>${escapeHtml(best.name)}</b> (${best.pct>=0?'+':''}${best.pct.toFixed(1)}%).`);
+insights.push(`<svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg> ${_perfLabel}: <b>${escapeHtml(best.name)}</b> (${best.pct>=0?'+':''}${best.pct.toFixed(1)}%).`);
 }
 if(worst&&tracked.length>1&&worst.pct<0){
-insights.push(`📉 Perlu dipantau: <b>${escapeHtml(worst.name)}</b> (${worst.pct.toFixed(1)}%) — cek lagi apakah masih sesuai rencana.`);
+insights.push(`<svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Perlu dipantau: <b>${escapeHtml(worst.name)}</b> (${worst.pct.toFixed(1)}%) — cek lagi apakah masih sesuai rencana.`);
 }
 }
 // (3) Growth Rate Aktual kekayaan bersih (dari snapshot Histori Kekayaan,
@@ -354,7 +354,7 @@ const cagrResult=Kekayaan.actualCAGR();
 // S19-D #78: growth rate dari rentang < 1 tahun tidak dianualkan (memuat setoran).
 if(cagrResult&&!cagrResult.reason&&!cagrResult.pendek){
 const pct=cagrResult.cagr*100;
-insights.push(`${pct>=0?'🚀':'🔻'} Kekayaan Bersih tumbuh <b>${pct>=0?'+':''}${pct.toFixed(1)}%/tahun</b> (growth rate aktual dari snapshot, bukan asumsi).${cagrResult.basisCampur?' ⚠️ Basis snapshot berubah (dana klien tertahan tak lagi dihitung), angka ini bisa menyesatkan.':''}`);
+insights.push(`${pct>=0?'<svg class="ico" aria-hidden="true"><use href="#i-trend"/></svg>':'<svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>'} Kekayaan Bersih tumbuh <b>${pct>=0?'+':''}${pct.toFixed(1)}%/tahun</b> (growth rate aktual dari snapshot, bukan asumsi).${cagrResult.basisCampur?' ⚠️ Basis snapshot berubah (dana klien tertahan tak lagi dihitung), angka ini bisa menyesatkan.':''}`);
 }
 }
 return insights;
