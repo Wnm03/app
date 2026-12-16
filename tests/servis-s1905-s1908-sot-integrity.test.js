@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('fs');
 const path=require('path');
 const root=path.join(__dirname,'..');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const sot=fs.readFileSync(path.join(root,'modules/vehicle/vehicle-part-sot.js'),'utf8');
 const reminder=fs.readFileSync(path.join(root,'modules/vehicle/servis-b.js'),'utf8');
 

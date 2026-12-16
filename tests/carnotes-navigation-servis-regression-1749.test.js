@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('fs');
 const path=require('path');
 const vehicle=fs.readFileSync(path.join(__dirname,'..','modules','vehicle','vehicle-core.js'),'utf8');
-const servis=fs.readFileSync(path.join(__dirname,'..','modules','vehicle','servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const bundle=fs.readFileSync(path.join(__dirname,'..','app-bundle-b.min.js'),'utf8');
 
 test('1749: setCnTab tolerates partial DOM/test harnesses without offline helper',()=>{

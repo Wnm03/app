@@ -6,7 +6,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 
 const root=path.join(__dirname,'..');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const servisB=fs.readFileSync(path.join(root,'modules/vehicle/servis-b.js'),'utf8');
 const bulk=fs.readFileSync(path.join(root,'modules/vehicle/service-history-bulk-identity-editor.js'),'utf8');
 

@@ -1,5 +1,5 @@
 const assert=require('assert');const fs=require('fs');const path=require('path');
-const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 assert.match(src,/const _editAuditFieldLabels=\{/);
 assert.match(src,/const _editAuditFields=Object\.keys\(_editAuditFieldLabels\)/);
 assert.match(src,/const _changedAuditFields=_editAuditFields\.filter/);

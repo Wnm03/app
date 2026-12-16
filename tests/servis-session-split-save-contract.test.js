@@ -3,7 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('fs');
 const path=require('path');
-const src=fs.readFileSync(path.join(__dirname,'..','modules','vehicle','servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 
 test('Servis 2A: create checklist multi-item memakai sessionId dan memecah menjadi N log',()=>{
   assert.match(src,/const _serviceSessionId=uid\(\);/);

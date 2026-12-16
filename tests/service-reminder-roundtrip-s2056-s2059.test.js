@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const servis=fs.readFileSync('modules/vehicle/servis.js','utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const reminder=fs.readFileSync('modules/vehicle/servis-b.js','utf8');
 const reminderBridge=fs.readFileSync('modules/vehicle/sparepart-servis-b.js','utf8');
 const dashboard=fs.readFileSync('modules/shared/modules-render.js','utf8');

@@ -8,13 +8,13 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('S2081 all service transaction creation paths stamp vehicleId',()=>{
   assert.match(read('modules/finance/tx-servis.js'),/tx\.servisLinkId=servisId;tx\.vehicleId=vehicleId/);
-  assert.match(read('modules/vehicle/servis.js'),/servisLinkId:s\.id,vehicleId:s\.vehicleId\|\|curVehicleId/);
-  assert.match(read('modules/vehicle/servis.js'),/servisLinkId:servisId,vehicleId:curVehicleId/);
+  assert.match(require('./helpers/carNotesSource').readServisMain(),/servisLinkId:s\.id,vehicleId:s\.vehicleId\|\|curVehicleId/);
+  assert.match(require('./helpers/carNotesSource').readServisMain(),/servisLinkId:servisId,vehicleId:curVehicleId/);
   assert.match(read('chat-action-handlers.js'),/servisLinkId:servisId,vehicleId:veh\.id/);
 });
 
 test('S2082 deletion keeps Finance/History rollback atomic and session scoped',()=>{
-  const s=read('modules/vehicle/servis.js');
+  const s=require('./helpers/carNotesSource').readServisMain();
   assert.match(s,/beforeLogs=logs\.map/); assert.match(s,/beforeTx=/); assert.match(s,/Penghapusan sesi servis dibatalkan/);
   assert.match(s,/_sessionKey=x=>String/); assert.match(s,/D\.servisLogs=D\.servisLogs\.filter\(x=>!x\|\|_sessionKey\(x\)!==String\(sessionId\)\)/);
 });

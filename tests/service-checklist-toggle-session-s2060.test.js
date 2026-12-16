@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 const checklist=fs.readFileSync('modules/vehicle/servis-checklist.js','utf8');
-const servis=fs.readFileSync('modules/vehicle/servis.js','utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const mutation=fs.readFileSync('modules/vehicle/service-session-mutation-s2047.js','utf8');
 
 

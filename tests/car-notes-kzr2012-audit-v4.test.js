@@ -6,7 +6,8 @@ const car = [
   fs.readFileSync(path.join(process.cwd(), 'car-notes.js'), 'utf8'),
   fs.readFileSync(path.join(process.cwd(), 'modules/vehicle/servis-checklist.js'), 'utf8'),
   fs.readFileSync(path.join(process.cwd(), 'modules/vehicle/service-input-catalog.js'), 'utf8'),
-  fs.readFileSync(path.join(process.cwd(), 'modules/vehicle/servis.js'), 'utf8')
+  fs.readFileSync(path.join(process.cwd(), 'modules/vehicle/servis.js'), 'utf8'),
+  fs.readFileSync(path.join(process.cwd(), 'modules/vehicle/servis-c.js'), 'utf8')
 ].join('\n');
 
 assert.match(car, /ServiceInputCatalog\.groups\(\)/);

@@ -20,7 +20,7 @@ function mk({ extraStock = 0, usedElsewhere = 0 } = {}) {
   };
   ctx.globalThis = ctx;
   vm.createContext(ctx);
-  ['modules/vehicle/stock-command-sot.js', 'modules/finance/finance-tx-sot.js', 'modules/finance/tx-stok-sparepart.js', 'modules/finance/tx-servis.js', 'modules/vehicle/servis.js']
+  ['modules/vehicle/stock-command-sot.js', 'modules/finance/finance-tx-sot.js', 'modules/finance/tx-stok-sparepart.js', 'modules/finance/tx-servis.js', 'modules/vehicle/servis.js', 'modules/vehicle/servis-c.js']
     .forEach((s) => vm.runInContext(R(s), ctx, { filename: s }));
   const tx = { id: 't1', type: 'expense', amount: 500, accountId: 'a1', servisLinkId: 'sv1' };
   ctx.D.transactions.push(tx);

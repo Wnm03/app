@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../modules/vehicle/servis.js'), 'utf8');
+const source = require('./helpers/carNotesSource').readServisMain();
 
 test('S2381: batch stock preflight caches category resolution by strict category ID', () => {
   const start = source.indexOf('async markServicedBatch(items)');

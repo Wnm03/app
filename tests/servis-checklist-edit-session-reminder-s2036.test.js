@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.join(__dirname,'..');
-const source=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const source=require('./helpers/carNotesSource').readServisMain();
 
 function loadServis(){
   const context={

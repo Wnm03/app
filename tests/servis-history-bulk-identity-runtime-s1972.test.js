@@ -5,7 +5,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
 
-const servisSrc=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const servisSrc=require('./helpers/carNotesSource').readServisMain();
 const bulkSrc=fs.readFileSync(path.join(__dirname,'../modules/vehicle/service-history-bulk-identity-editor.js'),'utf8');
 
 function makeContext(saveResult){

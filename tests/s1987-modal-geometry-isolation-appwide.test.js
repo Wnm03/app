@@ -15,13 +15,13 @@ test('S1987 PWAUX exposes an explicit reusable-modal geometry reset helper',()=>
 });
 
 test('S1987 service modal delegates Create reset to the shared geometry contract',()=>{
-  const s=read('modules/vehicle/servis.js');
+  const s=require('./helpers/carNotesSource').readServisMain();
   assert.match(s,/PWAUX\.restoreReusableModalGeometry\(overlay,\['servisDetailPanel','servisReminderPanel','servisHistoryPanel','servisAuditPanel'\]\)/);
   assert.match(s,/if\(Servis\.editId!==null\)\{[\s\S]*?_normalizeEditModalGeometry\(\)[\s\S]*?\}else\{[\s\S]*?_restoreCreateModalGeometry\(\);/);
 });
 
 test('S1987 no unguarded Edit geometry normalization remains after servisModal open',()=>{
-  const s=read('modules/vehicle/servis.js');
+  const s=require('./helpers/carNotesSource').readServisMain();
   assert.doesNotMatch(s,/openModal\('servisModal'\);\s*Servis\._normalizeEditModalGeometry\(\);/);
 });
 

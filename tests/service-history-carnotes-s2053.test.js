@@ -19,13 +19,13 @@ test('S2053 removes an entire service category through the single mutation SOT',
  assert.equal(r.ok,true);assert.deepEqual(c.D.servisLogs.map(x=>x.serviceComponentId),['C']);
 });
 test('S2053 History uses one session form for edit/add/component/category actions',()=>{
- const src=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+ const src=require('./helpers/carNotesSource').readServisMain();
  for(const token of ['openHistorySessionEditor','addHistorySessionComponent','editHistorySessionComponent','removeHistorySessionComponent','removeHistorySessionCategory'])assert.match(src,new RegExp(token));
  assert.match(src,/Satu SOT.*satu sesi.*satu formulir/s);
  assert.match(src,/ServiceSessionMutationS2047\.reconcileAfterSave\(_s2060Ctx,_s2060Payload\)/);
 });
 test('S2053 edit path routes multi-component sessions before legacy Finance/Stock mutation',()=>{
- const src=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+ const src=require('./helpers/carNotesSource').readServisMain();
  const gate=src.indexOf('const _isChecklistSessionMutation=');
  const editBranch=src.indexOf('if(Servis.editId!==null){',gate);
  const legacy=src.indexOf('if(!await Servis.replaceStockUsages(',editBranch);

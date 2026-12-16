@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 
 const shared=fs.readFileSync(require('node:path').join(__dirname,'../modules/shared/features-helpers-global-security.js'),'utf8');
-const servis=fs.readFileSync(require('node:path').join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const finance=fs.readFileSync(require('node:path').join(__dirname,'../modules/finance/transaksi-b.js'),'utf8');
 
 test('S1841: scoped mutation refresh helper exists and gates by visible page',()=>{

@@ -48,7 +48,7 @@ test('S2334 checklist render reads and filters vehicle stock once per render, ev
   ctx.ServisChecklist._stockPartRefs = ctx.ServisChecklist._stockPartRefs || {};
   ctx.ServisChecklist._stockPartRefs[itemIds[0]] = { partId: 'part-shared', qty: 1 };
 
-  const source = fs.readFileSync('modules/vehicle/servis.js', 'utf8');
+  const source = require('./helpers/carNotesSource').readServisMain();
   const body = extractMethodBody(source, 'renderServiceChecklist');
   const render = vm.runInContext(`(function renderServiceChecklist(){${body}})`, ctx);
   assert.doesNotThrow(() => render.call(ctx.Servis));

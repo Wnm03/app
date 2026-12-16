@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../modules/vehicle/servis.js'), 'utf8');
+const source = require('./helpers/carNotesSource').readServisMain();
 
 test('S2371: service edit resolves the session source once before filtering logs', () => {
   const start = source.indexOf('const _editSessionSourceBefore=');

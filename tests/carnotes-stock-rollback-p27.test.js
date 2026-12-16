@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ROOT=path.resolve(__dirname,'..');
-const src=fs.readFileSync(path.join(ROOT,'modules/vehicle/servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 const bundle=require('./helpers/bundleSource').source('b');
 
 test('P27 applyStockUsages now delegates atomic batch mutation to StockCommandSOT',()=>{

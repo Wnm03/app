@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../modules/vehicle/servis.js'), 'utf8');
+const source = require('./helpers/carNotesSource').readServisMain();
 
 test('S2373: checklist idempotency checks index existing logs once rather than scanning per row', () => {
   const start = source.indexOf("if(typeof ServiceEventIdempotencySOT!=='undefined'&&ServiceEventIdempotencySOT&&typeof ServiceEventIdempotencySOT.find==='function'){");

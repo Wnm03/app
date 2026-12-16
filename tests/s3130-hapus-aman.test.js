@@ -183,7 +183,7 @@ test('C7: tx tanpa partStockId tidak menyentuh stok; revert gagal melempar (jang
   assert.throws(() => ctx._servisRevertPartPurchaseForRemovedTx({ id: 's' }, { id: 2, partStockId: 'st1', partStockQty: 1 }), /STOCK_PURCHASE_REVERT_FAILED/);
 });
 test('C7: servis.js memanggil helper sebelum menghapus tx saat biaya jadi 0', () => {
-  const src = fs.readFileSync('modules/vehicle/servis.js', 'utf8');
+  const src = require('./helpers/carNotesSource').readServisMain();
   const i = src.indexOf('if(cost===0){');
   assert.ok(i > 0);
   const seg = src.slice(i, i + 400);

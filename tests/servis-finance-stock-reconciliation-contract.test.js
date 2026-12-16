@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('fs');
 const path=require('path');
-const src=fs.readFileSync(path.join(__dirname,'..','modules','vehicle','servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 
 test('Servis split keeps finance linkage on one record only',()=>{
   assert.match(src,/txLinkId:_rowIdx===0\?txId:null/);

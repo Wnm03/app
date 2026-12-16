@@ -14,7 +14,7 @@ test('S2080 Finance -> Service History linkage is vehicle-scoped and bidirection
 });
 
 test('S2080 Service-created Finance transaction carries the same vehicleId',()=>{
-  const src=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/servisLinkId:s\.id,vehicleId:s\.vehicleId\|\|curVehicleId/);
   assert.match(src,/servisLinkId:servisId,vehicleId:curVehicleId/);
   assert.match(src,/const newCat=\{[^\n]*vehicleId:curVehicleId/);

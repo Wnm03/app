@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const bulk=fs.readFileSync(path.join(root,'modules/vehicle/service-history-bulk-identity-editor.js'),'utf8');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 
 describe('S1973 — bulk history identity hardening',()=>{
  it('menyimpan audit before/after + bulkId tanpa menyentuh field historis',()=>{

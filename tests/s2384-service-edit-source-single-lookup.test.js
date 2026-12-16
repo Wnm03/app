@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../modules/vehicle/servis.js'), 'utf8');
+const source = require('./helpers/carNotesSource').readServisMain();
 
 test('S2384: edit preflight resolves service row once and reuses it', () => {
   const start = source.indexOf('// S2384: resolve the edited service row once');

@@ -1,5 +1,5 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
-const servis=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const modals=fs.readFileSync(path.join(__dirname,'../modules/shared/modals.js'),'utf8');
 
 test('S1974+: Riwayat dipisahkan dari Audit/Paket',()=>{

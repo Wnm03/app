@@ -1,5 +1,5 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
-const s=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const s=require('./helpers/carNotesSource').readServisMain();
 const audit=fs.readFileSync(path.join(__dirname,'../modules/vehicle/service-history-bulk-identity-editor.js'),'utf8');
 test('S1974 history is read-only while reminder remains a separate presenter and audit package stays available',()=>{
  const start=s.indexOf('renderEditHistoryTab(){'); const end=s.indexOf('createHistoryAuditPackage(){',start); const history=s.slice(start,end);

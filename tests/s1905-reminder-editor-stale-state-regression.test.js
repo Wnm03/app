@@ -29,7 +29,7 @@ test('S1905: Grup Komponen menutup suggestion lama saat focus/pointerdown',()=>{
 });
 
 test('S1905: setEditTab memiliki 3 state dan merender History canonical',()=>{
- const s=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+ const s=require('./helpers/carNotesSource').readServisMain();
  assert.match(s,/const next=tab==='reminder'\?'reminder':tab==='history'\?'history':tab==='audit'\?'audit':'detail'/);
  assert.match(s,/const history=document\.getElementById\('servisHistoryPanel'\)/);
  assert.match(s,/if\(next==='history'\)Servis\.renderEditHistoryTab\(\)/);
@@ -42,7 +42,7 @@ test('S1905: modal production punya panel History yang terpisah',()=>{
 });
 
 test('S1905: editHistory menyimpan actual changes, bukan daftar field hard-coded',()=>{
- const s=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+ const s=require('./helpers/carNotesSource').readServisMain();
  assert.match(s,/const _editAuditFieldLabels=\{/);
  assert.match(s,/const _changes=_changedAuditFields\.map\(field=>\(\{field,label:/);
  assert.match(s,/from:_editAuditBefore\[field\]\?\?null,to:s\[field\]\?\?null/);
@@ -50,7 +50,7 @@ test('S1905: editHistory menyimpan actual changes, bukan daftar field hard-coded
 });
 
 test('S1905: renderer audit menampilkan perubahan from → to',()=>{
- const s=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+ const s=require('./helpers/carNotesSource').readServisMain();
  assert.match(s,/const changes=Array\.isArray\(h&&h\.changes\)\?h\.changes:\[\]/);
  assert.match(s,/const detail=changes\.length\?changes\.map/);
  assert.match(s,/escapeHtml\(from\).*escapeHtml\(to\)/s);

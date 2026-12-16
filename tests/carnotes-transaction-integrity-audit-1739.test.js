@@ -36,7 +36,7 @@ test('Car Notes service save delegates to canonical Servis.save only once',()=>{
 });
 
 test('Car Notes service edit/delete keep Finance linkage contract',()=>{
-  const src=read('modules/vehicle/servis.js');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/P10 FIX: transaksi Finance tertaut bisa hilang lebih dulu/);
   assert.match(src,/s\.txLinkId=repairTxId;/);
   assert.match(src,/const deletedTxId=s\.txLinkId/);

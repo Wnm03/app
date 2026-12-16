@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 
-const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 const bulkSrc=fs.readFileSync(path.join(__dirname,'../modules/vehicle/service-history-bulk-identity-editor.js'),'utf8');
 const reminderStart=src.indexOf('renderEditReminderTab(){');
 const historyStart=src.indexOf('renderEditHistoryTab(){');

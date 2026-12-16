@@ -4,7 +4,7 @@ const fs=require('fs');
 
 test('S1840 service-SOT gate recognizes the real reminder picker method declaration',()=>{
   const gate=fs.readFileSync('scripts/service-sot-integrity-gate.js','utf8');
-  const servis=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const servis=require('./helpers/carNotesSource').readServisMain();
   assert.match(servis,/async\s+chooseReminderAction\s*\(/);
   assert.match(gate,/chooseReminderAction/);
 });

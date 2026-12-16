@@ -12,7 +12,7 @@ test('S2724: history summary does not invent a replacement action for missing le
 });
 
 test('S2724: reminder history fallback does not classify missing actionType as ganti', () => {
-  const src = read('modules/vehicle/servis.js');
+  const src = require('./helpers/carNotesSource').readServisMain();
   assert.match(src, /!resetFilter\|\|String\(log\s*&&\s*log\.actionType\s*\|\|\s*''\)===resetFilter/);
   assert.doesNotMatch(src, /\(log\.actionType\s*\|\|\s*'ganti'\)===resetFilter/);
 });

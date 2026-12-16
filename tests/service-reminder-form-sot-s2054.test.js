@@ -25,7 +25,7 @@ test('S2054 detects category/component mismatch instead of inventing a second id
   assert.equal(a.ok,false);assert.ok(a.issues.includes('category-component-mismatch'));
 });
 test('S2054 chooseReminderAction opens the existing service form instead of directly creating a parallel reminder log',()=>{
-  const source=fs.readFileSync(path.join(__dirname,'..','modules','vehicle','servis.js'),'utf8');
+  const source=require('./helpers/carNotesSource').readServisMain();
   const i=source.indexOf('async chooseReminderAction(catId)');
   const block=source.slice(i,source.indexOf('async markServiced(catId,actionType,opts)',i));
   assert.match(block,/Servis\.openReminderServiceForm\(catId,choices\[idx\]\.value,conditionResult\)/);

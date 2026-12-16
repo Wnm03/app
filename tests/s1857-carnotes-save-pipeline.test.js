@@ -14,14 +14,14 @@ test('S1857: save() accepts scoped finance mutation options',()=>{
 });
 
 test('S1857: Servis save/mark/delete use targeted finance scope',()=>{
-  const s=read('modules/vehicle/servis.js');
+  const s=require('./helpers/carNotesSource').readServisMain();
   assert.match(s,/save\(\{domain:'servis',financeMutation:!!_postCommitFinanceEvent/);
   assert.match(s,/save\(\{domain:'servis',financeMutation:!!entry\.txLinkId,accountIds:entry\.txLinkId\?\[entry\.accountId\]:\[\]\}\)/);
   assert.match(s,/save\(\{domain:'servis',financeMutation:!!deletedTxId,accountIds:_deletedAccountId\?/);
 });
 
 test('S1857: Servis rollback no longer serializes entire domain arrays',()=>{
-  const s=read('modules/vehicle/servis.js');
+  const s=require('./helpers/carNotesSource').readServisMain();
   assert.doesNotMatch(s,/servisLogs:Array\.isArray\(D\.servisLogs\)\?JSON\.stringify\(D\.servisLogs\):null/);
   assert.doesNotMatch(s,/transactions:Array\.isArray\(D\.transactions\)\?JSON\.stringify\(D\.transactions\):null/);
   assert.match(s,/_markStockBefore/);
@@ -34,6 +34,6 @@ test('S1857: Car Notes mutation refresh is scoped to active service UI',()=>{
   assert.match(h,/if\(tab==='servis'\)/);
   assert.match(h,/renderServiceIntegrityCard/);
   assert.match(h,/renderServisList/);
-  const s=read('modules/vehicle/servis.js');
+  const s=require('./helpers/carNotesSource').readServisMain();
   assert.match(s,/refreshCarNotesAfterMutation\(\{stock:/);
 });

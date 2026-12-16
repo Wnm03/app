@@ -26,7 +26,7 @@ test('S1810: komponen rem kondisional default ke periksa namun menyediakan ganti
   const v=SERVICE_CHECKLIST_GROUPS.flatMap(g=>g.items);
   for(const id of ['kampas-rem-depan','kampas-rem-belakang','cakram-rem-depan','kaliper-rem-depan','master-rem-reservoir','tromol-rem-belakang']) {
     const it=v.find(x=>x.id===id); assert.ok(it);
-    assert.deepEqual(ServisChecklist._validActionTypesFor(it),['periksa','ganti']);
+    assert.deepEqual(ServisChecklist._validActionTypesFor(it),/^(kampas|cakram)-rem-/.test(id)?['periksa','ganti','bersih']:['periksa','ganti']); /* S3383: kampas/cakram boleh bersih */
   }
 });
 
@@ -45,7 +45,7 @@ test('S1810: rekomendasi generik tidak lagi membuat komponen Kampas Rem generik'
 test('S1810: tindakan servis sekarang ditampilkan pada kartu checklist sebagai satu SOT',()=>{
   const fs=require('node:fs'),path=require('node:path');
   const modal=fs.readFileSync(path.join(__dirname,'..','modules/shared/modals.js'),'utf8');
-  const servis=fs.readFileSync(path.join(__dirname,'..','modules/vehicle/servis.js'),'utf8');
+  const servis=require('./helpers/carNotesSource').readServisMain();
   assert.ok(modal.includes('id=\\"servisChecklistPanel\\"'));
   assert.ok(servis.includes('data-action=\"Servis.setServiceChecklistAction\"'));
   assert.ok(servis.includes("v==='periksa'?"));

@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 
 const root=path.join(__dirname,'..');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const ui=fs.readFileSync(path.join(root,'modules/vehicle/sparepart-servis-ui.js'),'utf8');
 const catalogUI=fs.readFileSync(path.join(root,'modules/vehicle/vehicle-catalog-ui.js'),'utf8');
 const ocr=fs.readFileSync(path.join(root,'modules/shared/scan-ocr.js'),'utf8');

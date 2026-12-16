@@ -61,7 +61,7 @@ function extractMethodBody(source,name){
     _serviceChecklistMasterCategoryIds:['servis-mesin','sistem-pengereman','roda'],
   };
 
-  const servisSrc=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const servisSrc=require('./helpers/carNotesSource').readServisMain();
   const body=extractMethodBody(servisSrc,'renderServiceChecklist');
   const fn=vm.runInContext(`(function renderServiceChecklist(){${body}})`,ctx);
 
@@ -101,7 +101,7 @@ function extractMethodBody(source,name){
   ctx.curVehicleId='veh-1';
   ctx.Servis={_serviceChecklistMasterCategoryIds:[]};
 
-  const servisSrc=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const servisSrc=require('./helpers/carNotesSource').readServisMain();
   const body=extractMethodBody(servisSrc,'renderServiceChecklist');
   const fn=vm.runInContext(`(function renderServiceChecklist(){${body}})`,ctx);
 

@@ -54,7 +54,7 @@ test('TxServis renderer uses the same defensive group-items contract',()=>{
 // Static contract: production renderer must consume the defensive API rather
 // than directly assuming wrapper.group.items exists.
 test('service renderer uses defensive itemsOfGroup contract',()=>{
-  const src=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/ServisChecklist\.itemsOfGroup\(group\)/);
   assert.doesNotMatch(src,/groups\.reduce\(\(n,g\)=>n\+g\.items\.length/);
 });

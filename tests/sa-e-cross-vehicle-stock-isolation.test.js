@@ -19,10 +19,8 @@ test('SA-E: Finance→Stok __new__ lookup and creation stay vehicle-scoped', () 
 });
 
 test('SA-E: Service prefill never selects stock outside active vehicle scope', () => {
-  const src = read('modules/vehicle/servis.js');
-  assert.match(src, /const vehicleIdPrefill=curVehicleId;/);
-  assert.match(src, /const visibleStock=(?:\(D\.partsStock\|\|\[\]\)|servisPartsStockRead\(\))\.filter\(p=>\{/);
-  assert.match(src, /Sparepart\.isPartForVehicle\(p,vehicleIdPrefill\)/);
-  assert.match(src, /!p\.vehicleId\|\|String\(p\.vehicleId\)===String\(vehicleIdPrefill\)/);
-  assert.match(src, /const matchStock=visibleStock\.find\(/);
+  // S3387: prefill tidak lagi memilih stok sama sekali.
+  const src = require('./helpers/carNotesSource').readServisMain();
+  assert.doesNotMatch(src, /populatePartSelect\(matchStock/);
 });
+

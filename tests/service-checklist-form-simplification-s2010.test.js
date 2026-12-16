@@ -5,7 +5,7 @@ const path=require('path');
 
 const root=path.resolve(__dirname,'..');
 const modal=fs.readFileSync(path.join(root,'modules/shared/modals.js'),'utf8');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 
 test('S2010 form: kategori/komponen/jenis servis tidak lagi tampil sebagai selector duplikat di atas checklist',()=>{
   const i=modal.indexOf('id=\\"servisModal\\"');

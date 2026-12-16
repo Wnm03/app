@@ -53,7 +53,7 @@ test('S1811 audit catches generic brake and invalid history linkage',()=>{
 });
 
 test('S1811 UI contracts expose date reminder, manual picker, result and per-component notes',()=>{
-  const servis=fs.readFileSync(path.join(__dirname,'..','modules/vehicle/servis.js'),'utf8');
+  const servis=require('./helpers/carNotesSource').readServisMain();
   const servisB=fs.readFileSync(path.join(__dirname,'..','modules/vehicle/servis-b.js'),'utf8');
   const servisAll=servis+'\n'+servisB;
   const modal=fs.readFileSync(path.join(__dirname,'..','modules/shared/modals.js'),'utf8');

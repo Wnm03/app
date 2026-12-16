@@ -2,11 +2,11 @@
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('fs');const vm=require('vm');
 
 test('S2001 source: history stores catalog snapshots separately from live refs',()=>{
- const s=fs.readFileSync('modules/vehicle/servis.js','utf8');
+ const s=require('./helpers/carNotesSource').readServisMain();
  assert.match(s,/catalogPartSnapshots/);assert.match(s,/await VehicleCatalog\.getById\(_ref\.catalogId\)/);assert.match(s,/intervalKmAtService/);
 });
 test('S2002 source: create path derives deterministic per-component idempotency keys and blocks duplicates',()=>{
- const s=fs.readFileSync('modules/vehicle/servis.js','utf8');
+ const s=require('./helpers/carNotesSource').readServisMain();
  assert.match(s,/_rowIdempotencyKeys/);assert.match(s,/const _existingIdempotencyKeys=new Set\(\)/);assert.match(s,/_existingIdempotencyKeys\.has/);assert.match(s,/idempotencyKey=_rowIdempotencyKeys/);
 });
 test('S2002 idempotency SOT supports multi-component identity',()=>{

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const ROOT=path.join(__dirname,'..');
-const src=fs.readFileSync(path.join(ROOT,'modules/vehicle/servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 
 test('S2006 identity editor does not reassign a const DOM variable',()=>{
   assert.match(src,/let box=document\.getElementById\('serviceChecklistIdentityEditor'\);if\(box\)box\.remove\(\);/);

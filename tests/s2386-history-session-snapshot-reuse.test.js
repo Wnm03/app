@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../modules/vehicle/servis.js'), 'utf8');
+const source = require('./helpers/carNotesSource').readServisMain();
 
 test('S2386: component entry resolver accepts a prefiltered session snapshot', () => {
   assert.match(source, /_historySessionComponentEntries\(sessionId,sourceRows\)\{[\s\S]*?const rows=Array\.isArray\(sourceRows\)\?sourceRows:Servis\._historySessionRows\(sessionId\);/);

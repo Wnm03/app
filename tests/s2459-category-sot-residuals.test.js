@@ -27,7 +27,7 @@ test('S2459 canonical duplicate remap updates stock and service references',()=>
 });
 
 test('S2459 service entry cannot mutate a global category as the active vehicle owner',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'..','modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/String\(matched\.vehicleId\|\|''\)!==String\(curVehicleId\)/);
   assert.match(src,/syncLegacyCategoryProjection\(_scoped,'service-entry-scope'\)/);
   assert.match(src,/updateServiceCategory\(curVehicleId,matched\.id,\{intervalKm\}\)/);

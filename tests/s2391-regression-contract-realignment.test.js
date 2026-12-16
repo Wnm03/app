@@ -25,14 +25,15 @@ test('S2391 GROUP_B pin is refreshed to the measured source payload', () => {
   // S3295: +1 modules/shared/restore-progress.js (eager; dibaca saat boot).
   // S3210: +1 saldo-negatif-alert.js (peringatan akun kas bersaldo minus)
   // S3378: -7 modules/vehicle/ride-*.js dipindah ke RIDE_FEATURE_SCRIPTS (lazy); 358 -> 351.
-  assert.equal(files.length, 351);
+  // S3386: +1 modules/vehicle/servis-c.js (delete + mark-serviced cluster split from servis.js); 351 -> 352.
+  assert.equal(files.length, 352);
   // S3216: +1 a11y-enhancer.js (judul h1, baris klik dapat difokus keyboard, theme-color mengikuti tema)
   assert.equal(new Set(files).size, files.length);
   assert.ok(files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0) > 0);
 });
 
 test('S2391 stock lookup retains single-pass vehicle-scoped matching', () => {
-  const s = read('modules/vehicle/servis.js');
+  const s = require('./helpers/carNotesSource').readServisMain();
   assert.match(s, /findMatchingStockByCatalogId\(catalogId,vehicleId\)/);
   assert.match(s, /_scopedCount\+\+;if\(_scopedCount===1\)_singleScoped=p/);
   assert.match(s, /_scopedCount>1\)return _exactScoped\|\|null/);
@@ -40,14 +41,14 @@ test('S2391 stock lookup retains single-pass vehicle-scoped matching', () => {
 });
 
 test('S2391 idempotency guard uses a Set index before duplicate rejection', () => {
-  const s = read('modules/vehicle/servis.js');
+  const s = require('./helpers/carNotesSource').readServisMain();
   assert.match(s, /const _existingIdempotencyKeys=new Set\(\)/);
   assert.match(s, /_existingIdempotencyKeys\.has/);
   assert.match(s, /Pengerjaan servis yang sama sudah tersimpan/);
 });
 
 test('S2391 batch rollback scopes removed logs to the current batch and defers save', () => {
-  const s = read('modules/vehicle/servis.js');
+  const s = require('./helpers/carNotesSource').readServisMain();
   assert.match(s, /_rollbackLog\.batchId===batchId/);
   assert.match(s, /_batchDeferSave:true/);
   assert.ok(s.indexOf("save({domain:'servis',financeMutation:") < s.indexOf('for(const entry of results){'));

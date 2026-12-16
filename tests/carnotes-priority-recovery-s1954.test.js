@@ -50,7 +50,7 @@ test('maintenanceHealth marks KM-due component as JATUH_TEMPO',()=>{
 });
 
 test('legacy service contracts remain present after cumulative recovery',()=>{
-  const servis=require('fs').readFileSync(path.join(ROOT,'modules/vehicle/servis.js'),'utf8');
+  const servis=require('./helpers/carNotesSource').readServisMain();
   const checklist=require('fs').readFileSync(path.join(ROOT,'modules/vehicle/servis-checklist.js'),'utf8');
   for(const name of ['syncServiceFormFromChecklist','syncChecklistFromServiceForm','onServiceConditionNoteChange','renderEditHistoryTab','resolveServiceSOT','validateServiceSOTIntegrity']) assert.match(servis,new RegExp('(?:^|\\n)'+name+'\\('));
   for(const name of ['setActionTypeByItemId','setConditionResultByItemId','setConditionNoteByItemId','findCheckedItemForService']) assert.match(checklist,new RegExp(name+'\\('));

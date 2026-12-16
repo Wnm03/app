@@ -24,7 +24,7 @@ test('S2690: empty odometer keeps legacy numeric fallback without treating inval
 });
 
 test('S2690: reminder mutation wraps every prompt in a guard-clearing finally',()=>{
-  const s=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const s=require('./helpers/carNotesSource').readServisMain();
   const start=s.indexOf('async markServiced(catId,actionType,opts)');
   const end=s.indexOf('async markServicedBatch(items)',start);
   assert.ok(start>=0&&end>start);
@@ -34,7 +34,7 @@ test('S2690: reminder mutation wraps every prompt in a guard-clearing finally',(
 });
 
 test('S2690: reminder stock mutation is inside rollback boundary and rejected save fails closed',()=>{
-  const s=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const s=require('./helpers/carNotesSource').readServisMain();
   const start=s.indexOf('async markServiced(catId,actionType,opts)');
   const end=s.indexOf('async markServicedBatch(items)',start);
   const body=s.slice(start,end);
@@ -55,7 +55,7 @@ test('S2690: unknown odometer is stored as unknown and cannot create a false 0-k
 });
 
 test('S2690: reminder records unknown odometer explicitly instead of using getVehicleKm() zero fallback',()=>{
-  const s=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const s=require('./helpers/carNotesSource').readServisMain();
   const start=s.indexOf('async markServiced(catId,actionType,opts)');
   const end=s.indexOf('async markServicedBatch(items)',start);
   const body=s.slice(start,end);

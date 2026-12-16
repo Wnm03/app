@@ -35,7 +35,7 @@ test('Car Notes Theme Pro rollback: no Pro UI layer, mockup presenter, or Pro ro
 
 test('Car Notes rollback preserves canonical Servis business logic and current performance wiring', () => {
   const core = read('modules/vehicle/vehicle-core.js');
-  const servis = read('modules/vehicle/servis.js');
+  const servis = require('./helpers/carNotesSource').readServisMain();
   const renderB = read('modules/shared/modules-render-b.js');
 
   assert.match(core, /function setCnTab\(/);

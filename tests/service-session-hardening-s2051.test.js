@@ -25,4 +25,4 @@ test('S2051 recovery journal captures new-stock IDs from pending payload',()=>{a
 
 const recovery=fs.readFileSync(path.join(root,'modules/vehicle/service-session-recovery-s2050.js'),'utf8');
 test('S2051 committed journal runs reconciliation before clearing',()=>{assert.match(recovery,/state==='COMMITTED'/);assert.match(recovery,/ServiceSessionReconcileS2051/);assert.match(recovery,/reconcileJournal/);});
-test('S2051 category OFF is a true remove operation',()=>{const svc=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');assert.match(svc,/category OFF means its checklist components are OFF/);assert.match(svc,/\['_checked','_results','_conditionNotes','_notApplicable','_costs','_intervalOverrides','_catalogPartRefs','_stockPartRefs','_photoRefs','_executionStatus'\]/);});
+test('S2051 category OFF is a true remove operation',()=>{const svc=require('./helpers/carNotesSource').readServisMain();assert.match(svc,/category OFF means its checklist components are OFF/);assert.match(svc,/\['_checked','_results','_conditionNotes','_notApplicable','_costs','_intervalOverrides','_catalogPartRefs','_stockPartRefs','_photoRefs','_executionStatus'\]/);});

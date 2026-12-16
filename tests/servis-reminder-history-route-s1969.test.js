@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 
-const src=fs.readFileSync(path.join(__dirname,'..','modules/vehicle/servis.js'),'utf8');
+const src=require('./helpers/carNotesSource').readServisMain();
 
 test('S1969 Riwayat pada Pengingat memilih service-log SOT lalu membuka editor yang sama di tab Riwayat',()=>{
   assert.match(src,/openHistoryFromReminder\(categoryId,componentId\)\{/);

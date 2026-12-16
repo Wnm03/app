@@ -36,12 +36,12 @@ test('S1986 restoreCreateModalGeometry clears every Edit-only sheet override',()
 });
 
 test('S1986 openModal branches geometry by mode: Edit normalize, Create restore',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/if\(Servis\.editId!==null\)\{\s*Servis\._normalizeEditModalGeometry\(\)/);
 });
 
 test('S1986 contract: Create path cannot unconditionally normalize Edit geometry',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/else\{\s*Servis\._restoreCreateModalGeometry\(\);\s*\}/);
   assert.doesNotMatch(src,/openModal\('servisModal'\);\s*Servis\._normalizeEditModalGeometry\(\);/);
   assert.match(src,/_restoreCreateModalGeometry\(\)/);

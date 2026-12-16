@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const servis = fs.readFileSync(path.join(root, 'modules/vehicle/servis.js'), 'utf8');
+const servis = require('./helpers/carNotesSource').readServisMain();
 const modals = fs.readFileSync(path.join(root, 'modules/shared/modals.js'), 'utf8');
 
 function extractMethod(source, name) {

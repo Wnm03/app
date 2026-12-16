@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('fs');
 const path=require('path');
 const root=path.join(__dirname,'..');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 
 test('S1967 visible canonical selectors are synchronized whenever the service form opens',()=>{
   assert.match(servis,/ServiceInputCatalog\.populateComponentSelect\(compEl,master,selectedComponentId\|\|''\);[\s\S]*?Servis\.syncVisibleServiceSotSelectors\(\);/);

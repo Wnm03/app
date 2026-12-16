@@ -141,7 +141,7 @@ function loadSource(files,globals={},exports=[]){
     // are loaded immediately after it in production. Mirror that contract in
     // isolated test harnesses so tests never exercise a half-loaded Servis API.
     if(file==='modules/vehicle/servis.js'){
-      for(const extra of ['modules/vehicle/servis-ui-filters-parts-s2520.js','modules/vehicle/servis-checklist-ui-s2520.js','modules/vehicle/servis-b.js']){
+      for(const extra of ['modules/vehicle/servis-ui-filters-parts-s2520.js','modules/vehicle/servis-checklist-ui-s2520.js','modules/vehicle/servis-c.js','modules/vehicle/servis-b.js']){
         if(files.includes(extra) || !fs.existsSync(path.resolve(process.cwd(),extra))) continue;
         const extraSrc=fs.readFileSync(path.resolve(process.cwd(),extra),'utf8');
         vm.runInContext(extraSrc,ctx,{filename:extra});

@@ -74,7 +74,7 @@ test('S2433: resolveServisCatForVehicle tahan beda tipe id (angka vs string)', (
 });
 
 test('S2433: UI menampilkan tombol tindakan walau item belum dicentang + mode otomatis/manual', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'modules/vehicle/servis.js'), 'utf8');
+  const src = require('./helpers/carNotesSource').readServisMain();
   assert.doesNotMatch(src, /const actions=checked&&valid\.length>1\?/);
   assert.match(src, /setServiceChecklistActionAuto/);
   assert.match(src, /Otomatis \(rusak → ganti\)/);

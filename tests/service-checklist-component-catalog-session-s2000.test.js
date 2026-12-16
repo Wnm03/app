@@ -63,7 +63,7 @@ test('S2000: unset catalog part tidak membuat mapping palsu',()=>{
 });
 
 test('S2000: save path menggunakan catalogPartRefs per row dan satu sessionId',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/const _rowCatalogRefs=Array\.isArray\(_row\.catalogPartRefs\)/);
   assert.match(src,/serviceJobId:_serviceSessionId/);
   assert.match(src,/checklistItemId:_row\.itemId\|\|null/);
@@ -72,7 +72,7 @@ test('S2000: save path menggunakan catalogPartRefs per row dan satu sessionId',(
 });
 
 test('S2000: history filter has explicit pengerjaan/session and component controls',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   assert.match(src,/setServiceHistorySessionFilter\(sessionId\)/);
   assert.match(src,/setServiceHistoryComponentFilter\(componentId\)/);
 });

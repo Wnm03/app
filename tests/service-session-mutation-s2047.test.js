@@ -27,7 +27,7 @@ test('S2047 empty checklist removes whole session and finance transaction',async
 test('S2047 replacement is remove+add at row identity level',async()=>{const ctx=load(),ctx0=seed(ctx);await ctx.ServiceSessionMutationS2047.reconcileAfterSave(ctx0,[c('A',100),c('D',300)]);const ids=ctx.D.servisLogs.map(r=>r.serviceComponentId);assert.deepEqual(ids.sort(),['A','D']);assert.ok(!ctx.D.servisLogs.some(r=>r.id==='r2'));});
 const ui=fs.readFileSync(path.join(root,'modules/vehicle/servis-b.js'),'utf8');
 test('S2047 History exposes explicit session checklist edit affordance',()=>{assert.match(ui,/Edit Checklist Sesi/);assert.match(ui,/data-action="openServisModal"/);});
-const svc=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const svc=require('./helpers/carNotesSource').readServisMain();
 test('S2047 category OFF clears checked component state and allows empty session payload',()=>{assert.match(svc,/ServisChecklist\.itemsOfGroup\(group\)/);assert.match(svc,/category OFF means its checklist components are OFF/);assert.match(svc,/_checked/);assert.match(svc,/toLogPayload/);});
 console.log('S2047 service session mutation tests: PASS');
 

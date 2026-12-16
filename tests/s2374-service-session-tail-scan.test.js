@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const source = fs.readFileSync(path.join(__dirname, '../modules/vehicle/servis.js'), 'utf8');
+const source = require('./helpers/carNotesSource').readServisMain();
 
 test('S2374: new-session catalog snapshot and link passes scan only the appended log tail', () => {
   assert.equal((source.match(/const _newSessionLogStartIndex=\(Array\.isArray\(D\.servisLogs\)\?D\.servisLogs\.length:0\);/g) || []).length, 1,

@@ -1,5 +1,5 @@
 const assert=require('assert');const fs=require('fs');const path=require('path');
-const servis=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+const servis=require('./helpers/carNotesSource').readServisMain();
 const modals=fs.readFileSync(path.join(__dirname,'../modules/shared/modals.js'),'utf8');
 assert.match(servis,/tab==='history'\?'history':tab==='audit'\?'audit':'detail'/);
 assert.match(servis,/Servis\.renderEditHistoryTab\(\)/);

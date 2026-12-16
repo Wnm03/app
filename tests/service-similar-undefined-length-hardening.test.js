@@ -24,7 +24,7 @@ function extractMethod(source,name){
 }
 
 test('service item suggestion renderer treats malformed getItemSuggestions() as empty list',()=>{
-  const src=fs.readFileSync('modules/vehicle/servis.js','utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   const body=extractMethod(src,'onItemInputSuggest');
   const box={style:{display:''},innerHTML:''};
   const item={value:'servis'};

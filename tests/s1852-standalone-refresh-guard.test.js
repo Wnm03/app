@@ -16,7 +16,7 @@ for(const file of [
 // scoped mutations are refreshed directly via the guarded refreshCarNotesAfterMutation()
 // helper instead (see PATCH-README-S1857-CARNOTES-SAVE-PERFORMANCE.md point 1).
 test('S1852/S1857 standalone safety: modules/vehicle/servis.js guards refreshCarNotesAfterMutation',()=>{
- const s=fs.readFileSync('modules/vehicle/servis.js','utf8');
+ const s=require('./helpers/carNotesSource').readServisMain();
  assert.match(s,/if\(typeof refreshCarNotesAfterMutation===['"]function['"]\)refreshCarNotesAfterMutation/);
 });
 test('S1852 perf telemetry catch is not an empty catch block',()=>{

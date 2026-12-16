@@ -61,7 +61,7 @@ test('S2012 regression: clean-only component interval resets from latest bersih,
 });
 
 test('S2012 regression: component-scoped reminder navigation carries session + component identity into History',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   const start=src.indexOf('openHistoryFromReminder(categoryId,componentId){');
   const end=src.indexOf('\nrenderServiceComponentFilter(beforeEl){',start);
   assert.ok(start>=0&&end>start);
@@ -73,7 +73,7 @@ test('S2012 regression: component-scoped reminder navigation carries session + c
 });
 
 test('S2012 regression: History presenter filters the displayed rows by the selected component identity',()=>{
-  const src=fs.readFileSync(path.join(__dirname,'../modules/vehicle/servis.js'),'utf8');
+  const src=require('./helpers/carNotesSource').readServisMain();
   const start=src.indexOf('renderEditHistoryTab(){');
   const end=src.indexOf('\ncreateHistoryAuditPackage(){',start);
   assert.ok(start>=0&&end>start);
