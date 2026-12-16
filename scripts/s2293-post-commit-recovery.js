@@ -7,7 +7,7 @@ const serviceOutbox=read('modules/vehicle/service-event-adapter.js');
 const financeOutbox=read('modules/finance/finance-event-outbox.js');
 const lifecycle=read('modules/vehicle/service-event-lifecycle.js');
 const serviceSot=read('modules/vehicle/service-event-sot.js');
-const servis=read('modules/vehicle/servis.js');
+const servis=read('modules/vehicle/servis.js')+'\n'+read('modules/vehicle/servis-c.js');
 const tx=read('modules/finance/transaksi-b.js');
 const checks=[];
 const ok=(name,pass)=>checks.push([name,!!pass]);

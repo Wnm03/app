@@ -664,6 +664,9 @@ const ServisChecklist = {
     if (!item) return base;
     const out = base.slice();
     ['periksa', 'ganti'].forEach(t => { if (!out.includes(t)) out.push(t); });
+    // S3383: kampas & cakram rem boleh dicatat "bersih" (dibersihkan tanpa diganti);
+    // tanpa ini tindakan bersih pada catatan impor ditimpa balik ke periksa saat dibuka/disimpan.
+    if (/^(kampas|cakram)-rem-/.test(String(item.id || '')) && !out.includes('bersih')) out.push('bersih');
     return out;
   },
 

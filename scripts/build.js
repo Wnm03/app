@@ -214,6 +214,8 @@ const GROUP_B = [
   'modules/vehicle/service-input-catalog.js',
   'modules/vehicle/service-history-component-identity-sot.js',
   'modules/vehicle/servis.js',
+  // S3386: delete + mark-serviced cluster split from servis.js; must load immediately after it (before s2036 and servis-b.js).
+  'modules/vehicle/servis-c.js',
   'modules/vehicle/service-history-checklist-edit-s2036.js',
   'modules/vehicle/service-history-multicategory-sync-s2037.js',
   'modules/vehicle/service-session-integrity-s2045.js',

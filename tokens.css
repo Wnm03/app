@@ -263,3 +263,44 @@ html body #page-carnotes .tx-item:has(>.u-flex>.tx-amount) .tx-del{flex:0 0 auto
 .ss-opt.is-selected{font-weight:700;color:var(--accent,#8c8cff)}
 .ss-opt.is-disabled{opacity:.45;cursor:not-allowed}
 .ss-empty{padding:16px 12px;text-align:center;color:var(--text2,#aaa);font-size:13px}
+
+/* S3384 — Checklist Komponen Servis: gaya dipindah dari inline ke kelas (hanya var() token => tema gelap/terang ikut).
+   Target sentuh 44px (--touch-min) untuk semua kontrol interaktif kartu; chip kategori dapat digeser + petunjuk. */
+html body .sc-head{margin-bottom:8px}
+html body .sc-cost-sum{margin-top:7px}
+html body .sc-empty{background:var(--surface3);border:1px dashed var(--border2);border-radius:12px;padding:12px;color:var(--text2);font-size:11px;line-height:1.6}
+html body .sc-session-cost{padding:10px;background:var(--accent-soft);border:1px solid var(--accent);border-radius:12px;font-size:11px}
+html body .sc-group{background:var(--surface3);border:1px solid var(--border2);border-radius:12px;padding:0 12px;margin-bottom:10px}
+html body .sc-group-sum{cursor:pointer;padding:11px 0;min-height:var(--touch-min,44px);box-sizing:border-box;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+html body .sc-row{padding:6px 0;border-bottom:1px solid var(--border2)}
+html body .sc-row-main{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+html body .sc-name{flex:1 1 128px;min-width:0}
+html body .sc-acts{display:flex;gap:4px;flex:none;margin-left:auto}
+html body .sc-row .sc-act,html body .sc-row .sc-toggle{padding:0;width:var(--touch-min,44px);min-width:var(--touch-min,44px);height:var(--touch-min,44px);min-height:var(--touch-min,44px);flex:none}
+html body .sc-row .sc-act.active{box-shadow:inset 0 0 0 2px var(--accent);background:var(--surface3)}
+html body .sc-mode{margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+html body .sc-row .sc-auto{padding:0 10px;min-height:var(--touch-min,44px)}
+html body .sc-row .sc-na{position:relative;padding:0 4px;min-width:0;min-height:0;height:auto;border:0;font-size:10px;display:inline-flex;gap:3px;align-items:center}
+html body .sc-row .sc-na::before{content:"";position:absolute;inset:-14px -8px} /* area sentuh 44px tanpa menambah tinggi baris */
+html body .sc-results{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
+html body .sc-row .sc-res{flex:1 0 auto;padding:0 10px;min-height:var(--touch-min,44px);font-size:11px}
+html body .sc-more{margin-top:6px}
+html body .sc-sub{margin-top:7px}
+html body .sc-sum{cursor:pointer;font-size:11px;font-weight:700;min-height:var(--touch-min,44px);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+html body .sc-note{margin-top:7px;font-size:11px}
+html body .sc-cost-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px 0}
+html body .sc-block{margin-top:7px}
+html body .sc-stock-qty{margin-top:5px}
+html body .sc-pad{padding:6px 0}
+html body .sc-row .sc-more .btn-sm,html body .sc-row .sc-sub .btn-sm{min-height:var(--touch-min,44px)}
+/* Chip Kategori Servis: satu baris, geser horizontal, petunjuk geser hanya bila ada yang tersembunyi */
+html body .sc-cat-title{font-size:11px;color:var(--text2);font-weight:700;margin-bottom:7px}
+html body .sc-cat-title-sub{font-weight:400}
+html body .sc-cat-wrap{position:relative}
+html body .sc-cat-scroll{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+html body .sc-cat-scroll::-webkit-scrollbar{display:none}
+html body .sc-cat-scroll .sc-cat-chip,html body #servisMasterCategoryChips.servis-category-chip-strip .sc-cat-scroll .sc-cat-chip{flex:none;white-space:nowrap;max-width:none;text-align:center;min-height:var(--touch-min,44px);padding:0 14px;font-size:11px} /* id-selector kedua menimpa aturan strip lama (min-height:40px) di modern-ui-layer.css */
+html body .sc-cat-wrap.sc-has-more::after{content:"";position:absolute;top:0;right:0;bottom:4px;width:28px;pointer-events:none;background:linear-gradient(to right,transparent,var(--surface,var(--surface2)))}
+html body .sc-cat-hint{display:none;font-size:10px;color:var(--text3);text-align:right;margin-top:2px}
+html body .sc-cat-wrap.sc-can-scroll + .sc-cat-hint{display:block}
+html body .sc-cat-status{font-size:11px;color:var(--text2);margin-top:7px}

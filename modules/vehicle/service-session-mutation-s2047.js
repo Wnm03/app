@@ -77,6 +77,41 @@
     if(rows.length===0)return [];
     return rows.map((r,i)=>{if(i===0){const src=ctx.selected||firstOriginal;['foto','conditionResult','conditionNote','catalogPartId','catalogPartQty','catalogPartOemCode','catalogPartLinkedStockId','catalogPartRefs','usedPartId','usedPartQty'].forEach(k=>{if(r[k]==null&&src[k]!=null)r[k]=clone(src[k]);});}return r;});
   }
+  /* S3384: catatan impor lama = SATU baris dengan checklist tertanam (tanpa sessionId). Saat disimpan ulang,
+   * checklist itu dipecah jadi satu baris per komponen. Bila komponen yang sama pada tanggal+KM+kendaraan+tindakan
+   * yang sama SUDAH punya baris tersendiri (hasil impor asli, sering membawa biaya & tautan transaksi), membuat baris
+   * baru akan menggandakan riwayat. Karena itu komponen tsb tidak dibuat ulang; baris aslinya tidak disentuh
+   * (biaya/tx tetap utuh, baseline pengingat sama). Hanya berlaku untuk pemecahan baris lama, bukan edit sesi normal. */
+  const lc=v=>str(v).toLowerCase();
+  const payloadComponentId=p=>lc(p&&(p.serviceComponentId||p.itemId||p.checklistItemId));
+  function linkedRefIds(rows){
+    const ids=new Set();
+    (Array.isArray(rows)?rows:[]).forEach(r=>(Array.isArray(r&&r.editHistory)?r.editHistory:[]).forEach(h=>(Array.isArray(h&&h.changes)?h.changes:[]).forEach(c=>{if(c&&c.type==='DEDUP'&&c.refId!=null)ids.add(str(c.refId));})));
+    return ids;
+  }
+  function dedupeAgainstStandalone(ctx,payload){
+    const list=Array.isArray(payload)?payload:[];
+    const original=Array.isArray(ctx&&ctx.originalRows)?ctx.originalRows:[];
+    const splittingLegacy=original.some(r=>r&&!str(r.sessionId)&&!str(r.serviceJobId)&&Array.isArray(r.checklist)&&r.checklist.length>1);
+    // S3384b: sesi hasil pemecahan membawa jejak DEDUP (refId baris asli). Komponen tsb ditampilkan tercentang saat edit
+    // (lihat Servis.openModal) dan di sini tetap tidak dibuat ulang selama kembarannya masih ada.
+    const linked=linkedRefIds(original);
+    if(!splittingLegacy&&!linked.size)return {payload:list,dropped:[]};
+    const logs=Array.isArray(data()&&data().servisLogs)?data().servisLogs:[];
+    const sessionIds=new Set(original.map(r=>str(r&&r.id)));
+    const dropped=[],kept=[];
+    list.forEach((p,i)=>{
+      const pid=payloadComponentId(p);
+      if(!pid||i===0){kept.push(p);return;} // baris pertama memakai id baris asli sesi; tidak pernah dibuang
+      const act=lc(p.actionType);
+      const twin=logs.find(r=>r&&!sessionIds.has(str(r.id))&&str(r.vehicleId)===str(ctx.vehicleId)
+        &&!str(r.sessionId)&&!str(r.serviceJobId)
+        &&str(r.date)===str(p.date||ctx.date)&&Number(r.km)===Number(p.km!=null?p.km:ctx.km)
+        &&lc(r.serviceComponentId||r.checklistItemId||r.itemId)===pid&&lc(r.actionType)===act);
+      if(twin&&(splittingLegacy||linked.has(str(twin.id))))dropped.push({key:key(p),refId:twin.id,already:linked.has(str(twin.id))});else kept.push(p);
+    });
+    return {payload:kept,dropped};
+  }
   function reconcileRows(ctx,payload){
     const logs=Array.isArray(data()&&data().servisLogs)?data().servisLogs:[];
     const vid=str(ctx.vehicleId),sid=str(ctx.sessionId);
@@ -151,14 +186,15 @@
     const oldStock=stockEntriesFromRows(ctx.originalRows,ctx.vehicleId);
     const currentBefore=(data().servisLogs||[]).filter(r=>r&&str(r.vehicleId)===str(ctx.vehicleId)&&str(r.sessionId||r.serviceJobId||r.id)===str(ctx.sessionId));
     const currentStock=stockEntriesFromRows(currentBefore,ctx.vehicleId);
-    const desiredRowsPreview=desiredRows(ctx,desiredPayload);
+    const _dd=dedupeAgainstStandalone(ctx,desiredPayload);const persistPayload=_dd.payload;
+    const desiredRowsPreview=desiredRows(ctx,persistPayload);
     const desiredStock=stockEntriesFromRows(desiredRowsPreview,ctx.vehicleId);
     const stockFingerprint=entries=>{const m=new Map();(Array.isArray(entries)?entries:[]).forEach(e=>{const id=str(e&&e.partId),q=Number(e&&e.qty);if(id&&Number.isFinite(q)&&q>0)m.set(id,(m.get(id)||0)+q);});return JSON.stringify([...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])));};
     if(g.Servis&&typeof g.Servis.replaceStockUsages==='function'&&stockFingerprint(currentStock)!==stockFingerprint(desiredStock)){
       const stockOk=await g.Servis.replaceStockUsages(currentStock,desiredStock);
       if(stockOk===false)throw new Error('SERVICE_SESSION_STOCK_RECONCILIATION_FAILED');
     }
-    const rowResult=reconcileRows(ctx,desiredPayload);
+    const rowResult=reconcileRows(ctx,persistPayload);
     const finance=consolidateFinance(ctx,rowResult.rows);
     const beforeIds=new Set(rowResult.before.map(r=>str(r.id)));
     rowResult.rows.forEach(r=>{
@@ -172,7 +208,7 @@
     rowResult.removedRows.forEach(r=>{if(g.ServiceEventLifecycle&&typeof g.ServiceEventLifecycle.remove==='function'){try{g.ServiceEventLifecycle.remove(r,{deletedTxId:r.txLinkId||null,categoryId:r.categoryId||null,vehicleId:r.vehicleId||null});}catch(_){void _;}}});
     if(rowResult.rows.length){
       const owner=rowResult.rows[0];
-      const changes=classification.added.map(x=>({type:'ADDED',component:x.key})).concat(classification.removed.map(x=>({type:'REMOVED',component:x.key})),classification.replaced.map(x=>({type:'REPLACED',component:x.key})));
+      const changes=classification.added.filter(x=>!_dd.dropped.some(d=>d.key===x.key)).map(x=>({type:'ADDED',component:x.key})).concat(classification.removed.map(x=>({type:'REMOVED',component:x.key})),classification.replaced.map(x=>({type:'REPLACED',component:x.key})),_dd.dropped.filter(x=>!x.already).map(x=>({type:'DEDUP',component:x.key,refId:x.refId})));
       if(changes.length){if(!Array.isArray(owner.editHistory))owner.editHistory=[];owner.editHistory.push({changedAt:new Date().toISOString(),changedBy:'self',scope:'service-session-checklist',changes});if(owner.editHistory.length>50)owner.editHistory=owner.editHistory.slice(-50);}
     }
     if(g.save)g.save({domain:'servis',financeMutation:true,accountIds:[...new Set(rowResult.rows.map(r=>r.accountId).filter(Boolean))]});

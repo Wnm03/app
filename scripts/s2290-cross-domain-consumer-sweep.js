@@ -3,7 +3,7 @@
 const fs=require('fs');
 const path=require('path');
 const root=path.resolve(__dirname,'..');
-const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8');
+const servis=fs.readFileSync(path.join(root,'modules/vehicle/servis.js'),'utf8')+'\n'+fs.readFileSync(path.join(root,'modules/vehicle/servis-c.js'),'utf8');
 const lifecycle=fs.readFileSync(path.join(root,'modules/vehicle/service-event-lifecycle.js'),'utf8');
 const adapter=fs.readFileSync(path.join(root,'modules/vehicle/service-event-adapter.js'),'utf8');
 const finance=fs.readFileSync(path.join(root,'modules/finance/finance-event-outbox.js'),'utf8');

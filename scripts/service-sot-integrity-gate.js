@@ -74,7 +74,7 @@ function main() {
     for (const token of ['SERVICE_CONDITION_RESULTS','recommendServiceAction','summarizeServiceHistory','isServiceComponentNotApplicable','auditServiceMaintenanceIntegrity']) {
       if (!guidance.includes(token)) fail(`guidance helper missing: ${token}`);
     }
-    const servis = read('modules/vehicle/servis.js') + '\n' + read('modules/vehicle/servis-b.js');
+    const servis = read('modules/vehicle/servis.js') + '\n' + read('modules/vehicle/servis-c.js') + '\n' + read('modules/vehicle/servis-b.js');
     if (!servis.includes('chooseReminderAction')) fail('reminder manual action picker missing');
     if (!servis.includes('conditionResult')) fail('condition result persistence missing');
     if (!servis.includes('conditionNote')) fail('per-component condition note missing');

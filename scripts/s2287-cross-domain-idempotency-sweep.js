@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path');
 const root=path.resolve(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const checks=[]; const ok=(n,c)=>checks.push([n,!!c]);
-const svc=read('modules/vehicle/servis.js');
+const svc=read('modules/vehicle/servis.js')+'\n'+read('modules/vehicle/servis-c.js');
 const session=read('modules/vehicle/service-session-mutation-s2047.js');
 const fin=read('modules/finance/finance-cross-entity-atomic.js');
 const out=read('modules/finance/finance-event-outbox.js');

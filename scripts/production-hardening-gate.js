@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const build=read('scripts/build.js');
 const car=read('car-notes.js');
-const servis=read('modules/vehicle/servis.js');
+const servis=read('modules/vehicle/servis.js')+'\n'+read('modules/vehicle/servis-c.js');
 if((servis.match(/^const\s+Servis\s*=\s*\{/gm)||[]).length!==1) throw new Error('Servis owner count != 1');
 if(/^const\s+Servis\s*=\s*\{/m.test(car)) throw new Error('car-notes.js still owns Servis');
 if(!/modules\/vehicle\/servis\.js/.test(build)) throw new Error('servis.js missing from build groups');

@@ -2,7 +2,7 @@
 const fs=require('fs'),path=require('path');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
-const servis=read('modules/vehicle/servis.js');
+const servis=read('modules/vehicle/servis.js')+'\n'+read('modules/vehicle/servis-c.js');
 const tx=read('modules/finance/transaksi-b.js');
 const session=read('modules/vehicle/service-session-mutation-s2047.js');
 const outbox=read('modules/vehicle/service-event-adapter.js');

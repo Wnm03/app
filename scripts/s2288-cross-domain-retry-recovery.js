@@ -6,7 +6,7 @@ const checks=[];const ok=(n,c)=>checks.push([n,!!c]);
 const atomic=read('modules/finance/finance-cross-entity-atomic.js');
 const outbox=read('modules/finance/finance-event-outbox.js');
 const helpers=read('modules/shared/features-helpers-global-security.js');
-const svc=read('modules/vehicle/servis.js');
+const svc=read('modules/vehicle/servis.js')+'\n'+read('modules/vehicle/servis-c.js');
 const txsvc=read('modules/finance/tx-servis.js');
 ok('atomic-snapshots-cross-domain-state',/function begin\(keys\)[\s\S]*?snapshot\[k\]=cloneValue\(d\[k\]\)/.test(atomic));
 ok('atomic-rolls-back-on-commit-failure',/catch\(e\)\{[\s\S]*?snapshot\[k\][\s\S]*?throw e;\n\s*\}\n\s*\},\n\s*rollbackAfterCommit/.test(atomic));

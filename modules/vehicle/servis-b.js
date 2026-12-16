@@ -230,6 +230,13 @@ return (typeof ServiceRuntimeProjectionSOT!=='undefined'&&ServiceRuntimeProjecti
 },
 
 _matchesActionTypeForReset(log,cat,actionTypeFilter,forReminder){
+/* S3384b: catatan impor lama = satu baris dengan checklist tertanam (tanpa sessionId). Tindakan baris itu (mis. 'ganti') bukan
+   tindakan tiap komponen; pakai tindakan entri checklist yang cocok dengan kategori. Tanpa ini kampas/cakram yang 'bersih'
+   terbaca 'ganti' sebelum catatan disimpan ulang, dan baseline berubah setelah disimpan. */
+if(log&&Array.isArray(log.checklist)&&log.checklist.length>1&&!(log.sessionId||log.serviceJobId)&&cat&&typeof servisLogMatchesCat==='function'){
+ const hit=log.checklist.find(e=>e&&e.actionType&&servisLogMatchesCat(Object.assign({},log,{checklist:null,item:e.itemName||log.item,serviceComponentId:e.serviceComponentId||e.itemId||null,categoryId:e.categoryId||null,masterCategoryId:e.masterCategoryId||log.masterCategoryId||null,actionType:e.actionType}),cat));
+ if(hit)log=Object.assign({},log,{actionType:hit.actionType});
+}
 const norm=value=>{const raw=String(value==null?'':value).trim().toLowerCase().replace(/[ _-]+/g,'');if(!raw)return'';if(['ganti','diganti','replace','replacement'].includes(raw))return'ganti';if(['pasang','pasangbaru','install','installed'].includes(raw))return'pasang';if(['overhaul','perbaiki','perbaikan','repair','rebuild'].includes(raw))return'overhaul';if(['periksa','cek','check','inspect','inspeksi'].includes(raw))return'periksa';if(['bersih','bersihkan','clean','cleaning'].includes(raw))return'bersih';if(['setel','setting','adjust','setelulang'].includes(raw))return'setel';return raw;};
 const effType=norm(log&&log.actionType);const resets=['ganti','pasang','overhaul'].includes(effType);
 // S2033: honor an explicit action filter before applying conditional reset rules.
@@ -661,6 +668,8 @@ const reminderBadgeParts=[];
 if(reminderSeverityCounts.lewat)reminderBadgeParts.push(`${reminderSeverityCounts.lewat} Terlewat`);
 if(reminderSeverityCounts.segera)reminderBadgeParts.push(`${reminderSeverityCounts.segera} Segera`);
 const reminderBadgeHtml=reminderBadgeParts.length?` <span class="red u-fw700 u-fs11" title="Jumlah part berstatus Terlewat/Jatuh tempo & Segera">(${reminderBadgeParts.join(' · ')})</span>`:'';
+/* S3380: baris "Terakhir ..." membuka kartu edit log yang SAMA dengan sumber teksnya (summarizeServiceHistory). */
+const _histRow=(row,label,extra)=>{const t=`${label}: ${escapeHtml(serviceHistorySnapshotText(row))}${escapeHtml(extra)}`;return row.id==null||row.id===''?`<div class="u-fs10 u-t2" style="margin-top:2px">${t}</div>`:`<button type="button" class="btn btn-ghost btn-sm btn-full u-fs11 u-flex u-jcb u-aic" style="min-height:44px;margin-top:4px;padding:4px 10px;gap:8px;text-align:left;white-space:normal" data-stop="1" data-action="openServisModal" data-args="${escapeHtml(JSON.stringify([row.id]))}"><span style="min-width:0">${t}</span><span aria-hidden="true">›</span></button>`;};
 card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg> Pengingat Servis per Part${reminderBadgeHtml} <span class="card-collapse-toggle" id="servisReminderCard-chev" data-action="toggleCardCollapse" data-args='["servisReminderCard","$event"]' aria-label="Buka/tutup bagian">▾</span></div><div class="card-collapse-body" id="servisReminderCard-cbody">`+(kmPerDay?`<div class="u-fs11 u-t2 u-mb10">📊 Estimasi tanggal dihitung dari rata-rata pemakaian ~${kmPerDay.toFixed(1)} km/hari (histori Catatan KM & BBM).</div>`:'')+(rows.length?Servis.reminderSeverityChipsHtml(reminderSeverityCounts):'')+(rfSeverity&&!displayRows.length&&rows.length?`<div class="u-fs12 u-t2" style="padding:8px 0">Tidak ada part dengan status ini pada kategori yang dipilih.</div>`:'')+(!rfSeverity&&!_remAll&&!listRows.length&&rows.length?`<div class="u-fs12 u-t2" style="padding:8px 0">✅ Tidak ada part yang perlu perhatian saat ini.</div>`:'')+`<div class="servis-reminder-list">`+shownRows.map(r=>`
       <div class="u-mb12">
         <div class="u-flex u-jcb u-aic u-fs12 u-mb4 u-pointer sv-tap" data-action="editSparepartFromReminder" data-args="${escapeHtml(JSON.stringify([r.cat.id]))}" title="Tap untuk edit kategori (berlaku semua kendaraan)">
@@ -668,7 +677,7 @@ card.innerHTML=`<div class="card-title"><svg class="ico" aria-hidden="true"><use
           <span class="${r.col} u-fw700">${r.msg}${r.estLabel}</span>
         </div>
         <div class="prog-bar"><div class="prog-fill ${r.col}" style="width:${r.pct}%"></div></div>
-        ${r.action?`<div class="u-fs11 u-fw700 u-cacc" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${r.recommendationReason?` title="${escapeHtml(r.recommendationReason)}"`:''}>👉 ${escapeHtml(r.action)}</div>`:''}${r.history&&r.history.lastInspected?`<div class="u-fs10 u-t2" style="margin-top:2px">🔍 Terakhir diperiksa: ${escapeHtml(serviceHistorySnapshotText(r.history.lastInspected))}${r.latestInspectionResult?` · ${escapeHtml(serviceConditionLabel(r.latestInspectionResult))}`:''}</div>`:''}${r.history&&r.history.lastReplaced?`<div class="u-fs10 u-t2" style="margin-top:2px">🔧 Terakhir diganti: ${escapeHtml(serviceHistorySnapshotText(r.history.lastReplaced))}</div>`:''}
+        ${r.action?`<div class="u-fs11 u-fw700 u-cacc" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"${r.recommendationReason?` title="${escapeHtml(r.recommendationReason)}"`:''}>👉 ${escapeHtml(r.action)}</div>`:''}${r.history&&r.history.lastInspected?_histRow(r.history.lastInspected,'🔍 Terakhir diperiksa',r.latestInspectionResult?' · '+serviceConditionLabel(r.latestInspectionResult):''):''}${r.history&&r.history.lastReplaced?_histRow(r.history.lastReplaced,'🔧 Terakhir diganti',''):''}${r.history&&r.history.lastCleaned?_histRow(r.history.lastCleaned,'🧽 Terakhir dibersihkan',''):''}
         ${r.dueLabel?`<div class="u-fs11 u-t2" style="margin-top:2px">📅 ${escapeHtml(r.dueLabel)}</div>`:''}
         
         <div class="u-flex u-jcb u-aic" style="margin-top:2px;gap:8px;flex-wrap:wrap">
