@@ -36,6 +36,32 @@ function ensureVehicleCatalogFeatureScripts() {
 if (typeof window !== 'undefined') window.ensureVehicleCatalogFeatureScripts = ensureVehicleCatalogFeatureScripts;
 
 
+// S3378: modul Ride (tab Mobil > Jalan) dimuat on-demand; urutan = urutan lama di GROUP_B. Satu-satunya pemanggil di luar
+// cluster (modules-render-b.js, cabang 'jalan') sudah memakai guard typeof RideUI dan kini memanggil loader ini.
+const RIDE_FEATURE_SCRIPTS = [
+  'modules/vehicle/ride-activity-metrics.js',
+  'modules/vehicle/ride-gps-recorder.js',
+  'modules/vehicle/ride-storage.js',
+  'modules/vehicle/ride-ui.js',
+  'modules/vehicle/ride-map.js',
+  'modules/vehicle/ride-history.js',
+  'modules/vehicle/ride-vehicle-integration.js',
+];
+let _rideFeatureLoadPromise = null;
+function ensureRideFeatureScripts() {
+  if (typeof RideUI !== 'undefined') return Promise.resolve(true);
+  if (_rideFeatureLoadPromise) return _rideFeatureLoadPromise;
+  _rideFeatureLoadPromise = (async () => {
+    for (const src of RIDE_FEATURE_SCRIPTS) await _loadScriptOnce(src);
+    return true;
+  })().catch((err) => {
+    _rideFeatureLoadPromise = null;
+    throw err;
+  });
+  return _rideFeatureLoadPromise;
+}
+if (typeof window !== 'undefined') window.ensureRideFeatureScripts = ensureRideFeatureScripts;
+
 // S2258: Honda PDF catalog/import pipeline is feature-only. Keep the complete
 // dependency order behind the existing CSP-aware loader so no PDF module is
 // resident in GROUP_B until the catalog/import feature is actually opened.
@@ -328,6 +354,7 @@ function offlineWarmUrls() {
   [
     VEHICLE_CATALOG_FEATURE_SCRIPTS, HONDA_PDF_FEATURE_SCRIPTS, DATA_HEALTH_FEATURE_SCRIPTS,
     LAPORAN_EXPORT_FEATURE_SCRIPTS, LAPORAN_LENGKAP_FEATURE_SCRIPTS, SHOP_PDF_IMPORT_FEATURE_SCRIPTS,
+    RIDE_FEATURE_SCRIPTS,
   ].forEach((group) => group.forEach((src) => add(src)));
   OFFLINE_WARM_LEGACY_LAZY.forEach((src) => add(src));
   return urls;

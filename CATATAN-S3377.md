@@ -1,48 +1,50 @@
 # kw-ui-fix-s3377 — catatan serah terima (kumulatif sejak baseline app-main_7)
 
-Tes penuh: 11920 lulus / 0 gagal / 4 skip. styles.css 179949 B, pwa-ui-layer.css 14977 B, modern-ui-layer.css 127534 B (<128000; sisa 466 B), text-polish.css 712 B (berkas baru, anggaran 3000 B).
-Isi zip = semua file berubah sejak baseline asli (tanpa backups/). Riwayat: CATATAN-S3374/3375/3376.md.
+Tes penuh: 11920 lulus / 0 gagal / 4 skip. styles.css 179949 B, pwa-ui-layer.css 14977 B, modern-ui-layer.css 127533 B (<128000; sisa 467 B).
+Zip = semua file berubah vs ekstrak baseline segar (43 file, tanpa backups/). Riwayat: CATATAN-S3374/3375/3376.md.
 
-## Selesai di S3377 (bukti: tes penuh + screenshot Playwright 390x844, akun kosong dan akun seed)
-1. Ruang CSS: 4 aturan duplikat persis di blok "/* S3373 */" (.fi-search x3, .theme-card-preview .ico) dihapus; salinan awal identik tetap ada. 127695 -> 127462 B.
-2. Fuel Intelligence akun kosong (Mobil>BBM, profil tangki belum diatur): satu kalimat + satu tombol "Atur Tangki" (modules/vehicle/fuel-card.js `_body`). Ikon ⛽ besar di header kartu -> ikon SVG #i-fuel (index.html). Akun dengan profil/data tidak berubah. Terbukti di layar, tanpa overflow (390/390).
-3. Emoji -> ikon: kartu Absensi Gaji (👷 -> #i-user, 💰 Catat -> #i-cash), "Catat Gaji Bulan Ini", "Catat Kontribusi" (Pensiun), "Catat Sewa Diterima", "Catat/Perbarui Pokok Dana Titipan", "Export All" (Fuel Compare), "Ekspor CSV" (Investasi) -> #i-download. Tes tests/fuel-export.test.js diperbarui bersamaan.
-4. Blok "/* S3377 */": `#page-keuangan #keuAbsensiGajiCard .btn{white-space:nowrap}` (tombol "Catat" tidak pecah setelah ikon ditambah; diukur 70x44, satu baris).
-Sapuan bocor markup (<svg, <use, &lt;, undefined, NaN) di Uang akun seed: bersih. scrollWidth = clientWidth.
+## Selesai (dengan bukti)
+1. A1 Ruang CSS: blok duplikat persis (.fi-search x3, .theme-card-preview .ico) setelah "/* S3373 */" dihapus: -233 B. Tes penuh 0 gagal.
+2. B2 Fuel Intelligence akun kosong: dua paragraf + tiga tombol -> satu kalimat + satu aksi "Atur Tangki" (fuel-card.js, hanya bila efisiensi kosong DAN profil tangki kosong; kasus berdata tidak berubah). Ikon besar ⛽ di header kartu -> #i-fuel (index.html). Screenshot akun kosong + sapuan bocor markup bersih. Tes fuel-card/s2550/s2311/s2534 lulus.
+3. B4 Emoji -> ikon #i-user / #i-cash: kartu Absensi Gaji (index.html), "Catat Gaji Bulan Ini", "Catat Kontribusi" (Pensiun), "Catat Sewa Diterima" (SewaKios), "Catat/Perbarui Pokok" (Dana Titipan). Screenshot kartu Absensi di Uang (390 px dan 820 px).
+4. B5 "⬇️ Export All" (fuel-compare) dan "⬇️ Ekspor CSV" (investasi) -> #i-download. Tes fuel-export diperbarui bersamaan (regex /#i-download[\s\S]*Export All/).
 
-## Permintaan lanjutan: rapikan ukuran dan jarak teks (izin berkas CSS baru diberikan pengguna)
-Berkas baru `text-polish.css`, dimuat terakhir (setelah tokens.css). Didaftarkan di: index.html (+ app_production.html via build), sw.js (precache), scripts/sync-docs.js, verify-docs-sync.js, build-preview.js, performance-budget.js (3000 B).
-Isi: `body{line-height:1.4}` (sebelumnya `normal` ≈1.2, teks multi-baris rapat); `.dashhub-cat-desc{margin-top:4px}`; `.stat-label{margin-bottom:6px}`; label "Saldo Semua Akun" 11px -> 12px; `.empty` dan `p` line-height 1.5. Elemen yang sudah punya line-height sendiri (tab, chip, tombol, kartu stat) tidak berubah.
-Bukti: tes penuh 11920 lulus / 0 gagal; screenshot sebelum/sesudah Beranda, Pajak, Shop; scrollWidth = clientWidth di 6 halaman pada 390 px dan 320 px; sapuan markup bocor bersih. Satu-satunya teks <12px tersisa: "Perbarui KM" 11px (sengaja, S3376).
-Catatan: folder docs/ di baseline sudah tidak sinkron dengan root sebelum sesi ini (verify-docs-sync gagal di baseline, tidak diperiksa tes). docs/ sengaja tidak disinkronkan agar diff kecil; jalankan `node scripts/sync-docs.js` saat rilis bila perlu.
-Dicoba lalu diubah: line-height 1.45 terasa terlalu tinggi di baris daftar (Perlu Perhatian), diturunkan ke 1.4.
+## Bug nyata (ditemukan dan diperbaiki di sesi ini)
+- Regresi dari perubahan B4: tombol "Catat" kartu Absensi pecah jadi "Cat/at" di 390 px setelah ikon ditambah. Diperbaiki: `#keuAbsensiGajiCard .btn{white-space:nowrap;flex-shrink:0}` (blok "/* S3377 */"). Screenshot sebelum/sesudah.
+- Bug nyata lain: tidak ada.
 
-### Tepi kanan lurus (kartu dua kolom label-nilai)
-Penyebab: nilai yang bisa diklik (`.stat-val.u-pointer`, mis. Piutang, Inventori, Arus kas bersih) punya `padding:0 4px` (area ketuk, modern-ui-layer.css:1250) sehingga teksnya mundur 4 px dari nilai lain (359 vs 363 px); `tokens.css` juga punya aturan ber-id di #pzKekayaanCard-cbody yang menimpa margin.
-Perbaikan di text-polish.css: `margin-right:-4px` pada nilai yang bisa diklik (area ketuk tetap, teks sejajar), override ber-id untuk kartu Kekayaan Bersih, dan `.stat-val{font-variant-numeric:tabular-nums}`.
-Bukti: sapuan selisih tepi kanan (teks vs tepi konten) di 6 halaman: sebelum ada 4 px di #mNet, #kbPiutang, #kbInventori; sesudah 0. Sisa hanya tombol (Catat, Atur, ＋) yang memang berpadding. Tes penuh 11920 lulus / 0 gagal. Keputusan pengguna: angka tetap RATA KANAN (digit sejajar), label dan kolom statistik rata kiri.
-Tepi kiri label: sapuan per kartu di 6 halaman menemukan satu kartu tidak sejajar (Kekayaan Bersih di Uang: baris total tanpa ikon). Diperbaiki dengan ikon #i-wallet di baris itu (index.html); sapuan ulang: 0 kartu tidak sejajar. Desain grid 18px|1fr|auto lewat CSS umum tidak diperlukan; tidak ada kartu lain yang bergeser.
+## Tidak dikerjakan / dibatalkan (preferensi desain; alasan)
+- B1 Kontras label kapital: DIBATALKAN, tidak perlu. Sapuan semua teks terlihat di Uang dan Shop pada tema dark, graphite, modern, light: tidak ada teks <4,5:1 ("Rekomendasi Harga Jual" 5,8:1; "Kekayaan Bersih" 6,75:1). Satu temuan 1,18:1 adalah artefak parser warna color(srgb) pada tombol aksen, bukan bug.
+- B3 Tablet max-width: DITUNDA, butuh keputusan. Tablet 820 px tanpa overflow; layout lebar diatur sengaja di tokens.css (FASE 4A, >=1280 px, dites S2767). max-width 720 px akan membuat header dan bar nav lebih lebar dari konten. Bisa dikerjakan (±120 B CSS) bila Anda mau.
+- B5 sisa: "⬇️ Tampilkan lebih banyak" (6 tempat) dibiarkan, label diisi lewat textContent sehingga ikon SVG tidak bisa dipasang tanpa mengubah logika. 🚨 pada finance-dashboard.js:132 dan presenter risiko dibiarkan: penanda status (data icon: dicocokkan tes, sesuai keputusan A3).
+- C Paket "futuristik ringan": TIDAK dikerjakan. Butuh <2 KB CSS, sisa hanya 467 B. Perlu izin berkas CSS baru (lihat pertanyaan di bawah). Sparkline JS (C5) juga belum.
+- D Kecepatan muat (bundle JS 1,3 MB + 3,0 MB): belum dikerjakan, sesuai prompt "tanya dulu".
+- A2 Aturan CSS mati: tidak dikerjakan (tanpa pelacak pemakaian per selektor, risiko 35 tes pembaca file).
 
-### Saran tambahan (diterapkan): baris yatim dan digit
-`text-polish.css`: `text-wrap:pretty` pada paragraf/deskripsi/teks kecil (`p,.u-fs12,.u-fs12t2,.u-t2,.dashhub-cat-desc,.empty,.tx-sub,.tx-meta`) agar baris terakhir tidak tinggal satu kata; `text-wrap:balance` pada judul (`h1-h3,.card-title,.page-title`); `tabular-nums` pada `.tx-amount,.tx-amt-hint`.
-Bukti (sapuan baris terakhir <45 px di 6 halaman, akun seed 390 px): 7 -> 2 kasus; tanpa overflow di 390 dan 320 px; tes penuh 11920 lulus / 0 gagal. Dua sisa ("lunas penuh)" di Shop, "bahan bakar." di Mobil) tidak diubah.
-Belum diputuskan: max-width tablet ±720 px (dapat ditaruh di text-polish.css).
+## Eksperimen gagal (jangan diulang)
+- Dari S3376: memadatkan "; " -> ";" di modern-ui-layer.css menggagalkan 10+ tes.
 
-## Tidak dikerjakan (preferensi desain, alasan)
-- B1 kontras label kapital: belum diukur ulang di sesi ini; catatan S3376 tetap berlaku (tidak diubah; .card-title dipakai banyak halaman, ruang CSS sempit).
-- B3 max-width tablet: belum, menunggu keputusan (layout lebar diatur di tokens.css); kini bisa ditaruh di text-polish.css.
-- "⬇️ Tampilkan lebih banyak": tetap emoji (label diisi lewat textContent).
-- 🚨/🔴🟡🟢 di finance-dashboard & presenter risiko: dibiarkan (dicocokkan tes, keputusan A3).
-- C (paket futuristik ringan, ±2 KB CSS) dan D (lazy-load bundle): belum; ruang CSS tersisa 466 B. C butuh izin berkas CSS baru.
-- Aturan CSS mati: tidak dicari.
+## Pertanyaan
+1. Izinkan berkas CSS baru (mis. futuristic-layer.css, dimuat setelah modern-ui-layer.css) agar paket C bisa jalan tanpa menyentuh batas 128000 B?
+2. B3: pasang max-width 720 px di tablet?
 
-## Bug nyata vs preferensi
-- Bug nyata baru: tidak ada. Semua item di atas adalah preferensi tata letak/ikon.
-- Catatan (pra-ada, tidak diubah): kartu "Fuel Intelligence" (.dashhub-wrap) lebih sempit (±329 px) dibanding kartu lain (±365 px) di 390 px.
+---
+# Tambahan (sesi lanjutan): perbaikan dari temuan uji input BBM/Servis
+Tes penuh 11920 lulus / 0 gagal. modern-ui-layer.css 127562 B (<128000). Zip: kw-ui-fix-s3378.zip (kumulatif).
 
-## Eksperimen yang JANGAN diulang
-- Memadatkan "; " -> ";" di modern-ui-layer.css: 10+ tes gagal (lihat CATATAN-S3376.md).
+## Bug nyata, sudah diperbaiki
+1. Placeholder biaya komponen Servis mentah ("labor/parts/consumables/other") -> Jasa / Part / Bahan / Lain + aria-label "Biaya Jasa" dst (servis.js). Terbukti di browser (4 placeholder) dan total otomatis: Jasa 30.000 + Part 55.000 = Rp 85.000.
+2. Teks terpotong dipersingkat: "Semua Jenis BBM" -> "Semua BBM", "Cari tanggal, SPBU, catatan..." -> "Cari SPBU / catatan", "Pilih kategori dulu" -> "Pilih kategori" (servis.js, servis-b.js, sparepart-servis-ui.js, vehicle-catalog-ui.js, index.html). Sisa: vehicle-analytics-presenter.js masih "Pilih kategori dulu" (tidak dilaporkan terpotong).
+3. Tombol Simpan form BBM menumpuk di atas Isi Penuh/Catatan: footer sticky kini punya latar solid ke tepi bawah (satu lapis box-shadow di aturan yang sudah ada). Screenshot sebelum/sesudah.
 
-## Keputusan yang dibutuhkan
-1. Paket futuristik (C): lanjut di berkas CSS baru lain?
-2. Pasang max-width ±720 px di tablet (kini ada ruang di text-polish.css)?
+## Butir 1 saran: form Servis dipadatkan (servis.js)
+- Butir belum dipilih: satu deret = nama + interval + tautan "Tidak berlaku" di kiri, ikon tindakan (🔍 🔧 🧹 📝, lengkap dengan aria-label/title) di kanan. Tombol "○ Cek" dan label "Tindakan · pilih untuk menambahkan" dihapus (memilih tindakan sudah menambahkan butir).
+- Butir dipilih: tombol "✓" untuk melepas, tindakan terpilih diberi bingkai aksen (aria-pressed), baris status "Manual/Otomatis · Tindakan: ...", detail (hasil, biaya, stok, katalog, foto, pengingat, Identitas SOT) tetap tampil.
+- Terukur (kategori Servis Mesin, 390 px): modal 4401 -> 2492 px saat belum dipilih (-43%); satu butir dipilih +466 px (sebelumnya +503).
+- Semua data-action/argumen tidak berubah; tes servis 373 lulus.
+
+## Belum dikerjakan / keputusan
+- Detail butir terpilih belum bisa dilipat per butir: layar dirender ulang (innerHTML) tiap aksi sehingga <details> menutup sendiri saat mengetik. Perlu state "terbuka" per butir; belum dikerjakan agar tidak berisiko.
+- Saran 2-7 (tab Servis/Stok, form BBM berpasangan, bagian atas Mobil, tab BBM, pengingat, dialog segmen ganjil) belum dikerjakan.
+- Ikon tindakan memakai emoji (🔍🔧🧹📝) karena sprite belum punya ikon wrench/broom; tes mencocokkan label `_lbl` sehingga label penuh tetap di aria-label.
+- Pratinjau futuristik (6 screenshot) tidak masuk repo: CSS disuntikkan di browser; butuh izin berkas CSS baru.

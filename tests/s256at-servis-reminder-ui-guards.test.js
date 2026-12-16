@@ -25,7 +25,7 @@ test('S256AT: ringkasan riwayat placeholder tidak dirender, dan sumber placehold
 
 test('S256AT: tombol aksi baris reminder (Riwayat/Pilih aksi) min-height 44px dan data-action tidak berubah', () => {
   ['Servis.openHistoryFromReminder', 'Servis.chooseReminderAction'].forEach((a) => {
-    const re = new RegExp('<button class="btn btn-ghost btn-sm u-fs12" style="padding:0 12px;min-height:44px" data-stop="1" data-action="' + a.replace('.', '\\.') + '"');
+    const re = new RegExp('<button class="btn btn-(?:ghost|primary) btn-sm u-fs12" style="padding:0 12px;min-height:44px" data-stop="1" data-action="' + a.replace('.', '\\.') + '"');
     assert.ok(re.test(src), 'tombol ' + a + ' kehilangan min-height:44px atau data-action berubah');
   });
   assert.ok(/editSparepartFromReminder/.test(src) && /u-pointer sv-tap" data-action="editSparepartFromReminder"/.test(src), 'header baris reminder harus tetap sv-tap + data-action');

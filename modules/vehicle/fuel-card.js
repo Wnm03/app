@@ -560,24 +560,29 @@ _body(insight) {
   const estLimitedHtml = (estLimited.ok && estLimited.reason === 'kmPerLiter')
     ? `<div class="u-fs12 orange" style="margin:0 0 10px;line-height:1.5"><svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg> Estimasi belum mengurangi konsumsi km (butuh min. 2x catat "Isi Full Tank" dengan km naik). Liter di atas belum berkurang otomatis sampai data ini cukup.</div>`
     : '';
-  // S3377: akun kosong (tanpa efisiensi, tanpa pengingat, tanpa gauge) = satu kalimat + satu aksi.
-  const _tankProfile = (typeof FuelTankProfile !== 'undefined') ? FuelTankProfile.get(insight.vehicleId) : undefined;
-  if (_tankProfile !== undefined && !(_tankProfile && _tankProfile.tankCapacityLiter) && !alertItem && !eff && !this._gaugeHtml(insight.vehicleId) && !kmClamped.ok && !partialFillDrift.ok && !lowConfidence.ok && !odometerStale.ok && !estLimitedHtml) {
-    return `<div style="padding:0 14px 14px"><div class="u-fs12 u-t2" data-fuel-active-vehicle="1" data-fuel-gauge-hint="1" style="margin:0 0 10px;line-height:1.5">${escapeHtml(insight.emoji ? insight.emoji + ' ' : '')}${escapeHtml(insight.name)} · Atur profil tangki agar estimasi BBM tampil.</div>
-    <button class="btn btn-ghost btn-sm" data-action="FuelTankProfileUI.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Atur profil tangki kendaraan"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Atur Tangki</button></div>`;
+  // S3377: akun baru (belum ada profil tangki & belum ada efisiensi) -> satu
+  // kalimat + satu aksi, bukan dua paragraf + tiga tombol.
+  const _fp = (typeof FuelTankProfile !== 'undefined') ? FuelTankProfile.get(insight.vehicleId) : null;
+  const compactEmpty = !eff && !alertItem && typeof FuelTankProfile !== 'undefined' && !(_fp && _fp.tankCapacityLiter);
+  if (compactEmpty) {
+    return `
+    <div class="u-fs12 u-fw700 u-t2" data-fuel-active-vehicle="1" style="margin:0 0 6px;line-height:1.5">${escapeHtml(insight.emoji ? insight.emoji + ' ' : '')}${escapeHtml(insight.name)}</div>
+    <div class="u-fs12" style="margin:6px 0 10px;line-height:1.5">Catat isi BBM (Full Tank) dan atur tangki untuk mulai memantau efisiensi.</div>
+    <button class="btn btn-ghost btn-sm btn-full" data-action="FuelTankProfileUI.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Atur profil tangki kendaraan"><svg class="ico" aria-hidden="true"><use href="#i-fuel"/></svg> Atur Tangki</button>
+  `;
   }
+  // S3379: kartu ringkas -- status satu baris + gauge tetap tampil; petunjuk/saran
+  // sekunder dilipat dalam satu <details> bawaan supaya layar pertama tidak penuh paragraf.
+  const _gaugeReal = this._gaugeHtml(insight.vehicleId);
+  const _extras = [(_gaugeReal ? '' : this._gaugeEmptyHintHtml(insight.vehicleId)), this._sourceBadgeHtml(insight.vehicleId), kmClampedHtml, partialFillDriftHtml, lowConfidenceHtml, odometerStaleHtml, estLimitedHtml, this._quarantineNoticeHtml(insight.vehicleId), this._briefingHtml(insight.vehicleId)].filter(x => x && String(x).trim());
+  const _extraHtml = _extras.length
+    ? `<details class="fuel-card-extra" style="margin:0 0 6px"><summary class="u-fs12 u-fw700 u-t2" style="min-height:44px;display:flex;align-items:center;cursor:pointer">Catatan &amp; saran (${_extras.length})</summary>${_extras.join('')}</details>`
+    : '';
   return `
     <div class="u-fs12 u-fw700 u-t2" data-fuel-active-vehicle="1" style="margin:0 0 6px;line-height:1.5">${escapeHtml(insight.emoji ? insight.emoji + ' ' : '')}${escapeHtml(insight.name)} <span class="u-t2">· ${escapeHtml(effText)}</span></div>
     <div class="u-fs12${statusCls ? ' ' + statusCls : ''}" style="margin:6px 0 10px;line-height:1.5">${(!alertItem&&eff)?'<svg class="ico" aria-hidden="true"><use href="#i-check"/></svg> ':''}${escapeHtml(statusText)}</div>
-    ${this._gaugeHtml(insight.vehicleId) || this._gaugeEmptyHintHtml(insight.vehicleId)}
-    ${this._sourceBadgeHtml(insight.vehicleId)}
-    ${kmClampedHtml}
-    ${partialFillDriftHtml}
-    ${lowConfidenceHtml}
-    ${odometerStaleHtml}
-    ${estLimitedHtml}
-    ${this._quarantineNoticeHtml(insight.vehicleId)}
-    ${this._briefingHtml(insight.vehicleId)}
+    ${_gaugeReal}
+    ${_extraHtml}
     <div class="btn-row3" style="margin:10px 0 0">
       <button class="btn btn-ghost btn-sm" data-action="FuelModal.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> Lihat Detail</button>
       <button class="btn btn-ghost btn-sm" data-action="FuelBarCorrection.open" data-args="${escapeHtml(JSON.stringify([insight.vehicleId]))}" aria-label="Koreksi estimasi BBM dengan speedometer"><svg class="ico" aria-hidden="true"><use href="#i-settings"/></svg> Koreksi</button>

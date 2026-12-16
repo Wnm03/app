@@ -805,7 +805,7 @@ html body[data-theme] [role="button"][data-action]:focus-visible{outline:2px sol
 position: sticky;
 bottom: 0;
 z-index: 3;
-box-shadow: 0 0 0 8px var(--surface), 0 -6px 14px 6px var(--surface);
+box-shadow: 0 0 0 8px var(--surface), 0 -6px 14px 6px var(--surface), 0 48px 0 8px var(--surface);
 }
 }
 .stat-val, .card-val, .money, .tx-amount,
@@ -2099,4 +2099,4 @@ html body[data-theme] #page-keuangan .cn-tabs.prime-tabs>.cn-tab.cn-tab{flex:1 1
 .cn-summary-action{padding-inline:6px}
 .cn-summary-action span{white-space:nowrap;font-size:11px}
 /* S3377 */
-#page-keuangan #keuAbsensiGajiCard .btn{white-space:nowrap}
+#keuAbsensiGajiCard .btn{white-space:nowrap;flex-shrink:0}

@@ -543,7 +543,7 @@ test('render() — tombol Export All FuelCompare ditambahkan, data-action="FuelC
   });
   ctx.FuelCompare.render();
   const html = els.fuelCompareBody.innerHTML;
-  assert.match(html, /i-download"\/><\/svg> Export All/);
+  assert.match(html, /#i-download[\s\S]*Export All/);
   assert.match(html, /data-action="FuelCompare\.exportFleetHTML"/);
 });
 

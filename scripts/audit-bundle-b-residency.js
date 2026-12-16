@@ -30,6 +30,7 @@ const excludedLazy = [
   'modules/home/renovasi.js',
   'modules/business/sewakios.js',
   'modules/shop/business-intelligence-presenter.js',
+  'modules/vehicle/ride-ui.js',
 ].map(file => ({ file, inGroupB: entries.includes(file) }));
 
 const report = {

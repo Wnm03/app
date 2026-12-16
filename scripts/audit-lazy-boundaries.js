@@ -40,6 +40,23 @@ const FEATURES = [
     ],
   },
   {
+    name: 'Ride (Mobil > Jalan)',
+    loader: 'ensureRideFeatureScripts',
+    files: [
+      'modules/vehicle/ride-activity-metrics.js',
+      'modules/vehicle/ride-gps-recorder.js',
+      'modules/vehicle/ride-storage.js',
+      'modules/vehicle/ride-ui.js',
+      'modules/vehicle/ride-map.js',
+      'modules/vehicle/ride-history.js',
+      'modules/vehicle/ride-vehicle-integration.js',
+    ],
+    loaderConsumers: [
+      ['modules/shared/modules-render-b.js', /ensureRideFeatureScripts\(\)\.then/],
+      ['modules/shared/features-helpers-global-security.js', /RideUI:\s*typeof ensureRideFeatureScripts/],
+    ],
+  },
+  {
     name: 'Honda PDF import',
     loader: 'ensureHondaPdfImportScripts',
     files: [

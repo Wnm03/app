@@ -51,7 +51,7 @@ test('S2550 hint fuel bar: profil ada tapi belum ada estimasi -> arahkan ke CTA 
 
 test('S2550 _body memakai hint hanya saat gauge kosong', () => {
   const s = read('modules/vehicle/fuel-card.js');
-  assert.match(s, /_gaugeHtml\(insight\.vehicleId\) \|\| this\._gaugeEmptyHintHtml\(insight\.vehicleId\)/);
+  assert.match(s, /_gaugeReal = this\._gaugeHtml\(insight\.vehicleId\)[\s\S]*\(_gaugeReal \? '' : this\._gaugeEmptyHintHtml\(insight\.vehicleId\)\)/);
 });
 
 test('S2550 DashboardInsightDedup memantau perpindahan halaman & jalan ulang hanya saat role berubah', () => {

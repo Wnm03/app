@@ -9,7 +9,7 @@ const modals = rd('modules/shared/modals.js');
 const PASANGAN = [
   ['debtTanggal', 'debtJatuhTempo'], ['piutangTanggal', 'piutangJatuhTempo'],
   ['vehTaxTahunan', 'vehBiayaTahunan'], ['vehTaxLimaTahun', 'vehBiayaLimaTahun'], ['vehTaxUji', 'vehBiayaUji'],
-  ['bbmDate', 'bbmKm'], ['eduInflasi', 'eduReturn'],
+  ['bbmDate', 'bbmKm'], ['bbmLiter', 'bbmJenis'], ['bbmHarga', 'bbmCost'], ['eduInflasi', 'eduReturn'],
 ];
 
 test('S3222: pasangan field pendek dibungkus .modal-pair dan semua id input tetap ada', () => {

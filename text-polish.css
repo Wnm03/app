@@ -15,3 +15,4 @@ h1,h2,h3,.card-title,.page-title{text-wrap:balance}
 @media (min-width:768px) and (max-width:1023px){html body[data-theme] :is(.page,#page-carnotes,#page-ai){max-width:720px;margin-inline:auto}}
 #kasirCheckoutSection .fl{text-wrap:pretty}
 #fuelIntelWrap{width:100%}
+#cnTab-bbm .bbm-stat-grid{width:100%}

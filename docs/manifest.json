@@ -6,6 +6,13 @@
   "scope": "./",
   "id": "./app_production.html",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
   "orientation": "portrait",
   "background_color": "#14161b",
   "theme_color": "#14161b",
@@ -48,9 +55,9 @@
       "url": "./app_production.html?aksi=pengeluaran",
       "icons": [
         {
-          "src": "icon-192.svg",
+          "src": "icon-192.png",
           "sizes": "192x192",
-          "type": "image/svg+xml"
+          "type": "image/png"
         }
       ]
     },
@@ -60,9 +67,9 @@
       "url": "./app_production.html?aksi=pemasukan",
       "icons": [
         {
-          "src": "icon-192.svg",
+          "src": "icon-192.png",
           "sizes": "192x192",
-          "type": "image/svg+xml"
+          "type": "image/png"
         }
       ]
     },
@@ -72,9 +79,9 @@
       "url": "./app_production.html?aksi=kasir",
       "icons": [
         {
-          "src": "icon-192.svg",
+          "src": "icon-192.png",
           "sizes": "192x192",
-          "type": "image/svg+xml"
+          "type": "image/png"
         }
       ]
     }

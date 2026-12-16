@@ -369,9 +369,9 @@ const out={reviewed:0,excluded:0,confirmed:0,editId:null};
 if(typeof showChoiceModal!=='function')return out;
 const f1=n=>(Math.round(n*10)/10).toLocaleString('id-ID');
 const list=listFuelSuspectSegments(vehicleId).slice(0,maxItems||10);
-for(const s of list){
+for(const [_si,s] of list.entries()){
 const msg=s.date+' · KM '+f1(s.endKm)+': '+f1(s.distance)+' km dengan '+f1(s.liters)+' L = '+f1(s.kmpl)+' km/L ('+Math.round(Math.abs(s.deviation)*100)+'% '+(s.deviation>0?'di atas':'di bawah')+' median '+f1(s.median)+' km/L).';
-const idx=await showChoiceModal({title:'🔎 Tinjau segmen ganjil',message:msg,choices:[{label:'Lewati dulu'},{label:'Data sudah benar (jangan tanya lagi)'},{label:'Ada pengisian terlewat — kecualikan dari hitungan'},{label:'Edit catatan ini'}]});
+const idx=await showChoiceModal({title:'🔎 Tinjau segmen ganjil'+(list.length>1?' ('+(_si+1)+' dari '+list.length+')':''),message:msg,choices:[{label:'Lewati dulu'},{label:'Data sudah benar (jangan tanya lagi)',primary:true},{label:'Ada pengisian terlewat — kecualikan dari hitungan'},{label:'Edit catatan ini'}]});
 if(idx===null||idx===undefined)break;
 const b=D.bbmLogs.find(x=>x&&x.id===s.endId);
 if(!b)continue;
@@ -486,7 +486,7 @@ const card=document.getElementById('bbmDataToolsCard');
 if(!card)return null;
 const st=getBbmDataToolStatus();
 const put=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=n>0?'('+n+')':'';};
-put('bbmToolReviewCount',st.suspect);put('bbmToolCleanupCount',st.cleanup);put('bbmToolJenisCount',st.jenisFill);
+put('bbmToolReviewCount',st.suspect);put('bbmToolCleanupCount',st.cleanup);put('bbmToolJenisCount',st.jenisFill);put('bbmToolTotal',(st.suspect>0?1:0)+(st.cleanup>0?1:0)+(st.jenisFill>0?1:0));
 return st;
 }
 function _bbmToolRefresh(){

@@ -421,13 +421,8 @@ const GROUP_B = [
   'modules/finance/dana-titipan-portfolio-render-b.js',
   'modules/finance/titipan-expense-flow.js',
   'modules/finance/titipan-expense-ui.js',
-  'modules/vehicle/ride-activity-metrics.js',
-  'modules/vehicle/ride-gps-recorder.js',
-  'modules/vehicle/ride-storage.js',
-  'modules/vehicle/ride-ui.js',
-  'modules/vehicle/ride-map.js',
-  'modules/vehicle/ride-history.js',
-  'modules/vehicle/ride-vehicle-integration.js',
+  // S3378: 7 modul Ride (±112 KB) SENGAJA dikeluarkan dari GROUP_B; dimuat on-demand saat tab Mobil > Jalan dibuka
+  // lewat ensureRideFeatureScripts() (modules/shared/feature-lazy-loader.js). Urutan file di sana = urutan lama di sini.
 ];
 const ALL_SOURCE = [...GROUP_A, ...GROUP_B];
 const HTML_FILES = ['index.html', 'app_production.html'];

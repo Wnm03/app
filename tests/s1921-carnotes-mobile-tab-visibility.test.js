@@ -26,7 +26,7 @@ test('S1921: semua 5 Car Notes tabs tetap menjadi top-level actions + pane contr
     ['insight','Insight AI'],
     ['bbm','BBM'],
     ['servis','Servis'],
-    ['pajak','Pajak &amp; SIM'],
+    ['pajak','Pajak']  /* S3379: label dipendekkan agar satu baris; aria-label tetap 'Pajak dan SIM' */,
     ['jalan','Jalan']
   ];
   for (const [tab,label] of tabContracts) {

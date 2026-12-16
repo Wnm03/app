@@ -38,7 +38,7 @@ assert(js.includes('reminderSeverityChipsHtml(counts){'),'reminderSeverityChipsH
 assert(js.includes(`const reminderSeverityCounts={total:rows.length,lewat:rows.filter(r=>r.status==='terlewat'||r.status==='jatuh_tempo').length,segera:rows.filter(r=>r.status==='segera').length,mendekati:rows.filter(r=>r.status==='mendekati').length,aman:rows.filter(r=>r.status==='aman').length,unknown:rows.filter(r=>!['terlewat','jatuh_tempo','segera','mendekati','aman'].includes(r.status)).length};`),'reminderSeverityCounts harus merekonsiliasi seluruh bucket status, termasuk unknown');
 assert(js.includes(`const displayRows=!rfSeverity?rows:rows.filter(r=>rfSeverity==='lewat'?(r.status==='terlewat'||r.status==='jatuh_tempo'):rfSeverity==='unknown'?!['terlewat','jatuh_tempo','segera','mendekati','aman'].includes(r.status):r.status===rfSeverity);`),'displayRows harus hasil filter severity dari rows dan unknown');
 assert(js.includes('Tidak ada part dengan status ini pada kategori yang dipilih.'),'pesan empty state khusus filter severity harus ada');
-assert(js.includes('displayRows.map(r=>`'),'template kartu harus me-render displayRows (bukan lagi rows mentah)');
+assert(js.includes('shownRows.map(r=>`'),'template kartu harus me-render shownRows (turunan displayRows, bukan rows mentah)');
 
 // Object baris hasil map kategori membawa `status` mentah supaya bisa
 // dipetakan ke bucket severity di atas.

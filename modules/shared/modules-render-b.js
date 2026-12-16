@@ -973,6 +973,10 @@ if(activeTab==='insight'){
   renderVehTaxSim();
 }else if(activeTab==='jalan'){
   if(typeof RideUI!=='undefined')RideUI.render();
+  else if(typeof ensureRideFeatureScripts==='function'){
+    // S3378: modul Ride dimuat on-demand; render ulang hanya bila pengguna masih di tab Jalan.
+    ensureRideFeatureScripts().then(()=>{if(curCnTab==='jalan'&&typeof RideUI!=='undefined')RideUI.render();}).catch(e=>{console.error('[Ride] gagal lazy-load:',e);if(typeof window.__moduleLoadFail==='function')window.__moduleLoadFail('modules/vehicle/ride-ui.js');});
+  }
 }
 
 const curKmEl=document.getElementById('cnCurKm');

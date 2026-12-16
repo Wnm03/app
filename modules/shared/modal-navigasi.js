@@ -164,7 +164,7 @@ const msgEl=document.getElementById('choiceModalMsg');
 msgEl.textContent=opts.message||'';
 msgEl.style.display=opts.message?'':'none';
 const list=document.getElementById('choiceModalList');
-list.innerHTML=choices.map((c,i)=>`<button class="btn btn-ghost btn-full" style="justify-content:flex-start;text-align:left" data-action="_choiceModalAnswer" data-args="${escapeHtml(JSON.stringify([i]))}">${escapeHtml(c.label)}</button>`).join('');
+list.innerHTML=choices.map((c,i)=>`<button class="btn ${c.primary?'btn-primary':'btn-ghost'} btn-full" style="justify-content:flex-start;text-align:left" data-action="_choiceModalAnswer" data-args="${escapeHtml(JSON.stringify([i]))}">${escapeHtml(c.label)}</button>`).join('');
 _openDialogOverlay(document.getElementById('choiceModalOverlay'));
 });
 }
