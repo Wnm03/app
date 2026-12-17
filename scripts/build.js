@@ -241,9 +241,6 @@ const GROUP_B = [
   'modules/shared/app-init-runtime.js',
   'pajak-aset-ui-wrappers.js',
   'modules/finance/finance-intelligence.js',
-  'modules/finance/financial-audit-engine.js',
-  'modules/finance/financial-audit-presenter.js',
-  'modules/finance/financial-audit-annotations.js',
   'modules/finance/finance-dashboard.js',
   'modules/finance/financial-forecast-api.js',
   'modules/finance/financial-forecast-presenter.js',
@@ -549,6 +546,7 @@ function main() {
     process.exit(1);
   }
   console.log('');
+  console.log(`✓ app.css ditulis (${(require('./build-css').writeAppCss(ROOT) / 1024).toFixed(1)} KB, gabungan CSS sumber)`);
   console.log(bumpCacheVersion(newVersion).trim());
   console.log('Mengecek sintaks bundle hasil build...');
   const checkA = syntaxCheck('app-bundle-a.min.js');

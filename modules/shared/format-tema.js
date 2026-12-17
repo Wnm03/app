@@ -219,7 +219,7 @@ function toastUndo(msg,undoFn,dur=5000){
   if(!_toastShowing&&!_toastGapTimer)_toastShowNext();
 }
 const THEME_ALIASES={ocean:'dark',stone:'light',slate:'graphite',mono:'light',sand:'light',ink:'graphite',sage:'light',fresh:'light',minimal:'modern',pro:'graphite'};
-const CANONICAL_THEMES=new Set(['dark','light','auto','modern','graphite']);
+const CANONICAL_THEMES=new Set(['dark','light','auto','modern','graphite','tile','oled','ringan']);
 function canonicalizeTheme(t){
   t=String(t||'dark');
   if(Object.prototype.hasOwnProperty.call(THEME_ALIASES,t)) return THEME_ALIASES[t];
@@ -254,6 +254,7 @@ const h=new Date().getHours();
 t=(h>=6&&h<18)?'light':'dark';
 }
 document.body.setAttribute('data-theme',t);
+if(typeof renderDashTiles==='function')renderDashTiles();
 // BUGFIX (audit delay s-lanjutan): simpan tema efektif yg BARU SAJA diterapkan ke
 // localStorage (bukan D.profile.theme mentah -- utk mode "auto" ini sudah hasil
 // resolve jam HP, jadi cache-nya representatif utk load berikutnya). Dibaca oleh
@@ -265,4 +266,26 @@ document.body.setAttribute('data-theme',t);
 // penuh, dll) -- kegagalan cache ini TIDAK BOLEH bikin applyEffectiveTheme() ikut
 // gagal (tema tetap harus keterapkan biar app tetap kepakai).
 try{localStorage.setItem('kw_theme_cache',t);}catch(e){void e;}
+}
+// Beranda ubin untuk tema Ubin (hitam).
+function renderDashTiles(){
+const el=document.getElementById('dashHubTiles');
+if(!el||typeof D==='undefined'||!D||!/^(tile|ringan)$/.test(document.body.getAttribute('data-theme')))return;
+const list=a=>Array.isArray(a)?a:[];
+const tgl=s=>s?new Date(String(s).slice(0,10)+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'}):'-';
+const last=a=>list(a).map(x=>String(x.date||'')).sort().pop();
+const rp=n=>escapeHtml((n<0?'-':'')+'Rp '+fmt(Math.abs(n)).replace(/^-?\s*Rp\s*/,''));
+const saldo=totalSaldoAkun();
+const bills=list(D.bills),total=bills.reduce((s,b)=>s+(Number(b.amount)||0),0);
+const due=bills.map(b=>String(b.nextDue||'')).filter(Boolean).sort()[0];
+const near=bills.filter(b=>b.nextDue===due),nearSum=near.reduce((s,b)=>s+(Number(b.amount)||0),0);
+const dd=getDanaDaruratStatus();
+const tile=(page,label,big,sub)=>'<button type="button" class="dt-tile" data-action="showPage" data-args=\'["'+page+'"]\'><span class="dt-label">'+label+'</span><span class="dt-big">'+big+'</span><span class="dt-sub">'+sub+'</span></button>';
+el.innerHTML=(due?'<button type="button" class="dt-due" data-action="showPage" data-args=\'["keuangan"]\'><span class="dt-sub">Perlu dibayar '+escapeHtml(tgl(due))+'</span><span class="dt-big">'+near.length+' tagihan, '+rp(nearSum)+'</span></button>':'')
++tile('keuangan','Keuangan',rp(saldo),'saldo semua akun')
++tile('shop','Shop',list(D.cobek).length+' penjualan','terakhir '+escapeHtml(tgl(last(D.cobek))))
++tile('aset','Aset',list(D.investments).length+' investasi',list(D.debts).length+' utang, '+list(D.piutang).length+' piutang')
++tile('carnotes','Mobil',list(D.vehicles).length+' kendaraan','BBM terakhir '+escapeHtml(tgl(last(D.bbmLogs))))
++tile('keuangan','Tagihan',bills.length+' aktif',rp(total))
++tile('keuangan','Dana Darurat',dd.pct==null?'Belum ada':dd.pct+'%',dd.ada?rp(dd.saved)+' dari '+rp(dd.target):'atur target');
 }

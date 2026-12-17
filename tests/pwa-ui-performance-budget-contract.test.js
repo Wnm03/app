@@ -17,6 +17,6 @@ test('PWA UI layer remains dependency-free and loaded by both runtime shells', (
   assert.doesNotMatch(css, /@import\s+url\(/i);
   for (const html of ['index.html', 'app_production.html']) {
     const src = fs.readFileSync(path.join(ROOT, html), 'utf8');
-    assert.match(src, /pwa-ui-layer\.css/);
+    assert.match(src, /app\.css/);
   }
 });

@@ -17,9 +17,11 @@ test('Fase 0: blok CSS baru tanpa selector [data-action]', () => {
 test('Fase 1: tokens.css terdaftar di kedua HTML dan precache sw.js, dimuat setelah pwa-ui-layer.css', () => {
   for (const f of ['index.html', 'app_production.html']) {
     const h = read(f);
-    assert.ok(h.indexOf('tokens.css') > h.indexOf('pwa-ui-layer.css'), f);
+    assert.ok(h.includes('href="app.css?v='), f);
   }
-  assert.match(read('sw.js'), /'\.\/tokens\.css'/);
+  const { CSS_SOURCES } = require('../scripts/build-css');
+  assert.ok(CSS_SOURCES.indexOf('tokens.css') > CSS_SOURCES.indexOf('pwa-ui-layer.css'));
+  assert.match(read('sw.js'), /'\.\/app\.css'/);
 });
 test('Fase 1: skala tipografi 12/14/16/20/28 dan token lama dipetakan', () => {
   const t = read('tokens.css');

@@ -132,6 +132,59 @@ function ensureLaporanExportScripts() {
 if (typeof window !== 'undefined') window.ensureLaporanExportScripts = ensureLaporanExportScripts;
 
 
+// S3397 (Fase 4): Audit Keuangan 30 Menit dimuat saat dibutuhkan (tombol audit, atau kartu insight terlihat di layar).
+// URL ber-?v= build aktif dan sama dengan entri PRECACHE_URLS di sw.js, jadi tersedia offline sejak SW terpasang.
+const FINANCIAL_AUDIT_FEATURE_SCRIPTS = [
+  'modules/finance/financial-audit-engine.js',
+  'modules/finance/financial-audit-annotations.js',
+  'modules/finance/financial-audit-presenter.js',
+];
+let _financialAuditLoadPromise = null;
+function ensureFinancialAuditScripts() {
+  if (_financialAuditLoadPromise) return _financialAuditLoadPromise;
+  _financialAuditLoadPromise = (async () => {
+    const suffix = _shopFeatureBuildSuffix();
+    for (const src of FINANCIAL_AUDIT_FEATURE_SCRIPTS) await _loadScriptOnce(src + suffix);
+    return true;
+  })().catch((err) => {
+    _financialAuditLoadPromise = null;
+    throw err;
+  });
+  return _financialAuditLoadPromise;
+}
+// Pengganti sementara; presenter yang termuat menimpa nama global ini dengan fungsi aslinya.
+function openFinancialAudit30Menit() {
+  const stub = openFinancialAudit30Menit;
+  return ensureFinancialAuditScripts().then(() => {
+    const real = window.openFinancialAudit30Menit;
+    if (real && real !== stub) real();
+  }).catch((err) => {
+    console.error('[Audit] gagal dimuat:', err);
+    if (typeof window.__moduleLoadFail === 'function') window.__moduleLoadFail('modules/finance/financial-audit-presenter.js');
+  });
+}
+let _financialAuditInsightObserver = null;
+// Dipanggil Dashboard Hub. Belum termuat: tunggu sampai kartunya benar-benar terlihat, baru unduh lalu render.
+function renderFinancialAuditInsightWhenVisible() {
+  const render = () => {
+    if (typeof FinancialAuditPresenter !== 'undefined' && typeof FinancialAuditPresenter.renderDashboardInsight === 'function') FinancialAuditPresenter.renderDashboardInsight();
+  };
+  if (typeof FinancialAuditPresenter !== 'undefined') { render(); return; }
+  const body = document.getElementById('financialAuditInsightBody');
+  if (!body || _financialAuditInsightObserver) return;
+  const load = () => ensureFinancialAuditScripts().then(render).catch((err) => console.error('[Audit] gagal dimuat:', err));
+  if (typeof IntersectionObserver !== 'function') { load(); return; }
+  // Amati kartu pembungkus: isi kartu masih kosong (tinggi 0) sebelum dirender.
+  _financialAuditInsightObserver = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    _financialAuditInsightObserver.disconnect();
+    _financialAuditInsightObserver = null;
+    load();
+  });
+  _financialAuditInsightObserver.observe(document.getElementById('financialAuditInsightWrap') || body);
+}
+if (typeof window !== 'undefined') window.ensureFinancialAuditScripts = ensureFinancialAuditScripts;
+
 // S3286: laporan lengkap (satu file HTML bergrafik) hanya dimuat saat tombolnya ditekan; di-precache SW agar jalan offline.
 const LAPORAN_LENGKAP_FEATURE_SCRIPTS = [
   'laporan-lengkap.js',

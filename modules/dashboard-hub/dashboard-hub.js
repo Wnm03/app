@@ -363,6 +363,24 @@ function _dashHubTrendHtml(tr, money) {
     '<div class="dhh-trend-txt"><span class="dhh-cap">Arus kas 30 hari</span><b class="' + tone + '">' + (tr.total >= 0 ? '+' : '\u2212') + money(Math.abs(tr.total)) + '</b>' + delta + '</div>';
 }
 
+// S3403: ubin fitur yang modulnya MASIH KOSONG (belum ada data pertama) tidak
+// lagi memenuhi grid; diganti satu baris chip kecil "＋ <nama>" di kategori yang
+// sama. Chip membuka langsung form/layar pembuat data pertama (bukan layar
+// daftar kosong). Begitu data pertama ada, ubin kembali tampil biasa.
+// Hanya tiga fitur ini yang didaftarkan; pencarian & Favorit TIDAK terpengaruh
+// (fitur yang sudah difavoritkan tetap tampil sebagai ubin).
+const DASHHUB_EMPTY_MODULES = {
+  'per-edufund': { has: () => typeof D !== 'undefined' && Array.isArray(D.eduFunds) && D.eduFunds.length > 0, add: { action: 'EduFund.openModal' } },
+  'per-pengingat': { has: () => typeof D !== 'undefined' && Array.isArray(D.reminders) && D.reminders.length > 0, add: { action: 'openReminderModal' } },
+  'ai-chat': { has: () => typeof D !== 'undefined' && Array.isArray(D.chatHistory) && D.chatHistory.length > 0, add: { page: 'ai', goTo: 'chatInput' } },
+};
+function _dashHubIsEmptyModule(f) {
+  const p = f && DASHHUB_EMPTY_MODULES[f.key];
+  if (!p) return false;
+  try { if (p.has()) return false; } catch (e) { return false; }
+  return !_dashHubIsFav(f.key);
+}
+
 const DashboardHubHero = {
   renderFeatureGrid() {
     const el = document.getElementById('dashboardHubGrid');
@@ -373,21 +391,26 @@ const DashboardHubHero = {
       if (mainGridCountEl0) mainGridCountEl0.textContent = '0';
       return;
     }
+    let _visibleTotal = 0;
     el.innerHTML = FEATURE_REGISTRY.map(cat => {
       const collapseKey = `dashHubCat-${cat.key}`;
+      const emptyFeats = cat.features.filter(_dashHubIsEmptyModule);
+      const shownFeats = cat.features.filter(f => emptyFeats.indexOf(f) === -1);
+      _visibleTotal += shownFeats.length;
+      const startRow = emptyFeats.length ? `<div class="dashhub-start-row u-flex u-aic u-gap6 u-mt8" style="flex-wrap:wrap"><span class="u-fs11 u-t2">Belum dipakai:</span>${emptyFeats.map(f => `<button type="button" class="btn btn-ghost btn-sm" data-action="DashboardHub.addFirst" data-args='${escapeHtml(JSON.stringify([f.key]))}' aria-label="Mulai ${escapeHtml(f.label)}">＋ ${escapeHtml(f.label)}</button>`).join('')}</div>` : '';
       return `
       <div class="dashhub-cat" id="dashHubCat-${escapeHtml(cat.key)}">
         <div class="dashhub-cat-head" data-action="toggleCardCollapse" data-args='${escapeHtml(JSON.stringify([collapseKey, '$event']))}'>
           <div class="dashhub-cat-icon">${(typeof FeatureIcons !== 'undefined') ? FeatureIcons.render(cat.icon) : cat.icon}</div>
           <div>
-            <div class="dashhub-cat-label">${escapeHtml(cat.label)}<span class="dashhub-cat-badge">${cat.features.length}</span></div>
+            <div class="dashhub-cat-label">${escapeHtml(cat.label)}<span class="dashhub-cat-badge">${shownFeats.length}</span></div>
             <div class="dashhub-cat-desc">${escapeHtml(cat.desc)}</div>
           </div>
           <span class="card-collapse-toggle" id="${collapseKey}-chev" data-action="toggleCardCollapse" data-args='${escapeHtml(JSON.stringify([collapseKey, '$event']))}' aria-label="Buka/tutup kategori">▾</span>
         </div>
         <div class="card-collapse-body" id="${collapseKey}-cbody">
           <div class="dashhub-feature-grid dashhub-feature-grid--icon">
-            ${cat.features.map(f => `
+            ${shownFeats.map(f => `
               <div class="dashhub-feature-card dashhub-feature-card--icon" data-action="DashboardHub.open" data-args='${escapeHtml(JSON.stringify([f.key]))}' title="${escapeHtml(f.desc || '')}">
                 <div class="dashhub-fav-star${_dashHubIsFav(f.key) ? ' is-fav' : ''}" data-stop data-action="DashboardHubFavoritView.toggle" data-args='${escapeHtml(JSON.stringify([f.key]))}' role="button" tabindex="0" aria-label="${_dashHubIsFav(f.key) ? 'Hapus dari favorit: ' + escapeHtml(f.label) : 'Tambah ke favorit: ' + escapeHtml(f.label)}">★</div>
                 <div class="dashhub-feature-icon">${(typeof FeatureIcons !== 'undefined') ? FeatureIcons.render(f.icon || cat.icon) : (f.icon || cat.icon)}</div>
@@ -395,6 +418,7 @@ const DashboardHubHero = {
               </div>
             `).join('')}
           </div>
+          ${startRow}
         </div>
       </div>
     `;
@@ -405,8 +429,7 @@ const DashboardHubHero = {
     }
     const mainGridCountEl = document.getElementById('dashHubMainGridCount');
     if (mainGridCountEl) {
-      const totalFeatures = FEATURE_REGISTRY.reduce((sum, c) => sum + c.features.length, 0);
-      mainGridCountEl.textContent = String(totalFeatures);
+      mainGridCountEl.textContent = String(_visibleTotal);
     }
   },
 
@@ -678,9 +701,7 @@ const DashboardHub = {
         () => safe('CrossInsightPresenter', () => { if (typeof CrossInsightPresenter !== 'undefined') CrossInsightPresenter.render(); }),
         () => safe('UnifiedBriefingPresenter', () => { if (typeof UnifiedBriefingPresenter !== 'undefined') UnifiedBriefingPresenter.render(); }),
         () => safe('FinancialAuditDashboardInsight', () => {
-          if (typeof FinancialAuditPresenter !== 'undefined' && typeof FinancialAuditPresenter.renderDashboardInsight === 'function') {
-            FinancialAuditPresenter.renderDashboardInsight();
-          }
+          if (typeof renderFinancialAuditInsightWhenVisible === 'function') renderFinancialAuditInsightWhenVisible();
         }),
         // Decision Center adalah satu-satunya sumber prioritas/rekomendasi yang
         // dipertahankan di Hub. Presenter lain yang mengulang data prioritas tidak
@@ -990,6 +1011,12 @@ const DashboardHub = {
   // murni penjelasan internal, bukan perubahan API publik (nama fungsi &
   // arity `open(x)` sama persis, dipanggil sama persis dari markup lewat
   // data-action="DashboardHub.open").
+  // S3403: chip "＋ <fitur>" pada baris "Belum dipakai" -> langsung ke pembuat data pertama.
+  addFirst(key) {
+    const p = DASHHUB_EMPTY_MODULES[key];
+    if (p) dashHubNavigateToFeature(p.add);
+  },
+
   open(key) {
     if (typeof FEATURE_REGISTRY === 'undefined') return;
 

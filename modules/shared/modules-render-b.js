@@ -756,9 +756,10 @@ return`<div class="tgt-item">
 
 function renderReminder(){
 const el=document.getElementById('reminderList');if(!el)return;
-const defaults=[{title:'Bayar BPJS',desc:'Tiap bulan — Rp 85.000',color:'var(--accent2)'},{title:'Bayar Wifi Pekalongan',desc:'Tiap bulan — Rp 50.000',color:'var(--accent4)'},{title:'Konfirmasi order Shop',desc:'H-2 sebelum pulang',color:'var(--accent)'}];
-const all=[...defaults,...D.reminders];
-el.innerHTML=all.map((r,i)=>`<div class="reminder-item"><div class="reminder-dot" style="background:${r.color}"></div><div class="u-flex1"><div class="u-fs13 u-fw600">${escapeHtml(r.title)}</div><div class="u-fs12t2">${escapeHtml(r.desc)}</div></div>${i>=defaults.length?`<button class="tx-del" data-action="delReminder" data-args="${escapeHtml(JSON.stringify([i-defaults.length]))}" aria-label="Hapus">🗑</button>`:''}</div>`).join('');
+// S3404: 3 pengingat contoh bawaan (BPJS/Wifi/order Shop) dihapus; hanya pengingat buatan user yang tampil.
+const all=Array.isArray(D.reminders)?D.reminders:[];
+if(!all.length){el.innerHTML='';return;} // kosong: daftar disembunyikan, tombol "+ Tambah Pengingat" tetap ada
+el.innerHTML=all.map((r,i)=>`<div class="reminder-item"><div class="reminder-dot" style="background:${r.color}"></div><div class="u-flex1"><div class="u-fs13 u-fw600">${escapeHtml(r.title)}</div><div class="u-fs12t2">${escapeHtml(r.desc)}</div></div><button class="tx-del" data-action="delReminder" data-args="${escapeHtml(JSON.stringify([i]))}" aria-label="Hapus">🗑</button></div>`).join('');
 }
 
 function renderWorkDays(){return Payroll.renderWorkDays();}
@@ -1161,7 +1162,9 @@ wrap.innerHTML=`<div class="card-title u-mb6">Riwayat Arsip</div>${rows}`;
 
 function renderSettings(){
 const diagGroupEl=document.getElementById('stgGroup6');
-if(diagGroupEl) diagGroupEl.style.display=''; // Diagnostik selalu tampil (dulu disembunyikan kalau bukan dev mode)
+if(diagGroupEl) diagGroupEl.style.display=''; // Tab Diagnostik selalu tampil (Log Error, Cek Kesehatan Data, Tentang tetap berguna)
+// S3402: kartu alat pengembang (Debug Console + 3 tes) hanya tampil di mode pengembang (isDevMode(); aktifkan: ketuk "Versi build" 7x di Tentang Aplikasi)
+{const _kwDev=(typeof isDevMode==='function')&&isDevMode();document.querySelectorAll('#stgGroup6 [data-dev-tool]').forEach(function(el){el.style.display=_kwDev?'':'none';});}
 // S3218: hitung ukuran data (JSON.stringify+Blob ~35 ms) ditunda ke idle agar halaman Pengaturan langsung tampil
 if(typeof requestIdleCallback==='function')requestIdleCallback(renderStorageUsage,{timeout:1500});else setTimeout(renderStorageUsage,60);
 if(typeof LocalSnapshots!=='undefined'&&LocalSnapshots&&typeof LocalSnapshots.render==='function')LocalSnapshots.render();

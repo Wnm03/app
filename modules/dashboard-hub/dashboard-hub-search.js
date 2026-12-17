@@ -49,6 +49,8 @@ function dashHubSearchFeatures(queryRaw, registry) {
 
     for (const f of cat.features) {
       if (!f) continue;
+      // S3402: fitur alat pengembang (devOnly) tidak muncul di pencarian kecuali mode pengembang aktif.
+      if (f.devOnly && !(typeof isDevMode === 'function' && isDevMode())) continue;
       const haystack = [f.label, f.desc, cat.label].filter(Boolean).join(' ').toLowerCase();
       if (haystack.indexOf(q) !== -1) {
         results.push({

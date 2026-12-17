@@ -31,8 +31,8 @@ test('Car Notes classic polish: cache-bust mengikuti release version saat ini', 
   const index = read('index.html');
   const prod = read('app_production.html');
   const sw = read('sw.js');
-  const version = (index.match(/styles\.css\?v=(\d+)/) || [])[1];
-  assert.ok(version, 'index harus memiliki cache-bust styles.css');
-  assert.match(prod, new RegExp('styles\\.css\\?v=' + version));
+  const version = (index.match(/app\.css\?v=(\d+)/) || [])[1];
+  assert.ok(version, 'index harus memiliki cache-bust app.css');
+  assert.match(prod, new RegExp('app\\.css\\?v=' + version));
   assert.match(sw, new RegExp('kw-cache-v' + version + '\\b'));
 });

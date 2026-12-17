@@ -350,6 +350,7 @@ function _kwNavRenderVersion(){
 }
 function _kwNavSchedule(fn){if(typeof requestAnimationFrame==='function')requestAnimationFrame(fn);else if(typeof setTimeout==='function')setTimeout(fn,0);else fn();}
 function showPage(name,el,opts){
+if(name==='dashboard-hub'&&typeof renderDashTiles==='function')_kwNavSchedule(renderDashTiles);
 // S1926 REGRESSION HARDENING: ScannerSession self-heal MUST happen before
 // the destination-exists guard. S1907-era behavior deliberately lets the
 // self-heal run even for a stale/invalid page target, because the navigation

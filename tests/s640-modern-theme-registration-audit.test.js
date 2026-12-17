@@ -29,7 +29,7 @@ const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const prodHtml = fs.readFileSync(path.join(ROOT, 'app_production.html'), 'utf8');
 const formatTemaSrc = fs.readFileSync(path.join(ROOT, 'modules/shared/format-tema.js'), 'utf8');
 
-const CANONICAL_THEMES = ['dark', 'light', 'auto', 'modern', 'graphite'];
+const CANONICAL_THEMES = ['dark', 'light', 'auto', 'modern', 'graphite', 'tile', 'oled', 'ringan'];
 
 test('index.html — theme-card "modern" terdaftar dgn data-action=setTheme & data-t="modern"', () => {
   assert.match(

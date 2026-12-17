@@ -30,8 +30,8 @@ test('S2103 keeps touch controls at usable minimum size', () => {
 });
 
 test('S2103 is presentation-only and leaves runtime entry points unchanged', () => {
-  assert.match(index, /modern-ui-layer\.css\?v=/);
-  assert.match(production, /modern-ui-layer\.css\?v=/);
+  assert.match(index, /app\.css\?v=/);
+  assert.match(production, /app\.css\?v=/);
   assert.match(styles, /\.modal-close/);
   assert.doesNotMatch(css, /data-action=/);
   assert.doesNotMatch(css, /localStorage\.|indexedDB|addEventListener\(/);

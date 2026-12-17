@@ -16,7 +16,8 @@ test('S2252 GROUP_B residency manifest is complete and measurable', () => {
   // S3295: +1 modules/shared/restore-progress.js (jejak tahap restore; sengaja eager: dibaca saat boot sebelum restore berikutnya).
   // S3378: -7 modules/vehicle/ride-*.js dipindah ke RIDE_FEATURE_SCRIPTS (feature-lazy-loader.js), dimuat saat tab Mobil > Jalan dibuka; 358 -> 351.
   // S3386: +1 modules/vehicle/servis-c.js (split from servis.js); 351 -> 352.
-  assert.equal(files.length, 352, 'GROUP_B count changed; refresh Bundle-B residency audit before changing residency');
+  // S3397: -3 modules/finance/financial-audit-*.js dipindah ke FINANCIAL_AUDIT_FEATURE_SCRIPTS (lazy); 352 -> 349.
+  assert.equal(files.length, 349, 'GROUP_B count changed; refresh Bundle-B residency audit before changing residency');
   const missing = files.filter(f => !fs.existsSync(path.join(root, f)));
   assert.deepEqual(missing, [], 'GROUP_B source missing');
   const bytes = files.reduce((n, f) => n + fs.statSync(path.join(root, f)).size, 0);

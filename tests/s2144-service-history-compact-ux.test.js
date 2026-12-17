@@ -90,6 +90,6 @@ test('S2144 release: cache/build versions stay in sync', () => {
   // Versi diturunkan dari sw.js (bukan di-hardcode) supaya tes ini tidak patah tiap build naik versi.
   const ver = (/kw-cache-v(\d+)/.exec(sw) || [])[1];
   assert.ok(ver, 'sw.js harus punya kw-cache-vNNNN');
-  assert.match(idx, new RegExp('styles\\.css\\?v=' + ver));
+  assert.match(idx, new RegExp('app\\.css\\?v=' + ver));
   assert.match(sec, new RegExp("APP_BUILD_VERSION = '[^']*-" + ver + "'"));
 });

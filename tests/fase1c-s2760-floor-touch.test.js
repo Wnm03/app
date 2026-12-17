@@ -44,8 +44,7 @@ test('Fase 1C: cache bust konsisten (versi sama) di kedua HTML dan sw.js', () =>
   assert.ok(Number(v) >= 2760, 'versi tidak boleh turun di bawah 2760');
   for (const f of ['index.html', 'app_production.html']) {
     const h = read(f);
-    assert.ok(h.includes('tokens.css?v=' + v), f);
-    assert.ok(h.includes('modern-ui-layer.css?v=' + v), f);
+    assert.ok(h.includes('app.css?v=' + v), f);
     assert.ok(!/\?v=2757/.test(h), f + ' tidak boleh sisa v=2757');
   }
 });

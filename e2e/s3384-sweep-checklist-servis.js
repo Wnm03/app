@@ -16,7 +16,7 @@ const OUT = (process.env.E2E_SHOTS || require('os').tmpdir()) + '/';
       await ev(async (bk) => { Object.keys(D).forEach((k) => delete D[k]); Object.assign(D, bk); const s = JSON.stringify(D); localStorage.setItem('kw_v4', s); try { await IDBStore.set('kw_v4_mirror', s); } catch (e) { void e; } }, BK);
       await p.reload(); await p.waitForFunction(() => getComputedStyle(document.getElementById('mainApp')).display !== 'none'); await sleep(1000);
     }
-    await ev((t) => { document.body.setAttribute('data-theme', t); try { if (typeof applyTheme === 'function') applyTheme(t); } catch (e) { void e; } }, theme);
+    await ev((t) => { document.body.setAttribute('data-theme', t); try { if (typeof window.applyTheme === 'function') window.applyTheme(t); } catch (e) { void e; } }, theme);
     const vids = await ev(() => D.vehicles.map((v) => v.id));
     for (const vid of vids) {
       await ev((v) => { curVehicleId = v; window.curVehicleId = v; }, vid);

@@ -21,11 +21,11 @@ test('PWA UI layer is linked by both runtime HTML shells and precached by SW', (
   const index = read('index.html');
   const prod = read('app_production.html');
   const sw = read('sw.js');
-  const m=index.match(/pwa-ui-layer\.css\?v=(\d+)/);
+  const m=index.match(/app\.css\?v=(\d+)/);
   assert.ok(m,'pwa-ui-layer version missing');
   const v=m[1];
-  assert.match(prod,new RegExp('pwa-ui-layer\\.css\\?v='+v+'\"'));
-  assert.match(sw, /['"]\.\/pwa-ui-layer\.css['"]/);
+  assert.match(prod,new RegExp('app\\.css\\?v='+v+'\"'));
+  assert.match(sw, /['"]\.\/app\.css['"]/);
 });
 
 test('PWA UI shell preserves existing navigation hooks and avoids retired Pro UI layer', () => {

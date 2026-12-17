@@ -8,7 +8,7 @@ const index=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
 const prod=fs.readFileSync(path.join(ROOT,'app_production.html'),'utf8');
 const css=fs.readFileSync(path.join(ROOT,'styles.css'),'utf8');
 const tema=fs.readFileSync(path.join(ROOT,'modules/shared/format-tema.js'),'utf8');
-const CANONICAL=['dark','light','auto','modern','graphite'];
+const CANONICAL=['dark','light','auto','modern', 'graphite', 'tile', 'oled', 'ringan'];
 const RETIRED=['ocean','stone','slate','mono','sand','ink','sage','fresh','minimal','pro'];
 
 test('S2517 canonical theme set is intentionally small and distinct',()=>{

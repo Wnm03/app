@@ -8,7 +8,7 @@ p{line-height:1.5}
 body[data-theme] .stat-val.u-pointer,body[data-theme] #mNet{margin-right:-4px}
 .stat-val{font-variant-numeric:tabular-nums}
 html body #pzKekayaanCard-cbody>.u-flex>.stat-val.u-pointer{margin-right:-4px}
-p,.u-fs12,.u-fs12t2,.u-t2,.dashhub-cat-desc,.empty,.tx-sub,.tx-meta{text-wrap:pretty}
+p,.u-fs12,.u-fs12t2,.u-t2,.dashhub-cat-desc,.empty,.tx-meta{text-wrap:pretty}
 h1,h2,h3,.card-title,.page-title{text-wrap:balance}
 .tx-amount,.tx-amt-hint{font-variant-numeric:tabular-nums}
 /* S3378 tablet: kolom konten maks. 720px di 768-1023px (>=1024px: sidebar + layout lebar Fase 4). */
@@ -16,3 +16,19 @@ h1,h2,h3,.card-title,.page-title{text-wrap:balance}
 #kasirCheckoutSection .fl{text-wrap:pretty}
 #fuelIntelWrap{width:100%}
 #cnTab-bbm .bbm-stat-grid{width:100%}
+/* S3378-D futuristik ringan: CSS murni; tanpa backdrop-filter (hanya header/nav yang boleh). */
+body[data-theme] #page-dashboard-hub .dashhub-hero{background-image:linear-gradient(145deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent 58%)}
+.dashhub-hero-balance-val,.dashhub-analytics-val{font-variant-numeric:tabular-nums}
+/* S3400 teks besar (skala font 200%): angka/judul boleh turun baris, tidak terpotong di tepi layar. */
+body[data-theme="tile"] #dashHubTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+body:is([data-theme="tile"],[data-theme="ringan"]) .dt-big{white-space:normal;overflow-wrap:anywhere}
+body:is([data-theme="tile"],[data-theme="ringan"]) :is(.dt-tile,.dt-due){min-width:0}
+#assetInvestasiDashboard .budget-sum-val,#assetDashboard .budget-sum-val{white-space:normal;overflow-wrap:break-word}
+.u-flexc8{min-width:0}
+@media (max-width:480px){html body[data-theme] .card-title .u-flexc8>.card-setting-btn{white-space:normal;min-width:0;flex:0 1 auto}html body[data-theme] .card-title .u-flexc8{max-width:100%}html body[data-theme] .card-title .u-flexc8>.card-setting-btn.u-pointer{overflow-wrap:anywhere}}
+@media (max-width:480px){html body[data-theme] .bill-stat-pill .stat-val{white-space:normal;overflow-wrap:anywhere}html body[data-theme] .dt-sub{overflow-wrap:anywhere}}
+@media (max-width:480px){html body[data-theme] #dashHubTickerModern .bill-stat-pill .stat-val{white-space:normal;overflow-wrap:anywhere}html body[data-theme] .card-title .u-flexc8{flex-wrap:wrap;justify-content:flex-end}html body[data-theme] #keuBillStatGrid .bill-stat-pill .stat-val{overflow-wrap:anywhere}}
+/* S3401 petunjuk geser: strip tab Aset/Pengaturan meluap di HP tapi mask-nya dimatikan aturan lama (kelas sw-hint-* sudah terpasang, efeknya tak tampak). */
+@media (max-width:560px){html body[data-theme] :is(#page-aset,#page-settings)>.cn-tabs.sw-hint-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}html body[data-theme] :is(#page-aset,#page-settings)>.cn-tabs.sw-hint-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}html body[data-theme] :is(#page-aset,#page-settings)>.cn-tabs.sw-hint-l.sw-hint-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}}
+/* S3401 Pengaturan lebih ringkas: baris menu tertutup lebih pendek (padding 14->8px); area sentuh kepala tetap 44px. */
+html body[data-theme] #page-settings .card-collapse:not(.open){padding-block:8px}

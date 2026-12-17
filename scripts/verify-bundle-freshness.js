@@ -100,6 +100,14 @@ function checkBundleFreshness() {
 function main() {
   const results = checkBundleFreshness();
   let anyStale = false;
+  const { OUT_FILE, composeAppCss } = require('./build-css');
+  const cssPath = path.join(ROOT, OUT_FILE);
+  if (fs.existsSync(cssPath) && fs.readFileSync(cssPath, 'utf8') === composeAppCss(ROOT)) {
+    console.log(`✓ ${OUT_FILE} segar (isi sama dengan CSS sumber)`);
+  } else {
+    console.error(`❌ ${OUT_FILE} tidak ada/BASI — jalankan node scripts/build.js.`);
+    anyStale = true;
+  }
   for (const r of results) {
     if (r.status === 'missing') {
       console.error(`❌ ${r.file} tidak ditemukan — jalankan node scripts/build.js dulu.`);

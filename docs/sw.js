@@ -1,6 +1,6 @@
 // Service Worker - Keluarga W
 // S1818: cache only static app assets; keep navigations fresh when online.
-const CACHE_NAME = 'kw-cache-v3433';
+const CACHE_NAME = 'kw-cache-v3506';
 const CACHE_PREFIX = 'kw-cache-';
 // P1 (S3086): versi build dibaca dari CACHE_NAME; aset JS/CSS ber-?v=<versi aktif> bersifat immutable per build.
 const BUILD_VERSION = CACHE_NAME.replace(CACHE_PREFIX + 'v', '');
@@ -27,14 +27,12 @@ const PRECACHE_URLS = [
   './index.html',
   './offline.html',
   './app_production.html',
-  './styles.css',
-  './modern-ui-layer.css',
-  './minimal-ui-theme.css',
-  './pwa-ui-layer.css',
-  './tokens.css',
-  './text-polish.css',
+  './app.css',
   './app-bundle-a.min.js',
   './app-bundle-b.min.js',
+  './modules/finance/financial-audit-engine.js',
+  './modules/finance/financial-audit-annotations.js',
+  './modules/finance/financial-audit-presenter.js',
   './nav-scroll.js',
   './laporan-lengkap.js',
   './sheets-laporan.js',
@@ -51,6 +49,9 @@ const PRECACHE_URLS = [
   './icon-512.png',
   './apple-touch-icon.png'
 ];
+// S3396: JS/CSS diprecache dengan URL yang sama dengan yang diminta halaman (?v=build). Tanpa ini bundel diunduh dua
+// kali saat pasang/naik versi, dan salinan tanpa ?v tidak pernah cocok dengan permintaan halaman saat online.
+PRECACHE_URLS.forEach((u, i) => { if (/\.(js|css)$/.test(u)) PRECACHE_URLS[i] = `${u}?v=${BUILD_VERSION}`; });
 
 function isSameOriginStatic(request) {
   if (request.method !== 'GET') return false;

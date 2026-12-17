@@ -479,7 +479,7 @@ const daysLeft=hasHistory?stock/velocity:(stock<=2?0:Infinity);
 const restockQty=hasHistory?Math.max(0,Math.ceil(velocity*this.COVER_DAYS-stock)):(stock<=2?5:0);
 const product=members.length>1?{...primary,name:label,stock}:primary;
 return{product,members,sold,velocity,hasHistory,daysLeft,restockQty};
-}).filter(x=>x.daysLeft<=this.URGENT_DAYS&&(x.hasHistory||x.product.stock<=2))
+}).filter(x=>x.daysLeft<=this.URGENT_DAYS&&(x.hasHistory||x.product.stock<=2)&&shopRestockRelevan(x.product))
 .sort((a,b)=>a.daysLeft-b.daysLeft);
 },
 render(){
@@ -818,9 +818,17 @@ function setAIDeliveryLowStockThreshold(n) {
   return D.profile.aiDeliveryLowStockThreshold;
 }
 
+// S3407: toko "beli setelah ada order" (>=5 produk, <25% punya stok) -> stok 0 itu normal,
+// jadi tidak dihitung menipis/perlu restock. Toko yang menyetok barang tidak berubah.
+function shopRestockRelevan(p) {
+  const all = D.products || [];
+  const beliSetelahOrder = all.length >= 5 && all.filter((x) => (x.stock || 0) > 0).length < all.length * 0.25;
+  return !beliSetelahOrder || (p.stock || 0) > 0;
+}
+
 function _deliveryLowStockCheck() {
   const threshold = getAIDeliveryLowStockThreshold();
-  const low = (D.products || []).filter((p) => (p.stock || 0) <= threshold);
+  const low = (D.products || []).filter((p) => (p.stock || 0) <= threshold && shopRestockRelevan(p));
   return { trigger: low.length > 0, low, threshold };
 }
 

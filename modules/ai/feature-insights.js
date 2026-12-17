@@ -214,7 +214,7 @@ const out=[];
 const prodSelfFilter=typeof isProductOwnershipSelf==='function'?isProductOwnershipSelf:(()=>true);
 const products=(D.products||[]).filter(prodSelfFilter);
 // (1) Stok menipis (<=2, sama dgn ambang badge "Menipis" di Etalase.renderList()).
-const menipis=products.filter(p=>(p.stock||0)<=2);
+const menipis=products.filter(p=>(p.stock||0)<=2&&(typeof shopRestockRelevan!=='function'||shopRestockRelevan(p)));
 if(menipis.length){
 const contoh=menipis.slice(0,2).map(p=>p.name).join(', ');
 out.push({id:'shop-stok-menipis',level:'warning',icon:'🟠',text:`${menipis.length} produk stoknya menipis (≤2)${menipis.length?': <b>'+contoh+'</b>'+(menipis.length>2?` +${menipis.length-2} lainnya`:''):''} — pertimbangkan restock.`,action:{label:'Lihat Shop',page:'shop',navIdx:2,tab:'etalase'}});

@@ -16,8 +16,8 @@ test('PWA UI layer is structural, dependency-free, and loaded by both runtime HT
   assert.match(css, /grid-template-columns:\s*repeat\(4/);
   assert.doesNotMatch(css, /@import\s+url\(/i);
   assert.doesNotMatch(css, /https?:\/\//i);
-  assert.match(index, /pwa-ui-layer\.css\?v=/);
-  assert.match(prod, /pwa-ui-layer\.css\?v=/);
+  assert.match(index, /app\.css\?v=/);
+  assert.match(prod, /app\.css\?v=/);
 });
 
 test('PWA UI layer preserves the existing navigation/action hooks', () => {
@@ -37,7 +37,7 @@ test('PWA UI layer is included in offline precache and standalone preview toolin
   const sw = read('sw.js');
   const preview = read('scripts/build-preview.js');
   const budget = read('scripts/performance-budget.js');
-  assert.match(sw, /['"]\.\/pwa-ui-layer\.css['"]/);
-  assert.match(preview, /pwa-ui-layer\.css/);
+  assert.match(sw, /['"]\.\/app\.css['"]/);
+  assert.match(preview, /app\.css/);
   assert.match(budget, /['"]pwa-ui-layer\.css['"]:\s*17_000/);
 });

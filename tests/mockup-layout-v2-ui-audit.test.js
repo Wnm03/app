@@ -24,8 +24,8 @@ test('mockup layout stays CSS-only and does not introduce a new palette', () => 
 });
 
 test('both runtime HTML entry points load the same modern UI layer', () => {
-  assert.match(index, /modern-ui-layer\.css\?v=/);
-  assert.match(production, /modern-ui-layer\.css\?v=/);
+  assert.match(index, /app\.css\?v=/);
+  assert.match(production, /app\.css\?v=/);
 });
 
 test('mockup layout targets mobile only', () => {
