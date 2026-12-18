@@ -390,7 +390,7 @@ const BusinessIntelligencePresenter = {
     if (typeof ShopInsight === 'undefined') return { title: '💡 Detail AI Insight', html: '<div class="u-fs12 u-t2">Belum ada data.</div>' };
     const items = ShopInsight.compute();
     if (!items.length) return { title: '💡 Detail AI Insight', html: '<div class="u-fs12 u-t2 u-lh15">Belum ada rekomendasi khusus — data Shop bulan ini terlihat wajar.</div>' };
-    const html = items.map((x) => `<div class="u-fs12 u-lh15 u-mb8">${escapeHtml(x.icon)} ${escapeHtml(x.text).replace(/&lt;(\/?)b&gt;/g, '<$1b>')}</div>`).join('');
+    const html = items.map((x) => `<div class="u-fs12 u-lh15 u-mb8">${escapeHtml(x.icon)} ${escapeHtml(x.text)}</div>`).join('').replace(/&lt;(\/?)b&gt;/g, '<$1b>'); // hanya tag <b> polos yang dipulihkan
     return { title: '💡 Semua Insight Bisnis Shop', html };
   },
 
@@ -455,13 +455,13 @@ const BusinessIntelligencePresenter = {
       this._inventoryCard(d.inventory),
       this._supplierCard(d.supplier),
     ];
+    // S3414: ikon emoji dibuang dan awalan "Keputusan: " dipotong saat render (judul kartu sudah "Keputusan Operasional", jadi tiap kartu tidak perlu mengulang). Data kartu (icon/label) tidak diubah supaya drill-down dan tes data tetap sama.
     // Sesi 252 (Drill Down): tiap kartu klik-able -> openDrillDown('decision', sub)
     // pakai data-action generik yang SUDAH ADA — 0 modal/logic baru di sini.
     el.innerHTML = cards.map((c) => `
       <div class="findash-card u-pointer" data-action="BusinessIntelligencePresenter.openDrillDown" data-args="${escapeHtml(JSON.stringify(['decision', c.drillSub]))}">
-        <div class="findash-card-icon">${c.icon}</div>
         <div class="findash-card-body">
-          <div class="findash-card-label">${escapeHtml(c.label)}</div>
+          <div class="findash-card-label">${escapeHtml(String(c.label).replace(/^Keputusan: /, ''))}</div>
           <div class="findash-card-val${c.cls ? ' ' + c.cls : ''}">${escapeHtml(c.value)}</div>
           ${c.sub ? `<div class="findash-card-sub">${escapeHtml(c.sub)}</div>` : ''}
         </div>
@@ -501,7 +501,6 @@ const BusinessIntelligencePresenter = {
     // Sesi 252 (Drill Down): kartu klik-able -> openDrillDown('trend', days).
     el.innerHTML = cards.map((c) => `
       <div class="findash-card u-pointer" data-action="BusinessIntelligencePresenter.openDrillDown" data-args="${escapeHtml(JSON.stringify(['trend', c.days]))}">
-        <div class="findash-card-icon">📈</div>
         <div class="findash-card-body">
           <div class="findash-card-label">${escapeHtml(c.label)}</div>
           <div class="findash-card-val">${escapeHtml(c.value)}</div>
@@ -530,7 +529,6 @@ const BusinessIntelligencePresenter = {
     // Sesi 252 (Drill Down): kartu klik-able -> openDrillDown('exec', period).
     el.innerHTML = cards.map((c) => `
       <div class="findash-card u-pointer" data-action="BusinessIntelligencePresenter.openDrillDown" data-args="${escapeHtml(JSON.stringify(['exec', c.period]))}">
-        <div class="findash-card-icon">${c.icon}</div>
         <div class="findash-card-body">
           <div class="findash-card-label">${escapeHtml(c.label)}</div>
           <div class="findash-card-val">${escapeHtml(c.value)}</div>
@@ -558,7 +556,7 @@ const BusinessIntelligencePresenter = {
     el.classList.add('u-pointer');
     const items = this.aiInsight();
     if (!items.length) { el.innerHTML = '<div class="u-fs12 u-t2 u-lh15">Belum ada rekomendasi khusus — data Shop bulan ini terlihat wajar.</div>'; return; }
-    el.innerHTML = items.map((x) => `<div class="u-fs12 u-lh15 u-mb8">${escapeHtml(x.icon)} ${escapeHtml(x.text).replace(/&lt;(\/?)b&gt;/g, '<$1b>')}</div>`).join('');
+    el.innerHTML = items.map((x) => `<div class="u-fs12 u-lh15 u-mb8">${escapeHtml(x.icon)} ${escapeHtml(x.text)}</div>`).join('').replace(/&lt;(\/?)b&gt;/g, '<$1b>');
   },
 
 };

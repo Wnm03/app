@@ -52,6 +52,7 @@ const shopCartEdit={stock:-1,sale:-1};
 function resetShopStockCart(){
 curShopStockCart=[];
 shopCartEdit.stock=-1;
+if(typeof ShopHPP!=='undefined')ShopHPP.setFreight([]);
 renderShopStockCartList();
 }
 // BUGFIX (audit lanjutan "input Nama Produk Baru di transaksi tidak respon", pola SAMA
@@ -238,7 +239,7 @@ function syncTxShopStockAmt(){
 const chk=document.getElementById('txAddShopStock');
 if(!chk||!chk.checked)return;
 const cartTotal=curShopStockCart.reduce((s,it)=>s+(it.qty*it.hargaBeli),0);
-if(cartTotal>0)document.getElementById('txAmt').value=Math.round(cartTotal);
+if(cartTotal>0)document.getElementById('txAmt').value=Math.round(cartTotal+(typeof ShopHPP!=='undefined'?ShopHPP.freight():0));
 }
 // S2433-A: tolak SEBELUM transaksi dipersist bila centang "Tambah ke Stok Shop" aktif tapi
 // daftar produk kosong. Dulu applyTxShopStockFromTx() baru menolak SESUDAH transaksi tersimpan
@@ -304,6 +305,7 @@ function unlinkTxShopStockFromTx(existingTx){
 const rev=Number(existingTx.stockRev)||0;
 const want=new Map();
 _txShopStockLinkedItems(existingTx).forEach(it=>want.set(it.productId,(want.get(it.productId)||0)+it.qty));
+if(typeof ShopHPP!=='undefined')(existingTx.stockItems||[]).forEach(si=>ShopHPP.unreceive((D.products||[]).find(x=>x&&x.id===si.productId),si.qty,si.landedUnit||si.hargaBeli));
 want.forEach((qty,pid)=>{
 const p=(D.products||[]).find(x=>x&&x.id===pid);
 if(!p)return;
@@ -333,7 +335,8 @@ const _rev=_txShopStockRev(_rb||(typeof D!=='undefined'&&Array.isArray(D.transac
 if(!curShopStockCart.length){toast('⚠️ Belum ada produk di daftar. Isi produk, lalu klik "Tambahkan Produk ke Daftar" dulu sebelum simpan');return;}
 const resultItems=[];
 let totalBelanja=0;
-curShopStockCart.forEach(it=>{
+const landed=typeof ShopHPP!=='undefined'?ShopHPP.landedUnits(curShopStockCart,document.getElementById('txShopStockAngkut')?.value):[];
+curShopStockCart.forEach((it,i)=>{
 let product;
 if(it.isNew){
 const kategoriId=resolveShopKategori(it.kategoriInput);
@@ -387,6 +390,7 @@ if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetField(produ
 }
 }
 if(!product)return;
+const hppSnap=typeof ShopHPP!=='undefined'?ShopHPP.before(product):null;
 if(it.hargaJualEdited&&it.hargaJual>0){if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetPrice(product,'hargaJual',it.hargaJual);else product.hargaJual=it.hargaJual;}
 if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(product,it.qty,{source:'stock-receipt',reason:'new stock entered from transaction input',refType:'transaction',refId:txId,idempotencyKey:'tx-stock-receipt:'+txId+':'+product.id+':r'+_rev});else product.stock=(product.stock||0)+it.qty;
 if(it.hargaBeli>0){if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetPrice(product,'hargaBeli',it.hargaBeli);else product.hargaBeli=it.hargaBeli;}
@@ -397,7 +401,8 @@ if(typeof ProductRepository!=='undefined')ProductRepository.mutateSetHargaProdus
 else{if(!product.hargaByProdusen)product.hargaByProdusen={};product.hargaByProdusen[it.produsenId]=it.hargaBeli;}
 }
 }
-resultItems.push({productId:product.id,name:product.name,qty:it.qty,hargaBeli:it.hargaBeli,produsenId:it.produsenId||'',kategoriId:product.kategoriId||''});
+if(typeof ShopHPP!=='undefined')ShopHPP.after(product,hppSnap,it.qty,landed[i]);
+resultItems.push({productId:product.id,name:product.name,qty:it.qty,landedUnit:landed[i]||it.hargaBeli,hargaBeli:it.hargaBeli,produsenId:it.produsenId||'',kategoriId:product.kategoriId||''});
 totalBelanja+=it.qty*it.hargaBeli;
 });
 // AUDIT-BROWSER B4: rollback qty LAMA sengaja dijalankan SESUDAH qty baru ditambah (dulu sebelum). Urutan lama
@@ -408,7 +413,7 @@ if(_rb){
 if(_rb.stockItems&&_rb.stockItems.length){
 _rb.stockItems.forEach(si=>{
 const prevP=D.products.find(p=>p.id===si.productId);
-if(prevP){if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(prevP,-(si.qty||0),{source:'sale-edit-rollback',reason:'restore previous sale before edit',refType:'shopSale',refId:_rb.id,idempotencyKey:'sale-edit-restore:'+_rb.id+':'+prevP.id+':r'+_rev});else prevP.stock=Math.max(0,(prevP.stock||0)-(si.qty||0));}
+if(prevP){if(typeof ShopHPP!=='undefined')ShopHPP.unreceive(prevP,si.qty,si.landedUnit||si.hargaBeli);if(typeof ProductRepository!=='undefined')ProductRepository.mutateStockDelta(prevP,-(si.qty||0),{source:'sale-edit-rollback',reason:'restore previous sale before edit',refType:'shopSale',refId:_rb.id,idempotencyKey:'sale-edit-restore:'+_rb.id+':'+prevP.id+':r'+_rev});else prevP.stock=Math.max(0,(prevP.stock||0)-(si.qty||0));}
 });
 } else if(_rb.stockProductId){
 const prevP=D.products.find(p=>p.id===_rb.stockProductId);
@@ -548,7 +553,7 @@ let subtotal=0,modal=0;
 const lines=curTxShopSaleCart.map(it=>{
 const p=D.products.find(x=>x.id===it.productId);
 const lineTotal=it.harga*it.qty;
-subtotal+=lineTotal;modal+=(p?(p.hargaBeli||0):0)*it.qty;
+subtotal+=lineTotal;modal+=(p?(typeof ShopHPP!=='undefined'?ShopHPP.unit(p):(p.hargaBeli||0)):0)*it.qty;
 return{...it,lineTotal};
 });
 const _diskonN=parseFloat(document.getElementById('txShopSaleDiskon')?.value);
@@ -741,7 +746,7 @@ const items=rawItems.filter(it=>it&&it.productId&&Number(it.qty)>0).map(it=>{
 const p=D.products.find(x=>x.id===it.productId);
 const previous=D.cobek&&opts.existingShopId?D.cobek.find(x=>x.id===opts.existingShopId):null;
 const previousItem=previous&&previous.items?previous.items.find(x=>x&&x.productId===it.productId):null;
-const historicalCost=Number.isFinite(Number(it.unitCost))?Number(it.unitCost):(previousItem&&Number.isFinite(Number(previousItem.unitCost))?Number(previousItem.unitCost):Number(p&&p.hargaBeli)||0);
+const historicalCost=Number.isFinite(Number(it.unitCost))?Number(it.unitCost):(previousItem&&Number.isFinite(Number(previousItem.unitCost))?Number(previousItem.unitCost):(typeof ShopHPP!=='undefined'?ShopHPP.unit(p):Number(p&&p.hargaBeli)||0));
 return Object.assign({},it,{unitCost:historicalCost,cogs:historicalCost*Number(it.qty)});
 });
 if(!items.length)return{ok:false,message:'Keranjang masih kosong'};
@@ -789,6 +794,7 @@ total:opts.total,profit:opts.profit,totalCogs:items.reduce((s,it)=>s+(Number(it.
 delivered:opts.delivered!==undefined?opts.delivered:prevShop.delivered,
 note:opts.note!==undefined?(opts.note||prevShop.note):prevShop.note
 });
+if(typeof ShopChannel!=='undefined')ShopChannel.apply(prevShop,opts.marketplace);
 return{ok:true,shopId:prevShop.id,isNew:false};
 }
 const shopId=uid();
@@ -800,6 +806,7 @@ accountId:opts.accountId,txLinkId:opts.txId,delivered:opts.delivered!==undefined
 totalCogs:items.reduce((s,it)=>s+(Number(it.cogs)||0),0),
 note:opts.note||''
 });
+if(typeof ShopChannel!=='undefined')ShopChannel.apply(D.cobek[D.cobek.length-1],opts.marketplace);
 return{ok:true,shopId,isNew:true};
 }
 // S2732: pra-validasi stok Penjualan Shop dari modal Transaksi, dipanggil _saveTxInner()
@@ -914,7 +921,7 @@ return (sale.items||[]).map(it=>{const key=String(it.productId),sold=Math.max(0,
 }
 function applyTxShopSaleFromTx(txId,date,accId,note,existingTx){
 const chk=document.getElementById('txAddShopSale');
-if(txShopSaleUnlinkRequested(existingTx)){unlinkTxShopSaleFromTx(existingTx);toast('🪨 Penjualan Shop dilepas, stok dikembalikan');return;}
+if(txShopSaleUnlinkRequested(existingTx)){unlinkTxShopSaleFromTx(existingTx);toast('Penjualan Shop dilepas, stok dikembalikan');return;}
 if(!chk||!chk.checked)return;
 const panel=document.getElementById('txShopSalePanel');
 if(!panel||panel.style.display==='none')return;
@@ -962,7 +969,7 @@ if(!payment||!payment.ok){
 }
 if(typeof Piutang!=='undefined'&&Piutang.renderList)Piutang.renderList();
 renderProductList();renderShop();renderShopRecent();
-toast(`🪨 Penjualan tercatat: ${itemSummary}`+(sisa>0?' (DP '+fmt(payment.dp)+', sisa piutang '+fmt(sisa)+')':''));
+toast(`Penjualan tercatat: ${itemSummary}`+(sisa>0?' (DP '+fmt(payment.dp)+', sisa piutang '+fmt(sisa)+')':''));
 }
 
 function openProductModal(idx){return Etalase.openModal(idx);}

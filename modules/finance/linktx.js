@@ -66,7 +66,8 @@ const kat=document.getElementById('linkTxKat');
 const sub=document.getElementById('linkTxSub');
 if(!kat||!sub)return;
 const cat=getCatsByType('expense').find(c=>c.name===kat.value);
-sub.innerHTML='<option value="semua">Semua</option>'+((cat&&cat.subs)||[]).map(s=>`<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+// S3413: teks opsi berlabel tampilan, value tetap nama asli (dipakai _getFiltered).
+sub.innerHTML='<option value="semua">Semua</option>'+((cat&&cat.subs)||[]).map(s=>`<option value="${escapeHtml(s.name)}">${escapeHtml((typeof ShopUI!=='undefined'?ShopUI.subLabel(s.name):s.name))}</option>`).join('');
 sub.value='semua';
 LinkTx.renderList();
 },
@@ -124,7 +125,7 @@ return`<div class="tx-item u-pointer" data-action="LinkTx.toggleSelectAndRender"
           <div class="tx-icon" style="background:var(--accent2-soft)">💸</div>
           <div class="tx-info">
             <div class="tx-name">${escapeHtml(t.note||t.category||'Transaksi')}</div>
-            <div class="tx-meta">${typeof fmtTxDateDisplay==='function'?fmtTxDateDisplay(t.date||''):escapeHtml(t.date||'')} ${acc?'· '+escapeHtml(acc.name):''} ${t.subcategory?'· '+escapeHtml(t.subcategory):''}</div>
+            <div class="tx-meta">${typeof fmtTxDateDisplay==='function'?fmtTxDateDisplay(t.date||''):escapeHtml(t.date||'')} ${acc?'· '+escapeHtml(acc.name):''} ${t.subcategory?'· '+escapeHtml((typeof ShopUI!=='undefined'?ShopUI.subLabel(t.subcategory):t.subcategory)):''}</div>
           </div>
           <div class="tx-amount red">${fmt(t.amount)}</div>
         </div>`;

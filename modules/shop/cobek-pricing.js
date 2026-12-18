@@ -362,7 +362,7 @@ const under=diffPct<0;
 const badgeColor=under?'var(--accent2)':'var(--accent4)';
 const badgeText=under?`⬇️ ${Math.abs(Math.round(diffPct))}% di bawah estimasi`:`⬆️ ${Math.round(diffPct)}% di atas estimasi`;
 return`<div class="tx-item">
-        <div class="tx-icon u-bgaccsoft">🪨</div>
+        <div class="tx-icon u-bgaccsoft"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div>
         <div class="tx-info"><div class="tx-name">${escapeHtml(product.name)}</div>
           <div class="tx-meta">Sekarang ${fmt(product.hargaJual)} → Estimasi ${fmt(reko)}</div>
           <div class="tx-meta u-mt2" style="color:${badgeColor};font-weight:700">${badgeText}</div>
@@ -844,7 +844,7 @@ function registerDeliveryAIRules() {
     severity: 'info',
     weight: 3,
     cooldownHours: 6,
-    description: 'Margin transaksi Cobek yang baru disimpan di bawah ambang % (bisa diatur user).',
+    description: 'Margin transaksi Shop yang baru disimpan di bawah ambang % (bisa diatur user).',
     condition: (ctx) => _deliveryThinMarginCheck(ctx).trigger,
     action: (ctx) => {
       const c = _deliveryThinMarginCheck(ctx);
@@ -858,7 +858,7 @@ function registerDeliveryAIRules() {
     severity: 'warning',
     weight: 4,
     cooldownHours: 24,
-    description: 'Ada produk Shop/Cobek dengan stok menipis (<=ambang, bisa diatur user, default sama dgn badge "Menipis" di kartu produk).',
+    description: 'Ada produk Shop dengan stok menipis (<=ambang, bisa diatur user, default sama dgn badge "Menipis" di kartu produk).',
     condition: () => _deliveryLowStockCheck().trigger,
     action: () => {
       const c = _deliveryLowStockCheck();

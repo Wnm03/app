@@ -100,7 +100,7 @@ else { const cat=catsByName?catsByName.get(t.category):cats.find(c=>c.name===t.c
 const sign=(t.type==='income'||t.type==='transfer_in')?'+':'-';
 const cls=(t.type==='income'||t.type==='transfer_in')?'green':'red';
 const acc=renderCtx&&renderCtx.accounts?renderCtx.accounts.get(t.accountId):((typeof _getPerfAccountIndex==='function'?_getPerfAccountIndex():null)?.get(t.accountId)||D.accounts.find(a=>a.id===t.accountId));
-const subText=t.subcategory?(' · '+t.subcategory):'';
+const subText=t.subcategory?(' · '+(typeof ShopUI!=='undefined'?ShopUI.subLabel(t.subcategory):t.subcategory)):''; // S3412: tampilan 'Cobek' -> 'Shop'
 // FIX (BUG-004, TODO.md — Bill/Piutang/Debt audit 2026-08-01): kind
 // 'tagihan'/'utang' belum terdaftar di sini (dropdown filter `#kfMethod`
 // di index.html SUDAH punya opsi 🧾 Tagihan/📕 Utang sejak sebelumnya —
@@ -233,7 +233,7 @@ else{const cat=catsByName?catsByName.get(t.category):cats.find(c=>c.name===t.cat
 const sign=(t.type==='income'||t.type==='transfer_in')?'+':'-';
 const cls=(t.type==='income'||t.type==='transfer_in')?'green':'red';
 const acc=renderCtx&&renderCtx.accounts?renderCtx.accounts.get(t.accountId):((typeof _getPerfAccountIndex==='function'?_getPerfAccountIndex():null)?.get(t.accountId)||D.accounts.find(a=>a.id===t.accountId));
-const subText=t.subcategory?(' · '+t.subcategory):'';
+const subText=t.subcategory?(' · '+(typeof ShopUI!=='undefined'?ShopUI.subLabel(t.subcategory):t.subcategory)):''; // S3412: tampilan 'Cobek' -> 'Shop'
 const pmIcons={cicilan:'💳',langganan:'🔁',tagihan:'🧾',utang:'📕',tunai:''};
 const pmBadge=(t.payMethod&&t.payMethod!=='tunai')?` <span class="acc-chip">${pmIcons[t.payMethod]||''} ${t.payMethod}</span>`:'';
 const assetSplit=(t.assetId&&typeof resolveTxAssetSplit==='function')?resolveTxAssetSplit(t):null;

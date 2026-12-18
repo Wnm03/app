@@ -102,11 +102,13 @@ const hargaItems=products.map(p=>`<span class="cobek-produsen-harga-item">${esca
 const hargaSisa=hargaItems.length-HARGA_PREVIEW_MAX;
 const hargaInfo=hargaItems.length?hargaItems.slice(0,HARGA_PREVIEW_MAX).join('<span class="u-t2"> · </span>')+(hargaSisa>0?`<span class="u-t2 cobek-produsen-harga-more"> · +${hargaSisa} produk lain</span>`:''):'Belum ada harga produk';
 // kw192-ongkir-produsen-pref: tampilkan rute Etape1 tersimpan (kalau ada) sbg info tambahan
-const ruteInfo=pr.jarakKm>0?`📍 ${pr.jarakKm} km${pr.biayaPerKm>0?' × '+fmt(pr.biayaPerKm)+'/km':''} · `:'';
+const ruteInfo=pr.jarakKm>0?`Jarak ${pr.jarakKm} km${pr.biayaPerKm>0?' × '+fmt(pr.biayaPerKm)+'/km':''} · `:'';
+// S3414: ikon baris supplier jadi svg #i-box dan awalan emoji 📍/📞 dibuang (emoji berwarna tidak ikut tema; teks "Jarak"/nomor sudah jelas).
+// S3411: tombol ✏️ diganti teks "Ubah" (sama dengan kartu produk); aria-label lama "Edit/Buka" salah karena tombol hanya membuka form ubah.
 return`<div class="tx-item">
-        <div class="tx-icon" style="background:var(--accent2-soft)">🏭</div>
-        <div class="tx-info"><div class="tx-name">${escapeHtml(pr.name)}</div><div class="tx-meta">${pr.contact?'📞 '+escapeHtml(pr.contact)+' · ':''}${ruteInfo}${hargaInfo}</div></div>
-        <button class="tx-del u-bgaccsoft u-cacc" style="margin-right:6px" data-action="openProdusenModal" data-args="${escapeHtml(JSON.stringify([pr.id]))}" aria-label="Edit/Buka">✏️</button>
+        <div class="tx-icon" style="background:var(--accent2-soft)"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></div>
+        <div class="tx-info"><div class="tx-name">${escapeHtml(pr.name)}</div><div class="tx-meta">${pr.contact?escapeHtml(pr.contact)+' · ':''}${ruteInfo}${hargaInfo}</div></div>
+        <button class="shop-edit-btn" style="margin-right:6px" data-action="openProdusenModal" data-args="${escapeHtml(JSON.stringify([pr.id]))}" aria-label="Ubah supplier ${escapeHtml(pr.name)}">Ubah</button>
         <button class="tx-del" data-action="openProdusenActionsMenu" data-args="${escapeHtml(JSON.stringify([pr.id]))}" aria-label="Aksi lainnya">⋮</button>
       </div>`;
 }).join('');
@@ -180,7 +182,7 @@ toggleDeliveredField(){
 const cb=document.getElementById('oDelivered');
 const lbl=document.getElementById('oDeliveredLbl');
 if(!cb||!lbl)return;
-lbl.textContent=cb.checked?'✅ Sudah diserahkan ke pelanggan':'📦 Belum diserahkan (akan dibawa pulang)';
+lbl.textContent=cb.checked?'✅ Sudah diserahkan ke pelanggan':'Belum diserahkan (akan dibawa pulang)';
 },
 markDelivered(id){
 const t=D.cobek.find(x=>x.id===id);
@@ -200,7 +202,7 @@ if(!pending.length){wrap.style.display='none';wrap.innerHTML='';return;}
 wrap.classList.remove('u-dnone');wrap.style.display='block';
 const totalItems={};
 pending.forEach(c=>c.items.forEach(i=>{totalItems[i.name]=(totalItems[i.name]||0)+i.qty;}));
-const checklistHTML=Object.entries(totalItems).map(([name,qty])=>`<div class="siap-pulang-item"><span class="u-fs18">🪨</span><div class="u-flex1 u-fs13 u-fw600">${escapeHtml(name)}</div><span class="acc-chip">${qty}x</span></div>`).join('');
+const checklistHTML=Object.entries(totalItems).map(([name,qty])=>`<div class="siap-pulang-item"><span class="u-fs18"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></span><div class="u-flex1 u-fs13 u-fw600">${escapeHtml(name)}</div><span class="acc-chip">${qty}x</span></div>`).join('');
 const ordersHTML=pending.map(c=>`
       <div class="siap-pulang-item u-pointer" data-action="Order.openEditModal" data-args="${escapeHtml(JSON.stringify([c.id]))}">
         <div class="u-flex1">
@@ -254,6 +256,7 @@ if(!_shopReceivableOwner(piutang))return false;
 const id=piutang.linkedPayoffTxId;
 if(typeof FinanceTxSOT==='undefined'||!FinanceTxSOT||!FinanceTxSOT.removeById)throw new Error('FINANCE_TX_SOT_REQUIRED');
 if((D.transactions||[]).some(t=>t&&t.id===id))FinanceTxSOT.removeById(id);
+if(typeof ShopPayout!=='undefined')ShopPayout.undo(_shopReceivableOwner(piutang));
 piutang.linkedPayoffTxId=null;
 return true;
 }
@@ -359,6 +362,7 @@ Order.editId=null;
 Order.preorderId=null;
 Order._preorderSubmitted=false;
 Order.items=[];
+if(typeof ShopChannel!=='undefined'){ShopChannel.mount('o',()=>Order.renderItems());ShopChannel.fill('o',null);}
 document.getElementById('oDate').value=typeof todayStr==='function'?todayStr():'';
 ['oCustName','oCustPhone','oCustAddr','oNote'].forEach(id=>document.getElementById(id).value='');
 document.getElementById('oDiskon').value='';
@@ -388,11 +392,13 @@ Order._preorderSubmitted=false;
 if(!D.products.length){toast('⚠️ Tambah produk di Etalase dulu');return;}
 Order.preorderId=null;
 const t=D.cobek.find(x=>x.id===id);
+if(t&&typeof ShopReturn!=='undefined'&&ShopReturn.hasReturns(t)){toast('⚠️ Transaksi sudah punya retur, tidak bisa diedit. Batalkan transaksi bila perlu');return;}
 if(!t){toast('⚠️ Transaksi tidak ditemukan');return;}
 if(!t.items||!t.items.length){toast('⚠️ Transaksi lama (format lama) belum bisa diedit di sini — hapus & catat ulang kalau perlu koreksi.');return;}
 const _missingHistoricalProducts=t.items.filter(it=>!D.products.some(p=>p.id===it.productId));
 if(_missingHistoricalProducts.length){const _snapshotNames=[...new Set(_missingHistoricalProducts.map(it=>it.name||it.productName||'Produk terhapus'))].join(', ');toast('⚠️ Riwayat tetap tersimpan: '+_snapshotNames+'. Pulihkan/tambahkan produk terkait sebelum mengedit transaksi ini.');return;}
 Order.editId=id;
+if(typeof ShopChannel!=='undefined'){ShopChannel.mount('o',()=>Order.renderItems());ShopChannel.fill('o',t);}
 Order.items=t.items.map(it=>({productId:it.productId,qty:it.qty,hargaOverride:(it.harga!=null?it.harga:null),unitCost:it.unitCost!=null?it.unitCost:(Number(it.qty)>0&&Number.isFinite(Number(it.cogs))?Number(it.cogs)/Number(it.qty):undefined)}));
 document.getElementById('oDate').value=t.date||(typeof todayStr==='function'?todayStr():'');
 document.getElementById('oCustName').value=(t.customer&&t.customer.name)||'';
@@ -485,7 +491,7 @@ if(!p)return null;
 // Rumus diskon (baris di bawah) TIDAK diubah, cuma sumber field-nya.
 const hargaResellerP=(typeof PricingService!=='undefined')?PricingService.getReseller(p):p.hargaReseller;
 const hargaJualP=(typeof PricingService!=='undefined')?PricingService.getRetail(p):p.hargaJual;
-const hargaBeliCurrent=(typeof PricingService!=='undefined')?PricingService.getCost(p):p.hargaBeli;
+const hargaBeliCurrent=typeof ShopHPP!=='undefined'?ShopHPP.unit(p):((typeof PricingService!=='undefined')?PricingService.getCost(p):p.hargaBeli);
 // R7 #100: edit order memakai HPP snapshot per baris. Baris lama tanpa snapshot
 // hanya dapat memakai HPP katalog saat ini; baris baru menyimpan unitCost saat checkout.
 const _costSnapshot=it.unitCost!=null?Number(it.unitCost):(Number(hargaBeliCurrent)||0);
@@ -507,7 +513,8 @@ const diskon=parseFloat(document.getElementById('oDiskon').value)||0;
 const _ongkirN=parseFloat(document.getElementById('oOngkir').value);const ongkir=Number.isFinite(_ongkirN)?Math.max(0,_ongkirN):0; // S2307 (B9): ongkir negatif/Infinity tidak boleh memotong total
 const effectiveDiskon=Math.min(Math.max(0,diskon),Math.max(0,subtotal));
 const total=Math.max(0,subtotal-effectiveDiskon)+ongkir;
-const profit=typeof calculateNetProfit==='function'?calculateNetProfit(subtotal,modal,diskon):Math.max(0,subtotal)-Math.min(Math.max(0,diskon),Math.max(0,subtotal))-modal;
+let profit=typeof calculateNetProfit==='function'?calculateNetProfit(subtotal,modal,diskon):Math.max(0,subtotal)-Math.min(Math.max(0,diskon),Math.max(0,subtotal))-modal;
+if(typeof ShopChannel!=='undefined')profit=ShopChannel.preview('o',profit,subtotal,diskon,modal);
 // S2726: `diskon` tetap nilai mentah (kontrak B9, utk audit/UI); `diskonEfektif` (0..subtotal) dipakai saat MENYIMPAN & di struk, supaya record tidak berisi diskon negatif/berlebih.
 return{lines,subtotal,modal,diskon,diskonEfektif:effectiveDiskon,ongkir,total,profit};
 },
@@ -528,7 +535,7 @@ const priceChk=(typeof PriceRekoWidget!=='undefined')?PriceRekoWidget.checkOne(l
 const priceHint=priceChk?`<div class="u-mt2" style="font-size:11px;color:${priceChk.diffPct<0?'var(--accent2)':'var(--accent4)'};font-weight:600">${priceChk.diffPct<0?'▼':'▲'} Reko Etalase: ${fmt(priceChk.reko)} <span class="u-t2" style="font-weight:400;cursor:pointer;text-decoration:underline" data-action="openPriceRekoWidgetDetail" data-args="${escapeHtml(JSON.stringify([l.productId]))}">detail →</span></div>`:'';
 return`
       <div class="tx-item">
-        <div class="tx-icon u-bgaccsoft">🪨</div>
+        <div class="tx-icon u-bgaccsoft"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></div>
         <div class="tx-info">
           <div class="tx-name">${escapeHtml(l.product.name)}</div>
           <div class="tx-meta u-flex u-aic u-gap4" style="margin-top:3px">
@@ -573,7 +580,8 @@ const txId=(existing&&existing.txLinkId)?existing.txLinkId:uid();
 // Preorder (tahap 1): validasi SEBELUM ada mutasi apa pun.
 const poId=(!isEdit&&Order.preorderId&&typeof Preorder!=='undefined')?Order.preorderId:null;
 if(poId){const chk=Preorder.canFulfil(poId,Order.items);if(!chk.ok){toast('⚠️ '+chk.message);return;}}
-const dpRaw=document.getElementById('oDP')?document.getElementById('oDP').value.trim():'';
+let dpRaw=document.getElementById('oDP')?document.getElementById('oDP').value.trim():'';
+if(!isEdit&&typeof ShopPayout!=='undefined')dpRaw=ShopPayout.dpRaw('o',dpRaw);
 const dpPreflight=dpRaw===''?total:Math.max(0,Math.min(parseFloat(dpRaw)||0,total));
 const existingPiutangIdPreflight=existing&&existing.piutangLinkId;
 if(existingPiutangIdPreflight&&total-dpPreflight>0&&!(D.piutang||[]).some(p=>p&&p.id===existingPiutangIdPreflight)){
@@ -593,7 +601,7 @@ if(_paidPiutangPreflight&&_paidPiutangPreflight.lunas){
 const _shopSnapEdit=isEdit&&typeof captureShopSaleSnapshot==='function'?captureShopSaleSnapshot():null;
 const result=recordShopSale({
 items,subtotal,diskon,ongkir,total,profit,date,note,customer,priceType,delivered,
-accountId:accId,txId,existingShopId:isEdit?Order.editId:null
+accountId:accId,txId,existingShopId:isEdit?Order.editId:null,marketplace:typeof ShopChannel!=='undefined'?ShopChannel.read('o'):null
 });
 if(!result.ok){toast('⚠️ '+result.message);return;}
 const itemSummary=items.map(it=>it.name+' x'+it.qty).join(', ');
@@ -647,22 +655,23 @@ el.innerHTML=sorted.length?sorted.map(t=>Order.rowHTML(t)).join(''):'<div class=
 rowHTML(t){
 if(t.items){
 const itemSummary=t.items.map(i=>i.name+' x'+i.qty).join(', ');
-const pendingBadge=t.delivered===false?' <span class="acc-chip u-cacc4" style="background:var(--accent4-soft)">📦 Belum diserahkan</span>':'';
+const pendingBadge=t.delivered===false?' <span class="acc-chip u-cacc4" style="background:var(--accent4-soft)">Belum diserahkan</span>':'';
 const _fromPreorder=typeof Preorder!=='undefined'&&Array.isArray(D.preorders)&&(D.preorders||[]).some(po=>po&&po.status==='fulfilled'&&String(po.shopId)===String(t.id));
-const _preorderBadge=_fromPreorder?' <span class="acc-chip u-cacc" style="background:var(--accent-soft)">🧾 dari preorder</span>':'';
+const _preorderBadge=_fromPreorder?' <span class="acc-chip u-cacc" style="background:var(--accent-soft)">dari preorder</span>':'';
 const _linkedReceivable=t.piutangLinkId?(D.piutang||[]).find(p=>p.id===t.piutangLinkId&&!p.lunas):null;
-const _paymentBadge=_linkedReceivable?' <span class="acc-chip u-cacc4" style="background:var(--accent4-soft)">💳 DP / belum lunas</span>':'';
+const _paymentBadge=_linkedReceivable?' <span class="acc-chip u-cacc4" style="background:var(--accent4-soft)">DP / belum lunas</span>':'';
 return`<div class="tx-item u-pointer" data-action="Order.openEditModal" data-args="${escapeHtml(JSON.stringify([t.id]))}">
-        <div class="tx-icon u-bgaccsoft">🪨</div>
-        <div class="tx-info"><div class="tx-name">${t.customer&&t.customer.name?escapeHtml(t.customer.name):'Transaksi'} · ${escapeHtml(itemSummary)}${pendingBadge}${_paymentBadge}${_preorderBadge}</div><div class="tx-meta">${t.date}${t.customer&&t.customer.phone?' · '+escapeHtml(t.customer.phone):''} ${t.note?'· '+escapeHtml(t.note):''}</div></div>
+        <div class="tx-icon u-bgaccsoft"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></div>
+        <div class="tx-info"><div class="tx-name">${t.customer&&t.customer.name?escapeHtml(t.customer.name):'Transaksi'} · ${escapeHtml(itemSummary)}${pendingBadge}${_paymentBadge}${_preorderBadge}${typeof ShopReturn!=='undefined'?ShopReturn.badge(t):''}</div><div class="tx-meta">${t.date}${t.customer&&t.customer.phone?' · '+escapeHtml(t.customer.phone):''} ${t.note?'· '+escapeHtml(t.note):''}</div></div>
         <div class="tx-amount green">${fmt(t.total)}</div>
-        <button class="tx-del" data-stop="1" data-action="Kasir.shareSaleReceiptImage" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Bagikan struk (JPG)" title="Bagikan struk (JPG)">🧾</button>
-        <button class="tx-del" data-stop="1" data-action="delShop" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Retur/Batalkan transaksi" title="Retur/Batalkan transaksi">↩️</button>
+        ${ShopUI.rowMenuHTML([{label:'Bagikan struk (JPG)',action:'Kasir.shareSaleReceiptImage',args:[t.id]},
+          typeof ShopReturn!=='undefined'&&ShopReturn.canReturn(t)&&{label:'Retur sebagian',action:'ShopReturn.open',args:[t.id]},
+          {label:'Batalkan transaksi',action:'delShop',args:[t.id],danger:true}],'Aksi transaksi')}
       </div>`;
 }
 return`<div class="tx-item">
-      <div class="tx-icon u-bgaccsoft">🪨</div>
-      <div class="tx-info"><div class="tx-name">${t.date} · ${t.sets} set (data lama)</div><div class="tx-meta">${escapeHtml(t.note||'Trip Shop')}</div></div>
+      <div class="tx-icon u-bgaccsoft"><svg class="ico" aria-hidden="true"><use href="#i-cart"/></svg></div>
+      <div class="tx-info"><div class="tx-name">${t.date} · ${t.sets} terjual (data lama)</div><div class="tx-meta">${escapeHtml(t.note||'Trip Shop')}</div></div>
       <div class="tx-amount ${(typeof moneyTone==='function'?moneyTone(Number(t.profit)):(Number(t.profit)<0?'red':(Number(t.profit)>0?'green':'')))}">${Number(t.profit)<0?'':'+'}${fmtFullSigned(t.profit)}</div>
       <button class="tx-del" data-action="delShop" data-args="${escapeHtml(JSON.stringify([t.id]))}" aria-label="Retur/Batalkan transaksi" title="Retur/Batalkan transaksi">↩️</button>
     </div>`;
@@ -702,7 +711,7 @@ periode:'selamanya',
 omzetMode:'include-shipping',
 revenueAmount(t,mode){
 if(!t||typeof t!=='object')return 0;
-const total=Number(t.total);if(!Number.isFinite(total))return 0;
+const total=Number(t.total)-(Number(t.returnRefund)||0);if(!Number.isFinite(total))return 0;
 const selected=mode||this.omzetMode;
 if(selected!=='exclude-shipping')return total;
 // Transaksi lama tanpa ongkir tidak dapat direkonstruksi secara aman; jangan
@@ -745,9 +754,11 @@ const omzet=inRangeSelf.reduce((s,t)=>s+this.revenueAmount(t),0);
 const cSetEl=document.getElementById('cSet');if(cSetEl)cSetEl.textContent=fmt(omzet);
 const cUntungEl=document.getElementById('cUntung');if(cUntungEl)cUntungEl.textContent=fmt(inRangeSelf.reduce((s,t)=>s+(t.profit||0),0));
 // Periode dipilih di chip tab Riwayat tapi kartu ini tampil di semua sub-tab: sebutkan periodenya di label
-// (hanya tampilan; 'selamanya' = bawaan, label tetap polos).
-const perLbl={hari:'Hari ini',minggu:'Minggu ini',bulan:'Bulan ini',tahun:'Tahun ini',custom:'Rentang kustom'}[this.periode]||'';
-[['cTrip','Transaksi'],['cSet','Omzet'],['cUntung','Total Untung']].forEach(([id,base])=>{const v=document.getElementById(id);const l=v&&v.nextElementSibling;if(l)l.textContent=perLbl?base+' · '+perLbl:base;});
+// (hanya tampilan). S3412: 'selamanya' (bawaan) kini tampil "Semua waktu"; label polos terbaca seperti angka bulan berjalan.
+const perLbl={hari:'Hari ini',minggu:'Minggu ini',bulan:'Bulan ini',tahun:'Tahun ini',custom:'Rentang kustom',selamanya:'Semua waktu'}[this.periode]||'';
+// S3411: label disamakan dengan HTML ("Untung"); renderKpi menimpa teks label tiap render, jadi kalau tidak diubah di sini "Total Untung" muncul lagi.
+// S3412: periode hanya disebut di label Omzet (angka utama); tiga kolom di 390px terlalu sempit, "Transaksi · Semua waktu" pecah jadi 3 baris.
+[['cTrip','Transaksi'],['cSet','Omzet'],['cUntung','Untung']].forEach(([id,base])=>{const v=document.getElementById(id);const l=v&&v.nextElementSibling;if(l)l.textContent=(perLbl&&id==='cSet')?base+' · '+perLbl:base;});
 Etalase.renderModalStat();
 },
 render(){
@@ -780,6 +791,7 @@ const _deleteSnap=typeof captureShopSaleSnapshot==='function'?captureShopSaleSna
 try{
 const _remaining=typeof shopSaleItemsRemaining==='function'?shopSaleItemsRemaining(t):(t.items||[]);
 if(_remaining.length)rollbackShopItems(_remaining,1,t.txLinkId||t.id);
+if(typeof ShopReturn!=='undefined')ShopReturn.onSaleDeleted(t);
 if(t.txLinkId){if(typeof FinanceTxSOT!=='undefined'&&FinanceTxSOT)FinanceTxSOT.removeById(t.txLinkId);else throw new Error('FINANCE_TX_SOT_REQUIRED');}
 // Piutang tertaut dan pembayaran pelunasan dibatalkan dalam transaksi yang sama.
 if(t.piutangLinkId){reverseShopReceivablePayoff((D.piutang||[]).find(p=>p&&p.id===t.piutangLinkId));const _removed=BillDebtPiutangCanonicalWriter.removeById('piutang',t.piutangLinkId);if(_removed===false)throw new Error('PIUTANG_REMOVE_FAILED');}
@@ -899,6 +911,9 @@ const f=this.lapFilter;
 _lapNote.style.display=this.lapFilterActive()?'block':'none';
 _lapNote.textContent=this.lapFilterActive()?(((f.produk||f.kategori)?'Filter produk/kategori: angka dihitung per item terjual (tanpa ongkir/diskon)'+(_lapV.estimated?'; '+_lapV.estimated+' item lama tanpa modal memakai alokasi proporsional (estimasi)':'')+'. ':'')+'Berlaku untuk ringkasan, Top Produk, Top Pelanggan & grafik; kartu Business Engine/Pengiriman/Alur tidak ikut difilter.'):'';
 }
+const _lapState=document.getElementById('lapFilterState');
+if(_lapState){_lapState.textContent=this.lapFilterActive()?'aktif':'';
+}
 const missingOngkir=inRangeSelf.filter(t=>t.ongkir===undefined||t.ongkir===null||t.ongkir==='').length;
 const revenueNote=document.getElementById('shopRevenueModeNote');
 if(revenueNote){
@@ -957,6 +972,7 @@ if(typeof TripPresenter!=='undefined')TripPresenter.renderTab();
 // ShopBusinessEnginePresenter.summary()+TripPresenter.summary() yang
 // sudah ada. Tambahan murni, tidak mengubah baris manapun sebelum ini.
 if(typeof BusinessFlowPresenter!=='undefined')BusinessFlowPresenter.renderTab();
+if(typeof ShopP2!=='undefined')ShopP2.mountLaporan();
 },
 topProdukAgg(inRange){
 const map={};
@@ -1000,7 +1016,8 @@ const list=Object.values(map).sort((a,b)=>b.omzet-a.omzet).slice(0,5);
 if(!list.length){el.innerHTML='<div class="empty"><div class="empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-people"/></svg></div><div class="empty-text">Belum ada data di periode ini</div></div>';return;}
 el.innerHTML=list.map((c,i)=>`
       <div class="u-flex u-jcb u-fs13 u-mb6">
-        <span>${i+1}. ${escapeHtml(c.name)}${c.orders>=3?' 🌟':''}</span>
+// S3414: lencana "Langganan" tanpa 🌟 (status tetap sama: >=3 order); emoji di judul/ranking/petunjuk dibuang agar seragam.
+        <span>${i+1}. ${escapeHtml(c.name)}${c.orders>=3?' <span class="langganan-badge">Langganan</span>':''}</span>
         <span class="u-fw700">${fmt(c.omzet)} <span class="u-fs12 u-t2 u-fw400">(${c.orders}x)</span></span>
       </div>`).join('');
 },
@@ -1020,7 +1037,7 @@ const margin=omzet>0?Math.round((profit/omzet)*100):0;
 bars.push({label:MONTHS[m],setQty,margin});
 }
 const maxV=Math.max(...bars.map(b=>b.setQty),1);
-el.innerHTML=bars.map(b=>`<div class="grafik-col"><div class="grafik-bar-group"><div class="grafik-bar" style="background:var(--accent4);opacity:0.9;height:${Math.max(4,(b.setQty/maxV)*100)}%" title="${b.setQty} set"></div></div><div class="grafik-lbl">${b.label}</div><div class="u-fs12 u-t2 u-tac u-mt2">${b.setQty}set·${b.margin}%</div></div>`).join('');
+el.innerHTML=bars.map(b=>`<div class="grafik-col"><div class="grafik-bar-group"><div class="grafik-bar" style="background:var(--accent4);opacity:0.9;height:${Math.max(4,(b.setQty/maxV)*100)}%" title="${b.setQty} barang"></div></div><div class="grafik-lbl">${b.label}</div><div class="u-fs12 u-t2 u-tac u-mt2">${b.setQty} · ${b.margin}%</div></div>`).join('');
 }
 };
 
@@ -1067,7 +1084,7 @@ const isLangganan=orders.length>=3;
 const lastOrder=orders[0];
 const lastItemsTxt=lastOrder.items.map(i=>i.name+' @'+fmtFull(i.harga)).join(', ');
 hintEl.style.display='block';
-hintEl.innerHTML=`👤 Pelanggan lama${isLangganan?' <span class="langganan-badge">🌟 Langganan</span>':''} — sudah order ${orders.length}x.<br>Terakhir (${lastOrder.date}): ${escapeHtml(lastItemsTxt)} · total ${fmtFull(lastOrder.total)}`;
+hintEl.innerHTML=`Pelanggan lama${isLangganan?' <span class="langganan-badge">Langganan</span>':''} — sudah order ${orders.length}x.<br>Terakhir (${lastOrder.date}): ${escapeHtml(lastItemsTxt)} · total ${fmtFull(lastOrder.total)}`;
 },
 renderList(){
 const el=document.getElementById('customerList');
@@ -1080,7 +1097,7 @@ el.innerHTML=visible.map(c=>`
       <div class="customer-card" data-action="openCustomerDetail" data-args="${escapeHtml(JSON.stringify([c.key]))}">
         <div class="u-flex u-jcb u-aifs">
           <div>
-            <div class="u-fw700 u-fs14">${escapeHtml(c.name)}${c.orders.length>=3?'<span class="langganan-badge">🌟 Langganan</span>':''}</div>
+            <div class="u-fw700 u-fs14">${escapeHtml(c.name)}${c.orders.length>=3?'<span class="langganan-badge">Langganan</span>':''}</div>
             <div class="u-fs12 u-t2 u-mt2">${c.phone?escapeHtml(c.phone)+' · ':''}${c.orders.length}x order</div>
           </div>
           <div class="u-tar">
@@ -1103,10 +1120,10 @@ const consistent=new Set(prices.map(p=>p.harga)).size===1;
 return `<div class="u-mb8"><div class="u-fs12 u-fw700 u-mb4">${escapeHtml(name)} ${consistent?'<span class="u-cacc3 u-fs12">✓ harga konsisten</span>':'<span class="u-cacc4 u-fs12">⚠ harga berubah</span>'}</div>${rows}</div>`;
 }).join('');
 const orderListHTML=orders.map(o=>shopOrderRowHTML(o)).join('');
-const waMsg=`Halo ${c.name}, terima kasih sudah jadi pelanggan Shop kami ya! 🪨🙏`;
+const waMsg=`Halo ${c.name}, terima kasih sudah jadi pelanggan Shop kami ya! 🙏`;
 const waBtn=c.phone?`<button class="wa-btn" data-action="openWaShare" data-args="${escapeHtml(JSON.stringify([waMsg, c.phone]))}">💬 Chat WhatsApp</button>`:'';
 const body=document.getElementById('customerDetailBody');
-document.getElementById('customerDetailTitle').textContent=c.name+(c.orders.length>=3?' 🌟':'');
+document.getElementById('customerDetailTitle').textContent=c.name+(c.orders.length>=3?' · Langganan':'');
 body.innerHTML=`
       <div class="u-fs12 u-t2 u-mb10">${c.phone?escapeHtml(c.phone):'Tanpa no. HP'}${c.address?' · '+escapeHtml(c.address):''}</div>
       <div class="u-flex u-gap8" style="margin-bottom:14px">${waBtn}</div>
@@ -1254,7 +1271,7 @@ async function requestAIRecommendation({
   }
   try {
     const r = await callAIProviderRaw(
-      'Kamu asisten logistik & harga utk toko batu cobek. Jawab ringkas & actionable dalam Bahasa Indonesia berdasarkan data yang diberikan.',
+      'Kamu asisten logistik & harga utk toko ritel kecil. Jawab ringkas & actionable dalam Bahasa Indonesia berdasarkan data yang diberikan.',
       [{ role: 'user', content: prompt }],
       { maxTokens: 512 },
     );

@@ -1404,6 +1404,7 @@ qty:t.stockQty||1,hargaBeli:legacyP?(legacyP.hargaBeli||0):0,produsenId:t.produs
 }];
 }
 renderShopStockCartList();
+if(typeof ShopHPP!=='undefined')ShopHPP.setFreight(t.stockItems);
 if(t.produsenId){
 const prodSel=document.getElementById('txShopStockProdusen');
 if(prodSel)prodSel.value=t.produsenId;

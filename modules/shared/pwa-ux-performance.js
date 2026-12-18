@@ -544,10 +544,10 @@
       // P1-3: align Shop settings and compose the hero + four KPI cards as a compact strip.
       const shopPage=byId('page-shop'),shopSettings=shopPage&&shopPage.querySelector('.page-settings-btn'),shopQuickSettings=shopPage&&shopPage.querySelector('.pwa-domain-shop > .qs-btn');
       if(shopSettings&&shopQuickSettings&&!shopSettings.contains(shopQuickSettings))shopSettings.appendChild(shopQuickSettings);
-      const shopHero=shopPage&&shopPage.querySelector('.pwa-domain-hero'),shopKpis=shopPage&&shopPage.querySelector('.pwa-domain-kpis'),shopStock=byId('shopModalStokCard');
-      if(shopPage&&shopHero&&shopKpis&&shopStock&&!byId('shopKpiStrip')){const strip=make('section','shop-kpi-strip');strip.id='shopKpiStrip';shopHero.parentNode.insertBefore(strip,shopHero);strip.appendChild(shopHero);strip.appendChild(shopKpis);shopKpis.appendChild(shopStock);}
-      const shopCrumb=byId('shopBreadcrumbSub');if(shopCrumb){const syncCrumb=function(){const wrap=shopCrumb.closest('.page-breadcrumb');if(wrap)wrap.hidden=String(shopCrumb.textContent||'').trim()==='Kasir AI';};if(typeof MutationObserver==='function')new MutationObserver(syncCrumb).observe(shopCrumb,{childList:true,characterData:true,subtree:true});syncCrumb();}
-      const kasirTitle=shopPage&&shopPage.querySelector('#shopTab-kasir .pwa-workspace-head h2');if(kasirTitle&&kasirTitle.textContent.trim()==='Kasir AI')kasirTitle.textContent='Transaksi';
+      // S3411: hero Shop dihapus; strip cukup menyatukan KPI dan modal stok jadi satu panel.
+      const shopKpis=shopPage&&shopPage.querySelector('.pwa-domain-kpis'),shopStock=byId('shopModalStokCard');
+      if(shopKpis&&shopStock&&!byId('shopKpiStrip')){const strip=make('section','shop-kpi-strip');strip.id='shopKpiStrip';shopKpis.parentNode.insertBefore(strip,shopKpis);strip.appendChild(shopKpis);strip.appendChild(shopStock);}
+      const shopCrumb=byId('shopBreadcrumbSub');if(shopCrumb){const syncCrumb=function(){const wrap=shopCrumb.closest('.page-breadcrumb');if(wrap)wrap.hidden=String(shopCrumb.textContent||'').trim()==='Kasir';};if(typeof MutationObserver==='function')new MutationObserver(syncCrumb).observe(shopCrumb,{childList:true,characterData:true,subtree:true});syncCrumb();}
 
       // P1-4: the large add-vehicle hero is for the first-run empty state only.
       const carPage=byId('page-carnotes'),carHeroAdd=carPage&&carPage.querySelector('.pwa-domain-hero-actions [data-action="openVehicleModal"]'),carSummary=carPage&&carPage.querySelector('.cn-vehicle-summary-head'),carManage=carSummary&&carSummary.querySelector('.cn-summary-link'),vehicleSelect=byId('vehicleSelect'),curKm=byId('cnCurKm');

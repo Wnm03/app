@@ -129,6 +129,7 @@ const BusinessFlowPresenterInventoryMixin = {
     let financeStage=false;
     try {
       const movementKey = `po-receive:${purchase.id}:${already + receiveQty}`;
+      const hppSnap = typeof ShopHPP !== 'undefined' ? ShopHPP.before(product) : null;
       const r = (typeof ProductRepository !== 'undefined')
         ? ProductRepository.mutateStockDelta(product, receiveQty, {source:'purchase-receiving',reason:'PO barang diterima',refType:'purchaseOrder',refId:purchase.id,idempotencyKey:movementKey})
         : {ok:false,reason:'ProductRepository wajib tersedia untuk penerimaan PO'};
@@ -149,6 +150,7 @@ const BusinessFlowPresenterInventoryMixin = {
           if (!supplierCost.ok) throw new Error('Gagal memperbarui harga supplier aktual: ' + supplierCost.reason);
         }
       }
+      if (typeof ShopHPP !== 'undefined') ShopHPP.after(product, hppSnap, receiveQty, receiveQty > 0 ? receiptAmount / receiveQty : unitCost);
       const receiptUnitCost = quoteLinked ? unitCost : (receiveQty > 0 ? receiptAmount / receiveQty : unitCost);
       const receipt = {id:'por_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),qty:receiveQty,unitCost:receiptUnitCost,amount:receiptAmount,date:purchase.receivedDate,ledgerId:r.ledger&&r.ledger.entry?r.ledger.entry.id:null};
       purchase.receipts.push(receipt);

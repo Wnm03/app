@@ -342,7 +342,7 @@ const elO=document.getElementById('umkmOmzet'), elP=document.getElementById('umk
 if(!elO||!elP)return;
 const now=new Date();
 const _ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
-const omzetBulan=(D.cobek||[]).filter(t=>String(t.date||'').slice(0,7)===_ym).reduce((s,t)=>s+(t.total||0),0);
+const omzetBulan=(D.cobek||[]).filter(t=>String(t.date||'').slice(0,7)===_ym).reduce((s,t)=>s+(t.total||0)-(t.returnRefund||0),0);
 elO.textContent=fmtFull(omzetBulan);
 elP.textContent=fmtFull(Math.round(omzetBulan*0.005));
 }

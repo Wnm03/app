@@ -141,7 +141,7 @@ function openStockRekoWidgetDetail(id,restockQty){return StockRekoWidget.openDet
 /* moved to modules-render.js: renderProductList */
 // S679 (rekomendasi #4 audit S677): breadcrumb tab utama, pola sama dgn
 // KEU_TAB_LABEL (tx-list-cashflow.js).
-const SHOP_TAB_LABEL={kasir:'Kasir AI',jual:'Manual',etalase:'Etalase',kulak:'Pembanding Harga Kulak',produsen:'Produsen',riwayat:'Riwayat',pelanggan:'Pelanggan',laporan:'Laporan',bi:'Business Intelligence'};
+const SHOP_TAB_LABEL={kasir:'Kasir',jual:'Form lengkap',etalase:'Etalase',kulak:'Beli stok',produsen:'Supplier',riwayat:'Riwayat',pelanggan:'Pelanggan',laporan:'Laporan',bi:'Analisis'};
 function setShopTab(t,el){
 const _SHOP_TAB_ORDER=['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi'];
 if(!_SHOP_TAB_ORDER.includes(t))t='kasir';
@@ -170,10 +170,6 @@ if(typeof scrollTabBarIntoView==='function') scrollTabBarIntoView(_activeBtn);
 const shopBc=document.getElementById('shopBreadcrumbSub');
 if(shopBc)shopBc.textContent=SHOP_TAB_LABEL[t]||t;
 ['kasir','jual','etalase','kulak','produsen','riwayat','pelanggan','laporan','bi'].forEach(x=>{const elx=document.getElementById('shopTab-'+x);if(elx){elx.classList.toggle('u-dnone', x!==t);elx.style.display='';}});
-// Butir 4: hero Shop (3 pintasan) berada di level halaman; hanya relevan di tab Kasir.
-// Seluruh hero disembunyikan di tab lain (menyembunyikan tombolnya saja meninggalkan kotak kosong).
-const _shopHero=document.getElementById('shopDomainHero');
-if(_shopHero){_shopHero.classList.toggle('u-dnone',t!=='kasir');_shopHero.style.display=(t==='kasir')?'':'none';} // inline: layer tema memberi .pwa-domain-hero display:grid yang mengalahkan .u-dnone; styles.css sudah di batas 180000 B
 if(t==='kasir')Kasir.render();
 if(t==='etalase')renderProductList();
 if(t==='kulak'&&typeof ShopPurchaseCompare!=='undefined')ShopPurchaseCompare.render();
@@ -286,6 +282,7 @@ return `<div class="fg u-mb0"><label class="fl" for="${id}">${label}</label><inp
 function renderShopStockCartList(){
 const el=document.getElementById('txShopStockCartList');
 if(!el)return;
+if(typeof ShopHPP!=='undefined')ShopHPP.mountFreight();
 if(!curShopStockCart.length){el.innerHTML='';return;}
 el.innerHTML=curShopStockCart.map((it,i)=>{
 const editing=shopCartEdit.stock===i;

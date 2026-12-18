@@ -54,7 +54,8 @@ if(!sel)return;
 const katVal=document.getElementById(katId)?.value||'semua';
 const cur=sel.value;
 const subs=subNamesForCat(katVal);
-const _optHtml='<option value="semua">Semua</option>'+subs.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+// S3413: teks opsi memakai label tampilan ('Cobek' -> 'Shop'); value TETAP nama asli karena dicocokkan ke transaction.subcategory.
+const _optHtml='<option value="semua">Semua</option>'+subs.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml((typeof ShopUI!=='undefined'?ShopUI.subLabel(s):s))}</option>`).join('');
 // S2741: lewati pengisian ulang bila daftar opsi identik (nilai terpilih tetap dijaga di bawah).
 if(sel.__optHtml!==_optHtml||!sel.options.length){sel.__optHtml=_optHtml;sel.innerHTML=_optHtml;}
 sel.value=subs.includes(cur)?cur:'semua';

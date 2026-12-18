@@ -123,6 +123,7 @@ Kasir.categoryFilter='';
 const s=document.getElementById('kasirSearch');if(s)s.value='';
 const d=document.getElementById('kasirDiskon');if(d)d.value='';
 const o=document.getElementById('kasirOngkir');if(o)o.value='';
+if(typeof ShopChannel!=='undefined')ShopChannel.fill('kasir',null);
 const cn=document.getElementById('kasirCustName');if(cn)cn.value='';
 const cp=document.getElementById('kasirCustPhone');if(cp)cp.value='';
 const ca=document.getElementById('kasirCustAddr');if(ca)ca.value='';
@@ -248,7 +249,7 @@ return`<div class="kasir-tile kasir-tile-row ${stockLvl}${habis&&!preorderAktif?
       ${priceWarn}
       <div class="kasir-tile-row-main">
         <div class="kasir-tile-name">${escapeHtml(p.name)}</div>
-        <div class="kasir-tile-stock">${habis?(preorderAktif?'Stok habis · PREORDER':'Stok habis'):'Stok '+p.stock}</div>
+        <div class="kasir-tile-stock">${habis?(preorderAktif?'Stok habis · PREORDER':'Stok habis'):'Stok '+p.stock+ShopUI.unitSuffix(p)}</div>
       </div>
       <div class="kasir-tile-price">${fmt(harga)}</div>
       ${badge}
@@ -258,7 +259,7 @@ return`<div class="kasir-tile ${stockLvl}${habis&&!preorderAktif?' kasir-tile-di
       ${priceWarn}
       <div class="kasir-tile-name">${escapeHtml(p.name)}</div>
       <div class="kasir-tile-price">${fmt(harga)}</div>
-      <div class="kasir-tile-stock">${habis?(preorderAktif?'Stok habis · PREORDER':'Stok habis'):'Stok '+p.stock}</div>
+      <div class="kasir-tile-stock">${habis?(preorderAktif?'Stok habis · PREORDER':'Stok habis'):'Stok '+p.stock+ShopUI.unitSuffix(p)}</div>
       ${inCart?`<div class="kasir-tile-badge">${inCart.qty}</div>`:''}
     </div>`;
 }).join(''):'<div class="empty"><div class="empty-text">Produk tidak ditemukan</div></div>';
@@ -348,20 +349,24 @@ let hargaDefault=(Kasir.priceType==='reseller'&&p.hargaReseller)?p.hargaReseller
 if(p.diskonPersen)hargaDefault=(typeof shopDiscountedPrice==='function')?shopDiscountedPrice(hargaDefault,p.diskonPersen):hargaDefault-(hargaDefault*p.diskonPersen/100);
 const harga=(it.hargaOverride!=null&&it.hargaOverride>0)?it.hargaOverride:hargaDefault;
 const lineTotal=harga*it.qty;
-const hargaBeliP=(typeof PricingService!=='undefined'&&PricingService&&typeof PricingService.getCost==='function')?(Number(PricingService.getCost(p))||0):(p.hargaBeli||0); // S2796: sumber modal sama dgn Order
-subtotal+=lineTotal;modal+=hargaBeliP*it.qty;
-return{...it,product:p,harga,hargaDefault,lineTotal,modalUnit:hargaBeliP};
+const hargaBeliP=(typeof PricingService!=='undefined'&&PricingService&&typeof PricingService.getCost==='function')?(Number(PricingService.getCost(p))||0):(p.hargaBeli||0);const hppP=typeof ShopHPP!=='undefined'?ShopHPP.unit(p):hargaBeliP; // S2796: sumber modal sama dgn Order
+subtotal+=lineTotal;modal+=hppP*it.qty;
+return{...it,product:p,harga,hargaDefault,lineTotal,modalUnit:hppP};
 }).filter(Boolean);
 const diskon=parseFloat(document.getElementById('kasirDiskon')?.value)||0;
 // S2725 (audit Kasir K1): ongkir negatif/NaN/Infinity tidak boleh memotong total — paritas dgn Order.computeTotals (S2307 B9). Dulu total jadi negatif -> syncShopSalePayment menolak SETELAH stok terpotong.
 const _ongkirN=parseFloat(document.getElementById('kasirOngkir')?.value);const ongkir=Number.isFinite(_ongkirN)?Math.max(0,_ongkirN):0;
 const effectiveDiskon=Math.min(Math.max(0,diskon),Math.max(0,subtotal));
 const total=Math.max(0,subtotal-effectiveDiskon)+ongkir;
-const profit=typeof calculateNetProfit==='function'?calculateNetProfit(subtotal,modal,diskon):Math.max(0,subtotal)-Math.min(Math.max(0,diskon),Math.max(0,subtotal))-modal;
+let profit=typeof calculateNetProfit==='function'?calculateNetProfit(subtotal,modal,diskon):Math.max(0,subtotal)-Math.min(Math.max(0,diskon),Math.max(0,subtotal))-modal;
+if(typeof ShopChannel!=='undefined')profit=ShopChannel.preview('kasir',profit,subtotal,diskon,modal);
 // S2726: `diskon` tetap nilai mentah (kontrak B9, utk audit/UI); `diskonEfektif` (0..subtotal) dipakai saat MENYIMPAN & di struk, supaya record tidak berisi diskon negatif/berlebih.
 return{lines,subtotal,modal,diskon,diskonEfektif:effectiveDiskon,ongkir,total,profit};
 },
 renderCart(){
+if(typeof ShopChannel!=='undefined')ShopChannel.mount('kasir',()=>Kasir.renderCart());
+if(typeof ShopHPP!=='undefined')ShopHPP.mountBackfill();
+if(typeof ShopPayout!=='undefined')ShopPayout.mount();
 const{lines,subtotal,diskonEfektif:diskon,ongkir,total,profit}=Kasir.computeTotals();
 const el=document.getElementById('kasirCartList');
 Kasir.renderHeldCarts();
@@ -695,12 +700,13 @@ if(!_checkoutSnap){toast('⚠️ Snapshot penjualan tidak tersedia — transaksi
 if(!Number.isFinite(total)||total<0){toast('⚠️ Total tidak valid — periksa diskon/ongkir. Transaksi tidak disimpan.');return;}
 const result=recordShopSale({
 items,subtotal,diskon,ongkir,total,profit,date,note,customer,priceType:Kasir.priceType,delivered,
-accountId:accId,txId,existingShopId:null
+accountId:accId,txId,existingShopId:null,marketplace:typeof ShopChannel!=='undefined'?ShopChannel.read('kasir'):null
 });
 if(!result.ok){toast('⚠️ '+result.message);return;}
 const itemSummary=items.map(it=>it.name+' x'+it.qty).join(', ');
 // Kasir dan Order memakai rekonsiliasi pembayaran kanonis yang sama.
-const dpRaw=document.getElementById('kasirDP')?document.getElementById('kasirDP').value.trim():'';
+let dpRaw=document.getElementById('kasirDP')?document.getElementById('kasirDP').value.trim():'';
+if(typeof ShopPayout!=='undefined')dpRaw=ShopPayout.dpRaw('kasir',dpRaw);
 if(typeof syncShopSalePayment!=='function')throw new Error('SHOP_PAYMENT_RECONCILIATION_REQUIRED');
 // S2725 (K1): recordShopSale sudah memotong stok & membuat baris D.cobek. Kalau sinkron pembayaran gagal
 // (return !ok ATAU throw), batalkan semuanya lewat SSOT yg sama (rollbackShopItems) supaya tidak ada penjualan

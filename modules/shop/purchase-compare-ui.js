@@ -98,8 +98,9 @@ const ShopPurchaseCompare = {
     const html = shown.map(p => {
       const t = this._table(d, p), unit = this._e(p.satuan || 'unit');
       const body = (t.rows.length ? t.rows.map(x => this._miniRow(this._supplierName(d, x.supplierId), this._sourceShort(x), x.price, unit, x.best && t.rows.length > 1, x.best ? '' : `+${this._money(x.diff)}`)).join('') : '<p class="u-fs12 u-t2">Belum ada harga supplier untuk barang ini.</p>') + this._noPriceFold(d, t.noPrice);
+      // S3411: ringkasan tampil di baris sendiri tanpa titik pembuka (sebelumnya baris diawali " · " yang tampak seperti data kosong).
       const head = t.best ? `${t.rows.length} supplier · termurah ${this._money(t.best.price)} (${this._e(this._supplierName(d, t.best.supplierId))})` : 'belum ada harga';
-      return this._fold(`${this._e(p.name)} <small class="u-t2">· ${head}</small>`, body).replace('<details', matched.length <= 3 ? '<details open' : '<details');
+      return this._fold(`${this._e(p.name)} <small class="u-t2">${head}</small>`, body).replace('<details', matched.length <= 3 ? '<details open' : '<details');
     }).join('');
     return (html || '<p class="u-t2">Tidak ada barang atau supplier yang cocok.</p>') + this._boardMore(shown.length, matched.length) + `<p class="u-fs11 u-t2 u-mt8">${matched.length} dari ${products.length} barang.</p>`;
   },
