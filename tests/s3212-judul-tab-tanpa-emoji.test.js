@@ -11,5 +11,5 @@ test('S3212: judul halaman dan label tab utama tanpa emoji (lebih minimalis)',()
   assert.deepEqual(bad,[]);
 });
 test('S3212: teks label tab tetap ada (hanya emoji dihapus)',()=>{
-  for(const t of ['>Ringkasan<','>Transaksi<','>Kasir<','>Beli/Kulak<','>Buku Aset<','>Zakat<','>Keamanan<'])assert.ok(html.includes(t),t);
+  for(const t of ['>Ringkasan<','>Transaksi<','>Kasir<','>Beli stok<','>Buku Aset<','>Zakat<','>Keamanan<'])assert.ok(html.includes(t),t);
 });

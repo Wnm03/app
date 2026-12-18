@@ -57,7 +57,7 @@ test('M22: area sentuh diperluas lewat ::after / min-size', () => {
 });
 
 test('Terjemahan: label Inggris diganti, id/handler tetap', () => {
-  assert.ok(!html.includes('>WORKSPACE<') && html.includes('>RUANG KERJA<'));
+  assert.ok(!html.includes('>WORKSPACE<'));
   assert.ok(html.includes('Simpan JSON Pemulihan') && html.includes('data-action="downloadS2013RestoreDiagnostic"'));
   assert.ok(html.includes('(DP Pelanggan)') && html.includes('Dasbor Kendaraan') && html.includes('>Portofolio Aset<') && html.includes('>Perawatan Aset<'));
   const vip = read('modules/vehicle/vehicle-insight-presenter.js');

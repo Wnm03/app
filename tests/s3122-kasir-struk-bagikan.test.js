@@ -203,5 +203,5 @@ test('A4: struk draft -> watermark DRAFT di JPG + konfirmasi; batal = tidak diba
 
 test('wiring A6: tombol 🧾 struk ada di baris Riwayat (Order.rowHTML)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'modules/shop/cobek-order.js'), 'utf8');
-  assert.equal((src.match(/data-action="Kasir\.shareSaleReceiptImage"/g) || []).length, 1);
+  assert.equal((src.match(/action:'Kasir\.shareSaleReceiptImage'/g) || []).length, 1);
 });

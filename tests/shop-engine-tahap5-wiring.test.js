@@ -169,7 +169,7 @@ test('Etalase.renderList() — tanpa ProductRepository, tombol Duplikat TIDAK mu
   // Buang tombol Duplikat dari versi "with" lalu bandingkan sisanya — harus
   // identik dgn versi "without" (edit/hapus/kategori/produsen/badge tidak berubah).
   const withoutDuplicateButton = docWith._store.productList.innerHTML.replace(
-    /<button data-action="Etalase\.duplicateProduct"[^>]*>📋<\/button>/, '',
+    /<button type="button" role="menuitem"[^>]*data-action="Etalase\.duplicateProduct"[^>]*>[^<]*<\/button>/, '',
   );
   assert.equal(withoutDuplicateButton, docWithout._store.productList.innerHTML);
 });

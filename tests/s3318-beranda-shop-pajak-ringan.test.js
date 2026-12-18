@@ -19,13 +19,9 @@ test('S3318 butir 2: applySectionTab mengikat #dashHubAttentionWrap ke tab ringk
   assert.doesNotMatch(blk, /style\.display/);
 });
 
-test('S3318 butir 4: hero Shop punya id dan disembunyikan di tab selain kasir (class + inline)', () => {
-  const html = read('index.html');
-  assert.equal((html.match(/id="shopDomainHero"/g) || []).length, 1);
-  const js = read('modules/shop/cobek-io.js');
-  assert.match(js, /getElementById\('shopDomainHero'\)/);
-  assert.match(js, /classList\.toggle\('u-dnone',t!=='kasir'\)/);
-  assert.match(js, /style\.display=\(t==='kasir'\)\?'':'none'/);
+test('S3318 butir 4 (S3411): hero Shop sudah dihapus dari HTML dan JS', () => {
+  assert.doesNotMatch(read('index.html'), /shopDomainHero/);
+  assert.doesNotMatch(read('modules/shop/cobek-io.js'), /shopDomainHero/);
 });
 
 test('S3318 butir 6b: Pengaturan Referensi tepat satu kartu dan berada di dalam #pajakTab-zakat', () => {

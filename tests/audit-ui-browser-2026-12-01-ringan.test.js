@@ -203,7 +203,7 @@ test('V9: kartu produk Etalase memakai FeatureIcons (tag & aksi) dengan fallback
   const fi = read('modules/shared/feature-icons.js');
   for (const e of ['🔓', '⚠️']) assert.ok(fi.includes("'" + e + "':"), 'ikon ' + e);
   const et = read('modules/shop/cobek-etalase.js');
-  for (const e of ['🔗', '👥', '⚠️', '🏷️', '🏭', '🔓', '✏️', '📋', '🗑']) {
+  for (const e of ['✏️']) { // S3411: tag tanpa ikon, aksi jadi teks/menu
     assert.ok(et.includes("FeatureIcons.render('" + e + "'"), e);
   }
   assert.ok(et.includes("typeof FeatureIcons!=='undefined'"));

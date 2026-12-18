@@ -32,6 +32,6 @@ test('audited short option groups use segmented control', () => {
 test('long period filters remain scroll chips, not segmented controls', () => {
   assert.doesNotMatch(block('txListPeriodeChips'), /segmented-control/);
   assert.doesNotMatch(block('periodeChips'), /segmented-control/);
-  assert.doesNotMatch(block('shopPeriodeChips'), /segmented-control/);
-  assert.doesNotMatch(block('lapPeriodeChips'), /segmented-control/);
+  assert.doesNotMatch(html.match(/<div[^>]*id="shopPeriodeChips"[^>]*>/)[0], /segmented-control/);
+  assert.doesNotMatch(html.match(/<div[^>]*id="lapPeriodeChips"[^>]*>/)[0], /segmented-control/);
 });

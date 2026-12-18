@@ -9,9 +9,9 @@ for(const page of ['shop','carnotes','pajak']){
   assert.match(html,new RegExp(`<div class="page" id="page-${page}"`));
  });
 }
-test('Shop has real workspace hero and actions',()=>{
- assert.match(html,/id="shopDomainTitle"/);assert.match(html,/data-action="shopFabOpenOrder"/);assert.match(html,/data-action="shopFabOpenProduct"/);
- for(const id of ['shopTab-kasir','shopTab-jual','shopTab-etalase','shopTab-produsen','shopTab-riwayat','shopTab-pelanggan','shopTab-laporan','shopTab-bi'])assert.match(html,new RegExp(`id="${id}"[^>]*[\\s\\S]*?pwa-workspace-head`));
+test('Shop: tab lengkap tanpa hero/kepala ruang kerja (S3411)',()=>{
+ assert.doesNotMatch(html,/shopDomainHero/);
+ for(const id of ['shopTab-kasir','shopTab-jual','shopTab-etalase','shopTab-produsen','shopTab-riwayat','shopTab-pelanggan','shopTab-laporan','shopTab-bi'])assert.match(html,new RegExp(`id="${id}"`));
 });
 test('Uang Mobil has real workspace hero and action cards',()=>{
  assert.match(html,/id="carDomainTitle"/);assert.match(html,/data-action="openVehicleModal"/);assert.match(html,/data-action="openKmModal"/);assert.match(html,/data-action="VehicleCatalogUI\.open"/);

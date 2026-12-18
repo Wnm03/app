@@ -29,5 +29,6 @@ test('Shop: label kartu ringkasan menyebut periode aktif (bukan hanya angka)', (
   const i = order.indexOf('renderKpi(inRangeArg){');
   const body = order.slice(i, i + 2200);
   assert.match(body, /Hari ini[\s\S]*Bulan ini[\s\S]*Tahun ini/);
-  assert.match(body, /'Total Untung'/);
+  // S3411: label diringkas "Total Untung" -> "Untung" (brief redesain Shop); yang dikunci tetap: label ikut periode aktif.
+  assert.match(body, /'Untung'/);
 });

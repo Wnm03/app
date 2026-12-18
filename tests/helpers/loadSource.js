@@ -76,6 +76,7 @@ function loadSource(files,globals={},exports=[]){
     BillDebtPiutangReconciler:'modules/finance/bill-debt-piutang-reconciler.js',
     StockCommandSOT:'modules/vehicle/stock-command-sot.js',
     VehicleStockSOT:'modules/vehicle/vehicle-stock-sot.js',
+    ShopUI:'modules/shop/shop-ui.js', // S3411
     isCashEffective:'modules/shared/cash-effective.js'
   };
   const requested=Array.isArray(files)?files.slice():[];

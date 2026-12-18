@@ -77,7 +77,7 @@ test('S2774: Shop — tabel produk di >=1024px, kartu di bawahnya; aksi baris me
   assert.ok(a > 0 && b > a);
   const blk = s.slice(a, b);
   for (const act of ['openProductModal', 'Etalase.duplicateProduct', 'delProduct', 'Etalase.unlinkFromGroup']) {
-    assert.ok(blk.includes('data-action="' + act + '"'), act);
+    assert.ok(blk.includes('data-action="' + act + '"') || blk.includes("action:'" + act + "'"), act);
   }
   assert.match(blk, /data-stop="1"/);
   assert.match(blk, /catch\(err\)/);
@@ -93,6 +93,7 @@ test('S2774: Shop — productTableRowHTML di sandbox: nama ter-escape, stok/harg
     fmt: (n) => 'Rp ' + n, shopKategoriName: () => 'Sambal', isProductOwnershipSelf: () => true,
     D: { produsen: [], inventoryTransfers: [], deliveryPlans: [] }, console: { error() {} },
   });
+  vm.runInContext(read('modules/shop/shop-ui.js'), ctx); // S3411
   vm.runInContext(code, ctx);
   ctx.E.groupSiblings = () => [];
   const p = { id: 'p1', name: 'Cobek <b>Batu</b>', hargaBeli: 10000, hargaJual: 15000, stock: 4, kategoriId: 'k1' };
