@@ -98,7 +98,7 @@ const DashboardHubSearch = {
           <div class="dashhub-search-item-label">${escapeHtml(m.label)}</div>
           <div class="dashhub-search-item-desc">${escapeHtml(m.desc)} · ${escapeHtml(m.catLabel)}</div>
         </div>
-        <div class="dashhub-fav-star${favKeys.indexOf(m.key) !== -1 ? ' is-fav' : ''}" data-stop data-action="DashboardHubFavoritView.toggle" data-args='${escapeHtml(JSON.stringify([m.key]))}'>★</div>
+        <div class="dashhub-fav-star${favKeys.indexOf(m.key) !== -1 ? ' is-fav' : ''}" data-stop data-action="DashboardHubFavoritView.toggle" data-args='${escapeHtml(JSON.stringify([m.key]))}' aria-label="Tandai favorit" aria-pressed="${favKeys.indexOf(m.key) !== -1}">★</div>
       </div>
     `).join('');
   },

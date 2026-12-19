@@ -1,3 +1,47 @@
+## S3443 + S3444 — Baris langkah alat + tombol Stop (kumulatif di patch S3440, build 3557)
+- Fase B (agen AI). `AIToolLoop.run` menerima `onStep({phase,state,round,name,args,ms,ok,cached,rows})` dan `signal` (AbortSignal). Tanpa keduanya perilaku identik S3440. Stop = `code:'aborted'`: alat berikutnya tidak dijalankan, fetch berjalan dibatalkan, dan `_race` dilepas SEGERA (tanpa ini panggilan yang menggantung membuat Stop menunggu batas keras 150 dtk; ditemukan lewat tes yang berjalan 150 dtk).
+- `modules/ai/ai-chat-steps-ui.js` (BARU, GROUP_B 357→358): baris "🔎 Mengecek tagihan ✓ 0,8 dtk" per alat; ketuk membuka nama alat, argumen, jumlah baris (BUKAN isi data). Teks model/argumen di-escapeHtml; gaya lewat kelas di `minimal-ui-theme.css` (target ketuk 44 px, `aria-expanded`, `aria-live=polite`); tombol Kirim berubah jadi Stop (■, `aria-label=Hentikan`) lalu kembali.
+- Di balik saklar `D.profile.aiSteps` (default MATI; Pengaturan → AI Asisten, `sAISteps`). Mati = perilaku S3440 persis (tombol dinonaktifkan selama proses).
+- `ai-chat.js` (1503 → 1501 baris, tidak membesar): Stop lewat tombol, Enter saat proses diabaikan, `AIChatSteps.begin/guard/showStopped/end`. Berhenti: tidak ada usulan aksi dibuat, pesan batal dikeluarkan dari riwayat, kartu konfirmasi lama tetap menunggu. `callOpenAIWithTools` + `AIAgentProviders.callWithTools` meneruskan `signal`/`onStep`. `sw.js` tidak berubah: POST ke host API AI memang tidak dicegat (hanya GET same-origin/CDN pin) = network-only.
+- Tes: `tests/s3443-s3444-langkah-stop.test.js` (10; 9 gagal di kode S3440). Pin GROUP_B 357→358 di `s2252` & `s2391`. E2E Chromium: `e2e/s3443-s3444-langkah-stop-browser.js` (16, backup 14 Des, jaringan AI dimock).
+
+## S3440 — Alat baca gelombang 1: kas, investasi, dana darurat, zakat/pajak (kumulatif di patch S3439, build 3555)
+- Fase C (agen AI), langkah 1. `modules/ai/ai-read-tools-extra.js` (baru, GROUP_B 356→357): `get_cash_projection`, `get_investments`, `get_emergency_fund`, `get_zakat_pajak`. Read-only; angka dari SOT/presenter yang sudah ada (0 rumus baru); hanya ditawarkan/dieksekusi bila `D.profile.aiExtraTools===true` (saklar Pengaturan → AI Asisten, default MATI). Saklar mati = 10 alat, identik S3439.
+- `modules/ai/ai-read-tools.js`: `neutralSpecs/execute` menyertakan kategori extra hanya bila saklar menyala. `modules/finance/zakat-reminder.js`: `maalSnapshot()` + `penghasilanSnapshot()` (baca-saja; reminder lama memakainya, rumus sama).
+- Temuan e2e data produksi (backup 14 Des, 14 holding): hasil `get_investments` ±7,6 rb karakter → `AIToolLoop` memotong dari ekor (6000) sehingga `dasarHitung` + larangan saran beli/jual HILANG. Perbaikan: `petunjuk`/`dasarHitung` di depan, daftar holding dipangkas adaptif (anggaran 5.600) dengan `catatanPemangkasan` jujur; ringkasan portofolio tetap utuh (→ 5,3 rb).
+- Tes: `tests/s3440-ai-read-tools-extra.test.js` (29; 3 gagal di kode tanpa perbaikan anggaran), pin GROUP_B 356→357 di `s2252` & `s2391`. E2E Chromium: `e2e/s3440-alat-baca-gelombang1-browser.js` (26, backup 14 Des). `e2e/s3436-adaptor-alat-browser.js`: ekspektasi "10 alat" untuk Groq diperbarui jadi 10 baca + `propose_action` (basi sejak S3438b).
+
+## S3439 — Batas total hasil alat, cache, timeout, galat ramah, diagnosis lokal (kumulatif di patch S3438, build 3553)
+- Fase A (agen AI), langkah 4. Angka keputusan 4 jadi satu tempat: `AIToolLoop.DEFAULTS` (total hasil alat 20.000 karakter/pesan; timeout 45 dtk/panggilan; batas lunak 90 dtk; batas keras 150 dtk; diagnosis 50 entri). Lewat anggaran atau batas lunak → alat dimatikan & model dipaksa menjawab; lewat batas keras → panggilan dibatalkan (AbortSignal) dengan galat timeout.
+- Cache alat+argumen identik dalam satu pesan (urutan properti argumen tidak berpengaruh; hanya hasil sukses; `propose_action` TIDAK pernah di-cache). Tiap `tool_call_id` tetap dibalas walau anggaran habis.
+- `modules/ai/ai-tool-limits.js` (baru): `fetchJson` (timeout mencakup header + body; tidak pernah melempar; code timeout/offline/network/aborted), `redact` (sk-…, sk-ant-, sk-or-v1-, gsk_, AIza, Bearer, ?key=), `friendly`, ring buffer diagnosis di memori (tanpa isi percakapan/angka; tidak ikut backup/sync). Dipakai Claude, Gemini (timeout tidak mencoba model kedua), dan `openaiRequest`.
+- Pengaturan → AI Asisten: panel "Diagnosis AI (lokal)" (Muat ulang / Kosongkan). `ai-chat.js`: galat chat disamarkan lewat `AIToolLimits.redact`.
+- Tambahan: `aborted` (Stop/batal sengaja, untuk S3444) tidak memicu failover; fallback ke prompt penuh tercatat di diagnosis; bila jawaban dibatasi anggaran/waktu, chat menambahkan catatan ℹ️ agar pengguna tahu datanya sebagian.
+- Perbaikan yang ditemukan tes: body terputus saat timeout tidak boleh tampak sukses dengan data kosong.
+- Tes: `tests/s3439-batas-timeout-diagnosis.test.js` (22; 19 gagal di kode S3438). Pin GROUP_B 355→356 di `s2252` & `s2391`. Detail: `CATATAN-AKUMULASI-S3439-BATAS-TIMEOUT-DIAGNOSIS.md`.
+
+## S3438 + S3438b — propose_action + atomisitas handler aksi chat (kumulatif di patch S3437, build 3551)
+- Fase B (agen AI), langkah 3. `modules/ai/ai-write-proposals.js` (baru): alat `propose_action` untuk Claude/Gemini (saklar aiAgentV2). TIDAK menulis: memvalidasi (tipe, field wajib, tanggal valid, nominal 0–1e13, nama tagihan/piutang/akun/proyek/kendaraan harus persis ada), menampung, dedup, maks 20/balasan; usulan masuk jalur kartu konfirmasi yang sama dengan blok [[ACTION]] (`ai-chat.js` +1 baris merge).
+- Atomisitas `chat-action-handlers.js`: add_transaksi/tagihan/piutang/utang/target/wishlist/catatan_anak memanggil `save()` tanpa cek → kini `_chatSaveOrRollback` (kembalikan state + lempar bila save false/throw); add_servis melempar agar rollback luar jalan. pay_piutang, add_titipan, add_renov_*, add_stok_cobek sudah atomik.
+- S3438b (sisa S3438): propose_action kini juga di jalur OpenAI-compat (ChatGPT/Groq/OpenRouter, selalu aktif karena jalur itu memang beralat); `buildLeanChatPrompt` mengganti blok [[ACTION]] panjang dengan satu kalimat bila alat tersedia (prompt penuh/fallback tak berubah); ownerName dicocokkan lewat `_chatResolveOwnerId` (add_titipan boleh pemilik baru); label saklar Pengaturan disesuaikan. Tes: s3438b-lanjutan (4, termasuk ketuk dua kali → satu eksekusi). Belum: e2e Chromium.
+- Tes: s3438-chat-aksi-atomisitas (21; 14 gagal di kode lama), s3438-propose-action (8). Pin GROUP_B 354→355.
+
+## S3437 — Loop alat untuk Claude & Gemini di balik saklar aiAgentV2 (kumulatif di patch S3436, build 3548)
+- Fase A (agen AI), langkah 2. `modules/ai/ai-agent-providers.js` (baru): Claude & Gemini memakai prompt hemat + alat baca (AIToolLoop + AIToolAdapters S3436) seperti ChatGPT/Groq. Saklar Pengaturan → AI Asisten “Agen AI” (`D.profile.aiAgentV2`, default MATI). Mati = prompt penuh seperti S3435.
+- `_chatOne` +1 cabang. Ditolak HTTP 400 → prompt penuh untuk permintaan itu saja; 401/403/429/5xx/koneksi tetap ke failover S3435. Aksi tulis tidak berubah (usulan + konfirmasi).
+- Tes: `tests/s3437-ai-agent-providers.test.js` (26), `e2e/s3437-agen-claude-gemini-browser.js` (22, Chromium + backup 14 Des). Pin GROUP_B 353->354 di `s2252` & `s2391`. Detail: `CATATAN-AKUMULASI-S3437-AGEN-CLAUDE-GEMINI.md`.
+
+## S3436 — Adaptor alat AI lintas provider (kumulatif di patch S3435, build 3546)
+- Fase A (agen AI), langkah 1 dari `RENCANA-IMPLEMENTASI-AGEN-AI-S3436-S3451.md`. `modules/ai/ai-tool-adapters.js` (baru, murni logic): satu definisi alat -> format OpenAI/Claude/Gemini, `parseResponse` (balasan model -> `{text, toolCalls, assistantMsg}`), `toolResultMsg`, `mergeToolResults` (hasil alat satu putaran digabung satu giliran utk Claude/Gemini), `toolControl` (putaran akhir tanpa alat), `validate`.
+- Satu-satunya pemakai produksi: `AIReadTools.specs()` (keluaran OpenAI IDENTIK dgn sebelumnya; ditambah `neutralSpecs()`). Chat/failover TIDAK berubah; Claude & Gemini belum memakai alat (S3437, di balik saklar `aiAgentV2`).
+- Tes: `tests/s3436-ai-tool-adapters.test.js` (31), `e2e/s3436-adaptor-alat-browser.js` (9, Chromium + backup 13 Des). Pin GROUP_B 352->353 di `s2252` & `s2391`. Detail: `CATATAN-AKUMULASI-S3436-ADAPTOR-ALAT.md`.
+
+## S3435 — Failover antar provider AI + Groq & OpenRouter (kumulatif di patch S3434, build 3545)
+- Provider baru Groq & OpenRouter (format OpenAI). Failover otomatis (default mati) saat 429/402/401/403/404/5xx/koneksi; 400 biasa tidak pindah; cooldown 5 menit; fitur web hanya Claude/Gemini.
+- Berlaku di semua fitur AI lewat `callAIProviderRaw`; chat memakai alat baca di provider berformat OpenAI dan menampilkan catatan "Dijawab oleh X".
+- Key cadangan terpisah dari data utama (terenkripsi bila PIN aktif), tidak ikut backup. Pengaturan: saklar, kolom key, urutan, tukar key saat provider utama diganti. CSP +api.groq.com +openrouter.ai.
+- Tes: `tests/s3435-ai-failover.test.js` (24). Detail: `CATATAN-AKUMULASI-S3435-FAILOVER-AI.md`.
+
 ## S3331 — Sweep modal: daftarkan investmentOwnerAllocationModal (build 3331)
 - Tes Buka/Tutup Modal melaporkan modal alokasi laba/rugi pemilik belum masuk sweep. Ditambah ke `MODULE_METHOD_MODAL_SPECS` (buka/tutup overlay saja; `openAllocation()` tidak diuji sweep).
 - Tes: `tests/s3331-modal-sweep-alokasi-pemilik.test.js` (2).

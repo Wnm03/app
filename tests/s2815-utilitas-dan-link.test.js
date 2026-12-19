@@ -32,7 +32,7 @@ test('S2815 #2: u-fs9 tidak lebih kecil dari 11px (lantai keterbacaan)', () => {
 
 test('S2815 #3: link eksternal petunjuk API key punya area sentuh 44px (::after) dan rel aman', () => {
   const js = read('modules/shared/profil-pengaturan.js');
-  assert.equal((js.match(/hint-ext-link/g) || []).length, 2);
+  assert.equal((js.match(/hint-ext-link/g) || []).length, 6); // S3434: +1 link (OpenAI); S3435: +2 petunjuk key (Groq, OpenRouter) +1 link per baris key cadangan
   assert.doesNotMatch(js, /target="_blank">/, 'target=_blank harus disertai rel');
   const css = read('modern-ui-layer.css');
   assert.match(css, /\.hint-ext-link::after\s*\{[^}]*height:\s*44px/);

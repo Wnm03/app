@@ -1047,7 +1047,7 @@ const BusinessFlowPresenterInventoryMixin = {
           const name = p ? p.name : it.productId;
           return `<div class="u-flex u-gap8" style="align-items:center;margin-bottom:6px">
             <div class="u-flex1 u-fs12">${escapeHtml(name)} × ${it.qty}</div>
-            <button type="button" class="btn btn-ghost btn-sm" data-action="BusinessFlowPresenter.removeTransferCartItem" data-args="[${idx}]">✕</button>
+            <button aria-label="Hapus baris" type="button" class="btn btn-ghost btn-sm" data-action="BusinessFlowPresenter.removeTransferCartItem" data-args="[${idx}]">✕</button>
           </div>`;
         }).join('');
       }
@@ -1245,7 +1245,7 @@ const BusinessFlowPresenterInventoryMixin = {
           const name = p ? p.name : it.productId;
           return `<div class="u-flex u-gap8" style="align-items:center;margin-bottom:6px">
             <div class="u-flex1 u-fs12">${escapeHtml(name)} × ${it.qty}</div>
-            <button type="button" class="btn btn-ghost btn-sm" data-action="BusinessFlowPresenter.removePurchaseOrderBatchCartItem" data-args="[${idx}]">✕</button>
+            <button aria-label="Tutup" type="button" class="btn btn-ghost btn-sm" data-action="BusinessFlowPresenter.removePurchaseOrderBatchCartItem" data-args="[${idx}]">✕</button>
           </div>`;
         }).join('');
       }

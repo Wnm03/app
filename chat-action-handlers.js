@@ -3,7 +3,7 @@
 // Isi: MODULE_FEATURES_VERSION (konstanta versi, dicek sinkron oleh diagnostik-versi.js) + CHAT_ACTION_LABELS (label tombol usul per tipe aksi) + CHAT_ACTION_HANDLERS (eksekusi nyata tiap tipe aksi ke D.*, dipanggil dari chat-action.js via chatActionInnerHTML/extractChatAction) + CHAT_ACTION_EDIT_FIELDS (skema field utk form edit usulan sebelum dieksekusi).
 // PENTING: dimuat di GROUP_A build.js, tepat di posisi lama features-budget-laporan-carnotes-pelanggan.js (setelah car-notes.js, sebelum edukasi-dana.js) — urutan load antar file GROUP_A jangan diubah sembarangan.
 
-const MODULE_FEATURES_VERSION='s3410-shop-retur-omzet-3539';
+const MODULE_FEATURES_VERSION='s3413-gemini-retry-zakat-3557';
 // S2853 — helper resolusi nama -> id untuk aksi chat. Nama yang DISEBUT tapi tidak dikenali/ambigu = error (bukan diam-diam jatuh ke akun pertama).
 function _chatResolveAccountId(name){
 const n=String(name||'').trim().toLowerCase();
@@ -71,6 +71,11 @@ function _chatRefreshFinance(){
 try{if(typeof renderKekayaanBersih==='function')renderKekayaanBersih();if(typeof hitungZakatMaal==='function')hitungZakatMaal();}catch(e){void e;}
 }
 const CHAT_ACTION_LABELS={add_transaksi:'💸 Usul: Tambah Transaksi',add_tagihan:'🧾 Usul: Tambah Tagihan/Cicilan',add_servis:'🔧 Usul: Catat Servis Kendaraan',add_target:'🎯 Usul: Tambah Target Tabungan',add_catatan_anak:'👶 Usul: Catat soal Anak',add_wishlist:'📋 Usul: Tambah ke Prioritas Belanja',add_piutang:'🤝 Usul: Catat Piutang (uang dipinjamkan)',add_utang:'💳 Usul: Catat Utang (uang dipinjam)',pay_tagihan:'✅ Usul: Bayar Tagihan/Cicilan',pay_piutang:'🤝 Usul: Lunasi Piutang (uang diterima)',add_titipan:'🏦 Usul: Dana Titipan (pokok pemilik)',add_renov_proyek:'🏗️ Usul: Tambah Proyek Renovasi',add_renov_item:'🧱 Usul: Tambah Item Renovasi',add_stok_cobek:'📦 Usul: Stok Masuk Cobek/Shop'};
+// S3438 (atomisitas): save() mengembalikan false saat gagal (dan bisa melempar). Sebelumnya handler memanggil
+// `save();` tanpa cek sehingga aksi dilaporkan "tersimpan" padahal state memori sudah berubah dan tidak tersimpan.
+// Helper ini mengembalikan state yang disentuh handler lalu melempar, supaya kartu usulan menampilkan galat jujur.
+function _chatSaveOrRollback(rollback){let ok;try{ok=save();}catch(e){try{rollback();}catch(e2){void e2;}throw e;}
+if(ok===false){try{rollback();}catch(e2){void e2;}throw new Error('Gagal menyimpan (state berubah) — data dikembalikan, muat ulang lalu coba lagi');}}
 const CHAT_ACTION_HANDLERS={
 add_transaksi(data){
 const type=(data.type==='income')?'income':'expense';
@@ -86,7 +91,7 @@ try{
 FinanceTxSOT.create({id:txId,type,amount,category:data.category||'Lainnya',subcategory:data.subcategory||'',accountId,payMethod:'tunai',note:data.note||'',date:(data.date&&!isNaN(new Date(data.date).getTime()))?data.date:todayStr(),...meta});
 if(meta.titipanTalangan){const tx=FinanceTxSOT.findById(txId);if(!tx||typeof maybeCreateTitipanTalanganPiutang!=='function')throw new Error('Talangan tidak dapat dicatat (modul belum siap)');maybeCreateTitipanTalanganPiutang(tx);if(!(D.piutang||[]).some(x=>x&&x.autoTxId===txId))throw new Error('Piutang talangan gagal dibuat');}
 }catch(err){try{FinanceTxSOT.replaceSnapshot(JSON.parse(_snapTx));D.piutang=JSON.parse(_snapPiu);}catch(e2){void e2;}throw err;}
-save();refreshCurrentPage();
+_chatSaveOrRollback(()=>{FinanceTxSOT.replaceSnapshot(JSON.parse(_snapTx));D.piutang=JSON.parse(_snapPiu);});refreshCurrentPage();
 const acc=D.accounts.find(a=>a.id===accountId);
 const tail=meta.titipanTalangan?` — dicatat sebagai talangan ke ${_chatOwnerName(ownerId)} (piutang dibuat)`:(ownerId?` — potong porsi ${_chatOwnerName(ownerId)} (bukan pengeluaran pribadi)`:'');
 return `Transaksi ${type==='income'?'pemasukan':'pengeluaran'} ${fmtFull(amount)} (${data.category||'Lainnya'}) dari ${acc?acc.name:'akun'} tersimpan${tail}`;
@@ -105,8 +110,8 @@ let itId='';
 if(String(data.itemName||'').trim()){const it=_chatPickByName(rp.items||[],x=>x.name,data.itemName,'Item proyek "'+rp.name+'"');itId=it.id;}
 renovLink={renovProjectLinkId:rp.id,renovItemLinkId:itId};
 }
-BillDebtPiutangCanonicalWriter.add('bills',{id:uid(),name:data.name||'Tagihan',amount,nextDue:data.nextDue,freq:data.freq||'bulanan',category:data.category||'Tagihan',subcategory:'',accountId,note:data.note||'',kind,...(ownerId?{deductionOwnerId:ownerId}:{}),...renovLink});
-save();refreshCurrentPage();
+const _snapBillsT=JSON.stringify(D.bills||[]);BillDebtPiutangCanonicalWriter.add('bills',{id:uid(),name:data.name||'Tagihan',amount,nextDue:data.nextDue,freq:data.freq||'bulanan',category:data.category||'Tagihan',subcategory:'',accountId,note:data.note||'',kind,...(ownerId?{deductionOwnerId:ownerId}:{}),...renovLink});
+_chatSaveOrRollback(()=>{D.bills=JSON.parse(_snapBillsT);});refreshCurrentPage();
 const acc=D.accounts.find(a=>a.id===accountId);
 return `Tagihan "${data.name||'Tagihan'}" ${fmtFull(amount)} (jatuh tempo ${data.nextDue}${acc?', akun '+acc.name:''}${ownerId?', pemilik '+_chatOwnerName(ownerId):''}${renovLink.renovProjectLinkId?', tertaut proyek renovasi':''}) tersimpan`;
 },
@@ -118,8 +123,8 @@ if(!nilai||nilai<=0)throw new Error('Nominal piutang tidak valid');
 const tanggal=_chatDateOrToday(data.date);
 const jatuhTempo=_chatDateOrEmpty(data.dueDate);
 const dup=(D.piutang||[]).find(x=>x&&!x.lunas&&String(x.name||'').trim().toLowerCase()===name.toLowerCase()&&x.nilai===nilai&&x.tanggal===tanggal);
-BillDebtPiutangCanonicalWriter.add('piutang',{id:uid(),name,nilai,tanggal,jatuhTempo,catatan:data.note||'',assetId:'',lunas:false});
-save();refreshCurrentPage();
+const _snapPiuA=JSON.stringify(D.piutang||[]);BillDebtPiutangCanonicalWriter.add('piutang',{id:uid(),name,nilai,tanggal,jatuhTempo,catatan:data.note||'',assetId:'',lunas:false});
+_chatSaveOrRollback(()=>{D.piutang=JSON.parse(_snapPiuA);});refreshCurrentPage();
 return `Piutang ${name} ${fmtFull(nilai)} tersimpan (tanpa transaksi kas; catat pengeluarannya terpisah bila uang sudah keluar)`+(dup?' (⚠️ sudah ada piutang belum lunas yang persis sama — cek biar gak dobel)':'');
 },
 add_utang(data){
@@ -133,7 +138,7 @@ const d={id:uid(),name,jenis,nilai,bunga,cicilanBulanan,tanggal:_chatDateOrToday
 const dup=(D.debts||[]).find(x=>x&&!x.lunas&&String(x.name||'').trim().toLowerCase()===name.toLowerCase()&&x.nilai===nilai&&x.tanggal===d.tanggal);
 const _snapDebts=JSON.stringify(D.debts||[]),_snapBills=JSON.stringify(D.bills||[]);
 try{BillDebtPiutangCanonicalWriter.add('debts',d);if(typeof Debt!=='undefined'&&typeof Debt.syncBill==='function')Debt.syncBill(d);}catch(err){try{D.debts=JSON.parse(_snapDebts);D.bills=JSON.parse(_snapBills);}catch(e2){void e2;}throw err;}
-save();refreshCurrentPage();
+_chatSaveOrRollback(()=>{D.debts=JSON.parse(_snapDebts);D.bills=JSON.parse(_snapBills);});refreshCurrentPage();
 return `Utang ${name} ${fmtFull(nilai)} tersimpan (tanpa transaksi kas; catat pemasukannya terpisah bila uang sudah diterima)`+(dup?' (⚠️ sudah ada utang belum lunas yang persis sama — cek biar gak dobel)':'');
 },
 async pay_tagihan(data){
@@ -307,7 +312,7 @@ const _chatSnap=(_chatCat&&typeof buildServiceNextDueSnapshot==='function')?buil
 FinanceTxSOT.create({id:txId,type:'expense',amount:cost,category:resolveVehicleTxCategory(veh),subcategory:'Servis & Oli',accountId:accId,payMethod:'tunai',note:servisItem+' - '+veh.name,date,servisLinkId:servisId,vehicleId:veh.id});
 const _chatServiceLog={id:servisId,vehicleId:veh.id,date,item:servisItem,categoryId:canonicalCatId,km:_chatKm,cost,note:data.note||'',accountId:accId,txLinkId:txId,intervalKmAtService:_chatSnap.intervalKmAtService||null,intervalBulanAtService:_chatSnap.intervalBulanAtService||null,nextDueKm:_chatSnap.nextDueKm??null,nextDueDate:_chatSnap.nextDueDate||null,nextDueAxis:_chatSnap.nextDueAxis||'none',idempotencyKey:idem};
 D.servisLogs.push(_chatServiceLog);
-save();
+if(save()===false)throw new Error('Gagal menyimpan servis (state berubah) — data dikembalikan');
 try{if(typeof ServiceEventLifecycle!=='undefined'&&typeof ServiceEventLifecycle.create==='function')ServiceEventLifecycle.create(_chatServiceLog);}catch(err){if(typeof ServiceEventOutbox!=='undefined'&&!ServiceEventOutbox.enqueue({type:'service.create',payload:_chatServiceLog}))console.error('V37: service.create outbox persistence failed',err);}
 const _chatFinancePayload={txId:txId,category:resolveVehicleTxCategory(veh),type:'expense',amount:cost,kind:'servis'};
 try{if(typeof AIBus!=='undefined')AIBus.emit('finance.updated',_chatFinancePayload);}catch(_chatFinanceErr){if(typeof ServiceEventOutbox!=='undefined'&&!ServiceEventOutbox.enqueue({type:'finance.updated',payload:_chatFinancePayload}))console.error('V37: finance.updated outbox persistence failed',_chatFinanceErr);}
@@ -319,8 +324,8 @@ return typeof withServiceMutationLock==='function'?withServiceMutationLock(_run)
 add_target(data){
 const amount=Math.round(Number(data.amount));
 if(!amount||amount<=0)throw new Error('Target nominal tidak valid');
-D.targets.push({id:uid(),name:data.name||'Target',amount,saved:Math.round(Number(data.saved||0)),emoji:data.emoji||'🎯'});
-save();refreshCurrentPage();
+const _tg={id:uid(),name:data.name||'Target',amount,saved:Math.round(Number(data.saved||0)),emoji:data.emoji||'🎯'};D.targets.push(_tg);
+_chatSaveOrRollback(()=>{D.targets=D.targets.filter(x=>x!==_tg);});refreshCurrentPage();
 return `Target tabungan "${data.name||'Target'}" ${fmtFull(amount)} tersimpan`;
 },
 add_wishlist(data){
@@ -333,15 +338,15 @@ const urgensi=['mendesak','bisa_nunggu','nice_to_have'].includes(data.urgensi)?d
 const hargaNormalRaw=Math.round(Number(data.hargaNormal||0));
 const isDiskon=!!(hargaNormalRaw&&hargaNormalRaw>price);
 const dup=(D.wishlist||[]).find(x=>!x.bought&&x.name.trim().toLowerCase()===name.toLowerCase());
-D.wishlist.push({id:uid(),name,price,isDiskon,hargaNormal:isDiskon?hargaNormalRaw:0,cat,urgensi,sudahPunya:!!data.sudahPunya,sudahPunyaAlasan:data.sudahPunyaAlasan?String(data.sudahPunyaAlasan).trim():'',createdAt:new Date().toISOString(),bought:false});
-save();refreshCurrentPage();
+const _wl={id:uid(),name,price,isDiskon,hargaNormal:isDiskon?hargaNormalRaw:0,cat,urgensi,sudahPunya:!!data.sudahPunya,sudahPunyaAlasan:data.sudahPunyaAlasan?String(data.sudahPunyaAlasan).trim():'',createdAt:new Date().toISOString(),bought:false};D.wishlist.push(_wl);
+_chatSaveOrRollback(()=>{D.wishlist=D.wishlist.filter(x=>x!==_wl);});refreshCurrentPage();
 return `Barang "${name}" ${fmtFull(price)} ditambahkan ke Prioritas Belanja`+(dup?` (⚠️ ada barang dgn nama serupa yg sudah ada di list — cek biar gak dobel)`:'');
 },
 add_catatan_anak(data){
 if(!data.text||!String(data.text).trim())throw new Error('Isi catatan kosong');
 if(!D.catatan.anak)D.catatan.anak=[];
-D.catatan.anak.push({id:uid(),date:(data.date&&!isNaN(new Date(data.date).getTime()))?data.date:todayStr(),text:String(data.text).trim()});
-save();refreshCurrentPage();
+const _ca={id:uid(),date:(data.date&&!isNaN(new Date(data.date).getTime()))?data.date:todayStr(),text:String(data.text).trim()};D.catatan.anak.push(_ca);
+_chatSaveOrRollback(()=>{D.catatan.anak=D.catatan.anak.filter(x=>x!==_ca);});refreshCurrentPage();
 return `Catatan anak tersimpan: "${String(data.text).trim()}"`;
 }
 };

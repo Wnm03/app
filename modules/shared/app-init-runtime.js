@@ -94,6 +94,7 @@ const pin=localStorage.getItem('kw_pin');
 if(pin){showPinScreen();return;}
 // S3196: tanpa PIN, API key AI dimuat lagi dari penyimpanan lokal (sebelumnya hilang tiap app ditutup).
 if(typeof loadApiKeyNoPin==='function'){try{loadApiKeyNoPin();}catch(e){void e;}}
+if(typeof AIFailover!=='undefined'){try{AIFailover.loadKeysNoPin();}catch(e){void e;}}
 const setup=localStorage.getItem('kw_setup');
 if(!setup){const ob=document.getElementById('onboard');ob.classList.remove('u-dnone');ob.style.display='flex';updateOnboardPreview();return;}
 if(__kwMesinKlien){try{await __kwMesinKlien;}catch(e){void e;/* gagal/lambat: tetap tampil, render ulang menyusul */}}

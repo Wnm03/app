@@ -82,8 +82,10 @@ _paidThisMonth(jenis) {
 // Zakat.hitungPenghasilan(): incomeBulan (D.transactions, type income,
 // bulan berjalan) >= D.pajakZakat.nisabPenghasilanBulan. [] kalau belum
 // wajib ATAU sudah dicatat dibayar bulan ini.
-penghasilanReminder() {
-  if (typeof D === 'undefined' || !Array.isArray(D.transactions) || !D.pajakZakat) return [];
+// penghasilanSnapshot() — S3440: angka Zakat Penghasilan bulan ini TANPA efek samping (baca-saja), satu sumber untuk
+// penghasilanReminder() dan alat AI get_zakat_pajak. Rumus tidak berubah (dipindah dari penghasilanReminder()).
+penghasilanSnapshot() {
+  if (typeof D === 'undefined' || !Array.isArray(D.transactions) || !D.pajakZakat) return null;
   const now = new Date();
   const incomeBulan = D.transactions
     .filter((t) => t && t.type === 'income' && !(typeof isAliranKlienSafe==='function'&&isAliranKlienSafe(t)) && (() => {
@@ -93,8 +95,14 @@ penghasilanReminder() {
     .reduce((s, t) => s + (t.amount || 0), 0) + (typeof pencairanKlienBulanSafe === 'function' ? pencairanKlienBulanSafe(now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')) : 0);
   const nisab = D.pajakZakat.nisabPenghasilanBulan;
   const wajib = incomeBulan >= nisab;
-  if (!wajib || this._paidThisMonth('penghasilan')) return [];
-  const jumlah = Math.round(incomeBulan * 0.025);
+  return { incomeBulan, nisab, wajib, jumlah: wajib ? Math.round(incomeBulan * 0.025) : 0, dibayarBulanIni: this._paidThisMonth('penghasilan') };
+},
+
+penghasilanReminder() {
+  const s = this.penghasilanSnapshot();
+  if (!s) return [];
+  if (!s.wajib || s.dibayarBulanIni) return [];
+  const jumlah = s.jumlah;
   return [{
     type: 'zakatPenghasilan',
     severity: 'warning',
@@ -107,8 +115,10 @@ penghasilanReminder() {
 // cukupNisab (totalHarta >= 85gr emas) && haulOk (haul >= 354 hari SEJAK
 // `pz.haulMaalMulai` yang SUDAH ADA — dibaca read-only, TIDAK pernah
 // ditulis/di-mulai dari sini, lihat catatan di atas berkas).
-maalReminder() {
-  if (typeof D === 'undefined' || !D.pajakZakat) return [];
+// maalSnapshot() — S3440: komponen & status Zakat Maal TANPA efek samping (tidak menulis haulMaalMulai, tidak menyentuh DOM),
+// satu sumber untuk maalReminder() dan alat AI get_zakat_pajak. Rumus tidak berubah (dipindah dari maalReminder()).
+maalSnapshot() {
+  if (typeof D === 'undefined' || !D.pajakZakat) return null;
   const pz = D.pajakZakat;
   const saldoAkun = ((typeof saldoPribadiSafe==='function'||typeof totalSaldoAkun==='function')?(typeof saldoPribadiSafe==='function'?saldoPribadiSafe():totalSaldoAkun()):0);
   const asetZakatable = (D.assets || [])
@@ -125,14 +135,20 @@ maalReminder() {
   const nisab = 85 * (pz.hargaEmasPerGram || 0);
   const cukupNisab = totalHarta >= nisab;
   let haulOk = false;
+  let hariBerjalan = null;
   if (cukupNisab && pz.haulMaalMulai) {
     const mulai = new Date(pz.haulMaalMulai);
-    const hariBerjalan = Math.floor((new Date() - mulai) / 86400000);
+    hariBerjalan = Math.floor((new Date() - mulai) / 86400000);
     haulOk = hariBerjalan >= 354;
   }
   const wajib = cukupNisab && haulOk;
-  if (!wajib) return [];
-  const jumlah = Math.round(totalHarta * 0.025);
+  return { saldoAkun, asetZakatable, piutangZakatable, utang, totalHarta, nisab, cukupNisab, haulMulai: pz.haulMaalMulai || null, hariBerjalan, haulOk, wajib, jumlah: wajib ? Math.round(totalHarta * 0.025) : 0 };
+},
+
+maalReminder() {
+  const s = this.maalSnapshot();
+  if (!s || !s.wajib) return [];
+  const jumlah = s.jumlah;
   return [{
     type: 'zakatMaal',
     severity: 'warning',

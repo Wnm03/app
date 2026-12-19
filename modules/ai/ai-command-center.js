@@ -71,6 +71,10 @@ const AICommandCenter = {
       description: typeof cmd.description === 'string' ? cmd.description : '',
       category: typeof cmd.category === 'string' && cmd.category.trim() !== '' ? cmd.category : 'general',
       run: cmd.run,
+      // S3434 (aditif): field opsional utk alat AI (function-calling). `schema` = JSON Schema parameter,
+      // `readOnly` = true hanya utk alat yg tidak menulis data. Command lama tanpa field ini tidak berubah.
+      schema: (cmd.schema && typeof cmd.schema === 'object') ? cmd.schema : undefined,
+      readOnly: cmd.readOnly === true,
     });
     return true;
   },

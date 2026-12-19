@@ -17,3 +17,10 @@ html body[data-theme] #page-dashboard-hub #dashHubHeroCard .dashhub-hero-greet{g
 html body[data-theme] #page-dashboard-hub #dashHubHeroCard .dashhub-hero-balance{grid-column:2;margin-top:0;text-align:right}
 html body[data-theme] #page-dashboard-hub #dashHubHeroCard .dashhub-hero-trend:not([hidden]){justify-content:flex-end}
 }
+/* S3443/S3444: baris langkah alat + tombol Stop chat AI (token tema; tanpa style inline). Target ketuk >=44px. */
+.ai-steps{display:flex;flex-direction:column;gap:4px;align-self:flex-start;max-width:86%}
+.ai-step{border:1px solid var(--border2);border-radius:var(--r-sm);background:var(--surface2);font-size:var(--fs-label);color:var(--text2)}
+.ai-step-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ai-step.is-ok .ai-step-s{color:var(--money-pos)}.ai-step.is-err .ai-step-s{color:var(--money-neg)}
+.ai-step-d{padding:0 10px 8px;line-height:1.5;overflow-wrap:anywhere}
+.chat-send.is-stop{background:var(--accent2)}

@@ -1206,6 +1206,7 @@ updateProfilPTKPPreview();
 updateUsiaPreview();
 const apiKeyEl=document.getElementById('sApiKey'); if(apiKeyEl) apiKeyEl.value=D.profile.apiKey||'';
 const providerEl=document.getElementById('sApiProvider'); if(providerEl){providerEl.value=D.profile.apiProvider||'claude';toggleApiKeyHint();}
+if(typeof renderAIFailoverSettings==='function'){try{renderAIFailoverSettings();}catch(e){void e;}}
 const aiThEl=document.getElementById('sAIFinanceThreshold'); if(aiThEl) aiThEl.value=typeof getAIFinanceOverspendThreshold==='function'?getAIFinanceOverspendThreshold():150;
 const aiDelThEl=document.getElementById('sAIDeliveryThreshold'); if(aiDelThEl) aiDelThEl.value=typeof getAIDeliveryThinMarginThreshold==='function'?getAIDeliveryThinMarginThreshold():10;
 const aiFinLowBalEl=document.getElementById('sAIFinanceLowBalance'); if(aiFinLowBalEl) aiFinLowBalEl.value=typeof getAIFinanceLowBalanceMultiplier==='function'?getAIFinanceLowBalanceMultiplier():0.5;
@@ -1405,6 +1406,7 @@ const elNB=document.getElementById('pzNisabBulan'); if(elNB&&!elNB.matches(':foc
 const elFJ=document.getElementById('pzFitrahJiwa'); if(elFJ&&!elFJ.matches(':focus'))elFJ.value=pz.zakatFitrahPerJiwa;
 renderRefCheckReminder();
 const elUT=document.getElementById('zmUtang'); if(elUT&&!elUT.matches(':focus'))elUT.value=pz.utangJT||'';
+const elUM=document.getElementById('zmUtangMode'); if(elUM&&!elUM.matches(':focus'))elUM.value=pz.utangMode==='jt12'?'jt12':'semua';
 const elPphStatus=document.getElementById('pphStatus'); if(elPphStatus) elPphStatus.value=profilePTKPStatus();
 const elZfJiwa=document.getElementById('zfJiwa'); if(elZfJiwa&&!elZfJiwa.matches(':focus'))elZfJiwa.value=profileJiwaKeluarga();
 const elPphBruto=document.getElementById('pphBruto'); if(elPphBruto&&!elPphBruto.matches(':focus'))elPphBruto.value=pz.pphBrutoBulan||'';
@@ -1439,11 +1441,22 @@ return;
 }
 const days=Math.floor((new Date()-new Date(pz.refCheckedAt))/86400000);
 noteEl.textContent=`Terakhir dicek via AI: ${new Date(pz.refCheckedAt).toLocaleDateString('id-ID')} (${days} hari lalu).`;
-if(days>=180){
+// S3413: harga emas bergerak harian -> ingatkan setelah 14 hari (dulu 180), atau kalau TANGGAL SUMBER harga emas
+// sudah >45 hari walau tombol cek baru ditekan (kasus sumber lama dikembalikan AI).
+const _bln={januari:0,februari:1,maret:2,april:3,mei:4,juni:5,juli:6,agustus:7,september:8,oktober:9,november:10,desember:11};
+let srcDays=null;
+try{
+const t=String(((pz.refSources||{}).hargaEmasPerGram||{}).tanggal||'').toLowerCase();
+const m=/(\d{1,2})?\s*(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)\s+(\d{4})/.exec(t);
+if(m)srcDays=Math.floor((new Date()-new Date(+m[3],_bln[m[2]],+(m[1]||15)))/86400000);
+}catch(e){void e;}
+if(days>=14||(srcDays!==null&&srcDays>45)){
 el.classList.remove('u-dnone');el.style.display='block';
 el.style.background='var(--accent2-soft)';
 el.style.color='var(--accent2)';
-el.textContent=`⚠️ Sudah ${days} hari sejak terakhir dicek — harga emas & nisab kemungkinan sudah berubah. Cek ulang di bawah.`;
+el.textContent=srcDays!==null&&srcDays>45
+?`⚠️ Sumber harga emas tersimpan bertanggal ${srcDays} hari lalu — nisab zakat maal (85 gram) kemungkinan tidak akurat. Cek ulang di bawah.`
+:`⚠️ Sudah ${days} hari sejak terakhir dicek — harga emas & nisab kemungkinan sudah berubah. Cek ulang di bawah.`;
 } else {
 el.style.display='none';
 }

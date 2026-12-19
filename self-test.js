@@ -741,6 +741,24 @@ call:()=>{ TitipanExpenseUI.open(); }},
 // assetOwnersModal.
 {label:'DanaTitipanPoolUI.openSetSaldoAwal()',id:'titipanPoolModal',
 call:()=>{ DanaTitipanPoolUI.openSetSaldoAwal(); }},
+// S3411: shopReturnModal ("Retur sebagian", S3410) & biDrillDownModal (drill-down
+// Business Intelligence Shop, S3406) ada di halaman tapi belum terdaftar di sweep
+// manapun -- terdeteksi "(kelengkapan cakupan) modal belum terdaftar".
+// ShopReturn.open(id) butuh transaksi Shop dgn rincian barang, jadi dipakai 1 transaksi
+// dummy sementara di D.cobek (dibuang lagi di after); 0 data asli diubah & tombol
+// "Catat retur" tidak pernah ditekan. biDrillDownModal dibuka lewat
+// BusinessIntelligencePresenter.openDrillDown('health') (modul lazy-load, dimuat di
+// awal computeModalSweepResults via ensureBusinessIntelligence).
+{label:'ShopReturn.open()',id:'shopReturnModal',
+before:()=>{
+if(!Array.isArray(D.cobek)) D.cobek=[];
+D.cobek.push({id:'__sweep_dummy_shop_sale__',date:'2000-01-01',customer:{name:'Sweep'},subtotal:1000,diskon:0,
+items:[{productId:'__sweep_dummy_prod__',name:'Produk uji',qty:1,harga:1000}]});
+},
+call:()=>{ ShopReturn.open('__sweep_dummy_shop_sale__'); },
+after:()=>{ D.cobek=D.cobek.filter(s=>!(s&&s.id==='__sweep_dummy_shop_sale__')); }},
+{label:'BusinessIntelligencePresenter.openDrillDown()',id:'biDrillDownModal',
+call:()=>{ BusinessIntelligencePresenter.openDrillDown('health'); }},
 {label:'Piutang.openModal()',id:'piutangModal',
 call:()=>{ Piutang.openModal(); }},
 {label:'Debt.openModal()',id:'debtModal',
@@ -875,6 +893,9 @@ try{ if(typeof ensureSewaKios==='function') await ensureSewaKios(); }catch(e){ _
 // S2272: modal sweep must demand-load every lazy module represented by its
 // explicit opener specs before invoking them. Otherwise a cold-start sweep
 // can report false "is not defined" failures.
+try{ if(typeof ensureBusinessIntelligence==='function') await ensureBusinessIntelligence();
+  else _lazyLoadFailNote+=' | ensureBusinessIntelligence tidak tersedia';
+}catch(e){ _lazyLoadFailNote+=' | business-intelligence-presenter.js gagal dimuat: '+(e&&e.message||e); }
 try{ if(typeof ensureDataHealthScripts==='function') await ensureDataHealthScripts();
   else _lazyLoadFailNote+=' | ensureDataHealthScripts tidak tersedia';
 }catch(e){ _lazyLoadFailNote+=' | data-health-check.js gagal dimuat: '+(e&&e.message||e); }
@@ -904,7 +925,7 @@ try{ showPage(originalName); }catch(e){ /* best-effort balikin halaman semula; k
 if(_scrollRootEl) _scrollRootEl.scrollTop=_savedScrollTop;
 if(_lazyLoadFailNote){
 results.forEach(r=>{
-if(!r.pass && r.error && /\b(Renov\w*|SewaKios|runDataHealthCheck|VehicleCatalogImportUI|SparepartOcrCatalogDetail|VehicleCatalogWebImportUI|HondaPdfImportUI|ShopPdfImportUI)\b is not defined/.test(r.error)){
+if(!r.pass && r.error && /\b(Renov\w*|SewaKios|runDataHealthCheck|VehicleCatalogImportUI|SparepartOcrCatalogDetail|VehicleCatalogWebImportUI|HondaPdfImportUI|ShopPdfImportUI|BusinessIntelligencePresenter)\b is not defined/.test(r.error)){
 r.error+=' — BUKAN bug kode: '+_lazyLoadFailNote.replace(/^ \| /,'');
 }
 });

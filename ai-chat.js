@@ -256,19 +256,14 @@ if(typeof requestIdleCallback==='function')requestIdleCallback(_fillExtra,{timeo
 // `onkeydown="if(event.key==='Enter')sendChat()"` di #chatInput (index.html)
 // -- dipindah ke dispatcher data-onkeydown (lihat features-helpers-global-
 // security.js), kondisi Enter yang tadinya inline sekarang di sini.
-function chatInputEnterSend(e){if(e&&e.key==='Enter')sendChat();}
+function chatInputEnterSend(e){if(e&&e.key==='Enter'&&!_saveGuards['chat'])sendChat();}// S3444: Enter saat proses jalan diabaikan (hanya tombol Stop yang menghentikan)
 function aiQ(q){document.getElementById('chatInput').value=q;sendChat();}
 async function sendChat(){
-if(_saveGuards['chat'])return;
+if(_saveGuards['chat']){if(typeof AIChatSteps!=='undefined')AIChatSteps.stop();return;}// S3444: proses jalan -> ketukan = Stop (bukan kirim ganda)
 const btn=document.getElementById('chatSendBtn');
 _saveGuards['chat']=true;
-if(btn){btn.disabled=true;btn.style.opacity='0.5';}
-try{
-await _sendChatInner();
-} finally {
-_saveGuards['chat']=false;
-if(btn){btn.disabled=false;btn.style.opacity='';}
-}
+if(btn&&!(typeof AIChatSteps!=='undefined'&&AIChatSteps.enabled())){btn.disabled=true;btn.style.opacity='0.5';}
+try{await _sendChatInner();}finally{_saveGuards['chat']=false;if(typeof AIChatSteps!=='undefined')AIChatSteps.end();if(btn){btn.disabled=false;btn.style.opacity='';}}
 }
 // S2728: status interval AI memakai computeServiceUrgency yang sama dgn kartu Pengingat
 // (1 SOT baseline). Tidak ada lagi baseline sendiri dari getLastServiceKmForCat tanpa filter
@@ -575,21 +570,49 @@ return;
 }
 try{
 let reply;
-const r=await callAIProviderRaw(systemPrompt,D.chatHistory.slice(-10));
+let r;
+// S3435: satu fungsi per-provider (dipakai provider utama DAN cadangan). Provider berformat OpenAI (ChatGPT/Groq/OpenRouter)
+// memakai prompt hemat + alat baca; Claude/Gemini tetap memakai prompt penuh (tidak berubah).
+const _toolsOk=typeof AIToolLoop!=='undefined'&&typeof AIReadTools!=='undefined';
+let _leanPrompt=null;
+const _lean=()=>_leanPrompt||(_leanPrompt=buildLeanChatPrompt(systemPrompt,{
+today:(typeof todayStr==='function'?todayStr():new Date().toISOString().slice(0,10)),
+bulan:new Date().toLocaleString('id-ID',{month:'long',year:'numeric'}),
+inc:fmtFull(inc),exp:fmtFull(exp),net:fmtFull(inc-exp),nTx:txM.length,
+akun:(D.accounts||[]).map(a=>a.name).join(', ')||'-',
+owners:chatTitipanOwnerNames(),
+renov:(D.renovProjects||[]).map(p=>p.name).slice(0,30).join(', ')||'-'
+}));
+const _isCompat=pv=>typeof AIFailover!=='undefined'?AIFailover.isCompat(pv):pv==='openai';
+// S3437: Claude/Gemini ikut prompt hemat + alat HANYA bila saklar aiAgentV2 menyala (default mati = prompt penuh seperti S3435).
+// Ditolak 400 (mis. model tak menerima skema alat) -> turun ke prompt penuh untuk permintaan ini saja (opts.fallback).
+const _agentOk=pv=>typeof AIAgentProviders!=='undefined'&&AIAgentProviders.canUse(pv);
+const _so=(typeof AIChatSteps!=='undefined'&&AIChatSteps.begin(box,loading))||{},_G=_so.guard||(p=>p);// S3443/S3444: {} bila saklar aiSteps mati
+const _chatOne=(pv,key)=>{
+if(_isCompat(pv)&&_toolsOk)return callOpenAIWithTools(_lean(),D.chatHistory.slice(-10),Object.assign({provider:pv,apiKey:key},_so));
+if(_agentOk(pv))return AIAgentProviders.run(pv,key,_lean(),D.chatHistory.slice(-10),{signal:_so.signal,onStep:_so.onStep,fallback:()=>callAIProviderOnce(pv,key,systemPrompt,D.chatHistory.slice(-10),{})});
+return callAIProviderOnce(pv,key,systemPrompt,D.chatHistory.slice(-10),{});
+};
+r=(typeof AIFailover!=='undefined'&&AIFailover.enabled())?await _G(AIFailover.run(provider,apiKey,_chatOne,{})):await _G(_chatOne(provider,apiKey));
+if(r&&r.code==='aborted'){AIChatSteps.showStopped(box,loading);D.chatHistory.pop();return;}// S3444: tak ada usulan dibuat; kartu konfirmasi lama tak disentuh
 if(!r.ok){
-const label=provider==='gemini'?'Gemini':'Claude';
+const label=typeof AIFailover!=='undefined'?AIFailover.label(provider):(provider==='gemini'?'Gemini':provider==='openai'?'ChatGPT':'Claude');
 loading.remove();
-box.innerHTML+=`<div class="chat-bubble ai">⚠️ Gagal hubungi ${label}: ${escapeHtml(r.errMsg||'error tidak diketahui')}${aiErrorHint(provider,r.status)}</div>`;
+box.innerHTML+=`<div class="chat-bubble ai">⚠️ Gagal hubungi ${label}: ${escapeHtml(typeof AIToolLimits!=='undefined'?AIToolLimits.redact(r.errMsg||'error tidak diketahui'):(r.errMsg||'error tidak diketahui'))}${aiErrorHint(provider,r.status)}</div>`;
 D.chatHistory.pop();
 box.scrollTop=box.scrollHeight;
 return;
 }
-reply=r.text||'Maaf, coba lagi ya W!';
-const{text:cleanText,actions:chatActions,actionError,tooMany}=extractChatActions(reply);const action=chatActions[0]||null;
+reply=(r.text||'Maaf, coba lagi ya W!')+((r.forcedBy&&typeof AIToolLimits!=='undefined')?'\n\n'+AIToolLimits.limitNote(r.forcedBy):'');// S3439: beri tahu bila data dibatasi
+const{text:cleanText,actions:chatActions,actionError,tooMany}=extractChatActions(reply);
+// S3438: usulan dari alat propose_action (Claude/Gemini) digabung ke jalur kartu konfirmasi yang sama; dedup vs blok [[ACTION]].
+if(r&&Array.isArray(r.proposals)&&r.proposals.length&&typeof AIWriteProposals!=='undefined')AIWriteProposals.merge(chatActions,r.proposals);
+const action=chatActions[0]||null;
 D.chatHistory.push({role:'assistant',content:cleanText||reply});
 save();
 loading.remove();
 if(cleanText)box.innerHTML+=`<div class="chat-bubble ai">${escapeHtml(cleanText).replaceAll('\n','<br>')}</div>`;
+if(r.fellBack&&typeof AIFailover!=='undefined')box.innerHTML+=`<div class="u-fs12 u-t2" style="margin:-2px 0 6px 6px">${escapeHtml(AIFailover.fallbackNote(r))}</div>`;
 if(action){
 const _ids=[];
 chatActions.forEach((act,i)=>{
@@ -641,6 +664,14 @@ async function callAIProviderRaw(systemPrompt,messages,opts){
 const apiKey=D.profile.apiKey;
 const provider=D.profile.apiProvider||'claude';
 if(!apiKey)return{ok:false,errMsg:'no_api_key'};
+// S3435: failover antar provider (default mati). Saat mati / modul tak ada = panggilan tunggal seperti sebelumnya.
+if(typeof AIFailover!=='undefined'&&AIFailover.enabled()){
+return AIFailover.run(provider,apiKey,(prov,key)=>callAIProviderOnce(prov,key,systemPrompt,messages,opts),opts);
+}
+return callAIProviderOnce(provider,apiKey,systemPrompt,messages,opts);
+}
+// Satu panggilan ke SATU provider tertentu (tanpa failover). provider/apiKey eksplisit supaya bisa dipakai provider cadangan.
+async function callAIProviderOnce(provider,apiKey,systemPrompt,messages,opts){
 const maxTokens=(opts&&opts.maxTokens)||4096;
 const useWebSearch=!!(opts&&opts.webSearch);
 try{
@@ -657,12 +688,39 @@ if(useWebSearch)body.tools=[{google_search:{}}];
 // bocor lewat access log server/proxy/browser history/Referer header -- header
 // custom tidak ikut ke log akses standar & tidak ikut Referer. 0 perubahan behavior
 // lain (endpoint/model/body request sama persis).
-const url='https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+// S3413: dulu model tunggal 'gemini-2.5-flash' tanpa retry -- begitu kena 429 (kuota/limit)
+// atau 404 (model tidak tersedia utk API key tsb) langsung gagal. Sekarang: coba daftar model
+// berurutan (GEMINI_MODEL_CHAIN, bisa dioverride D.profile.geminiModel); 429 dgn retryDelay
+// pendek (<=20 dtk) di-retry 1x di model yg sama, selain itu lanjut ke model berikutnya.
+const chain=geminiModelChain();
+let last={ok:false,errMsg:'tidak ada model Gemini yang bisa dipakai'};
+for(const model of chain){
+const url='https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent';
+for(let attempt=0;attempt<2;attempt++){
 const res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify(body)});
-const data=await res.json();
-if(!res.ok)return{ok:false,errMsg:data?.error?.message||`HTTP ${res.status}`,status:res.status};
+const data=await res.json().catch(()=>({}));
+if(res.ok){
 const text=(data.candidates?.[0]?.content?.parts||[]).filter(p=>p.text).map(p=>p.text).join('\n').trim();
-return{ok:true,text};
+return{ok:true,text,model};
+}
+last={ok:false,errMsg:data?.error?.message||`HTTP ${res.status}`,status:res.status,model};
+if(res.status===429&&attempt===0){
+const wait=geminiRetryDelayMs(data);
+if(wait>0&&wait<=20000){ await new Promise(r=>setTimeout(r,wait)); continue; }
+}
+break;
+}
+if(last.status!==429&&last.status!==404&&last.status!==503)break;
+}
+return last;
+} else if(typeof AIFailover!=='undefined'?AIFailover.isCompat(provider):provider==='openai'){
+// S3434/S3435: provider format OpenAI Chat Completions (ChatGPT, Groq, OpenRouter). Fitur yg butuh webSearch (harga
+// emas/BBM/pasar/biaya sekolah) DITOLAK jelas, bukan dijawab diam-diam dari pengetahuan lama model (angka bisa basi/karangan).
+if(useWebSearch)return{ok:false,errMsg:'fitur ini butuh pencarian web, yang belum didukung untuk provider '+compatLabel(provider)+' — ganti provider ke Claude atau Gemini di Pengaturan untuk fitur ini'};
+const body=openaiBuildBody([{role:'system',content:systemPrompt}].concat(messages.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content}))),maxTokens,null,provider);
+const r=await openaiRequest(apiKey,body,provider);
+if(!r.ok)return r;
+return{ok:true,text:String(r.data?.choices?.[0]?.message?.content||'').trim(),model:body.model};
 } else {
 const body={model:'claude-sonnet-4-6',max_tokens:maxTokens,system:systemPrompt,messages};
 if(useWebSearch)body.tools=[{type:'web_search_20250305',name:'web_search'}];
@@ -676,11 +734,133 @@ return{ok:true,text};
 return{ok:false,errMsg:e.message||'koneksi bermasalah'};
 }
 }
+// ---- S3434: provider OpenAI (ChatGPT) + chat "agen" dgn alat baca (function-calling) ----
+// Model default 'gpt-5-mini' (bisa dioverride D.profile.openaiModel). Keluarga gpt-5/o-series = model
+// reasoning: wajib max_completion_tokens (bukan max_tokens) & mendukung reasoning_effort.
+function compatLabel(provider){return typeof AIFailover!=='undefined'?AIFailover.label(provider):(provider==='openai'?'ChatGPT':String(provider));}
+function compatEndpoint(provider){
+const m=(typeof AIFailover!=='undefined')?AIFailover.PROVIDERS[provider]:null;
+return m&&m.url?m.url:'https://api.openai.com/v1/chat/completions';
+}
+function openaiModel(provider){
+const pv=provider||'openai';
+const key=pv==='openai'?'openaiModel':pv+'Model';
+const m=(typeof D!=='undefined'&&D.profile&&D.profile[key])?String(D.profile[key]).trim():'';
+if(m)return m;
+const meta=(typeof AIFailover!=='undefined')?AIFailover.PROVIDERS[pv]:null;
+return (meta&&meta.model)||'gpt-5-mini';
+}
+function openaiBuildBody(messages,maxTokens,tools,provider){
+const pv=provider||'openai';
+const model=openaiModel(pv);
+// Hanya OpenAI asli yang memakai max_completion_tokens (+floor 4096 utk model reasoning); Groq/OpenRouter memakai max_tokens.
+const body=pv==='openai'?{model,messages,max_completion_tokens:Math.max(Number(maxTokens)||4096,4096)}:{model,messages,max_tokens:Number(maxTokens)||4096};
+// Model reasoning menghabiskan sebagian max_completion_tokens utk "berpikir": effort rendah supaya hemat & cepat.
+if(pv==='openai'&&/^(gpt-5|o\d)/i.test(model))body.reasoning_effort='low';
+if(tools&&tools.length){body.tools=tools;body.tool_choice='auto';}
+return body;
+}
+async function openaiRequest(apiKey,body,provider,signal){
+// S3439: lewat AIToolLimits.fetchJson (batas waktu 45 dtk, galat ramah, key disamarkan); tanpa modulnya -> fetch biasa seperti S3435.
+const _init={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify(body)},_url=compatEndpoint(provider||'openai');
+const x=typeof AIToolLimits!=='undefined'?await AIToolLimits.fetchJson(_url,_init,0,signal):await(async()=>{const res=await fetch(_url,_init);return{ok:res.ok,status:res.status,data:await res.json().catch(()=>({}))};})();
+if(!x.ok)return{ok:false,errMsg:x.errMsg||x.data?.error?.message||`HTTP ${x.status}`,status:x.status,code:x.code};
+return{ok:true,data:x.data};
+}
+// Chat dgn alat baca: konteks kecil + model memanggil AIReadTools sesuai kebutuhan (maks 5 putaran,
+// lihat AIToolLoop). Semua alat READ-ONLY; penulisan data tetap lewat blok [[ACTION]] + konfirmasi.
+// Return sama dgn callAIProviderRaw ({ok,text} / {ok:false,errMsg,status}) + {rounds,trace}.
+async function callOpenAIWithTools(systemPrompt,messages,opts){
+const apiKey=(opts&&opts.apiKey)||D.profile.apiKey;
+const provider=(opts&&opts.provider)||'openai';
+if(!apiKey)return{ok:false,errMsg:'no_api_key'};
+if(typeof AIToolLoop==='undefined'||typeof AIReadTools==='undefined')return{ok:false,errMsg:'modul alat AI belum dimuat'};
+const maxTokens=(opts&&opts.maxTokens)||4096;
+// S3438: propose_action juga untuk jalur OpenAI-compat; usulan ditampung (tidak menulis) dan dikembalikan di r.proposals.
+const _wp=typeof AIWriteProposals!=='undefined'?AIWriteProposals:null;
+if(_wp)_wp.reset();
+const tools=AIReadTools.specs().concat(_wp?_wp.openaiSpec():[]);
+const base=[{role:'system',content:systemPrompt}].concat(messages.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})));
+try{
+const _res=await AIToolLoop.run({
+provider,noCache:_wp?[_wp.NAME]:[],// S3439: diagnosis + usulan aksi tidak di-cache
+signal:opts&&opts.signal,onStep:opts&&opts.onStep,// S3443/S3444: baris langkah + Stop (opsional)
+messages:base,
+execute:(name,args)=>((_wp&&name===_wp.NAME)?_wp.propose(args):AIReadTools.execute(name,args)),
+toolResultMsg:(call,content)=>({role:'tool',tool_call_id:call.id,content}),
+callModel:async({messages:msgs,allowTools,signal})=>{
+const r=await openaiRequest(apiKey,openaiBuildBody(msgs,maxTokens,allowTools?tools:null,provider),provider,signal);
+if(!r.ok)return r;
+const msg=r.data?.choices?.[0]?.message||{};
+const toolCalls=(msg.tool_calls||[]).filter(c=>c&&c.function&&c.function.name).map(c=>{
+let args={};try{args=JSON.parse(c.function.arguments||'{}');}catch(e){void e;}
+return{id:c.id,name:c.function.name,args};
+});
+return{ok:true,text:String(msg.content||'').trim(),toolCalls,assistantMsg:{role:'assistant',content:msg.content||null,tool_calls:msg.tool_calls}};
+},
+});
+if(_wp&&_res&&typeof _res==='object')_res.proposals=_wp.take();
+return _res;
+}catch(e){
+return{ok:false,errMsg:e.message||'koneksi bermasalah'};
+}
+}
+// Prompt hemat utk jalur alat: hanya bagian instruksi (peran + format [[ACTION]] + kerangka nasihat) dari
+// prompt penuh, ditambah ringkasan kecil. Data lain diambil model lewat alat baca saat dibutuhkan.
+function buildLeanChatPrompt(fullPrompt,snap){
+const idx=fullPrompt.indexOf('DATA KEUANGAN BULAN INI');
+let head=idx>0?fullPrompt.slice(0,idx).trimEnd():fullPrompt;
+// S3438: instruksi [[ACTION]] panjang diganti satu kalimat HANYA bila alat propose_action tersedia (jalur beralat). Prompt penuh/fallback tak berubah.
+if(typeof AIWriteProposals!=='undefined'){const _a=head.indexOf('- USUL AKSI (opsional)'),_b=head.indexOf('KERANGKA NASIHAT');
+if(_a>=0&&_b>_a)head=head.slice(0,_a)+'- USUL AKSI: bila JELAS user mau MENCATAT sesuatu yang konkret (bukan sekadar nanya/curhat/minta analisa), panggil alat propose_action SATU kali per item (maks 20; jangan tulis blok [[ACTION]]). Pelunasan hanya lewat pay_tagihan/pay_piutang; pelunasan utang (Buku Utang) dan piutang order Shop tidak bisa lewat chat. Data BELUM tersimpan: user harus mengetuk tombol konfirmasi, jadi jangan bilang "sudah kucatat" — cukup "cek & konfirmasi tombol di bawah ya", dan hanya bila alatnya benar-benar kamu panggil.\n\n'+head.slice(_b);}
+return head+`
+
+MODE HEMAT DATA: kamu TIDAK dikirimi seluruh data keuangan. Ambil data lewat ALAT BACA (get_account_balances, get_transactions, get_category_spending, get_bills, get_debts_receivables, get_assets, get_net_worth, get_targets, get_shop_summary, get_titipan_owners${(typeof AIExtraTools!=='undefined'&&AIExtraTools.enabled())?', get_cash_projection, get_investments, get_emergency_fund, get_zakat_pajak':''}) HANYA kalau pertanyaan butuh data itu.${(typeof AIExtraTools!=='undefined'&&AIExtraTools.enabled())?' Untuk investasi: sebut dasar hitung (tanggal harga, rumus) dan JANGAN merekomendasikan beli/jual; untuk zakat/pajak: itu estimasi aplikasi.':''} Jangan menebak angka — kalau perlu angka, panggil alatnya dulu. Untuk blok [[ACTION]] yang butuh nama PERSIS (akun, tagihan, piutang, produk Shop), panggil alat yang relevan dulu supaya namanya benar; kalau tetap tidak ada yang cocok, kosongkan field itu. Alat ini hanya MEMBACA — tidak ada yang tersimpan sampai user menekan tombol konfirmasi aksi.
+Hari ini: ${snap.today}.
+
+RINGKASAN SINGKAT BULAN INI (${snap.bulan}): Pemasukan ${snap.inc} | Pengeluaran ${snap.exp} | Bersih ${snap.net} | ${snap.nTx} transaksi
+NAMA AKUN: ${snap.akun}
+PEMILIK DANA TITIPAN (nama valid untuk ownerName): ${snap.owners}
+NAMA PROYEK RENOVASI: ${snap.renov}`;
+}
 // authHint — dipakai caller (chat, RefAI, PriceReko, EduFund) utk kasih saran singkat spesifik
 // per status HTTP, ngikutin pesan yang dulu ditulis manual & beda2 dikit di tiap fitur (skrg disatukan
 // di 1 fungsi supaya konsisten): Claude 401 = API key salah/expired, Gemini 400/403 = cek API key.
+const GEMINI_MODEL_CHAIN=['gemini-2.5-flash','gemini-2.5-flash-lite'];
+function geminiModelChain(){
+const m=(typeof D!=='undefined'&&D.profile&&D.profile.geminiModel)?String(D.profile.geminiModel).trim():'';
+return m?[m].concat(GEMINI_MODEL_CHAIN.filter(x=>x!==m)):GEMINI_MODEL_CHAIN.slice();
+}
+// retryDelay ada di error.details[] bertipe RetryInfo, format "23s" / "1.5s"; 0 kalau tidak ada.
+function geminiRetryDelayMs(data){
+try{
+const d=(data&&data.error&&data.error.details||[]).find(x=>x&&x.retryDelay);
+const m=d&&/^([\d.]+)s$/.exec(String(d.retryDelay));
+return m?Math.round(parseFloat(m[1])*1000):0;
+}catch(e){return 0;}
+}
 function aiErrorHint(provider,status){
-if(provider==='gemini')return(status===400||status===403)?' (cek API key di Pengaturan)':'';
+if(provider==='gemini'){
+if(status===400||status===403)return' (cek API key di Pengaturan)';
+if(status===429)return' (kuota/limit Gemini habis — tunggu reset harian (sekitar pukul 15.00 WIB), atau pakai API key/proyek lain, atau aktifkan billing. Pencarian web (Google Search) punya kuota sendiri)';
+if(status===404)return' (model Gemini tidak tersedia untuk API key ini — coba API key lain)';
+if(status===503)return' (server Gemini sedang sibuk, coba lagi sebentar)';
+return'';
+}
+if(provider==='openai'){
+if(status===401)return' (API key OpenAI salah/expired, cek di Pengaturan)';
+if(status===429)return' (kuota/saldo API OpenAI habis atau terlalu banyak permintaan — cek billing di platform.openai.com, bukan langganan ChatGPT)';
+if(status===404)return' (model OpenAI tidak tersedia untuk key ini — set D.profile.openaiModel ke model yang tersedia)';
+if(status===400)return' (permintaan ditolak OpenAI — kalau memakai model kustom, pastikan mendukung chat completions & function calling)';
+return'';
+}
+if(provider==='groq'||provider==='openrouter'){
+const nm=provider==='groq'?'Groq':'OpenRouter';
+if(status===401||status===403)return' (API key '+nm+' salah/expired, cek di Pengaturan)';
+if(status===429)return' (limit gratis '+nm+' habis atau terlalu banyak permintaan — tunggu sebentar atau pakai provider lain)';
+if(status===404)return' (model '+nm+' tidak tersedia — set D.profile.'+provider+'Model ke model yang tersedia)';
+return'';
+}
 return status===401?' (API key salah/expired, cek di Pengaturan)':'';
 }
 // Advisor — pengatur tab utk card gabungan "🧭 Penasihat" (v124, kw145-fuel-intelligence-integration-2):

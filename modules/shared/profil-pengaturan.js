@@ -44,9 +44,27 @@ const sTarifMingguEl2=document.getElementById('sTarifMinggu'); if(sTarifMingguEl
 const sTglLahirEl=document.getElementById('sTanggalLahir'); if(sTglLahirEl) D.profile.tanggalLahir=sTglLahirEl.value||null;
 const sInsightMingguanEl=document.getElementById('sInsightMingguanAktif'); if(sInsightMingguanEl){ D.profile.insightMingguanAktif=sInsightMingguanEl.checked; if(typeof InsightTargetMingguan!=='undefined')InsightTargetMingguan.render(); }
 const apiKeyEl=document.getElementById('sApiKey');
-if(apiKeyEl){ D.profile.apiKey=apiKeyEl.value.trim(); persistApiKeyEncrypted(); }
 const providerEl=document.getElementById('sApiProvider');
+// S3435: ganti provider utama -> key lama diamankan sebagai cadangan & key provider baru (kalau pernah diisi) dimuat otomatis,
+// supaya key provider lama tidak tertinggal di kolom provider baru.
+if(providerEl&&apiKeyEl&&typeof AIFailover!=='undefined'){
+const _oldP=D.profile.apiProvider||'claude';
+if(providerEl.value!==_oldP){
+const sw=AIFailover.swapPrimary(_oldP,providerEl.value,apiKeyEl.value);
+apiKeyEl.value=sw.newKey;
+setTimeout(()=>{ try{renderAIFailoverSettings();}catch(e){void e;} },0);
+}
+}
+if(apiKeyEl){ D.profile.apiKey=apiKeyEl.value.trim(); persistApiKeyEncrypted(); }
 if(providerEl) D.profile.apiProvider=providerEl.value;
+const aiFailoverEl=document.getElementById('sAIFailover');
+if(aiFailoverEl) D.profile.aiFailover=aiFailoverEl.checked;
+const aiAgentEl=document.getElementById('sAIAgentV2'); // S3437: saklar agen Claude/Gemini (default mati)
+if(aiAgentEl) D.profile.aiAgentV2=aiAgentEl.checked;
+const aiExtraEl=document.getElementById('sAIExtraTools'); // S3440: saklar alat baca tambahan (default mati)
+if(aiExtraEl) D.profile.aiExtraTools=aiExtraEl.checked;
+const aiStepsEl=document.getElementById('sAISteps'); // S3443/S3444: saklar baris langkah + Stop (default mati)
+if(aiStepsEl) D.profile.aiSteps=aiStepsEl.checked;
 const aiThEl=document.getElementById('sAIFinanceThreshold');
 if(aiThEl&&typeof setAIFinanceOverspendThreshold==='function') setAIFinanceOverspendThreshold(aiThEl.value);
 const aiDelThEl=document.getElementById('sAIDeliveryThreshold');
@@ -142,6 +160,53 @@ save();
 renderPajakRekomendasi(true);
 }
 /* moved to modules-render.js: renderPajakRekomendasi */
+// S3435: panel provider cadangan (Pengaturan -> AI Asisten). Daftar = semua provider selain provider utama, sesuai urutan failover.
+function renderAIFailoverSettings(){
+const panel=document.getElementById('aiFailoverPanel');
+const list=document.getElementById('aiFailoverList');
+const sw=document.getElementById('sAIFailover');
+if(sw)sw.checked=!!(D.profile&&D.profile.aiFailover);
+const swAgent=document.getElementById('sAIAgentV2');
+if(swAgent)swAgent.checked=!!(D.profile&&D.profile.aiAgentV2);
+const swExtra=document.getElementById('sAIExtraTools');
+if(swExtra)swExtra.checked=!!(D.profile&&D.profile.aiExtraTools===true);
+const swSteps=document.getElementById('sAISteps');
+if(swSteps)swSteps.checked=!!(D.profile&&D.profile.aiSteps===true);
+if(typeof AIToolLimits!=='undefined')AIToolLimits.render(); // S3439: panel diagnosis
+if(!panel||!list||typeof AIFailover==='undefined')return;
+panel.classList.toggle('u-dnone',!(D.profile&&D.profile.aiFailover));
+const primary=(D.profile&&D.profile.apiProvider)||'claude';
+const order=AIFailover.order().filter(p=>p!==primary);
+list.innerHTML=order.map((p,i)=>{
+const meta=AIFailover.PROVIDERS[p];
+const key=AIFailover.backupKey(p);
+const web=meta.webSearch?' · pencarian web ✓':'';
+return `<div class="fg u-mb6"><label class="fl" for="sBkKey_${p}">${i+1}. ${escapeHtml(meta.label)}${web}</label>
+<div class="u-flex u-gap8"><input class="fi" id="sBkKey_${p}" type="password" autocomplete="off" placeholder="${escapeHtml(meta.keyPh)}" value="${escapeHtml(key)}" data-onchange="saveAIBackupKey" data-onchange-args='["${p}","$value"]'>
+<button type="button" class="btn btn-ghost btn-sm" data-action="moveAIFailoverProvider" data-args='["${p}",-1]' aria-label="Naikkan prioritas ${escapeHtml(meta.label)}"${i===0?' disabled':''}>↑</button>
+<button type="button" class="btn btn-ghost btn-sm" data-action="moveAIFailoverProvider" data-args='["${p}",1]' aria-label="Turunkan prioritas ${escapeHtml(meta.label)}"${i===order.length-1?' disabled':''}>↓</button></div>
+<div class="u-fs11 u-t2">Key: <a class="u-cacc hint-ext-link" href="${escapeHtml(meta.keyUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(meta.keyUrl.replace('https://',''))}</a></div></div>`;
+}).join('');
+}
+function saveAIBackupKey(provider,value){
+if(typeof AIFailover==='undefined')return;
+AIFailover.setBackupKey(provider,value);
+}
+function moveAIFailoverProvider(provider,dir){
+if(typeof AIFailover==='undefined')return;
+// Urutan dihitung di atas daftar TANPA provider utama; geser lewat urutan penuh supaya posisi relatif konsisten.
+const primary=(D.profile&&D.profile.apiProvider)||'claude';
+const full=AIFailover.order();
+const vis=full.filter(p=>p!==primary);
+const i=vis.indexOf(provider),j=i+Number(dir);
+if(i<0||j<0||j>=vis.length)return;
+const other=vis[j];
+const a=full.indexOf(provider),b=full.indexOf(other);
+full[a]=other;full[b]=provider;
+D.profile.aiFailoverOrder=full;
+save();
+renderAIFailoverSettings();
+}
 function toggleApiKeyHint(){
 const provider=document.getElementById('sApiProvider').value;
 const hint=document.getElementById('apiKeyHint');
@@ -150,6 +215,15 @@ if(!hint||!keyEl)return;
 if(provider==='gemini'){
 keyEl.placeholder='AIza...';
 hint.innerHTML='Buat API key gratis di <a class="u-cacc hint-ext-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>. Key disimpan di HP ini (terenkripsi kalau PIN aktif; tanpa PIN disimpan tanpa enkripsi), tidak dikirim ke mana pun selain ke Google, & tidak ikut ke file backup.';
+} else if(provider==='groq'){
+keyEl.placeholder='gsk_...';
+hint.innerHTML='Buat API key gratis di <a class="u-cacc hint-ext-link" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com/keys</a>. Paket gratis ada batas permintaan per menit/hari — cek batas terbaru di situs Groq. Key disimpan di HP ini (terenkripsi kalau PIN aktif; tanpa PIN disimpan tanpa enkripsi), tidak dikirim ke mana pun selain ke Groq, dan TIDAK ikut backup. Fitur yang butuh pencarian web tidak didukung provider ini.';
+} else if(provider==='openrouter'){
+keyEl.placeholder='sk-or-...';
+hint.innerHTML='Buat API key di <a class="u-cacc hint-ext-link" href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">openrouter.ai/keys</a>. Model berakhiran :free punya batas permintaan harian — cek batas terbaru di situs OpenRouter. Key disimpan di HP ini (terenkripsi kalau PIN aktif; tanpa PIN disimpan tanpa enkripsi), tidak dikirim ke mana pun selain ke OpenRouter, dan TIDAK ikut backup. Fitur yang butuh pencarian web tidak didukung provider ini.';
+} else if(provider==='openai'){
+keyEl.placeholder='sk-...';
+hint.innerHTML='Buat API key di <a class="u-cacc hint-ext-link" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com/api-keys</a> (perlu saldo/billing API, terpisah dari langganan ChatGPT). Key disimpan di HP ini (terenkripsi kalau PIN aktif; tanpa PIN disimpan tanpa enkripsi), tidak dikirim ke mana pun selain ke OpenAI, & tidak ikut ke file backup. Chat memakai mode hemat: data keuangan hanya dikirim sesuai pertanyaan (lewat alat baca), bukan semuanya tiap pesan.';
 } else {
 keyEl.placeholder='sk-ant-...';
 hint.innerHTML='Buat API key di <a class="u-cacc hint-ext-link" href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer">console.anthropic.com</a>. Key disimpan di HP ini (terenkripsi kalau PIN aktif; tanpa PIN disimpan tanpa enkripsi), tidak dikirim ke mana pun selain ke Anthropic, & tidak ikut ke file backup.';

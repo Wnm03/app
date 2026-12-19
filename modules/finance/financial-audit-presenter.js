@@ -234,7 +234,7 @@ const FinancialAuditPresenter = {
     let modal = document.getElementById('financialAuditAnnotationModal');
     if (!modal) {
       modal = document.createElement('div'); modal.className = 'overlay'; modal.id = 'financialAuditAnnotationModal';
-      modal.innerHTML = `<div class="modal"><div class="modal-handle"></div><div class="modal-title"><span>⭐ Evaluasi transaksi</span><button class="modal-close" data-action="closeModal" data-args='["financialAuditAnnotationModal"]'>✕</button></div><div id="financialAuditAnnotationBody"></div></div>`;
+      modal.innerHTML = `<div class="modal"><div class="modal-handle"></div><div class="modal-title"><span>⭐ Evaluasi transaksi</span><button aria-label="Tutup" class="modal-close" data-action="closeModal" data-args='["financialAuditAnnotationModal"]'>✕</button></div><div id="financialAuditAnnotationBody"></div></div>`;
       document.body.appendChild(modal);
     }
     document.getElementById('financialAuditAnnotationBody').innerHTML = `<div class="u-hint10 u-mb12">Data ini disimpan sebagai anotasi terpisah; transaksi asli tidak diubah.</div>

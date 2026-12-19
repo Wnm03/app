@@ -40,7 +40,7 @@ const RenovModalUI={
   this._target=m?String(m.target):'';
   this._rows=m?m.komitmen.map((c)=>({ownerId:c.ownerId,amount:String(c.amount)})):[{ownerId:'',amount:''}];
   const el=this._ensure('renovModalPlanModal');
-  el.innerHTML='<div class="modal" style="max-height:90vh;overflow:auto"><div class="modal-handle"></div><div class="modal-title"><span>Modal Proyek</span><button class="modal-close" data-action="closeModal" data-args=\'["renovModalPlanModal"]\'>✕</button></div>'+
+  el.innerHTML='<div class="modal" style="max-height:90vh;overflow:auto"><div class="modal-handle"></div><div class="modal-title"><span>Modal Proyek</span><button aria-label="Tutup" class="modal-close" data-action="closeModal" data-args=\'["renovModalPlanModal"]\'>✕</button></div>'+
    '<div class="fg"><label class="fl" for="renovModalTarget">Target modal (Rp)</label><input id="renovModalTarget" class="fi" style="min-height:44px;font-size:16px" type="number" inputmode="numeric" min="1" step="1" value="'+this._esc(this._target)+'"></div>'+
    '<div class="fl">Komitmen awal per pemilik</div><div id="renovModalRows"></div>'+
    '<button class="btn btn-ghost u-mt8" style="min-height:44px" data-action="RenovModalUI.addRow">＋ Tambah pemilik</button>'+
@@ -75,7 +75,7 @@ const RenovModalUI={
  openEdit(projectId,contributionId){
   const p=RenovModalFlow.projectById(projectId);const c=p&&p.modal&&p.modal.kontribusi.find((x)=>String(x.id)===String(contributionId));if(!c){toast('⚠️ Kontribusi tidak ditemukan');return;}
   this._editPid=p.id;this._editCid=c.id;const el=this._ensure('renovModalEditModal');
-  el.innerHTML='<div class="modal" style="max-height:90vh;overflow:auto"><div class="modal-handle"></div><div class="modal-title"><span>Ubah Kontribusi</span><button class="modal-close" data-action="closeModal" data-args=\'["renovModalEditModal"]\'>✕</button></div>'+
+  el.innerHTML='<div class="modal" style="max-height:90vh;overflow:auto"><div class="modal-handle"></div><div class="modal-title"><span>Ubah Kontribusi</span><button aria-label="Tutup" class="modal-close" data-action="closeModal" data-args=\'["renovModalEditModal"]\'>✕</button></div>'+
    '<div class="u-fs12 u-t2 u-mb8">'+this._esc(c.date)+' · '+this._fmt(c.amount)+'. Nominal, tanggal, dan akun tidak diubah di sini — hapus kontribusi lalu bayar ulang bila salah.</div>'+
    '<div class="fg"><label class="fl" for="renovModalEditOff">Mengurangi komitmen</label><select id="renovModalEditOff" class="fi">'+p.modal.komitmen.map((k)=>'<option value="'+this._esc(k.ownerId)+'"'+(String(k.ownerId)===String(c.offsetOwnerId)?' selected':'')+'>'+this._esc(k.ownerName)+'</option>').join('')+'</select></div>'+
    '<div class="fg"><label class="fl" for="renovModalEditNote">Catatan</label><input id="renovModalEditNote" class="fi" maxlength="200" value="'+this._esc(c.note||'')+'"></div>'+

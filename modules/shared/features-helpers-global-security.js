@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3410-shop-retur-omzet-3539';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3410-shop-retur-omzet-3539';
+const APP_BUILD_VERSION = 's3413-gemini-retry-zakat-3557';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3413-gemini-retry-zakat-3557';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],

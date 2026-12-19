@@ -148,7 +148,12 @@ const utangInput=document.getElementById('zmUtang');
 const utangManual=parsePzNum(utangInput?utangInput.value:0);
 const _utangUbah=pz.utangJT!==utangManual; pz.utangJT=utangManual; if(_utangUbah)save();// S3220
 renderKekayaanBersih();
-const utang=(typeof FI!=='undefined')?FI.totalDebt():(utangManual+totalDebtValue()+totalCicilanOutstanding());
+// S3413: mode pengurang utang. 'semua' (default, = FI.totalDebt() SSOT) atau 'jt12' (hanya utang
+// manual + Buku Utang + cicilan yg jatuh tempo <=12 bulan ke depan; sisa cicilan jangka panjang,
+// mis. KPR, tidak dikurangkan). Pilihan disimpan di pz.utangMode.
+const modeEl=document.getElementById('zmUtangMode');
+if(modeEl&&modeEl.value&&modeEl.value!==(pz.utangMode||'semua')){pz.utangMode=modeEl.value;save();}
+const utang=(pz.utangMode==='jt12'&&typeof Zakat.utangJatuhTempo12==='function')?Zakat.utangJatuhTempo12(utangManual):((typeof FI!=='undefined')?FI.totalDebt():(utangManual+totalDebtValue()+totalCicilanOutstanding()));
 const totalHarta=Math.max(0,saldoAkun+asetZakatable+piutangZakatable-utang);
 const nisab=85*pz.hargaEmasPerGram;
 const totalHartaEl=document.getElementById('zmTotalHarta');if(totalHartaEl)totalHartaEl.textContent=fmtFull(totalHarta);
@@ -174,6 +179,11 @@ const wajib=cukupNisab&&haulOk;
 if(statusEl){statusEl.textContent=wajib?'Wajib Zakat':(cukupNisab?'Sudah nisab, tunggu haul':'Belum Wajib');statusEl.style.color=wajib?'var(--accent3)':'var(--text2)';}
 const jumlahEl=document.getElementById('zmJumlah');if(jumlahEl)jumlahEl.textContent=fmtFull(wajib?Math.round(totalHarta*0.025):0);
 const haulEl=document.getElementById('zmHaulInfo');if(haulEl)haulEl.textContent=haulMsg;
+},
+// S3413: utang yg wajib dibayar dalam <=12 bulan: utang manual + Buku Utang + sum(cicilan: amount x min(sisaTenor,12)).
+utangJatuhTempo12(utangManual){
+const cic=(D.bills||[]).filter(b=>b&&b.kind==='cicilan').reduce((s,b)=>s+(Number(b.amount)||0)*Math.min(Number(b.sisaTenor)>0?Number(b.sisaTenor):12,12),0);
+return (Number(utangManual)||0)+((typeof totalDebtValue==='function'?totalDebtValue():0)||0)+cic;
 },
 hitungFitrah(){
 const jiwa=Math.max(1,parseInt(document.getElementById('zfJiwa').value)||1);
@@ -265,12 +275,13 @@ return;
 }
 RefAI._draft=parsed;
 RefAI.renderDraft();
+// S3413: "terakhir dicek" cuma dicatat kalau cek BERHASIL (dulu di finally -> error limit pun dianggap sudah dicek).
+D.pajakZakat.refCheckedAt=todayStr();
+save();
 }catch(e){
 document.getElementById('refAiBody').innerHTML=`<div class="empty"><div class="empty-icon"></div><div class="empty-text">Gagal cek: ${escapeHtml(e.message||String(e))}</div></div>`;
 }finally{
 if(btn){btn.disabled=false;btn.textContent='🔍 Cek Update via AI';}
-D.pajakZakat.refCheckedAt=todayStr();
-save();
 renderRefCheckReminder();
 }
 },

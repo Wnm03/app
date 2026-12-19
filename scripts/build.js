@@ -344,6 +344,15 @@ const GROUP_B = [
   'modules/dashboard-hub/dashboard-hub-settings.js',
   'modules/dashboard-hub/dashboard-insight-dedup.js',
   'modules/ai/ai-command-center.js',
+  'modules/ai/ai-tool-adapters.js', // S3436: adaptor alat lintas provider (OpenAI/Claude/Gemini), murni logic; dimuat SEBELUM ai-read-tools
+  'modules/ai/ai-read-tools.js', // S3434: alat baca AI (read-only) -> AICommandCenter
+  'modules/ai/ai-read-tools-extra.js', // S3440: alat baca gelombang 1 (kas, investasi, dana darurat, zakat/pajak); saklar aiExtraTools
+  'modules/ai/ai-write-proposals.js', // S3438: alat propose_action (tidak menulis; hanya usulan -> kartu konfirmasi)
+  'modules/ai/ai-tool-loop.js', // S3434: loop function-calling generik
+  'modules/ai/ai-failover.js', // S3435: failover antar provider AI + key cadangan
+  'modules/ai/ai-tool-limits.js', // S3439: timeout jaringan, galat ramah, diagnosis lokal (setelah ai-tool-loop, sebelum penyedia)
+  'modules/ai/ai-agent-providers.js', // S3437: loop alat Claude/Gemini (saklar aiAgentV2, default mati)
+  'modules/ai/ai-chat-steps-ui.js', // S3443/S3444: baris langkah alat + tombol Stop (saklar aiSteps, default mati)
   'modules/self-reward/self-reward-engine.js',
   'modules/self-reward/self-reward-view.js',
   'modules/self-reward/self-reward-ai-widget.js',

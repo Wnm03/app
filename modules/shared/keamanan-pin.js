@@ -131,6 +131,8 @@ return _digestSha256Hex(data);
 // PERNAH ditulis ke localStorage/IndexedDB. Otomatis hilang kalau tab ditutup/di-reload (PIN harus
 // dimasukkan ulang lewat checkPin() lain kali, yang mengisi ulang variabel ini).
 let _sessionRawPin=null;
+// S3435: akses baca PIN sesi untuk penyimpanan key AI cadangan (ai-failover.js); modul itu tak boleh menyentuh variabel ini langsung.
+function getSessionRawPinForAI(){return _sessionRawPin;}
 // FIX (S275 -- lanjutan bug "PIN muncul 2x"): guard idempoten. Sebelumnya fungsi ini bisa
 // dipanggil lebih dari sekali dalam SATU pemuatan halaman yang sama (mis. init() sempat
 // terpanggil ulang oleh kode lain, atau race apa pun yang memicu init() dua kali) -- tiap
@@ -273,7 +275,7 @@ safeSetItem(API_KEY_ENC_STORAGE_KEY,JSON.stringify(reEnc));
 }
 }
 }catch(e){ console.warn('Gagal re-enkripsi API key saat ganti PIN:',e); }
-if(safeSetItem('kw_pin',newHashed)){_sessionRawPin=p;toast('✅ PIN diubah');}
+if(safeSetItem('kw_pin',newHashed)){_sessionRawPin=p;if(typeof AIFailover!=='undefined'){try{AIFailover.persistKeys();}catch(e){void e;}}toast('✅ PIN diubah');}
 }else if(p)showAlertModal('PIN harus 4 digit angka!',{icon:'🔒',title:'PIN Belum Valid'});
 }
 // ============================================================
@@ -308,6 +310,7 @@ localStorage.removeItem(API_KEY_ENC_STORAGE_KEY);
 // ke salinan tanpa-PIN, jadi menonaktifkan PIN tidak lagi membuang key AI.
 {const _keepKey=(D.profile&&D.profile.apiKey)||'';if(_keepKey)safeSetItem(API_KEY_NOPIN_STORAGE_KEY,_keepKey);}
 _sessionRawPin=null;
+if(typeof AIFailover!=='undefined'){try{AIFailover.persistKeys();}catch(e){void e;}}
 try{sessionStorage.removeItem('kw_pin_bg_ts');}catch(e){void e;}
 toast('🔓 PIN dinonaktifkan');
 if(typeof renderKeamananSettings==='function')renderKeamananSettings();
@@ -322,6 +325,7 @@ localStorage.removeItem('kw_pin_fails');
 localStorage.removeItem('kw_pin_lock_until');
 localStorage.removeItem('kw_pin_lock_stage');
 if(D.profile&&D.profile.apiKey)persistApiKeyEncrypted();
+if(typeof AIFailover!=='undefined'){try{AIFailover.persistKeys();}catch(e){void e;}}
 toast('🔒 PIN diaktifkan');
 if(typeof renderKeamananSettings==='function')renderKeamananSettings();
 }
@@ -476,6 +480,7 @@ if(k){D.profile.apiKey=k;return true;}
 return false;
 }
 async function loadAndMigrateApiKeyOnUnlock(){
+try{ if(typeof AIFailover!=='undefined'&&_sessionRawPin)await AIFailover.loadKeysOnUnlock(_sessionRawPin); }catch(e){void e;}
 try{
 const pin=_sessionRawPin;
 if(!pin||!D.profile)return;
