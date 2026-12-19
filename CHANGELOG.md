@@ -1,3 +1,7 @@
+## S3445 — Panel Pemulihan Data (build 3561)
+- Mode pemulihan tak lagi mengunci pengguna: panel menampilkan salinan yang tersisa (storage, mirror, checkpoint, salinan lokal otomatis), unduh salinan mentah, dan pulihkan dari salinan/file backup (.json) dengan konfirmasi. Penjaga kontinuitas tidak dilonggarkan.
+- Tes: `tests/s3445-recovery-panel.test.js`, `e2e/s3445-recovery-browser.js`. Detail: `CATATAN-AKUMULASI-S3445-PANEL-PEMULIHAN-DATA.md`.
+
 ## S3443 + S3444 — Baris langkah alat + tombol Stop (kumulatif di patch S3440, build 3557)
 - Fase B (agen AI). `AIToolLoop.run` menerima `onStep({phase,state,round,name,args,ms,ok,cached,rows})` dan `signal` (AbortSignal). Tanpa keduanya perilaku identik S3440. Stop = `code:'aborted'`: alat berikutnya tidak dijalankan, fetch berjalan dibatalkan, dan `_race` dilepas SEGERA (tanpa ini panggilan yang menggantung membuat Stop menunggu batas keras 150 dtk; ditemukan lewat tes yang berjalan 150 dtk).
 - `modules/ai/ai-chat-steps-ui.js` (BARU, GROUP_B 357→358): baris "🔎 Mengecek tagihan ✓ 0,8 dtk" per alat; ketuk membuka nama alat, argumen, jumlah baris (BUKAN isi data). Teks model/argumen di-escapeHtml; gaya lewat kelas di `minimal-ui-theme.css` (target ketuk 44 px, `aria-expanded`, `aria-live=polite`); tombol Kirim berubah jadi Stop (■, `aria-label=Hentikan`) lalu kembali.
