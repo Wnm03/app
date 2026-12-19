@@ -74,6 +74,8 @@ function loadSource(files,globals={},exports=[]){
     FinanceCrossEntityAtomic:'modules/finance/finance-cross-entity-atomic.js',
     BillDebtPiutangCanonicalWriter:'modules/finance/bill-debt-piutang-canonical-writer.js',
     BillDebtPiutangReconciler:'modules/finance/bill-debt-piutang-reconciler.js',
+    AccountAssetCanonicalWriter:'modules/asset/account-asset-canonical-writer.js', // S3415
+    WealthTargetCanonicalWriter:'modules/finance/wealth-target-canonical-writer.js', // S3416
     StockCommandSOT:'modules/vehicle/stock-command-sot.js',
     VehicleStockSOT:'modules/vehicle/vehicle-stock-sot.js',
     ShopUI:'modules/shop/shop-ui.js', // S3411

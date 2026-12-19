@@ -84,7 +84,7 @@ test('R2-45: validasi aset yang diedit mendahului pembuatan akun __new__, save()
   const iCheck = s.indexOf('Aset tidak ditemukan, coba tutup dan buka lagi');
   const iNew = s.indexOf("if(accountId==='__new__')");
   assert.ok(iCheck > 0 && iNew > 0 && iCheck < iNew);
-  assert.ok(/if\(save\(\)===false\)\{\s*D\.accounts=JSON\.parse\(_asetSaveSnap\.accounts\)/.test(s));
+  assert.ok(/if\(save\(\)===false\)\{\s*AccountAssetCanonicalWriter\.replaceAccounts\(JSON\.parse\(_asetSaveSnap\.accounts\)\)/.test(s));
 });
 test('R2-55: saveOwners dry-run sebelum findOrCreate, rollback bila save() gagal, pembanding sameId', () => {
   const s = read('modules/asset/aset-owners.js');

@@ -136,6 +136,8 @@ function closeNavFabFallback(){
 }
 // Tap di luar menu Tambah (scrim / FAB) menutup menu.
 if(typeof document!=='undefined')document.addEventListener('pointerdown',function(e){const m=document.getElementById('navFabFallbackMenu');if(!m||m.hidden||m.contains(e.target))return;closeNavFabFallback();},true);
+// S3418: Escape menutup menu Tambah (FAB) + fokus kembali ke tombolnya (sebelumnya aria-expanded tetap true).
+if(typeof document!=='undefined')document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;const t=document.getElementById('navFabMain');if(!t||t.getAttribute('aria-expanded')!=='true')return;closeAllKeuFabs();try{t.focus();}catch(_e){void _e;}});
 function navQuickOpenIncome(){closeNavFabFallback();openTxModal('income');}
 function navQuickOpenExpense(){closeNavFabFallback();openTxModal('expense');}
 function navQuickOpenBbm(){closeNavFabFallback();openBbmModal();}

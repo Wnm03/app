@@ -628,7 +628,7 @@ btn.textContent=accIncludeState?'✓ Aktif':'✕ Nonaktif';
 }
 function saveAcc(){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return false;return withSaveGuard('acc','accModal',_saveAccInner);}
 function _accountMutationSnapshot(){try{return JSON.parse(JSON.stringify({accounts:D.accounts,assets:D.assets,investments:D.investments,titipanCommitments:D.titipanCommitments,debts:D.debts}));}catch(_){return {accounts:(D.accounts||[]).slice(),assets:(D.assets||[]).slice(),investments:(D.investments||[]).slice(),titipanCommitments:(D.titipanCommitments||[]).slice(),debts:(D.debts||[]).slice()};}}
-function _accountMutationRollback(s){if(!s)return;D.accounts=s.accounts;D.assets=s.assets;D.investments=s.investments;D.titipanCommitments=s.titipanCommitments;if(typeof BillDebtPiutangCanonicalWriter==='undefined'||!BillDebtPiutangCanonicalWriter||typeof BillDebtPiutangCanonicalWriter.replace!=='function') throw new Error('BILL_DEBT_CANONICAL_WRITER_REQUIRED'); BillDebtPiutangCanonicalWriter.replace('debts',s.debts);}
+function _accountMutationRollback(s){if(!s)return;AccountAssetCanonicalWriter.replaceAccounts(s.accounts);AccountAssetCanonicalWriter.replaceAssets(s.assets);D.investments=s.investments;D.titipanCommitments=s.titipanCommitments;if(typeof BillDebtPiutangCanonicalWriter==='undefined'||!BillDebtPiutangCanonicalWriter||typeof BillDebtPiutangCanonicalWriter.replace!=='function') throw new Error('BILL_DEBT_CANONICAL_WRITER_REQUIRED'); BillDebtPiutangCanonicalWriter.replace('debts',s.debts);}
 function _accountPersistOrRollback(s){const r=save();if(r===false){_accountMutationRollback(s);return false;}return true;}
 function _saveAccInner(){
 const name=document.getElementById('accName').value.trim();
@@ -665,7 +665,7 @@ cb(a);
 }
 } else {
 const newAcc={id:'acc_'+Date.now(),name,emoji,baseBalance:nominal,balance:nominal,includeInBalance:accIncludeState,jenis,platform,targetTanggalBuka,ownership};
-D.accounts.push(newAcc);
+AccountAssetCanonicalWriter.addAccount(newAcc);
 if(!_accountPersistOrRollback(_snap))return false;
 if(typeof AIBus!=="undefined")FinanceEventOutbox.emitOrEnqueue("account.updated",{kind:"account",action:"create",accountId:newAcc.id});
 closeModal('accModal');renderAccGrid();populateAccFilters();renderDashAccList();renderLapAccList();toast('✅ Akun ditambahkan');
@@ -800,7 +800,7 @@ const _accountDeleteSnapshot={
   pensiunAccId:(D.pensiun&&D.pensiun.accId!==undefined)?JSON.stringify(D.pensiun.accId):undefined
 };
 try{
-  D.accounts.splice(i,1);
+  AccountAssetCanonicalWriter.removeAccountAt(i);
   if(typeof FinanceTxSOT!=='undefined'){
     (D.transactions||[]).filter(t=>t&&t.accountId===acc.id).forEach(t=>FinanceTxSOT.updateById(t.id,{accountId:target.id}));
   }else D.transactions.forEach(t=>{if(t.accountId===acc.id)t.accountId=target.id;});
@@ -830,15 +830,15 @@ try{
   const _saved=save();
   if(_saved===false)throw new Error('save() menolak penghapusan akun');
 }catch(_accountDeleteErr){
-  D.accounts=JSON.parse(_accountDeleteSnapshot.accounts);
+  AccountAssetCanonicalWriter.replaceAccounts(JSON.parse(_accountDeleteSnapshot.accounts));
   try{const _vm=JSON.parse(_vehMaintSnap);(D.vehicles||[]).forEach((v,i)=>{if(_vm[i]&&v&&v.sot)v.sot.maintenanceState=_vm[i];});}catch(_vmErr){void _vmErr;}
   if(typeof FinanceTxSOT!=='undefined'&&typeof FinanceTxSOT.replaceSnapshot==='function')FinanceTxSOT.replaceSnapshot(JSON.parse(_accountDeleteSnapshot.transactions));else throw new Error('FINANCE_TX_SOT_REQUIRED');
   BillDebtPiutangCanonicalWriter.replace('bills', JSON.parse(_accountDeleteSnapshot.bills));
   BillDebtPiutangCanonicalWriter.replace('billsArchive', JSON.parse(_accountDeleteSnapshot.billsArchive));
   D.bbmLogs=JSON.parse(_accountDeleteSnapshot.bbmLogs);
   D.servisLogs=JSON.parse(_accountDeleteSnapshot.servisLogs);
-  D.targets=JSON.parse(_accountDeleteSnapshot.targets);
-  D.assets=JSON.parse(_accountDeleteSnapshot.assets);
+  WealthTargetCanonicalWriter.replaceTargets(JSON.parse(_accountDeleteSnapshot.targets));
+  AccountAssetCanonicalWriter.replaceAssets(JSON.parse(_accountDeleteSnapshot.assets));
   D.investments=JSON.parse(_accountDeleteSnapshot.investments);
   D.investmentTx=JSON.parse(_accountDeleteSnapshot.investmentTx);
   D.cobek=JSON.parse(_accountDeleteSnapshot.cobek);

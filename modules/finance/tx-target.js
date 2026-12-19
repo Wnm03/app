@@ -130,7 +130,7 @@ if(typeof AlokasiAset!=='undefined')AlokasiAset.renderAll();
 toast('✅ Target diperbarui');
 return;
 }
-D.targets.push({id:uid(),name,amount:amt,saved,accountId:accId,emoji:document.getElementById('tEmoji').value||'🎯',isDanaDarurat});
+WealthTargetCanonicalWriter.addTarget({id:uid(),name,amount:amt,saved,accountId:accId,emoji:document.getElementById('tEmoji').value||'🎯',isDanaDarurat});
 save();closeModal('targetModal');renderSettings();
 if(typeof AlokasiAset!=='undefined')AlokasiAset.renderAll();
 toast(accId?'✅ Target tersimpan, tersambung ke akun (otomatis update)':'✅ Target tersimpan');
@@ -148,4 +148,4 @@ document.getElementById('filterTxList').innerHTML=txs.length?txs.slice(0,100).ma
 openModal('filterTxModal');
 }
 async function addTarget(i){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;const addStr=await showPromptModal({title:'Tambah Tabungan',message:'Tambah berapa? (Rp)',icon:'🎯',inputType:'number'});if(addStr===null)return;const add=parseFloat(addStr);if(!Number.isFinite(add)||add<=0){toast('⚠️ Jumlah tabungan harus lebih dari 0');return;}if(!D.targets[i])return;D.targets[i].saved+=add;save();renderSettings();toast('✅ Target diperbarui');}
-async function delTarget(i){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;if(!await askConfirm('Hapus target?'))return;D.targets.splice(i,1);save();renderSettings();toast('🗑 Target dihapus');}
+async function delTarget(i){if(typeof _financeMutationBlockedByStaleState==='function'&&_financeMutationBlockedByStaleState())return;if(!await askConfirm('Hapus target?'))return;WealthTargetCanonicalWriter.removeTargetAt(i);save();renderSettings();toast('🗑 Target dihapus');}

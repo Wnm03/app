@@ -733,7 +733,7 @@ if(typeof TitipanSync!=='undefined'&&typeof TitipanSync.reconcile==='function'){
 if(save()===false){
 const _ix=D.assets.findIndex(x=>sameId(x.id,a.id));
 if(_ix>=0)D.assets[_ix]=JSON.parse(_ownersSaveSnap.a);
-D.accounts=JSON.parse(_ownersSaveSnap.accounts);
+AccountAssetCanonicalWriter.replaceAccounts(JSON.parse(_ownersSaveSnap.accounts));
 if(typeof BillDebtPiutangCanonicalWriter!=='undefined'&&BillDebtPiutangCanonicalWriter&&typeof BillDebtPiutangCanonicalWriter.replace==='function')BillDebtPiutangCanonicalWriter.replace('debts',JSON.parse(_ownersSaveSnap.debts));
 Aset._ownersDraftNilai=_ownersSaveSnap.draftNilai;
 Aset._ownersModalAsset=D.assets[_ix>=0?_ix:0];

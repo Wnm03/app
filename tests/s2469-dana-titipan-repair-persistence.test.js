@@ -6,7 +6,7 @@ const fs = require('fs');
 test('S2469. Titipan repair functions rollback their mutated domain on save() rejection', () => {
   const src = fs.readFileSync('modules/finance/titipan-reconcile.js','utf8');
   assert.match(src, /repairOwnerIdConsistency\(\)\s*\{[\s\S]*?_repairSnapshot/);
-  assert.match(src, /D\.assets = JSON\.parse\(_repairSnapshot\.assets\)/);
+  assert.match(src, /AccountAssetCanonicalWriter\.replaceAssets\(JSON\.parse\(_repairSnapshot\.assets\)\)/);
   assert.match(src, /D\.investments = JSON\.parse\(_repairSnapshot\.investments\)/);
   assert.match(src, /BillDebtPiutangCanonicalWriter\.replace\('debts'/);
   assert.match(src, /repairDebtNameStaleness\(\)\s*\{[\s\S]*?const _repairSnapshot = JSON\.stringify\(D\.debts\)/);

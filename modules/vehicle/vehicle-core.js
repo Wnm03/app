@@ -386,7 +386,7 @@ if(!Number.isFinite(nilai)||nilai<=0||nilai>999000000000)return'invalid';
 // bikin entry Aset manual (off by default). Tetap bisa diubah manual oleh
 // user lewat modal Aset kalau kendaraan ybs memang diniatkan utk zakat.
 const autoAsset={id:uid(),name:v.name,jenis:'Kendaraan',lokasi:'',nilai:nilai||0,tanggal:typeof todayStr==='function'?todayStr():'',zakatable:false,accountId:'',ownership:'SELF',vehTahun:null,vehCc:null,vehBbm:null,autoCreatedFromVehicleId:v.id};
-D.assets.push(autoAsset);
+AccountAssetCanonicalWriter.addAsset(autoAsset);
 v.assetId=autoAsset.id;
 return'created';
 }

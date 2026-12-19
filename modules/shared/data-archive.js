@@ -310,7 +310,7 @@ const held=archivePrepareDataByYears(years);
 toast('✅ '+total.toLocaleString('id-ID')+' data berhasil diarsip. Saldo akun tetap; '+(held.heldTransfers?'transfer ditahan: '+held.heldTransfers+'. ':'')+(held.heldLinkedTransactions?'transaksi tertaut ditahan: '+held.heldLinkedTransactions+'. ':'')+'transfer berpasangan tetap utuh.',5000);
 archiveExportedYears=null;archiveExportSnapshot=null;
 }catch(err){
-D.accounts=accountsBefore;ARCHIVE_MODULES.forEach(m=>{D[m.key]=arraysBefore[m.key];});D.archiveHistory=historyBefore;
+AccountAssetCanonicalWriter.replaceAccounts(accountsBefore);ARCHIVE_MODULES.forEach(m=>{D[m.key]=arraysBefore[m.key];});D.archiveHistory=historyBefore;
 try{if(typeof save==='function')save({financeMutation:false});if(typeof saveFlush==='function')saveFlush();if(typeof _savePersistChain!=='undefined'&&_savePersistChain&&typeof _savePersistChain.then==='function')await _savePersistChain;}catch(_rollbackErr){console.warn('[Archive] rollback persistence flush failed:',_rollbackErr);}
 console.error('[Archive] rollback:',err);
 toast('⚠️ Arsip dibatalkan: '+(err&&err.message?err.message:'gagal memverifikasi penyimpanan'),6000);

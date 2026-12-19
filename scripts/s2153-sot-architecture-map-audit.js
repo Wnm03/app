@@ -9,7 +9,13 @@ const required={
   stock:['StockCommandSOT','D.partsStock'],
   activeVehicleContext:['VehicleScopedSOT','curVehicleId'],
   serviceTaxonomy:['ServiceTaxonomySOT','SERVICE_CHECKLIST_GROUPS'],
-  reminderPlan:['ServiceReminderPackageSOT','D.serviceReminderPackages']
+  reminderPlan:['ServiceReminderPackageSOT','D.serviceReminderPackages'],
+  financeAccount:['AccountAssetCanonicalWriter','D.accounts'],
+  asset:['AccountAssetCanonicalWriter','D.assets'],
+  billDebtPiutang:['BillDebtPiutangCanonicalWriter','D.debts'],
+  shopStock:['ProductRepository','mutateStockDelta'],
+  wealthSnapshot:['WealthTargetCanonicalWriter','D.wealthSnapshots'],
+  financeTarget:['WealthTargetCanonicalWriter','D.targets']
 };
 const text=(p)=>fs.readFileSync(p,'utf8');
 const checks=[];

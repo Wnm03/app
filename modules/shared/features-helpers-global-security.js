@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3410-shop-retur-omzet-3526';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3410-shop-retur-omzet-3526';
+const APP_BUILD_VERSION = 's3410-shop-retur-omzet-3539';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3410-shop-retur-omzet-3539';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -1441,7 +1441,7 @@ if(typeof FinanceCategorySOT==='undefined'||!FinanceCategorySOT)throw new Error(
 FinanceCategorySOT.normalizeMetadata();
 ['income','expense'].forEach(type=>FinanceCategorySOT.mergeDuplicates(type));
 if(Array.isArray(D.budgets))FinanceCategorySOT.reconcileBudgetReferences(D.budgets);
-if(!D.accounts || !D.accounts.length) D.accounts=JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+if(!D.accounts || !D.accounts.length) AccountAssetCanonicalWriter.replaceAccounts(JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)));
 if(!D.pajakZakat) D.pajakZakat={hargaEmasPerGram:2640000,nisabPenghasilanBulan:7640144,nisabPenghasilanTahun:91681728,zakatFitrahPerJiwa:37500,haulMaalMulai:null,zakatLog:[]};
 // Sesi 749: referensi harga BBM nasional (1 angka per jenis) dipakai FuelPriceRef
 // (modules/vehicle/fuel-price-ref.js) — pola sama persis D.pajakZakat di atas.
@@ -1484,7 +1484,7 @@ if(D.pajakZakat.simTarifC===undefined) D.pajakZakat.simTarifC=75000;
 if(D.pajakZakat.simTarifC1===undefined) D.pajakZakat.simTarifC1=75000;
 if(D.pajakZakat.simTarifC2===undefined) D.pajakZakat.simTarifC2=75000;
 if(D.pajakZakat.simTarifD===undefined) D.pajakZakat.simTarifD=30000;
-if(!D.assets) D.assets=[];
+if(!D.assets) AccountAssetCanonicalWriter.replaceAssets([]);
 if(!D.piutang) D.piutang=[];
 // S2192: establish Bill collections BEFORE Debt.syncBill(). Legacy snapshots may
 // legitimately omit bills/billsArchive; Debt.syncBill() must be able to rebuild
@@ -1516,7 +1516,7 @@ if(D.finansialFreedom.assumsiReturn===undefined) D.finansialFreedom.assumsiRetur
 if(D.finansialFreedom.assumsiInflasi===undefined) D.finansialFreedom.assumsiInflasi=5;
 if(!D.finansialFreedom.assetScope) D.finansialFreedom.assetScope='zakatable';
 if(!isFinite(Number(D.finansialFreedom.scenarioRange))||Number(D.finansialFreedom.scenarioRange)<0.5||Number(D.finansialFreedom.scenarioRange)>15) D.finansialFreedom.scenarioRange=2;
-if(!D.wealthSnapshots) D.wealthSnapshots=[];
+if(!D.wealthSnapshots) WealthTargetCanonicalWriter.replaceSnapshots([]);
 if(!D.refleksi) D.refleksi={gratitude:[],selfCareLog:{},privateNotes:[]};
 if(!D.refleksi.gratitude) D.refleksi.gratitude=[];
 if(!D.refleksi.selfCareLog) D.refleksi.selfCareLog={};
@@ -1569,7 +1569,7 @@ if(typeof FinanceCategorySOT!=='undefined'){const _bc=FinanceCategorySOT.findByI
 }
 migrateShopCategory();
 if(!D.cobek) D.cobek=[];
-if(!D.targets) D.targets=[];
+if(!D.targets) WealthTargetCanonicalWriter.replaceTargets([]);
 if(!D.eduFunds) D.eduFunds=[];
 if(D.profile&&D.profile.lemburMultiplier==null) D.profile.lemburMultiplier=1.5;
 if(D.profile&&D.profile.tarifMinggu==null) D.profile.tarifMinggu=139000;

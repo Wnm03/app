@@ -1305,7 +1305,7 @@ repairOwnerIdConsistency() {
   if (unified) {
     const persisted=_titipanReconcilePersistOrRollback(snapshot);
     if(!persisted.ok){
-      D.assets = JSON.parse(_repairSnapshot.assets);
+      AccountAssetCanonicalWriter.replaceAssets(JSON.parse(_repairSnapshot.assets));
       D.investments = JSON.parse(_repairSnapshot.investments);
       BillDebtPiutangCanonicalWriter.replace('debts', JSON.parse(_repairSnapshot.debts));
       return {unified:0,conflicts,reason:'persistence-failed',code:'PERSISTENCE_FAILED'};

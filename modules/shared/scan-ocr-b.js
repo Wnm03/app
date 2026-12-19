@@ -622,12 +622,12 @@ updated++;
 } else {
 const acc={id:'acc_'+Date.now()+'_'+created,name:it.nama,emoji,baseBalance:it.nominal,balance:it.nominal,includeInBalance:true,jenis:'kas_bebas'};
 if(it.detail)acc.investDetail=Object.assign({},it.detail,{updatedAt:Date.now()});
-D.accounts.push(acc);
+AccountAssetCanonicalWriter.addAccount(acc);
 created++;
 }
 });
 const _persisted=save();
-if(_persisted===false){D.accounts=_snap;return false;}
+if(_persisted===false){AccountAssetCanonicalWriter.replaceAccounts(_snap);return false;}
 closeModal('universalOcrModal');
 // BUGFIX (laporan user): accModal (tombol "📷 Scan Universal" ada DI DALAM modal
 // Tambah/Edit Akun ini) tidak pernah ditutup saat scan dibuka di atasnya -- akibatnya

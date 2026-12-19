@@ -931,7 +931,7 @@ return false;
 }
 function applyRestoredDataMigrations(){
 if(!D.categories){if(typeof FinanceCategorySOT==='undefined')throw new Error('FINANCE_CATEGORY_SOT_REQUIRED');FinanceCategorySOT.replaceSnapshot({income:DEFAULT_CATS.income,expense:DEFAULT_CATS.expense});}
-if(!D.accounts||!D.accounts.length)D.accounts=JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
+if(!D.accounts||!D.accounts.length)AccountAssetCanonicalWriter.replaceAccounts(JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)));
 // Audit #6: sanitasi satu kali -- amount string/NaN/Infinity dari backup edit-manual atau data lama meracuni saldo & laporan.
 if(Array.isArray(D.transactions))D.transactions.forEach(function(t){if(!t||typeof t!=='object')return;if(typeof t.amount==='number'&&Number.isFinite(t.amount))return;if(t.amount===undefined||t.amount===null)return;var _n=(typeof t.amount==='string'&&typeof parseAmtStrict==='function')?parseAmtStrict(t.amount):Number(t.amount);t.amount=Number.isFinite(_n)?_n:0;});
 if(!D.bills)D.bills=[];
@@ -962,13 +962,13 @@ if(typeof FinanceCategorySOT!=='undefined')FinanceCategorySOT.addCategory('expen
 if(typeof FinanceCategorySOT!=='undefined'){const _bc=FinanceCategorySOT.findById('expense','cat_cbb');if(_bc)FinanceCategorySOT.ensureSubcategory('expense',_bc.id,{id:'sub_cbb_cobek',name:'Cobek',classification:'BISNIS'});}
 }
 migrateShopCategory();
-if(!D.targets)D.targets=[];
+if(!D.targets)WealthTargetCanonicalWriter.replaceTargets([]);
 if(!D.eduFunds)D.eduFunds=[];
 if(!D.reminders)D.reminders=[];
 if(!D.transactions)D.transactions=[];
 if(!D.notifSettings)D.notifSettings={enabled:false,billDays:3,ldrDays:3};
 if(!D.googleDrive)D.googleDrive={clientId:'',fileId:null,lastSync:null,autoSync:false};
-if(!D.wealthSnapshots)D.wealthSnapshots=[];
+if(!D.wealthSnapshots)WealthTargetCanonicalWriter.replaceSnapshots([]);
 if(!D.wishlist)D.wishlist=[];
 // S1959: Service History Audit / Work Package is a reference-only SOT layer. Preserve it through backup/restore; never fabricate missing source rows.
 if(!Array.isArray(D.serviceAuditGroups))D.serviceAuditGroups=[];
@@ -1129,7 +1129,7 @@ const _cashewTaxonomySnapshot=(curImportType==='cashew'&&typeof D!=='undefined')
 }:null;
 const _restoreCashewTaxonomySnapshot=()=>{
   if(!_cashewTaxonomySnapshot)return;
-  D.accounts=_cashewTaxonomySnapshot.accounts.map(x=>({...x}));
+  AccountAssetCanonicalWriter.replaceAccounts(_cashewTaxonomySnapshot.accounts.map(x=>({...x})));
   if(typeof FinanceCategorySOT!=='undefined'&&FinanceCategorySOT&&typeof FinanceCategorySOT.replaceSnapshot==='function') FinanceCategorySOT.replaceSnapshot(_cashewTaxonomySnapshot.categories||{income:[],expense:[]}); else throw new Error('FINANCE_CATEGORY_SOT_REQUIRED');
 };
 if(file.name.endsWith('.json')){
@@ -1471,7 +1471,7 @@ if(vals.length<headers.length)continue;
 const accName=(idxAccount>=0?vals[idxAccount]:'').trim();
 if(accName && !findAccByName(accName)){
 const newAcc={id:'acc_'+slugify(accName)+'_'+uid(),name:accName,emoji:'💰',balance:0};
-D.accounts.push(newAcc);
+AccountAssetCanonicalWriter.addAccount(newAcc);
 summary.newAccounts.push(accName);
 }
 const isIncome=(idxIncome>=0?vals[idxIncome].toLowerCase():'false')==='true';

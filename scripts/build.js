@@ -12,6 +12,8 @@ const GROUP_A = [
   'modules/finance/finance-event-outbox.js',
   'modules/finance/finance-cross-entity-atomic.js',
   'modules/finance/bill-debt-piutang-canonical-writer.js',
+  'modules/asset/account-asset-canonical-writer.js', // S3415: pintu tulis tunggal D.accounts/D.assets
+  'modules/finance/wealth-target-canonical-writer.js', // S3416: pintu tulis tunggal D.wealthSnapshots/D.targets
   'modules/finance/debt-ledger.js',
   'modules/finance/debt-cash-sync.js',
   'modules/finance/bill-debt-piutang-reconciler.js',
@@ -29,11 +31,15 @@ const GROUP_A = [
   'modules/shared/cash-effective.js', // S3326: predikat kas tunggal; WAJIB ada di bundle (dipakai modules-calc & akun)
   'modules/shared/modules-calc.js',
   'modules/shop/shop-canonical-writer.js',
+  'modules/shop/shop-ui.js', // S3418: ShopUI dipakai etalase/order/riwayat; sebelumnya tak terdaftar -> ReferenceError di bundle
   'modules/shop/cobek-etalase.js',
   'modules/shop/cobek-pricing.js',
   'modules/shop/cobek-order.js',
   'modules/shop/preorder.js',
   'modules/shop/cobek-tx-cart.js',
+  'modules/shop/shop-p0.js', // S3408: HPP & kanal
+  'modules/shop/shop-p1.js', // S3409: preset & pencairan
+  'modules/shop/shop-p2.js', // S3410: retur, omzet UMKM, laba per kanal
   'modules/shop/cobek-io.js',
   'modules/business/shop-data-io-api.js',
   'modules/business/kasir.js',

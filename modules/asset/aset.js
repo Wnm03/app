@@ -552,7 +552,7 @@ if(Aset.editId&&!D.assets.find(x=>sameId(x.id,Aset.editId))){toast('⚠️ Aset 
 const _asetSaveSnap={accounts:JSON.stringify(D.accounts||[]),assets:JSON.stringify(D.assets||[])};
 if(accountId==='__new__'){
 const newAcc={id:'acc_'+Date.now(),name,emoji:Aset.ICON[jenis]||'📦',baseBalance:linkedAccNilai,balance:linkedAccNilai,includeInBalance:true,ownership};
-D.accounts.push(newAcc);
+AccountAssetCanonicalWriter.addAccount(newAcc);
 accountId=newAcc.id;
 _createdNewAcc=true;
 }
@@ -629,7 +629,7 @@ savedAsset=a;
 } else {
 savedAsset=Object.assign({id:uid(),name,jenis,lokasi,nilai,tanggal,zakatable:Aset._zakatableState,accountId,ownership},extra);
 if(investmentId)savedAsset.investmentId=investmentId;
-D.assets.push(savedAsset);
+AccountAssetCanonicalWriter.addAsset(savedAsset);
 }
 // AUTO-MIGRATE (Sesi C -- sesi TERAKHIR dari 4 migrasi Dana Titipan -> Multi-Owner
 // Engine, lihat s406b/s407/s408/s409-SESSION-NOTE.md utk 3 sesi sebelumnya): aset yang
@@ -652,7 +652,7 @@ if(setRes.ok)Object.assign(savedAsset,{owners:setRes.entity.owners,titipanAmount
 }
 if(typeof TitipanSync!=='undefined'&&typeof TitipanSync.reconcile==='function'){TitipanSync.reconcile(savedAsset);}else{Aset._syncOwnerDebts(savedAsset);}
 if(save()===false){
-D.accounts=JSON.parse(_asetSaveSnap.accounts);D.assets=JSON.parse(_asetSaveSnap.assets);
+AccountAssetCanonicalWriter.replaceAccounts(JSON.parse(_asetSaveSnap.accounts));AccountAssetCanonicalWriter.replaceAssets(JSON.parse(_asetSaveSnap.assets));
 toast('❌ Aset tidak tersimpan: data dikembalikan');return;
 }
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{jenis,nilai,editId:Aset.editId});
@@ -690,9 +690,9 @@ BillDebtPiutangCanonicalWriter.removeByPredicate('debts',d=>String(d.id)===Strin
 if(D.debts){
 BillDebtPiutangCanonicalWriter.removeByPredicate('debts',d=>sameId(d.linkedAssetId,id));
 }
-D.assets=D.assets.filter(a=>!sameId(a.id,id));
+AccountAssetCanonicalWriter.removeAssetById(id);
 if(save()===false){
-D.assets=_snapAssets;
+AccountAssetCanonicalWriter.replaceAssets(_snapAssets);
 if(_snapDebts)BillDebtPiutangCanonicalWriter.replace('debts',_snapDebts);
 toast('⚠️ Hapus aset dibatalkan karena penyimpanan gagal');
 Aset.renderList();
@@ -1433,11 +1433,11 @@ return;
 let msg='Ditemukan '+valid.length+' aset valid'+(skipped?' ('+skipped+' baris dilewati — '+_skipTxt+')':'')+'. Aset ini akan DITAMBAHKAN ke Buku Aset yang sudah ada (bukan menimpa). Import sekarang?';
 const confirmed=await askConfirm(msg,{danger:false,okText:'Ya, Import',icon:'📥'});
 if(!confirmed){e.target.value='';return;}
-D.assets=D.assets||[];
+AccountAssetCanonicalWriter.ensure();
 valid.forEach(a=>{
 const nilai=Math.round(a._v.nilai);
 const modalInvestasi=a._v.modal!=null?Math.round(a._v.modal):null;
-D.assets.push({
+AccountAssetCanonicalWriter.addAsset({
 id:uid(),
 name:String(a.name).trim(),
 jenis:Aset.ICON[a.jenis]?a.jenis:'Lainnya',

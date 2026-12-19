@@ -11,8 +11,8 @@
 > file tapi lupa `node build.js`), jalankan ulang generatornya, JANGAN diedit
 > tangan — editan manual bakal ketimpa lagi di build berikutnya.
 
-Terakhir digenerate: 2026-12-17T08:45:08.295Z
-Total file source: 511 · Total identifier global: 21447
+Terakhir digenerate: 2026-12-19T00:18:21.963Z
+Total file source: 515 · Total identifier global: 21473
 
 ## 1. Urutan load & ringkasan tiap file
 
@@ -28,13 +28,13 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 5 | `modules/shared/modals.js` | 33 | S1904 compatibility contract: Kategori Servis (SOT) dan Komponen Servis (SOT) adalah selector canonical. Modal HTML dipisah dari app_production.html untuk pemerataan ukuran file. Dipindah ke modules/shared/modals.js … |
 | 6 | `modules/shared/select-search.js` | 279 | _(tidak ada komentar header)_ |
 | 7 | `modules/shared/modules-calc.js` | 1360 | _(tidak ada komentar header)_ |
-| 8 | `modules/shop/cobek-etalase.js` | 1067 | Domain Shop bagian Etalase: katalog produk (tambah/edit/hapus, Dipindah ke modules/shop/cobek-etalase.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
+| 8 | `modules/shop/cobek-etalase.js` | 1069 | Domain Shop bagian Etalase: katalog produk (tambah/edit/hapus, Dipindah ke modules/shop/cobek-etalase.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
 | 9 | `modules/shop/cobek-pricing.js` | 981 | Domain Shop bagian rekomendasi harga & ongkir: PriceReko (kalkulator Dipindah ke modules/shop/cobek-pricing.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, … |
-| 10 | `modules/shop/cobek-order.js` | 1270 | Domain Shop bagian order & pelanggan: Produsen (supplier), SiapPulang Dipindah ke modules/shop/cobek-order.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, … |
-| 11 | `modules/shop/cobek-tx-cart.js` | 979 | Domain Shop bagian integrasi form Transaksi: cart Stok Masuk & Penjualan Dipindah ke modules/shop/cobek-tx-cart.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK … |
-| 12 | `modules/shop/cobek-io.js` | 725 | Domain Shop bagian impor/ekspor: ImportKatalog (impor massal produk+harga Dipindah ke modules/shop/cobek-io.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, … |
+| 10 | `modules/shop/cobek-order.js` | 1287 | Domain Shop bagian order & pelanggan: Produsen (supplier), SiapPulang Dipindah ke modules/shop/cobek-order.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, … |
+| 11 | `modules/shop/cobek-tx-cart.js` | 986 | Domain Shop bagian integrasi form Transaksi: cart Stok Masuk & Penjualan Dipindah ke modules/shop/cobek-tx-cart.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK … |
+| 12 | `modules/shop/cobek-io.js` | 722 | Domain Shop bagian impor/ekspor: ImportKatalog (impor massal produk+harga Dipindah ke modules/shop/cobek-io.js (Sesi 10 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, … |
 | 13 | `modules/business/shop-data-io-api.js` | 727 | Bagian B (Shop Import/Export: Scan/PDF/CSV/JSON) dari DESIGN_torsi-vehicle-selector_shop-import-export-2.md. Bagian B (Scan, Import PDF, Import CSV, Import/Export JSON) SUDAH SELESAI 4/4. Sesi ini (lanjutan opsional, … |
-| 14 | `modules/business/kasir.js` | 747 | Modul "🧠 Kasir AI" (v127, kw81-kasir-ai-pos): Dipindah ke modules/business/kasir.js (Sesi 15 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder). Tab … |
+| 14 | `modules/business/kasir.js` | 753 | Modul "🧠 Kasir AI" (v127, kw81-kasir-ai-pos): Dipindah ke modules/business/kasir.js (Sesi 15 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder). Tab … |
 | 15 | `modules/finance/piutang-utang.js` | 1347 | Domain Piutang & Utang: catatan piutang (uang dipinjamkan), utang (uang dipinjam) beserta status lunas/cicilan, dan DebtStrategy (simulasi strategi pelunasan Avalanche/Snowball). Dipindah ke … |
 | 16 | `modules/finance/pajak-pbb-zakat.js` | 416 | Kalkulator Pajak Bumi & Bangunan (PBB), Zakat (penghasilan, maal, fitrah), Referensi AI (cek harga emas/nisab via AI), Pajak UMKM, dan PPh 21 (Orang Pribadi) Dipindah ke modules/finance/pajak-pbb-zakat.js (Sesi 16 … |
 | 17 | `modules/finance/zakat-reminder.js` | 160 | modules/finance/zakat-reminder.js — Zakat Reminder Foundation (sesi lanjutan, antrian AUDIT-DASHBOARD-INSIGHT-COVERAGE.md §2 "Zakat" — dikonfirmasi user: Penghasilan & Maal masuk sesi ini, Fitrah DITUNDA karena butuh … |
@@ -43,7 +43,7 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 20 | `chat-action-handlers.js` | 441 | Aksi AI Chat/RefAI: label & handler eksekusi usulan aksi dari balasan AI (blok [[ACTION]]). Dipisah dari features-budget-laporan-carnotes-pelanggan.js (Sesi 7 restrukturisasi folder — file lama SELESAI dihapus total, … |
 | 21 | `modules/finance/edukasi-dana.js` | 170 | Dana Pendidikan (EduFund): kalkulator target biaya sekolah/kuliah & nabung/bulan Dipindah ke modules/finance/edukasi-dana.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file … |
 | 22 | `modules/home/hidup-seimbang.js` | 228 | Domain Skor Hidup Seimbang: skor gabungan dari Dana Darurat, DSR cicilan, No-Spend 30 hari, & keseimbangan kerja-istirahat, plus riwayat snapshot bulanan. Dipindah ke modules/home/hidup-seimbang.js (Sesi 13 … |
-| 23 | `modules/finance/linktx.js` | 265 | Transaksi tertaut (LinkTx): hubungkan transaksi lama di Keuangan ke Renov/Wishlist/Bill Dipindah ke modules/finance/linktx.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file … |
+| 23 | `modules/finance/linktx.js` | 266 | Transaksi tertaut (LinkTx): hubungkan transaksi lama di Keuangan ke Renov/Wishlist/Bill Dipindah ke modules/finance/linktx.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file … |
 | 24 | `modules/asset/aset-owners.js` | 871 | _(tidak ada komentar header)_ |
 | 25 | `modules/asset/aset.js` | 1565 | Domain Aset & Kekayaan (INTI): const Aset={} — Buku Aset, form/modal, CRUD, dashboard, bridge Investasi, export/import Excel, owners split-modal (multi-owner porsi kepemilikan). S589: file ini dipecah dari 1 file 3175 … |
 | 26 | `modules/asset/aset-reports.js` | 518 | Domain Aset & Kekayaan (LAPORAN): Penyusutan (estimasi nilai buku aset yg menurun: Garis Lurus/Saldo Menurun/Manual), PajakAset (estimasi PBB properti & Zakat Maal per aset zakatable), LaporanAset (Laporan Aset … |
@@ -72,7 +72,7 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 49 | `modules/shared/custodian-registry.js` | 130 | Custodian Registry (Sesi S540-A, Tahap 1/4 DESIGN-S540-CUSTODIAN-GROUPING.md, Design Lock disetujui user dengan keputusan final: Opsi A/registry, seed kosong, 0 backfill, assign manual, build() tidak berubah untuk … |
 | 50 | `modules/asset/asset-ownership-split-presenter.js` | 100 | Sesi 391: split keuntungan aset per pemilik berdasarkan porsi (lanjutan Sesi 390, Multi-Owner Engine). Target eksplisit user: "hitung otomatis keuntungan berdasarkan porsi". PRINSIP SESI INI (sama disiplin dgn … |
 | 51 | `modules/shared/features-helpers-global-security.js` | 1750 | Helper global (migrasi data, state D, save/load, event dispatcher) Dipindah ke modules/shared/features-helpers-global-security.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama … |
-| 52 | `modules/shared/action-wrappers.js` | 257 | S264 Security Hardening — wrapper functions untuk eks data-onclick. Semua inline handler (data-onclick + new Function()) diganti data-action yang manggil fungsi bernama di sini. Tidak ada logic baru, cuma re-wrap kode … |
+| 52 | `modules/shared/action-wrappers.js` | 259 | S264 Security Hardening — wrapper functions untuk eks data-onclick. Semua inline handler (data-onclick + new Function()) diganti data-action yang manggil fungsi bernama di sini. Tidak ada logic baru, cuma re-wrap kode … |
 | 53 | `diagnostik-versi.js` | 77 | Domain Diagnostik & Sinkronisasi Versi: snapshot HTML utk self-test (getHtmlSnapshotForSelfTest), cek status sinkron versi produksi vs master (computeProductionSyncStatus), cek status sinkron versi antar file modul … |
 | 54 | `modules/shared/format-tema.js` | 292 | Domain Format Angka & Tema: format rupiah singkat (fmt, mis. "Rp 1.5 jt"), Dipindah ke modules/shared/format-tema.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK … |
 | 55 | `modules/shared/error-handler.js` | 76 | Domain Error Handler Global: tangkap error tak tertangani (uncaught error & Dipindah ke modules/shared/error-handler.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file … |
@@ -115,10 +115,10 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 92 | `modules/finance/tx-cobek.js` | 30 | domain "Stok/Penjualan Shop (Shop)" pada form Transaksi. Dipindah ke modules/finance/tx-cobek.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi … |
 | 93 | `modules/finance/tx-target.js` | 152 | domain "Target Tabungan" (modal tambah target, deteksi Dana |
 | 94 | `modules/finance/tx-list-cashflow.js` | 1281 | domain "List Transaksi (kartu tx, hapus tx), filter Dipindah ke modules/finance/tx-list-cashflow.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi … |
-| 95 | `modules/finance/transaksi.js` | 1532 | Form Tambah/Edit Transaksi Keuangan: autocomplete kategori/produk, Dipindah ke modules/finance/transaksi.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
+| 95 | `modules/finance/transaksi.js` | 1533 | Form Tambah/Edit Transaksi Keuangan: autocomplete kategori/produk, Dipindah ke modules/finance/transaksi.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
 | 96 | `modules/finance/transaksi-b.js` | 964 | S2816 (B4): batas kewajaran tanggal transaksi. Tahun salah ketik (mis. 2026 -> 2070) dulu diterima tanpa peringatan dan masuk laporan tahunan/rata-rata/proyeksi. Batas: maksimal 1 tahun ke depan, minimal 1 Jan 2000. |
 | 97 | `modules/shared/profil-pengaturan.js` | 187 | Profil pengguna di Pengaturan: auto-save profil, status Dipindah ke modules/shared/profil-pengaturan.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
-| 98 | `modules/finance/kategori.js` | 248 | Modal Kategori & Subkategori (tambah/edit/hapus, filter tampilan) Dipindah ke modules/finance/kategori.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
+| 98 | `modules/finance/kategori.js` | 249 | Modal Kategori & Subkategori (tambah/edit/hapus, filter tampilan) Dipindah ke modules/finance/kategori.js (Sesi 16 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma … |
 | 99 | `modules/ai/kategorisasi-ai.js` | 208 | AI Auto-Kategorisasi Transaksi dari Catatan Bebas Dipindah ke modules/ai/kategorisasi-ai.js (Sesi 14 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder). … |
 | 100 | `modules/finance/tagihan-kalender.js` | 1600 | Modul Tagihan/Bill (CRUD, riwayat, filter, arsip) & Kalender Jatuh Tempo |
 | 101 | `modules/finance/cash-projection.js` | 1148 | Sesi P1 (RENCANA-KERJA-toggle-hitungkas-dan-proyeksi-kas.md, Track 2). Presenter READ-ONLY: 0 ubah Finance/Accounting Engine. Utang berjadwal (cicilanBulanan>0) sudah auto-sync jadi D.bills kind:'utang' lewat … |
@@ -421,7 +421,7 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 398 | `modules/shop/delivery-plan-ui.js` | 281 | modules/shop/delivery-plan-ui.js — Delivery Plan UI (Sesi 203, Continue). Menutup gap yang dicatat di trip-engine.js ("Belum digunakan UI. Belum dihubungkan ke Shop.") & shop-business-engine-presenter.js ("TripEngine … |
 | 399 | `modules/shop/shop-business-engine-presenter.js` | 232 | modules/shop/shop-business-engine-presenter.js — Shop Business Engine Presenter (Sesi 199, Finalisasi Integrasi Shop). Target sesi: audit menemukan PurchaseEngine/TripEngine/InventoryEngine/ProfitEngine (S198, … |
 | 400 | `modules/shop/trip-presenter.js` | 166 | modules/shop/trip-presenter.js — Trip Presenter (Sesi 204-A). Menutup gap yang dicatat eksplisit di shop-business-engine-presenter.js: "TripEngine (S198) tidak dipakai di sini — tidak ada ringkasan 'pengiriman' yang … |
-| 401 | `modules/shop/business-flow-presenter-inventory.js` | 1373 | modules/shop/business-flow-presenter-inventory.js — Business Flow Presenter, bagian Purchase Order / Movement / Inventory Transfer / Modal UI. DIPECAH dari modules/shop/business-flow-presenter.js (S205 dkk, audit ukuran … |
+| 401 | `modules/shop/business-flow-presenter-inventory.js` | 1375 | modules/shop/business-flow-presenter-inventory.js — Business Flow Presenter, bagian Purchase Order / Movement / Inventory Transfer / Modal UI. DIPECAH dari modules/shop/business-flow-presenter.js (S205 dkk, audit ukuran … |
 | 402 | `modules/shop/business-flow-presenter.js` | 1600 | modules/shop/business-flow-presenter.js — Business Flow Presenter (Sesi 205). WIRE ONLY: menyusun 4 tahap alur bisnis Shop — Purchase -> Trip -> Stock -> Sale — dari 2 presenter yang SUDAH ADA: … |
 | 403 | `modules/finance/dana-kelolaan.js` | 327 | Dana Kelolaan / Managed Funds (Sesi 195). TARGET EKSPLISIT USER: "S195 Managed Funds. Reuse OwnershipEngine. Implementasikan Dana Kelolaan... Reuse existing modules. No audit. No refactor. No business logic changes." … |
 | 404 | `modules/finance/dana-kelolaan-presenter.js` | 205 | Dana Kelolaan / Managed Funds Presenter (Sesi 195). Pola SAMA PERSIS PropertyManagementPresenter.render() (modules/asset/property-management-presenter.js, S102/Sesi 132): UI HANYA presenter, 100% reuse … |
@@ -447,91 +447,95 @@ bundler menggabungkan semua file jadi `app-bundle-a.min.js`/`app-bundle-b.min.js
 | 424 | `modules/finance/finance-event-outbox.js` | 218 | S2200/S2201 — durable event outbox. S2201: event dari atomic mutation distage di memory lalu dipersist bersama kw_v4_mirror dalam SATU IndexedDB transaction. Event tidak boleh durable bila state utama belum durable, dan … |
 | 425 | `modules/finance/finance-cross-entity-atomic.js` | 132 | S2196 — atomic boundary for cross-entity Finance mutations. Storage/schema tetap; helper ini hanya snapshot/rollback koleksi D yang terlibat. |
 | 426 | `modules/finance/bill-debt-piutang-canonical-writer.js` | 70 | Canonical mutation boundary for Finance Bill/Debt/Piutang state. S2186: centralizes writes only; domain rules remain in existing modules. |
-| 427 | `modules/finance/debt-ledger.js` | 215 | DebtLedger — S3279. Buku Utang & Piutang: (1) pilah "wajib dibayar" vs "titipan/bukan kewajiban", (2) kelompokkan baris milik 1 kreditur/pemilik jadi 1 kartu, (3) riwayat lengkap (dicatat, edit nilai, koreksi otomatis, … |
-| 428 | `modules/finance/debt-cash-sync.js` | 343 | DebtCashSync — S3280. Utang WAJIB & piutang TAGIHAN manual masuk ke akun default Cash dengan catatan: (1) akun default (acc_cash, cadangan akun milik sendiri pertama), (2) catatan transaksi berisi nama + catatan + … |
-| 429 | `modules/finance/bill-debt-piutang-reconciler.js` | 72 | Cross-feature read-only reconciler for Bill/Debt/Piutang state. S2188: verifies reciprocal references and orphan/duplicate invariants after canonical-writer consolidation. It NEVER mutates D. |
-| 430 | `modules/shared/a11y-action-controls.js` | 165 | _(tidak ada komentar header)_ |
-| 431 | `modules/shared/a11y-pressed-state.js` | 49 | _(tidak ada komentar header)_ |
-| 432 | `modules/shared/a11y-pressed-native.js` | 68 | _(tidak ada komentar header)_ |
-| 433 | `modules/shared/a11y-tabs-worthit.js` | 49 | _(tidak ada komentar header)_ |
-| 434 | `modules/shared/a11y-expanded-toggles.js` | 36 | _(tidak ada komentar header)_ |
-| 435 | `modules/shared/cash-effective.js` | 5 | S3326: satu predikat kas (Sesi E audit penyederhanaan). SATU-SATUNYA definisi "apakah transaksi berpengaruh ke kas/saldo". Transaksi "Catatan saja" = hitungKas:false EKSPLISIT; absen/true = dihitung (kompatibel data … |
-| 436 | `modules/shop/shop-canonical-writer.js` | 21 | ShopCanonicalWriter — A-S2184 Canonical mutation boundary for Shop product master. Keeps D.products schema unchanged and delegates validation/mutation semantics to ProductRepository. |
-| 437 | `modules/shop/preorder.js` | 282 | Preorder Shop TAHAP 1 (tanpa uang / tanpa DP). Ruang lingkup tahap ini (disengaja sempit): - product.preorder = {aktif, kuota, estimasi, catatan} -> konfigurasi per produk - D.preorders[] -> antrean pesanan - kuota … |
-| 438 | `modules/shared/ownership-canonical-writer.js` | 73 | S2183 canonical owner identity writer. Purpose: one authorized normalization path for persisted `owners[]` rows. Storage remains owned by the domain (`D.assets[]` / `D.investments[]`); this module owns only the identity … |
-| 439 | `modules/shared/a11y-enhancer.js` | 80 | S3216 — Aksesibilitas runtime (tanpa ubah markup/test lama): 1) .page-title -> role="heading" aria-level="1" (halaman tidak punya <h1>; pembaca layar kehilangan judul halaman). 2) Baris/kartu yang dapat diklik … |
-| 440 | `modules/shared/local-snapshots.js` | 104 | S3224 — Salinan Lokal Otomatis: 3 salinan bergulir (backup lengkap bersegel, format sama dengan file backup) disimpan di IndexedDB perangkat. Melindungi dari salah hapus/salah restore tanpa perlu ingat backup manual. … |
-| 441 | `modules/shared/feature-lazy-loader.js` | 462 | S2253 safe residency loader. Feature-only vehicle scanner/catalog-import modules are loaded on demand. Uses the existing CSP-aware _loadScriptOnce() loader; no eval/import() and no new storage/SOT contract. Loading … |
-| 442 | `modules/finance/saldo-negatif-alert.js` | 46 | S3210 — Peringatan akun kas bersaldo MINUS (Dashboard "Saldo Akun" + Pengaturan > Akun). Saldo minus pada akun kas = hampir selalu pemasukan belum dicatat atau pengeluaran salah akun; angka "sisa uang" ikut meleset. … |
-| 443 | `modules/finance/renov-modal-engine.js` | 42 | _(tidak ada komentar header)_ |
-| 444 | `modules/finance/renov-modal-flow.js` | 282 | _(tidak ada komentar header)_ |
-| 445 | `modules/finance/renov-modal-ui.js` | 147 | _(tidak ada komentar header)_ |
-| 446 | `modules/finance/polis-proteksi.js` | 172 | modules/finance/polis-proteksi.js — S3114 Data polis asuransi/BPJS resmi + modal "Polis & Proteksi". Dibaca oleh getPolisRingkas()/getProteksiStatus() (cash-projection.js) dan getDanaMusiman() (premi tahunan = jatuh … |
-| 447 | `modules/vehicle/service-category-restore-reconciler-s2451.js` | 178 | _(tidak ada komentar header)_ |
-| 448 | `modules/vehicle/vehicle-car-notes-sot-s2071.js` | 442 | _(tidak ada komentar header)_ |
-| 449 | `modules/vehicle/vehicle-active-sot-s2061.js` | 98 | _(tidak ada komentar header)_ |
-| 450 | `modules/vehicle/vehicle-canonical-writer.js` | 33 | A-S2185: canonical mutation boundary for D.vehicles. Storage schema remains unchanged; this module only centralizes array mutation. |
-| 451 | `modules/vehicle/car-notes-sot.js` | 86 | _(tidak ada komentar header)_ |
-| 452 | `modules/vehicle/stock-command-sot.js` | 200 | _(tidak ada komentar header)_ |
-| 453 | `modules/vehicle/service-legacy-maintenance.js` | 154 | _(tidak ada komentar header)_ |
-| 454 | `modules/vehicle/part-crud-s2041.js` | 436 | _(tidak ada komentar header)_ |
-| 455 | `modules/vehicle/service-runtime-projection-sot-s2166.js` | 98 | _(tidak ada komentar header)_ |
-| 456 | `modules/vehicle/servis-c.js` | 428 | S3386 split: delete + "tandai sudah diservis" cluster extracted verbatim from servis.js (delSession, del, _findAutoGantiStock, _checkTooEarlyGanti, openReminderServiceForm, chooseReminderAction, markServiced, … |
-| 457 | `modules/finance/finance-allocation-api.js` | 268 | modules/finance/finance-allocation-api.js — Salary Protection & Surplus Allocation S2601: orchestration READ-ONLY di atas API keuangan yang sudah ada. Tidak membuat transaksi, tidak mengubah saldo/schema/storage, tidak … |
-| 458 | `modules/dashboard-hub/dashboard-hub-overview.js` | 427 | Pusat Pantau Beranda (tab Ringkasan Dashboard Hub). TUJUAN: Beranda harus INFORMATIF lintas domain. Sebelumnya tab Ringkasan hanya berisi "Ownership Summary" (hitungan entitas, bukan insight) sementara … |
-| 459 | `modules/asset/investasi-price-feed.js` | 305 | InvestmentPriceFeed: harga pasar otomatis untuk holding investasi. LATAR BELAKANG: sebelumnya `currentPrice` di D.investments[] HANYA diisi manual (tidak ada fetch harga emas/kripto/saham di modules/asset). Modul ini … |
-| 460 | `modules/asset/investasi-price-view.js` | 237 | InvestmentPriceUI: lapisan UI harga investasi otomatis. Logika murni ada di investasi-price-feed.js (InvestmentPriceFeed). File ini hanya: 1) bar "🔄 Perbarui Harga" di atas daftar holding (#investPriceBar, dibuat … |
-| 461 | `modules/finance/dana-titipan-owner-movement-api.js` | 300 | DanaTitipanOwnerMovementAPI — append-only perpindahan beban/porsi pokok antar pemilik Dana Titipan. Tidak mengubah transaksi kas atau akun. Dipakai khusus koreksi atribusi (mis. renovasi dibayar SELF tetapi beban … |
-| 462 | `modules/finance/dana-titipan-owner-movement-ui.js` | 300 | UI transaksi lintas pemilik Dana Titipan. Semua mutasi tetap melalui API SSOT. |
-| 463 | `modules/shared/boot-early.js` | 260 | modules/shared/boot-early.js SA10a (v1568) — konsolidasi 4 blok <script> inline paling awal di index.html/app_production.html (sebelum <script src="...bundle-load- guard.js" data-guard-src="app-bundle-a.min.js">) jadi 1 … |
-| 464 | `modules/home/renovasi.js` | 1446 | Domain Proyek Renovasi: RenovCalc (kalkulator material), Renov (proyek & item biaya), RenovAI (saran AI kebutuhan/ukuran) Dipindah ke modules/home/renovasi.js (Sesi 13 restrukturisasi folder — lihat docs/FILE-MAP.md & … |
-| 465 | `modules/business/sewakios.js` | 277 | Domain Sewa Kios: catat unit kios yang disewakan, riwayat tagihan sewa, ROI vs modal renovasi, laporan PDF. Dipindah ke modules/business/sewakios.js (Sesi 15 restrukturisasi folder — lihat docs/FILE-MAP.md & … |
-| 466 | `modules/shop/business-intelligence-presenter.js` | 569 | modules/shop/business-intelligence-presenter.js — Business Intelligence Presenter (Sesi 251, lanjutan tab "🧠 Business Intelligence" Shop yang dibuat Sesi 250, lihat docs/SESI-250-BUSINESS-INTELLIGENCE-MIGRATION.md). … |
-| 467 | `modules/shared/smoke-test.js` | 346 | _(tidak ada komentar header)_ |
-| 468 | `modules/shared/perf-marks.js` | 84 | _(tidak ada komentar header)_ |
-| 469 | `modules/shop/purchase-compare-engine.js` | 317 | pure quote normalization and kulak comparison. Offers are immutable observations; this module never reads D or writes data. |
-| 470 | `modules/shop/purchase-reassign-engine.js` | 250 | S2925: alat ralat "pindah produk pada catatan pembelian". Latar: satu produk (mis. "Muntu") dipakai untuk beberapa ukuran, sehingga riwayat harga kulak per supplier tercampur dan Pembanding Harga Kulak (S2924) … |
-| 471 | `modules/shop/purchase-compare-ui.js` | 137 | Shop Banding Kulak: perbandingan harga beli NYATA per supplier (read-only). S3094: fitur penawaran, ringkasan, detail supplier, riwayat harga, ralat dan buat-PO dihapus dari tampilan. Modul ini hanya membaca D; tidak … |
-| 472 | `modules/shop/purchase-reassign-ui.js` | 83 | S2925: tampilan alat ralat "pindah produk pada catatan pembelian". Alur sengaja dua langkah: Dry-run (hanya baca, tampil sebelum/sesudah) lalu Terapkan. Tombol Terapkan hanya muncul untuk rencana yang baru saja … |
-| 473 | `modules/asset/format-tema.js` | 216 | Domain Format Angka & Tema: format rupiah singkat (fmt, mis. "Rp 1.5 jt"), Dipindah ke modules/shared/format-tema.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK … |
-| 474 | `modules/asset/modal-navigasi.js` | 675 | Domain Modal Generik & Navigasi Halaman: modal konfirmasi/prompt/pilihan/info/pin Dipindah ke modules/shared/modal-navigasi.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama … |
-| 475 | `modules/asset/modals.js` | 8 | Modal HTML dipisah dari app_production.html untuk pemerataan ukuran file. Dipindah ke modules/shared/modals.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK … |
-| 476 | `modules/finance/advisor-risk-register.js` | 267 | modules/finance/advisor-risk-register.js — S3127 (audit penasihat profesional A4 + A5). AdvisorFacts : satu pembaca READ-ONLY yang mengumpulkan fakta lintas-domain (arus kas, cadangan, aset, proteksi, penghasilan, … |
-| 477 | `modules/shared/bundle-load-guard.js` | 38 | modules/shared/bundle-load-guard.js SA1-REKONSTRUKSI (sesi lanjutan) — pengganti inline `onerror="window.__moduleLoadFail('app-bundle-X.min.js')"` yang tadinya terpasang langsung di atribut HTML <script … |
-| 478 | `modules/shared/list-clamp.js` | 100 | _(tidak ada komentar header)_ |
-| 479 | `modules/shared/modal-write.js` | 80 | modules/shared/modal-write.js SA10a (v1568) — pengganti 101 blok inline `<script>document.write(MODAL_ HTML[N]);</script>` yang sebelumnya tersebar di index.html/app_production.html. KENAPA INI ADA: 101 blok itu … |
-| 480 | `modules/shared/segmented-control.js` | 89 | _(tidak ada komentar header)_ |
-| 481 | `modules/shop/shop-professional-audit.js` | 46 | S1931 accumulated professional/SOT audit. Read-only evidence classifier. It NEVER invents historical ledger/COGS data. |
-| 482 | `modules/shop/shop-sot-governance.js` | 252 | S1932-S1940 cumulative Shop Professional/SOT governance. Backward-compatible: legacy fields remain valid; this layer adds evidence, cutover, returns/adjustments/opname, explicit cost policy, finance links and … |
-| 483 | `modules/vehicle/honda-oem-service-mapping.js` | 52 | _(tidak ada komentar header)_ |
-| 484 | `modules/vehicle/maintenance-intelligence-v2-sot.js` | 9 | _(tidak ada komentar header)_ |
-| 485 | `modules/vehicle/service-condition-intelligence-sot.js` | 35 | _(tidak ada komentar header)_ |
-| 486 | `modules/vehicle/service-condition-timeline-sot.js` | 17 | _(tidak ada komentar header)_ |
-| 487 | `modules/vehicle/service-data-reconciliation-s2161.js` | 70 | _(tidak ada komentar header)_ |
-| 488 | `modules/vehicle/service-event-idempotency-sot.js` | 10 | _(tidak ada komentar header)_ |
-| 489 | `modules/vehicle/service-evidence-pack-sot.js` | 7 | _(tidak ada komentar header)_ |
-| 490 | `modules/vehicle/service-history-context-hardening-s2020.js` | 123 | _(tidak ada komentar header)_ |
-| 491 | `modules/vehicle/service-history-evidence-completeness-s2023.js` | 154 | _(tidak ada komentar header)_ |
-| 492 | `modules/vehicle/service-history-evidence-lifecycle-s2022.js` | 122 | _(tidak ada komentar header)_ |
-| 493 | `modules/vehicle/service-history-evidence-provenance-s2024.js` | 112 | _(tidak ada komentar header)_ |
-| 494 | `modules/vehicle/service-history-evidence-s2021.js` | 67 | _(tidak ada komentar header)_ |
-| 495 | `modules/vehicle/service-history-evidence-ux-s2025.js` | 94 | _(tidak ada komentar header)_ |
-| 496 | `modules/vehicle/service-history-final-e2e-s2030.js` | 50 | _(tidak ada komentar header)_ |
-| 497 | `modules/vehicle/service-history-history-reminder-audit-roundtrip-s2028.js` | 59 | _(tidak ada komentar header)_ |
-| 498 | `modules/vehicle/service-history-legacy-multicomponent-reload-s2029.js` | 77 | _(tidak ada komentar header)_ |
-| 499 | `modules/vehicle/service-history-multichecklist-s2019.js` | 151 | _(tidak ada komentar header)_ |
-| 500 | `modules/vehicle/service-history-reminder-component-s2026.js` | 59 | _(tidak ada komentar header)_ |
-| 501 | `modules/vehicle/service-history-reminder-history-roundtrip-s2027.js` | 56 | _(tidak ada komentar header)_ |
-| 502 | `modules/vehicle/service-ingestion-provenance-sot.js` | 10 | _(tidak ada komentar header)_ |
-| 503 | `modules/vehicle/service-legacy-mapping-s2163.js` | 39 | _(tidak ada komentar header)_ |
-| 504 | `modules/vehicle/service-part-compatibility-sot.js` | 10 | _(tidak ada komentar header)_ |
-| 505 | `modules/vehicle/service-post-migration-reconciliation-s2165.js` | 62 | _(tidak ada komentar header)_ |
-| 506 | `modules/vehicle/service-provenance-sot.js` | 27 | _(tidak ada komentar header)_ |
-| 507 | `modules/vehicle/service-reminder-vehicle-scope-s2014.js` | 9 | _(tidak ada komentar header)_ |
-| 508 | `modules/vehicle/service-reminder-vehicle-scope-s2015.js` | 434 | _(tidak ada komentar header)_ |
-| 509 | `modules/vehicle/service-reviewed-mapping-migration-s2164.js` | 53 | _(tidak ada komentar header)_ |
-| 510 | `modules/vehicle/service-roundtrip-sot.js` | 6 | _(tidak ada komentar header)_ |
-| 511 | `modules/vehicle/vehicle-isolation-audit-sot.js` | 9 | _(tidak ada komentar header)_ |
+| 427 | `modules/asset/account-asset-canonical-writer.js` | 49 | Canonical mutation boundary for D.accounts and D.assets (SSOT). S3415: satu-satunya pintu tulis tingkat-koleksi untuk rekening & aset. Aturan domain (validasi, saldo, sinkron titipan) tetap di modul masing-masing; di … |
+| 428 | `modules/finance/wealth-target-canonical-writer.js` | 52 | Canonical mutation boundary for D.wealthSnapshots and D.targets (SSOT). S3416: pintu tulis tingkat-koleksi tunggal. Aturan domain (hitung net worth, validasi target, save/render) tetap di modul pemakai. |
+| 429 | `modules/finance/debt-ledger.js` | 215 | DebtLedger — S3279. Buku Utang & Piutang: (1) pilah "wajib dibayar" vs "titipan/bukan kewajiban", (2) kelompokkan baris milik 1 kreditur/pemilik jadi 1 kartu, (3) riwayat lengkap (dicatat, edit nilai, koreksi otomatis, … |
+| 430 | `modules/finance/debt-cash-sync.js` | 343 | DebtCashSync — S3280. Utang WAJIB & piutang TAGIHAN manual masuk ke akun default Cash dengan catatan: (1) akun default (acc_cash, cadangan akun milik sendiri pertama), (2) catatan transaksi berisi nama + catatan + … |
+| 431 | `modules/finance/bill-debt-piutang-reconciler.js` | 72 | Cross-feature read-only reconciler for Bill/Debt/Piutang state. S2188: verifies reciprocal references and orphan/duplicate invariants after canonical-writer consolidation. It NEVER mutates D. |
+| 432 | `modules/shared/a11y-action-controls.js` | 165 | _(tidak ada komentar header)_ |
+| 433 | `modules/shared/a11y-pressed-state.js` | 49 | _(tidak ada komentar header)_ |
+| 434 | `modules/shared/a11y-pressed-native.js` | 68 | _(tidak ada komentar header)_ |
+| 435 | `modules/shared/a11y-tabs-worthit.js` | 49 | _(tidak ada komentar header)_ |
+| 436 | `modules/shared/a11y-expanded-toggles.js` | 36 | _(tidak ada komentar header)_ |
+| 437 | `modules/shared/cash-effective.js` | 5 | S3326: satu predikat kas (Sesi E audit penyederhanaan). SATU-SATUNYA definisi "apakah transaksi berpengaruh ke kas/saldo". Transaksi "Catatan saja" = hitungKas:false EKSPLISIT; absen/true = dihitung (kompatibel data … |
+| 438 | `modules/shop/shop-canonical-writer.js` | 21 | ShopCanonicalWriter — A-S2184 Canonical mutation boundary for Shop product master. Keeps D.products schema unchanged and delegates validation/mutation semantics to ProductRepository. |
+| 439 | `modules/shop/shop-ui.js` | 51 | S3411: helper tampilan Shop (satuan barang + menu aksi "⋯"). Murni UI, tidak menyentuh data. |
+| 440 | `modules/shop/preorder.js` | 282 | Preorder Shop TAHAP 1 (tanpa uang / tanpa DP). Ruang lingkup tahap ini (disengaja sempit): - product.preorder = {aktif, kuota, estimasi, catatan} -> konfigurasi per produk - D.preorders[] -> antrean pesanan - kuota … |
+| 441 | `modules/shop/shop-p0.js` | 236 | S3408 (P0 Shop): HPP rata-rata tertimbang + landed cost, dan kanal/biaya/pajak/settlement penjualan. Semua aditif: tanpa isian kanal/biaya, record & laba penjualan sama persis seperti sebelumnya. |
+| 442 | `modules/shop/shop-p1.js` | 133 | S3409 (P1 A+B): pencairan marketplace dan preset tarif per kanal. Aditif, memakai alur Piutang Shop yang sudah ada. |
+| 443 | `modules/shop/shop-p2.js` | 279 | S3410 (P1 C+D Shop): retur parsial berdana, pelacak omzet UMKM, laporan laba bersih per kanal. Aditif: penjualan tanpa retur tidak berubah. Stok kembali lewat ProductRepository; catatan di D.shopReturns (dibaca alur … |
+| 444 | `modules/shared/ownership-canonical-writer.js` | 73 | S2183 canonical owner identity writer. Purpose: one authorized normalization path for persisted `owners[]` rows. Storage remains owned by the domain (`D.assets[]` / `D.investments[]`); this module owns only the identity … |
+| 445 | `modules/shared/a11y-enhancer.js` | 80 | S3216 — Aksesibilitas runtime (tanpa ubah markup/test lama): 1) .page-title -> role="heading" aria-level="1" (halaman tidak punya <h1>; pembaca layar kehilangan judul halaman). 2) Baris/kartu yang dapat diklik … |
+| 446 | `modules/shared/local-snapshots.js` | 104 | S3224 — Salinan Lokal Otomatis: 3 salinan bergulir (backup lengkap bersegel, format sama dengan file backup) disimpan di IndexedDB perangkat. Melindungi dari salah hapus/salah restore tanpa perlu ingat backup manual. … |
+| 447 | `modules/shared/feature-lazy-loader.js` | 462 | S2253 safe residency loader. Feature-only vehicle scanner/catalog-import modules are loaded on demand. Uses the existing CSP-aware _loadScriptOnce() loader; no eval/import() and no new storage/SOT contract. Loading … |
+| 448 | `modules/finance/saldo-negatif-alert.js` | 46 | S3210 — Peringatan akun kas bersaldo MINUS (Dashboard "Saldo Akun" + Pengaturan > Akun). Saldo minus pada akun kas = hampir selalu pemasukan belum dicatat atau pengeluaran salah akun; angka "sisa uang" ikut meleset. … |
+| 449 | `modules/finance/renov-modal-engine.js` | 42 | _(tidak ada komentar header)_ |
+| 450 | `modules/finance/renov-modal-flow.js` | 282 | _(tidak ada komentar header)_ |
+| 451 | `modules/finance/renov-modal-ui.js` | 147 | _(tidak ada komentar header)_ |
+| 452 | `modules/finance/polis-proteksi.js` | 172 | modules/finance/polis-proteksi.js — S3114 Data polis asuransi/BPJS resmi + modal "Polis & Proteksi". Dibaca oleh getPolisRingkas()/getProteksiStatus() (cash-projection.js) dan getDanaMusiman() (premi tahunan = jatuh … |
+| 453 | `modules/vehicle/service-category-restore-reconciler-s2451.js` | 178 | _(tidak ada komentar header)_ |
+| 454 | `modules/vehicle/vehicle-car-notes-sot-s2071.js` | 442 | _(tidak ada komentar header)_ |
+| 455 | `modules/vehicle/vehicle-active-sot-s2061.js` | 98 | _(tidak ada komentar header)_ |
+| 456 | `modules/vehicle/vehicle-canonical-writer.js` | 33 | A-S2185: canonical mutation boundary for D.vehicles. Storage schema remains unchanged; this module only centralizes array mutation. |
+| 457 | `modules/vehicle/car-notes-sot.js` | 86 | _(tidak ada komentar header)_ |
+| 458 | `modules/vehicle/stock-command-sot.js` | 200 | _(tidak ada komentar header)_ |
+| 459 | `modules/vehicle/service-legacy-maintenance.js` | 154 | _(tidak ada komentar header)_ |
+| 460 | `modules/vehicle/part-crud-s2041.js` | 436 | _(tidak ada komentar header)_ |
+| 461 | `modules/vehicle/service-runtime-projection-sot-s2166.js` | 98 | _(tidak ada komentar header)_ |
+| 462 | `modules/vehicle/servis-c.js` | 428 | S3386 split: delete + "tandai sudah diservis" cluster extracted verbatim from servis.js (delSession, del, _findAutoGantiStock, _checkTooEarlyGanti, openReminderServiceForm, chooseReminderAction, markServiced, … |
+| 463 | `modules/finance/finance-allocation-api.js` | 268 | modules/finance/finance-allocation-api.js — Salary Protection & Surplus Allocation S2601: orchestration READ-ONLY di atas API keuangan yang sudah ada. Tidak membuat transaksi, tidak mengubah saldo/schema/storage, tidak … |
+| 464 | `modules/dashboard-hub/dashboard-hub-overview.js` | 427 | Pusat Pantau Beranda (tab Ringkasan Dashboard Hub). TUJUAN: Beranda harus INFORMATIF lintas domain. Sebelumnya tab Ringkasan hanya berisi "Ownership Summary" (hitungan entitas, bukan insight) sementara … |
+| 465 | `modules/asset/investasi-price-feed.js` | 305 | InvestmentPriceFeed: harga pasar otomatis untuk holding investasi. LATAR BELAKANG: sebelumnya `currentPrice` di D.investments[] HANYA diisi manual (tidak ada fetch harga emas/kripto/saham di modules/asset). Modul ini … |
+| 466 | `modules/asset/investasi-price-view.js` | 237 | InvestmentPriceUI: lapisan UI harga investasi otomatis. Logika murni ada di investasi-price-feed.js (InvestmentPriceFeed). File ini hanya: 1) bar "🔄 Perbarui Harga" di atas daftar holding (#investPriceBar, dibuat … |
+| 467 | `modules/finance/dana-titipan-owner-movement-api.js` | 300 | DanaTitipanOwnerMovementAPI — append-only perpindahan beban/porsi pokok antar pemilik Dana Titipan. Tidak mengubah transaksi kas atau akun. Dipakai khusus koreksi atribusi (mis. renovasi dibayar SELF tetapi beban … |
+| 468 | `modules/finance/dana-titipan-owner-movement-ui.js` | 300 | UI transaksi lintas pemilik Dana Titipan. Semua mutasi tetap melalui API SSOT. |
+| 469 | `modules/shared/boot-early.js` | 260 | modules/shared/boot-early.js SA10a (v1568) — konsolidasi 4 blok <script> inline paling awal di index.html/app_production.html (sebelum <script src="...bundle-load- guard.js" data-guard-src="app-bundle-a.min.js">) jadi 1 … |
+| 470 | `modules/home/renovasi.js` | 1446 | Domain Proyek Renovasi: RenovCalc (kalkulator material), Renov (proyek & item biaya), RenovAI (saran AI kebutuhan/ukuran) Dipindah ke modules/home/renovasi.js (Sesi 13 restrukturisasi folder — lihat docs/FILE-MAP.md & … |
+| 471 | `modules/business/sewakios.js` | 277 | Domain Sewa Kios: catat unit kios yang disewakan, riwayat tagihan sewa, ROI vs modal renovasi, laporan PDF. Dipindah ke modules/business/sewakios.js (Sesi 15 restrukturisasi folder — lihat docs/FILE-MAP.md & … |
+| 472 | `modules/shop/business-intelligence-presenter.js` | 567 | modules/shop/business-intelligence-presenter.js — Business Intelligence Presenter (Sesi 251, lanjutan tab "🧠 Business Intelligence" Shop yang dibuat Sesi 250, lihat docs/SESI-250-BUSINESS-INTELLIGENCE-MIGRATION.md). … |
+| 473 | `modules/shared/smoke-test.js` | 346 | _(tidak ada komentar header)_ |
+| 474 | `modules/shared/perf-marks.js` | 84 | _(tidak ada komentar header)_ |
+| 475 | `modules/shop/purchase-compare-engine.js` | 317 | pure quote normalization and kulak comparison. Offers are immutable observations; this module never reads D or writes data. |
+| 476 | `modules/shop/purchase-reassign-engine.js` | 250 | S2925: alat ralat "pindah produk pada catatan pembelian". Latar: satu produk (mis. "Muntu") dipakai untuk beberapa ukuran, sehingga riwayat harga kulak per supplier tercampur dan Pembanding Harga Kulak (S2924) … |
+| 477 | `modules/shop/purchase-compare-ui.js` | 138 | Shop Banding Kulak: perbandingan harga beli NYATA per supplier (read-only). S3094: fitur penawaran, ringkasan, detail supplier, riwayat harga, ralat dan buat-PO dihapus dari tampilan. Modul ini hanya membaca D; tidak … |
+| 478 | `modules/shop/purchase-reassign-ui.js` | 83 | S2925: tampilan alat ralat "pindah produk pada catatan pembelian". Alur sengaja dua langkah: Dry-run (hanya baca, tampil sebelum/sesudah) lalu Terapkan. Tombol Terapkan hanya muncul untuk rencana yang baru saja … |
+| 479 | `modules/asset/modals.js` | 8 | Modal HTML dipisah dari app_production.html untuk pemerataan ukuran file. Dipindah ke modules/shared/modals.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK … |
+| 480 | `modules/finance/advisor-risk-register.js` | 267 | modules/finance/advisor-risk-register.js — S3127 (audit penasihat profesional A4 + A5). AdvisorFacts : satu pembaca READ-ONLY yang mengumpulkan fakta lintas-domain (arus kas, cadangan, aset, proteksi, penghasilan, … |
+| 481 | `modules/shared/bundle-load-guard.js` | 38 | modules/shared/bundle-load-guard.js SA1-REKONSTRUKSI (sesi lanjutan) — pengganti inline `onerror="window.__moduleLoadFail('app-bundle-X.min.js')"` yang tadinya terpasang langsung di atribut HTML <script … |
+| 482 | `modules/shared/list-clamp.js` | 100 | _(tidak ada komentar header)_ |
+| 483 | `modules/shared/modal-write.js` | 80 | modules/shared/modal-write.js SA10a (v1568) — pengganti 101 blok inline `<script>document.write(MODAL_ HTML[N]);</script>` yang sebelumnya tersebar di index.html/app_production.html. KENAPA INI ADA: 101 blok itu … |
+| 484 | `modules/shared/segmented-control.js` | 89 | _(tidak ada komentar header)_ |
+| 485 | `modules/shop/shop-professional-audit.js` | 46 | S1931 accumulated professional/SOT audit. Read-only evidence classifier. It NEVER invents historical ledger/COGS data. |
+| 486 | `modules/shop/shop-sot-governance.js` | 252 | S1932-S1940 cumulative Shop Professional/SOT governance. Backward-compatible: legacy fields remain valid; this layer adds evidence, cutover, returns/adjustments/opname, explicit cost policy, finance links and … |
+| 487 | `modules/vehicle/honda-oem-service-mapping.js` | 52 | _(tidak ada komentar header)_ |
+| 488 | `modules/vehicle/maintenance-intelligence-v2-sot.js` | 9 | _(tidak ada komentar header)_ |
+| 489 | `modules/vehicle/service-condition-intelligence-sot.js` | 35 | _(tidak ada komentar header)_ |
+| 490 | `modules/vehicle/service-condition-timeline-sot.js` | 17 | _(tidak ada komentar header)_ |
+| 491 | `modules/vehicle/service-data-reconciliation-s2161.js` | 70 | _(tidak ada komentar header)_ |
+| 492 | `modules/vehicle/service-event-idempotency-sot.js` | 10 | _(tidak ada komentar header)_ |
+| 493 | `modules/vehicle/service-evidence-pack-sot.js` | 7 | _(tidak ada komentar header)_ |
+| 494 | `modules/vehicle/service-history-context-hardening-s2020.js` | 123 | _(tidak ada komentar header)_ |
+| 495 | `modules/vehicle/service-history-evidence-completeness-s2023.js` | 154 | _(tidak ada komentar header)_ |
+| 496 | `modules/vehicle/service-history-evidence-lifecycle-s2022.js` | 122 | _(tidak ada komentar header)_ |
+| 497 | `modules/vehicle/service-history-evidence-provenance-s2024.js` | 112 | _(tidak ada komentar header)_ |
+| 498 | `modules/vehicle/service-history-evidence-s2021.js` | 67 | _(tidak ada komentar header)_ |
+| 499 | `modules/vehicle/service-history-evidence-ux-s2025.js` | 94 | _(tidak ada komentar header)_ |
+| 500 | `modules/vehicle/service-history-final-e2e-s2030.js` | 50 | _(tidak ada komentar header)_ |
+| 501 | `modules/vehicle/service-history-history-reminder-audit-roundtrip-s2028.js` | 59 | _(tidak ada komentar header)_ |
+| 502 | `modules/vehicle/service-history-legacy-multicomponent-reload-s2029.js` | 77 | _(tidak ada komentar header)_ |
+| 503 | `modules/vehicle/service-history-multichecklist-s2019.js` | 151 | _(tidak ada komentar header)_ |
+| 504 | `modules/vehicle/service-history-reminder-component-s2026.js` | 59 | _(tidak ada komentar header)_ |
+| 505 | `modules/vehicle/service-history-reminder-history-roundtrip-s2027.js` | 56 | _(tidak ada komentar header)_ |
+| 506 | `modules/vehicle/service-ingestion-provenance-sot.js` | 10 | _(tidak ada komentar header)_ |
+| 507 | `modules/vehicle/service-legacy-mapping-s2163.js` | 39 | _(tidak ada komentar header)_ |
+| 508 | `modules/vehicle/service-part-compatibility-sot.js` | 10 | _(tidak ada komentar header)_ |
+| 509 | `modules/vehicle/service-post-migration-reconciliation-s2165.js` | 62 | _(tidak ada komentar header)_ |
+| 510 | `modules/vehicle/service-provenance-sot.js` | 27 | _(tidak ada komentar header)_ |
+| 511 | `modules/vehicle/service-reminder-vehicle-scope-s2014.js` | 9 | _(tidak ada komentar header)_ |
+| 512 | `modules/vehicle/service-reminder-vehicle-scope-s2015.js` | 434 | _(tidak ada komentar header)_ |
+| 513 | `modules/vehicle/service-reviewed-mapping-migration-s2164.js` | 53 | _(tidak ada komentar header)_ |
+| 514 | `modules/vehicle/service-roundtrip-sot.js` | 6 | _(tidak ada komentar header)_ |
+| 515 | `modules/vehicle/vehicle-isolation-audit-sot.js` | 9 | _(tidak ada komentar header)_ |
 
 ## 2. Index fungsi/variabel global → file (urut abjad)
 
@@ -889,7 +893,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_canonicalBtn` | `modules/shop/cobek-io.js` |
 | `_canonSubName` | `modules/finance/kategori.js` |
 | `_cardCollapseShouldBeCollapsed` | `modules/shared/modal-navigasi.js` |
-| `_cardCollapseShouldBeCollapsed` | `modules/asset/modal-navigasi.js` |
 | `_cardToken` | `modules/shared/modules-render-b.js` |
 | `_cartEditField` | `modules/shop/cobek-io.js` |
 | `_cash` | `modules/home/renovasi.js` |
@@ -957,9 +960,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_chk` | `modules/business/kasir.js` |
 | `_chk` | `modules/business/tukang-absensi.js` |
 | `_choiceModalAnswer` | `modules/shared/modal-navigasi.js` |
-| `_choiceModalAnswer` | `modules/asset/modal-navigasi.js` |
 | `_choiceStore` | `modules/shared/modal-navigasi.js` |
-| `_choiceStore` | `modules/asset/modal-navigasi.js` |
 | `_chooseRecoverySnapshot` | `modules/shared/features-helpers-global-security.js` |
 | `_chosen` | `modules/shared/features-helpers-global-security.js` |
 | `_ci` | `car-notes.js` |
@@ -967,12 +968,10 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_cicilanFuture` | `modules/finance/transaksi-b.js` |
 | `_cicilanNewTx` | `modules/finance/transaksi-b.js` |
 | `_cleanupSwipeDismissForOverlay` | `modules/shared/modal-navigasi.js` |
-| `_cleanupSwipeDismissForOverlay` | `modules/asset/modal-navigasi.js` |
 | `_clearMarkGuard` | `modules/vehicle/servis-c.js` |
 | `_clearPendingTxDomainLinks` | `modules/shared/modal-navigasi.js` |
 | `_clearPromptModalError` | `modules/shared/modals.js` |
 | `_clearSwipeDismissCloseTimer` | `modules/shared/modal-navigasi.js` |
-| `_clearSwipeDismissCloseTimer` | `modules/asset/modal-navigasi.js` |
 | `_clone` | `modules/vehicle/parts-catalog-database.js` |
 | `_clone` | `modules/vehicle/servis-b.js` |
 | `_cloneDelete` | `modules/vehicle/servis-c.js` |
@@ -987,9 +986,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_condEl` | `modules/vehicle/servis.js` |
 | `_confirmed` | `modules/asset/investasi-list-view.js` |
 | `_confirmModalAnswer` | `modules/shared/modal-navigasi.js` |
-| `_confirmModalAnswer` | `modules/asset/modal-navigasi.js` |
 | `_confirmStore` | `modules/shared/modal-navigasi.js` |
-| `_confirmStore` | `modules/asset/modal-navigasi.js` |
 | `_contentImportFingerprint` | `modules/shared/backup-restore.js` |
 | `_continuityBaseline` | `modules/shared/features-helpers-global-security.js` |
 | `_continuityBuild` | `modules/shared/features-helpers-global-security.js` |
@@ -1114,7 +1111,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_dhoTry` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `_dhSkip` | `data-health-check.js` |
 | `_dialogSelfHeal` | `modules/shared/modal-navigasi.js` |
-| `_dialogSelfHeal` | `modules/asset/modal-navigasi.js` |
 | `_digestSha256Hex` | `modules/shared/keamanan-pin.js` |
 | `_diskonN` | `modules/shop/cobek-tx-cart.js` |
 | `_dk` | `modules/finance/akun.js` |
@@ -1204,15 +1200,10 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_fmtDate` | `modules/shared/local-snapshots.js` |
 | `_fmtSize` | `modules/shared/local-snapshots.js` |
 | `_focusTrapActivate` | `modules/shared/modal-navigasi.js` |
-| `_focusTrapActivate` | `modules/asset/modal-navigasi.js` |
 | `_focusTrapDeactivate` | `modules/shared/modal-navigasi.js` |
-| `_focusTrapDeactivate` | `modules/asset/modal-navigasi.js` |
 | `_focusTrapFocusableEls` | `modules/shared/modal-navigasi.js` |
-| `_focusTrapFocusableEls` | `modules/asset/modal-navigasi.js` |
 | `_focusTrapKeydown` | `modules/shared/modal-navigasi.js` |
-| `_focusTrapKeydown` | `modules/asset/modal-navigasi.js` |
 | `_focusTrapStack` | `modules/shared/modal-navigasi.js` |
-| `_focusTrapStack` | `modules/asset/modal-navigasi.js` |
 | `_forecastNow` | `modules/vehicle/sparepart-servis-b.js` |
 | `_forecastNowISO` | `modules/vehicle/sparepart-servis-b.js` |
 | `_formatFieldNominal` | `modules/shared/profil-pengaturan.js` |
@@ -1334,9 +1325,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_inferIndexFresh` | `modules/vehicle/service-input-catalog.js` |
 | `_inferUncached` | `modules/vehicle/service-input-catalog.js` |
 | `_infoModalAnswer` | `modules/shared/modal-navigasi.js` |
-| `_infoModalAnswer` | `modules/asset/modal-navigasi.js` |
 | `_infoStore` | `modules/shared/modal-navigasi.js` |
-| `_infoStore` | `modules/asset/modal-navigasi.js` |
 | `_infSrc` | `modules/vehicle/service-input-catalog.js` |
 | `_inScope` | `modules/vehicle/servis.js` |
 | `_installActionControlA11y` | `modules/shared/a11y-action-controls.js` |
@@ -1436,6 +1425,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_lapPanelEl` | `modules/shared/modules-render-b.js` |
 | `_lapProjAccFor` | `modules/finance/filter-laporan.js` |
 | `_lapProjAccMemo` | `modules/finance/filter-laporan.js` |
+| `_lapState` | `modules/shop/cobek-order.js` |
 | `_lapT` | `modules/shared/modules-render-b.js` |
 | `_lapTxDateMs` | `modules/finance/filter-laporan.js` |
 | `_lapV` | `modules/shop/cobek-order.js` |
@@ -1513,14 +1503,12 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_MODAL_HISTORY_KEY` | `modules/shared/modal-navigasi.js` |
 | `_modalBak` | `modules/home/renovasi.js` |
 | `_modalEpoch` | `modules/shared/modal-navigasi.js` |
-| `_modalEpoch` | `modules/asset/modal-navigasi.js` |
 | `_modalHistoryClearForPage` | `modules/shared/modal-navigasi.js` |
 | `_modalHistoryConsume` | `modules/shared/modal-navigasi.js` |
 | `_modalHistoryPopInProgress` | `modules/shared/modal-navigasi.js` |
 | `_modalHistoryPush` | `modules/shared/modal-navigasi.js` |
 | `_modalHistoryStack` | `modules/shared/modal-navigasi.js` |
 | `_modalInner` | `modules/shared/modal-navigasi.js` |
-| `_modalInner` | `modules/asset/modal-navigasi.js` |
 | `_MONEY_HINT_IDS` | `modules/shared/profil-pengaturan.js` |
 | `_monthKey` | `modules/vehicle/servis-b.js` |
 | `_monthLabel` | `modules/vehicle/servis-b.js` |
@@ -1585,7 +1573,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_opaSyncOne` | `modules/finance/akun.js` |
 | `_opaTargets` | `modules/finance/akun.js` |
 | `_openDialogOverlay` | `modules/shared/modal-navigasi.js` |
-| `_openDialogOverlay` | `modules/asset/modal-navigasi.js` |
 | `_openOverlays` | `modules/shared/modal-navigasi.js` |
 | `_openPreorderQty` | `modules/shop/cobek-etalase.js` |
 | `_OPT_CUE` | `modules/shared/scan-ocr.js` |
@@ -1664,12 +1651,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_pinLockStateCacheAt` | `modules/shared/keamanan-pin.js` |
 | `_pinLockTimer` | `modules/shared/keamanan-pin.js` |
 | `_pinPromptAnswer` | `modules/shared/modal-navigasi.js` |
-| `_pinPromptAnswer` | `modules/asset/modal-navigasi.js` |
 | `_pinPromptEnter` | `modules/shared/modals.js` |
 | `_pinPromptStore` | `modules/shared/modal-navigasi.js` |
-| `_pinPromptStore` | `modules/asset/modal-navigasi.js` |
 | `_pinPromptSubmit` | `modules/shared/modal-navigasi.js` |
-| `_pinPromptSubmit` | `modules/asset/modal-navigasi.js` |
 | `_pinWrongFeedback` | `modules/shared/keamanan-pin.js` |
 | `_piutangUtangFilterTimer` | `modules/finance/piutang-utang.js` |
 | `_pl` | `data-health-check.js` |
@@ -1726,18 +1710,14 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_proModalEditSnapshot` | `modules/shared/modal-navigasi.js` |
 | `_proModalSnapshot` | `modules/shared/modal-navigasi.js` |
 | `_promptModalAnswer` | `modules/shared/modal-navigasi.js` |
-| `_promptModalAnswer` | `modules/asset/modal-navigasi.js` |
 | `_promptModalEnter` | `modules/shared/modals.js` |
 | `_promptModalSubmit` | `modules/shared/modal-navigasi.js` |
-| `_promptModalSubmit` | `modules/asset/modal-navigasi.js` |
 | `_promptStore` | `modules/shared/modal-navigasi.js` |
-| `_promptStore` | `modules/asset/modal-navigasi.js` |
 | `_pRowsArr` | `modules/finance/piutang-utang.js` |
 | `_pyTargetBulananOnBlur` | `modules/shared/modals.js` |
 | `_pz` | `modules/finance/edukasi-dana.js` |
 | `_q` | `modules/shop/cobek-order.js` |
 | `_queueDialog` | `modules/shared/modal-navigasi.js` |
-| `_queueDialog` | `modules/asset/modal-navigasi.js` |
 | `_raw` | `modules/asset/investasi-view.js` |
 | `_rawAmt` | `modules/finance/titipan-sync.js` |
 | `_rawProductDiscount` | `modules/shop/cobek-order.js` |
@@ -1817,7 +1797,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_repSnap` | `self-test.js` |
 | `_resolveCatalog` | `modules/vehicle/parts-catalog-database.js` |
 | `_resolveDialog` | `modules/shared/modal-navigasi.js` |
-| `_resolveDialog` | `modules/asset/modal-navigasi.js` |
 | `_resolveServisCategoryId` | `modules/finance/tx-servis.js` |
 | `_restCount` | `modules/vehicle/servis-b.js` |
 | `_restoreAtomicCommitted` | `modules/shared/backup-restore.js` |
@@ -2012,7 +1991,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_shopFeatureBuildSuffix` | `modules/shared/feature-lazy-loader.js` |
 | `_shopFeatureLoaded` | `modules/shared/feature-lazy-loader.js` |
 | `_shopFeatureLoadPromise` | `modules/shared/feature-lazy-loader.js` |
-| `_shopHero` | `modules/shop/cobek-io.js` |
 | `_shopHistorySearchTimer` | `modules/shop/cobek-io.js` |
 | `_shopPage` | `modules/shop/cobek-io.js` |
 | `_shopPdfImportFeatureLoadPromise` | `modules/shared/feature-lazy-loader.js` |
@@ -2096,7 +2074,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_srFmtRp` | `modules/self-reward/self-reward-view.js` |
 | `_stableImportKey` | `modules/shared/backup-restore.js` |
 | `_stacked` | `modules/shared/modal-navigasi.js` |
-| `_stacked` | `modules/asset/modal-navigasi.js` |
 | `_staleRenderError` | `modules/shared/modal-navigasi.js` |
 | `_start` | `modules/shared/a11y-enhancer.js` |
 | `_startPageObserver` | `modules/dashboard-hub/dashboard-insight-dedup.js` |
@@ -2125,12 +2102,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_svc` | `modules/finance/transaksi-b.js` |
 | `_svcMsg` | `modules/finance/transaksi-b.js` |
 | `_swipeDismissCleanupByHandle` | `modules/shared/modal-navigasi.js` |
-| `_swipeDismissCleanupByHandle` | `modules/asset/modal-navigasi.js` |
 | `_swipeDismissCloseTimers` | `modules/shared/modal-navigasi.js` |
-| `_swipeDismissCloseTimers` | `modules/asset/modal-navigasi.js` |
 | `_syncFoldAutoOpen` | `modules/shared/modal-navigasi.js` |
 | `_syncNavVisibilityForModals` | `modules/shared/modal-navigasi.js` |
-| `_syncNavVisibilityForModals` | `modules/asset/modal-navigasi.js` |
 | `_syncOn` | `modules/finance/piutang-utang.js` |
 | `_syncServisUsedPartFromPurchase` | `modules/finance/tx-servis.js` |
 | `_syncVehNilaiWrap` | `modules/vehicle/vehicle-core.js` |
@@ -2160,21 +2134,14 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `_tkUpahJamBaruOnBlur` | `modules/shared/modals.js` |
 | `_tn` | `modules/shared/backup-restore.js` |
 | `_TOAST_GAP_MS` | `modules/shared/format-tema.js` |
-| `_TOAST_GAP_MS` | `modules/asset/format-tema.js` |
 | `_TOAST_ICO` | `modules/shared/format-tema.js` |
 | `_TOAST_QUEUE_MAX` | `modules/shared/format-tema.js` |
-| `_TOAST_QUEUE_MAX` | `modules/asset/format-tema.js` |
 | `_toastGapTimer` | `modules/shared/format-tema.js` |
-| `_toastGapTimer` | `modules/asset/format-tema.js` |
 | `_toastHideTimer` | `modules/shared/format-tema.js` |
-| `_toastHideTimer` | `modules/asset/format-tema.js` |
 | `_toastQueue` | `modules/shared/format-tema.js` |
-| `_toastQueue` | `modules/asset/format-tema.js` |
 | `_toastSetMsg` | `modules/shared/format-tema.js` |
 | `_toastShowing` | `modules/shared/format-tema.js` |
-| `_toastShowing` | `modules/asset/format-tema.js` |
 | `_toastShowNext` | `modules/shared/format-tema.js` |
-| `_toastShowNext` | `modules/asset/format-tema.js` |
 | `_toastSuppressed` | `modules/shared/format-tema.js` |
 | `_tok` | `modules/business/tukang-absensi.js` |
 | `_top` | `modules/vehicle/sparepart-servis.js` |
@@ -2396,6 +2363,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `a` | `modules/finance/finance-category-sot.js` |
 | `a` | `modules/finance/debt-cash-sync.js` |
 | `a` | `modules/shop/preorder.js` |
+| `a` | `modules/shop/shop-p0.js` |
+| `a` | `modules/shop/shop-p2.js` |
 | `a` | `modules/finance/renov-modal-ui.js` |
 | `a` | `modules/vehicle/stock-command-sot.js` |
 | `a` | `modules/dashboard-hub/dashboard-hub-overview.js` |
@@ -2496,7 +2465,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `accOpts` | `modules/finance/cashflow-projection-presenter.js` |
 | `account` | `modules/vehicle/vehicle-core.js` |
 | `account` | `modules/shop/business-flow-presenter-inventory.js` |
+| `account` | `modules/shop/shop-p2.js` |
 | `account` | `modules/finance/dana-titipan-owner-movement-api.js` |
+| `AccountAssetCanonicalWriter` | `modules/asset/account-asset-canonical-writer.js` |
 | `accountById` | `modules/finance/titipan-reconcile.js` |
 | `accountCheck` | `modules/finance/renov-modal-flow.js` |
 | `accountEl` | `modules/shop/business-flow-presenter-inventory.js` |
@@ -2610,14 +2581,12 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `active` | `modules/finance/dana-titipan-owner-movement-api.js` |
 | `active` | `modules/finance/dana-titipan-owner-movement-ui.js` |
 | `active` | `modules/shop/purchase-compare-engine.js` |
-| `active` | `modules/asset/modal-navigasi.js` |
 | `active` | `modules/shared/segmented-control.js` |
 | `activeBill` | `modules/shared/modules-render.js` |
 | `activeBillDebtIds` | `modules/finance/piutang-utang-reminder.js` |
 | `activeBillEntries` | `modules/shared/modules-render.js` |
 | `activeBillIds` | `modules/finance/piutang-utang-reminder.js` |
 | `activeBtn` | `modules/shared/modal-navigasi.js` |
-| `activeBtn` | `modules/asset/modal-navigasi.js` |
 | `activeChip` | `modules/vehicle/vehicle-core.js` |
 | `activeContext` | `modules/vehicle/part-crud-s2041.js` |
 | `activeEl` | `modules/finance/worthit.js` |
@@ -2886,6 +2855,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `all` | `modules/finance/dana-titipan-commitment-return-api.js` |
 | `all` | `modules/vehicle/ride-storage.js` |
 | `all` | `modules/shop/preorder.js` |
+| `all` | `modules/shop/shop-p1.js` |
 | `all` | `modules/finance/dana-titipan-owner-movement-ui.js` |
 | `all` | `modules/shop/purchase-compare-engine.js` |
 | `all` | `modules/vehicle/service-reminder-vehicle-scope-s2015.js` |
@@ -3040,6 +3010,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `anchor` | `modules/vehicle/sparepart-servis.js` |
 | `anchor` | `modules/vehicle/servis.js` |
 | `anchor` | `lifeos/lifeos-nav.js` |
+| `anchor` | `modules/shop/shop-p0.js` |
+| `anchor` | `modules/shop/shop-p1.js` |
+| `anchor` | `modules/shop/shop-p2.js` |
 | `anchor` | `modules/finance/renov-modal-ui.js` |
 | `anchor` | `modules/vehicle/part-crud-s2041.js` |
 | `anchorDate` | `modules/finance/tx-bbm.js` |
@@ -3057,7 +3030,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `any` | `modules/shared/a11y-action-controls.js` |
 | `anyMatch` | `modules/vehicle/sparepart-servis-b.js` |
 | `anyOpen` | `modules/shared/modal-navigasi.js` |
-| `anyOpen` | `modules/asset/modal-navigasi.js` |
 | `anyPiutangSynced` | `modules/finance/tagihan-kalender.js` |
 | `anyValid` | `modules/finance/pajak-pbb-zakat.js` |
 | `anyValid` | `modules/vehicle/fuel-price-ref.js` |
@@ -3164,17 +3136,14 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `applyBtn` | `modules/vehicle/fuel-price-ref.js` |
 | `applyBundleLinkedStock` | `modules/shop/cobek-tx-cart.js` |
 | `applyCardCollapsePrefs` | `modules/shared/modal-navigasi.js` |
-| `applyCardCollapsePrefs` | `modules/asset/modal-navigasi.js` |
 | `applyDashHubMainGridDefaultCollapse` | `modules/shared/features-helpers-global-security.js` |
 | `applyDefaultFuelJenisToSelect` | `modules/finance/tx-bbm.js` |
 | `applyEffectiveTheme` | `modules/shared/format-tema.js` |
-| `applyEffectiveTheme` | `modules/asset/format-tema.js` |
 | `applyEmergencyFundSuggestBadge` | `modules/finance/tx-target.js` |
 | `applyFuelJenisBackfill` | `modules/finance/tx-bbm.js` |
 | `applying` | `modules/shared/list-clamp.js` |
 | `applyLastAccForCat` | `modules/finance/transaksi.js` |
 | `applyOneCardCollapsePref` | `modules/shared/modal-navigasi.js` |
-| `applyOneCardCollapsePref` | `modules/asset/modal-navigasi.js` |
 | `applyPriceRekoWidgetOne` | `modules/shop/cobek-io.js` |
 | `applyQuickScan` | `modules/shared/scan-ocr.js` |
 | `applyRenovBillPayment` | `modules/finance/tx-renov.js` |
@@ -3322,7 +3291,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `askConfirm` | `chat-action-handlers.js` |
 | `askConfirm` | `modules/shared/modal-navigasi.js` |
 | `askConfirm` | `modules/shared/self-test-cases-b.js` |
-| `askConfirm` | `modules/asset/modal-navigasi.js` |
 | `aSparse` | `modules/shared/features-helpers-global-security.js` |
 | `assertChecklistDoesNotOverride` | `modules/vehicle/service-interval-policy.js` |
 | `asset` | `modules/shared/modules-calc.js` |
@@ -3463,6 +3431,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `avg` | `modules/finance/worthit.js` |
 | `avg` | `modules/vehicle/sparepart-servis.js` |
 | `avg` | `modules/vehicle/vehicle-intelligence.js` |
+| `avg` | `modules/shop/shop-p0.js` |
 | `avg` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `avgAbsPctError` | `modules/finance/cash-projection.js` |
 | `avgAmount` | `modules/finance/financial-audit-engine.js` |
@@ -3542,6 +3511,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `b` | `modules/finance/debt-cash-sync.js` |
 | `b` | `modules/finance/bill-debt-piutang-reconciler.js` |
 | `b` | `modules/shared/a11y-tabs-worthit.js` |
+| `b` | `modules/shop/shop-ui.js` |
 | `b` | `modules/vehicle/part-crud-s2041.js` |
 | `b` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `b` | `modules/shared/boot-early.js` |
@@ -3800,6 +3770,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `before` | `modules/finance/titipan-reconcile.js` |
 | `before` | `modules/finance/titipan-expense-ui.js` |
 | `before` | `modules/finance/finance-tx-sot.js` |
+| `before` | `modules/shop/shop-p1.js` |
 | `before` | `modules/finance/renov-modal-flow.js` |
 | `before` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
 | `before` | `modules/vehicle/stock-command-sot.js` |
@@ -4059,9 +4030,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `body` | `modules/finance/dana-kelolaan-presenter.js` |
 | `body` | `modules/vehicle/ride-map.js` |
 | `body` | `modules/finance/debt-ledger.js` |
+| `body` | `modules/shop/shop-p2.js` |
 | `body` | `modules/shared/feature-lazy-loader.js` |
 | `body` | `modules/shop/purchase-compare-ui.js` |
-| `body` | `modules/asset/modal-navigasi.js` |
 | `bodyEl` | `modules/home/refleksi-selfcare.js` |
 | `bodyEl` | `modules/shop/business-intelligence-presenter.js` |
 | `bodyHtml` | `modules/asset/aset-reports.js` |
@@ -4130,6 +4101,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `box` | `modules/asset/investasi-view.js` |
 | `box` | `modules/asset/investasi-list-view.js` |
 | `box` | `modules/shop/delivery-plan-ui.js` |
+| `box` | `modules/shop/shop-p0.js` |
 | `box` | `modules/shared/local-snapshots.js` |
 | `box` | `modules/finance/renov-modal-ui.js` |
 | `box` | `modules/asset/investasi-price-view.js` |
@@ -4213,9 +4185,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `btn` | `modules/asset/investasi-tx-view.js` |
 | `btn` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `btn` | `modules/finance/dana-titipan-portfolio-render-b.js` |
+| `btn` | `modules/shop/shop-p0.js` |
 | `btn` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `btn` | `modules/asset/investasi-price-view.js` |
-| `btn` | `modules/asset/format-tema.js` |
 | `btn` | `modules/shared/list-clamp.js` |
 | `btnBayar` | `modules/finance/tagihan-kalender.js` |
 | `btnBelum` | `modules/finance/tx-renov.js` |
@@ -4464,6 +4436,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `c` | `modules/finance/debt-ledger.js` |
 | `c` | `modules/finance/debt-cash-sync.js` |
 | `c` | `modules/shop/preorder.js` |
+| `c` | `modules/shop/shop-p0.js` |
+| `c` | `modules/shop/shop-p2.js` |
 | `c` | `modules/shared/feature-lazy-loader.js` |
 | `c` | `modules/finance/renov-modal-flow.js` |
 | `c` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
@@ -4500,13 +4474,13 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `cagrSum` | `modules/asset/investasi.js` |
 | `cagrWeight` | `modules/asset/investasi.js` |
 | `cair` | `modules/finance/worthit.js` |
+| `cair` | `modules/shop/shop-p1.js` |
 | `cakup` | `ai-chat.js` |
 | `calc` | `modules/asset/aset-owners.js` |
 | `calc` | `modules/shared/modal-navigasi.js` |
 | `calc` | `modules/finance/akun.js` |
 | `calc` | `modules/asset/investasi-view.js` |
 | `calc` | `modules/finance/renov-modal-flow.js` |
-| `calc` | `modules/asset/modal-navigasi.js` |
 | `calcBackspace` | `modules/shared/kalkulator-input.js` |
 | `calcCicilanPerBulanFromTotal` | `modules/finance/cicilan.js` |
 | `calcCicilanTotalFromPerBulan` | `modules/finance/cicilan.js` |
@@ -4691,10 +4665,12 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `card` | `modules/finance/dana-kelolaan-presenter.js` |
 | `card` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `card` | `modules/finance/dana-titipan-portfolio-render-b.js` |
+| `card` | `modules/shop/shop-p0.js` |
+| `card` | `modules/shop/shop-p1.js` |
+| `card` | `modules/shop/shop-p2.js` |
 | `card` | `modules/finance/renov-modal-ui.js` |
 | `card` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `CARD_COLLAPSE_DEFAULT_CLOSED` | `modules/shared/modal-navigasi.js` |
-| `CARD_COLLAPSE_DEFAULT_CLOSED` | `modules/asset/modal-navigasi.js` |
 | `CARD_NAV_TARGET` | `modules/shop/trip-presenter.js` |
 | `CARD_NAV_TARGETS` | `modules/shop/business-flow-presenter.js` |
 | `cardDef` | `modules/shared/modules-render-b.js` |
@@ -4746,6 +4722,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `cash` | `modules/finance/transaksi-b.js` |
 | `cash` | `modules/asset/asset-portfolio-api.js` |
 | `cash` | `modules/finance/debt-cash-sync.js` |
+| `cash` | `modules/shop/shop-p2.js` |
 | `cashAfterWithholding` | `modules/shop/profit-engine.js` |
 | `cashBalance` | `modules/finance/cashflow-projection-api.js` |
 | `cashBudget` | `modules/finance/financial-risk-dashboard-api.js` |
@@ -5083,6 +5060,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `ch` | `modules/shared/backup-restore.js` |
 | `ch` | `sheets-schema.js` |
 | `ch` | `modules/finance/debt-cash-sync.js` |
+| `ch` | `modules/shop/shop-p0.js` |
+| `ch` | `modules/shop/shop-p1.js` |
+| `ch` | `modules/shop/shop-p2.js` |
 | `change` | `modules/business/kasir.js` |
 | `changeAbsensiWeek` | `modules/business/gaji-calc.js` |
 | `changeBillStatMonth` | `modules/finance/tagihan-kalender.js` |
@@ -5219,7 +5199,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `chev` | `car-notes.js` |
 | `chev` | `modules/shared/features-helpers-global-security.js` |
 | `chev` | `modules/shared/modal-navigasi.js` |
-| `chev` | `modules/asset/modal-navigasi.js` |
 | `chevEl` | `modules/dashboard-hub/dashboard-hub.js` |
 | `chevron` | `modules/shared/modules-render.js` |
 | `chg` | `modules/asset/investasi-list-view.js` |
@@ -5256,13 +5235,11 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `choiceIdx` | `lifeos/ui/life-objects.js` |
 | `choiceIdx` | `lifeos/ui/plugins.js` |
 | `choiceM` | `modules/shared/modal-navigasi.js` |
-| `choiceM` | `modules/asset/modal-navigasi.js` |
 | `choices` | `modules/shared/owner-registry-settings-ui.js` |
 | `choices` | `modules/shared/modal-navigasi.js` |
 | `choices` | `modules/finance/akun.js` |
 | `choices` | `modules/vehicle/servis-checklist.js` |
 | `choices` | `modules/vehicle/servis-c.js` |
-| `choices` | `modules/asset/modal-navigasi.js` |
 | `chosen` | `modules/shared/scan-ocr-b.js` |
 | `chosen` | `modules/vehicle/sparepart-servis.js` |
 | `chosen` | `modules/vehicle/fuel-fleet-selector.js` |
@@ -5356,7 +5333,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `cleaned` | `modules/ai/kategorisasi-ai.js` |
 | `cleaned` | `economic-intelligence/adapters/macro-data-adapter.js` |
 | `cleanup` | `modules/shared/modal-navigasi.js` |
-| `cleanup` | `modules/asset/modal-navigasi.js` |
 | `cleanup` | `modules/vehicle/service-reminder-vehicle-scope-s2015.js` |
 | `clear` | `modules/vehicle/service-session-recovery-s2050.js` |
 | `clear` | `modules/cross/unified-briefing-presenter.js` |
@@ -5396,10 +5372,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `closeCalc` | `modules/shared/kalkulator-input.js` |
 | `closed` | `modules/finance/finance-cross-entity-atomic.js` |
 | `closeModal` | `modules/shared/modal-navigasi.js` |
-| `closeModal` | `modules/asset/modal-navigasi.js` |
 | `closeNavFabFallback` | `modules/shared/action-wrappers.js` |
 | `closeQS` | `modules/shared/modal-navigasi.js` |
-| `closeQS` | `modules/asset/modal-navigasi.js` |
 | `closes` | `modules/finance/debt-cash-sync.js` |
 | `cls` | `modules/shared/modules-render.js` |
 | `cls` | `modules/asset/aset.js` |
@@ -5505,6 +5479,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `codes` | `modules/vehicle/sparepart-ocr-parser.js` |
 | `CODES` | `modules/vehicle/service-history-reminder-reconciliation-sot.js` |
 | `cogs` | `modules/shop/profit-engine.js` |
+| `cogsBack` | `modules/shop/shop-p2.js` |
 | `col` | `modules/shared/modules-render.js` |
 | `col` | `modules/shared/modules-render-b.js` |
 | `col` | `modules/shared/modules-calc.js` |
@@ -5514,7 +5489,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `col` | `modules/vehicle/fuel-trend-dashboard.js` |
 | `colFor` | `modules/shared/modules-calc.js` |
 | `collapsed` | `modules/shared/modal-navigasi.js` |
-| `collapsed` | `modules/asset/modal-navigasi.js` |
 | `collapseKey` | `modules/dashboard-hub/dashboard-hub.js` |
 | `collapsible` | `modules/vehicle/part-crud-s2041.js` |
 | `collarCx` | `car-notes.js` |
@@ -5749,7 +5723,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `confirmFuelLiterCostMismatch` | `modules/finance/tx-bbm.js` |
 | `confirmFuelSegmentAnomaly` | `modules/finance/tx-bbm.js` |
 | `confirmM` | `modules/shared/modal-navigasi.js` |
-| `confirmM` | `modules/asset/modal-navigasi.js` |
 | `confirmMonthlyGaji` | `modules/business/gaji-bulanan.js` |
 | `confirmMsg` | `modules/finance/akun.js` |
 | `confirmMsg` | `modules/finance/tagihan-kalender.js` |
@@ -5823,6 +5796,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `cost` | `modules/finance/dana-kelolaan.js` |
 | `cost` | `modules/finance/titipan-reconcile.js` |
 | `cost` | `modules/finance/dana-titipan-aggregation-api.js` |
+| `cost` | `modules/shop/shop-p0.js` |
 | `cost` | `modules/shop/shop-sot-governance.js` |
 | `costAlready` | `modules/shop/business-flow-presenter-inventory.js` |
 | `costBasis` | `modules/shop/profit-engine.js` |
@@ -5991,7 +5965,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `cur` | `modules/home/renovasi.js` |
 | `cur` | `modules/shop/purchase-compare-engine.js` |
 | `cur` | `modules/shop/purchase-reassign-engine.js` |
-| `cur` | `modules/asset/modal-navigasi.js` |
 | `cur` | `modules/shared/bundle-load-guard.js` |
 | `cur` | `modules/shared/modal-write.js` |
 | `cur2` | `modules/finance/tx-stok-sparepart.js` |
@@ -6220,6 +6193,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `d` | `modules/finance/finance-cross-entity-atomic.js` |
 | `d` | `modules/finance/debt-cash-sync.js` |
 | `d` | `modules/finance/bill-debt-piutang-reconciler.js` |
+| `d` | `modules/shop/shop-p2.js` |
 | `d` | `modules/shared/local-snapshots.js` |
 | `d` | `modules/finance/polis-proteksi.js` |
 | `d` | `modules/vehicle/service-category-restore-reconciler-s2451.js` |
@@ -6452,6 +6426,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `days` | `modules/vehicle/fuel-card.js` |
 | `days` | `modules/vehicle/fuel-cost-analytics.js` |
 | `days` | `modules/asset/investasi.js` |
+| `days` | `modules/shop/shop-p2.js` |
 | `days` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `days` | `modules/business/sewakios.js` |
 | `daysInMonth` | `modules/shared/modules-render.js` |
@@ -6694,6 +6669,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `delta` | `modules/shop/purchase-engine.js` |
 | `delta` | `modules/shop/shop-inventory-ledger.js` |
 | `delta` | `modules/vehicle/ride-activity-metrics.js` |
+| `delta` | `modules/shop/shop-p2.js` |
 | `delta` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `deltaColor` | `modules/shop/business-flow-presenter-inventory.js` |
 | `deltaHtml` | `modules/shared/modules-calc.js` |
@@ -6809,6 +6785,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `disabled` | `modules/shop/business-flow-presenter-inventory.js` |
 | `disablePinFlow` | `modules/shared/keamanan-pin.js` |
 | `disc` | `modules/logistics/logistics-engine.js` |
+| `disc` | `modules/shop/shop-p0.js` |
+| `disc` | `modules/shop/shop-p2.js` |
 | `discount` | `modules/ai/ai-service.js` |
 | `discount` | `modules/shop/profit-engine.js` |
 | `discount` | `modules/shop/purchase-compare-engine.js` |
@@ -6827,7 +6805,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `diskonTipis` | `modules/shared/self-test-cases-b.js` |
 | `diskonValid` | `modules/finance/worthit.js` |
 | `dismissAllToasts` | `modules/shared/format-tema.js` |
-| `dismissAllToasts` | `modules/asset/format-tema.js` |
 | `dismissed` | `modules/shared/modules-calc.js` |
 | `dismissed` | `modules/business/payroll-absensi.js` |
 | `dismissed` | `ai-chat.js` |
@@ -6845,6 +6822,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `dk` | `car-notes.js` |
 | `dk` | `modules/vehicle/shop-katalog-dinamis-presenter.js` |
 | `dl` | `modules/business/kasir.js` |
+| `dl` | `modules/shop/shop-ui.js` |
 | `dl` | `modules/home/renovasi.js` |
 | `dLabel` | `modules/shared/modules-render.js` |
 | `dLabel` | `modules/business/payroll-absensi.js` |
@@ -6875,7 +6853,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `done` | `modules/finance/financial-risk-dashboard-api.js` |
 | `done` | `modules/shop/preorder.js` |
 | `done` | `modules/shared/boot-early.js` |
-| `done` | `modules/asset/modal-navigasi.js` |
 | `doneText` | `modules/shared/backup-history-presenter.js` |
 | `doneToday` | `lifeos/adapters/today-adapter.js` |
 | `dOrigTx` | `modules/finance/piutang-utang.js` |
@@ -6968,6 +6945,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `due` | `modules/self-reward/self-reward-engine.js` |
 | `due` | `modules/self-reward/self-reward-ai-widget.js` |
 | `due` | `lifeos/adapters/today-adapter.js` |
+| `due` | `modules/shop/shop-p1.js` |
 | `due` | `modules/vehicle/service-legacy-maintenance.js` |
 | `due` | `modules/finance/finance-allocation-api.js` |
 | `due` | `modules/business/sewakios.js` |
@@ -7050,7 +7028,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `durText` | `modules/finance/piutang-utang.js` |
 | `dv` | `modules/shared/keamanan-pin.js` |
 | `dy` | `modules/shared/modal-navigasi.js` |
-| `dy` | `modules/asset/modal-navigasi.js` |
 | `DYNAMIC_KEY` | `modules/vehicle/parts-catalog-database.js` |
 | `DYNAMIC_MOUNT_IDS` | `modules/shared/self-test-cases-b.js` |
 | `e` | `modules/shared/owner-registry.js` |
@@ -7314,6 +7291,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `el` | `modules/shared/a11y-pressed-state.js` |
 | `el` | `modules/shared/a11y-pressed-native.js` |
 | `el` | `modules/shop/preorder.js` |
+| `el` | `modules/shop/shop-p0.js` |
 | `el` | `modules/shared/a11y-enhancer.js` |
 | `el` | `modules/shared/feature-lazy-loader.js` |
 | `el` | `modules/finance/renov-modal-ui.js` |
@@ -7324,7 +7302,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `el` | `modules/business/sewakios.js` |
 | `el` | `modules/shop/business-intelligence-presenter.js` |
 | `el` | `modules/shop/purchase-compare-ui.js` |
-| `el` | `modules/asset/modal-navigasi.js` |
 | `el` | `modules/shared/bundle-load-guard.js` |
 | `el` | `modules/shared/list-clamp.js` |
 | `elapsed` | `modules/shared/modules-render.js` |
@@ -7400,7 +7377,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `emptyText` | `modules/vehicle/servis-b.js` |
 | `enablePinFlow` | `modules/shared/keamanan-pin.js` |
 | `enableSwipeToDismiss` | `modules/shared/modal-navigasi.js` |
-| `enableSwipeToDismiss` | `modules/asset/modal-navigasi.js` |
 | `enc` | `modules/shared/keamanan-pin.js` |
 | `enc` | `modules/home/refleksi-selfcare.js` |
 | `enc` | `modules/shared/self-test-cases-b.js` |
@@ -7492,7 +7468,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `entry` | `modules/shop/shop-inventory-ledger.js` |
 | `entry` | `modules/vehicle/stock-command-sot.js` |
 | `entry` | `modules/vehicle/servis-c.js` |
-| `entry` | `modules/asset/modal-navigasi.js` |
 | `entry` | `modules/shop/shop-sot-governance.js` |
 | `eom` | `modules/finance/cash-projection.js` |
 | `eomEff` | `modules/finance/cash-projection.js` |
@@ -7507,7 +7482,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `err` | `modules/vehicle/sparepart-scanner.js` |
 | `err` | `modules/vehicle/ride-storage.js` |
 | `err` | `modules/finance/dana-titipan-owner-movement-ui.js` |
-| `err` | `modules/asset/modal-navigasi.js` |
 | `errCount` | `data-health-check.js` |
 | `errEl` | `modules/vehicle/fuel-tank-profile-ui.js` |
 | `errMsg` | `modules/shop/cobek-order.js` |
@@ -7869,6 +7843,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `f` | `modules/logistics/logistics-service.js` |
 | `f` | `modules/shop/business-flow-presenter.js` |
 | `f` | `modules/shared/a11y-action-controls.js` |
+| `f` | `modules/shop/shop-p0.js` |
 | `f` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `f` | `modules/asset/investasi-price-feed.js` |
 | `f` | `modules/asset/investasi-price-view.js` |
@@ -7924,10 +7899,13 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `featV` | `diagnostik-versi.js` |
 | `fee` | `modules/asset/investasi.js` |
 | `fee` | `modules/asset/investasi-tx-view.js` |
+| `fee` | `modules/shop/shop-p2.js` |
 | `feeAmount` | `modules/shop/purchase-compare-engine.js` |
 | `feeEl` | `modules/asset/investasi-tx-view.js` |
 | `feePercent` | `modules/shop/purchase-compare-engine.js` |
 | `fees` | `modules/asset/investasi-list-view.js` |
+| `feeTotal` | `modules/shop/shop-p0.js` |
+| `feeTxId` | `modules/shop/shop-p1.js` |
 | `feeType` | `modules/shop/purchase-compare-engine.js` |
 | `fenced` | `modules/shared/self-test-cases-a.js` |
 | `fetch` | `self-test.js` |
@@ -8132,7 +8110,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `finish` | `modules/shared/modal-navigasi.js` |
 | `finish` | `modules/vehicle/sparepart-scanner.js` |
 | `finish` | `modules/vehicle/servis.js` |
-| `finish` | `modules/asset/modal-navigasi.js` |
 | `finishOnboard` | `modules/shared/onboarding.js` |
 | `finite` | `modules/vehicle/service-condition-intelligence-sot.js` |
 | `FINRISK_BATAS` | `modules/finance/financial-risk-dashboard-presenter.js` |
@@ -8167,7 +8144,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `first` | `modules/vehicle/ride-activity-metrics.js` |
 | `first` | `modules/finance/debt-cash-sync.js` |
 | `first` | `modules/vehicle/part-crud-s2041.js` |
-| `first` | `modules/asset/modal-navigasi.js` |
 | `first` | `modules/shared/modal-write.js` |
 | `first` | `modules/vehicle/service-condition-intelligence-sot.js` |
 | `firstCatalogRef` | `modules/vehicle/servis.js` |
@@ -8225,15 +8201,12 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `fmt` | `modules/vehicle/fuel-intelligence-ui.js` |
 | `fmt` | `modules/ai/ai-decision-engine.js` |
 | `fmt` | `modules/finance/dana-titipan-owner-movement-ui.js` |
-| `fmt` | `modules/asset/format-tema.js` |
 | `fmtBytes` | `modules/shared/data-archive.js` |
 | `fmtD` | `modules/shared/modules-render.js` |
 | `fmtDateID` | `modules/vehicle/vehicle-core.js` |
 | `fmtFn` | `modules/shared/ghost-asset-cleanup-ui.js` |
 | `fmtFull` | `modules/shared/format-tema.js` |
-| `fmtFull` | `modules/asset/format-tema.js` |
 | `fmtFullSigned` | `modules/shared/format-tema.js` |
-| `fmtFullSigned` | `modules/asset/format-tema.js` |
 | `fmtIDR` | `economic-intelligence/rules/rule-definitions.js` |
 | `fmtM` | `modules/shared/modules-render.js` |
 | `fmtMs` | `ai-chat.js` |
@@ -8250,7 +8223,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `fname` | `modules/vehicle/fuel-compare.js` |
 | `fnNames` | `self-test.js` |
 | `focusables` | `modules/shared/modal-navigasi.js` |
-| `focusables` | `modules/asset/modal-navigasi.js` |
 | `fold` | `modules/shared/pwa-ux-performance.js` |
 | `foldFilters` | `modules/shared/pwa-ux-performance.js` |
 | `foldHints` | `modules/shared/pwa-ux-performance.js` |
@@ -8408,6 +8380,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `full` | `modules/shared/scan-ocr.js` |
 | `full` | `modules/finance/tx-bbm.js` |
 | `full` | `modules/vehicle/vehicle-core.js` |
+| `full` | `modules/shop/shop-p2.js` |
 | `fullDate` | `modules/finance/tx-bbm.js` |
 | `fullFills` | `ai-chat.js` |
 | `fullHtml` | `modules/cross/unified-briefing-presenter.js` |
@@ -8449,6 +8422,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `g` | `modules/finance/retirement-planner-api.js` |
 | `g` | `modules/finance/financial-risk-dashboard-api.js` |
 | `g` | `modules/dashboard-hub/dashboard-hub.js` |
+| `g` | `modules/shop/shop-p2.js` |
 | `g` | `modules/vehicle/part-crud-s2041.js` |
 | `g` | `modules/asset/investasi-price-feed.js` |
 | `g` | `modules/shop/purchase-reassign-ui.js` |
@@ -8727,6 +8701,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `gridEl` | `modules/shared/modules-render.js` |
 | `gridEl` | `modules/business/payroll-absensi.js` |
 | `gross` | `modules/asset/investasi.js` |
+| `gross` | `modules/shop/shop-p0.js` |
+| `gross` | `modules/shop/shop-p1.js` |
+| `gross` | `modules/shop/shop-p2.js` |
 | `gross` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `grossProfit` | `modules/shop/profit-engine.js` |
 | `grossSales` | `modules/shop/profit-engine.js` |
@@ -8739,6 +8716,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `group` | `modules/vehicle/service-history-multicategory-sync-s2037.js` |
 | `group` | `modules/vehicle/service-history-bulk-identity-editor.js` |
 | `group` | `modules/finance/financial-audit-engine.js` |
+| `group` | `modules/shop/shop-p0.js` |
 | `group` | `modules/vehicle/part-crud-s2041.js` |
 | `group` | `modules/asset/investasi-price-feed.js` |
 | `group` | `modules/vehicle/service-history-context-hardening-s2020.js` |
@@ -8850,7 +8828,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `h` | `modules/asset/investasi-price-feed.js` |
 | `h` | `modules/asset/investasi-price-view.js` |
 | `h` | `modules/home/renovasi.js` |
-| `h` | `modules/asset/format-tema.js` |
 | `H` | `modules/business/kasir.js` |
 | `H` | `modules/shared/keamanan-pin.js` |
 | `h30Html` | `modules/shared/modules-render.js` |
@@ -8868,7 +8845,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `hak` | `modules/finance/dana-titipan-commitment-return-api.js` |
 | `handle` | `modules/shared/modal-navigasi.js` |
 | `handle` | `modules/ai/ai-service.js` |
-| `handle` | `modules/asset/modal-navigasi.js` |
 | `handleImport` | `modules/shared/backup-restore.js` |
 | `handlers` | `modules/vehicle/vehicle-scanner.js` |
 | `handlers` | `modules/vehicle/sparepart-scanner.js` |
@@ -8937,6 +8913,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `has` | `modules/shared/owner-registry.js` |
 | `has` | `modules/finance/tx-renov.js` |
 | `has` | `modules/finance/transaksi-b.js` |
+| `has` | `modules/shop/shop-p0.js` |
 | `has` | `modules/vehicle/service-history-evidence-completeness-s2023.js` |
 | `hasAcc` | `chat-action-handlers.js` |
 | `hasAcc` | `modules/dashboard-hub/dashboard-hub-overview.js` |
@@ -9069,6 +9046,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `hay` | `modules/vehicle/sparepart-servis-ui.js` |
 | `haystack` | `modules/dashboard-hub/dashboard-hub-search.js` |
 | `hb` | `chat-action-handlers.js` |
+| `hb` | `modules/shop/shop-p0.js` |
 | `hc` | `modules/asset/investasi.js` |
 | `hdr` | `sheets-schema.js` |
 | `head` | `modules/shared/error-handler.js` |
@@ -9379,12 +9357,15 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `host` | `modules/business/payroll-absensi.js` |
 | `host` | `modules/vehicle/sparepart-servis.js` |
 | `host` | `modules/shop/preorder.js` |
+| `host` | `modules/shop/shop-p2.js` |
 | `host` | `modules/finance/saldo-negatif-alert.js` |
 | `hOwners` | `modules/finance/filter-laporan.js` |
 | `hOwners` | `modules/finance/akun.js` |
 | `hOwners` | `modules/finance/transaksi.js` |
 | `HPC_ALIAS` | `modules/vehicle/honda-pdf-catalog-auto-import.js` |
 | `hpgMatch` | `modules/asset/aset-emas-impor.js` |
+| `hppSnap` | `modules/shop/cobek-tx-cart.js` |
+| `hppSnap` | `modules/shop/business-flow-presenter-inventory.js` |
 | `hq` | `modules/shop/purchase-reassign-engine.js` |
 | `hs` | `modules/finance/finance-intelligence.js` |
 | `hs` | `modules/vehicle/vehicle-intelligence.js` |
@@ -9455,6 +9436,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `i` | `modules/vehicle/sparepart-servis-ui.js` |
 | `i` | `modules/vehicle/service-input-catalog.js` |
 | `i` | `sheets-schema.js` |
+| `i` | `modules/shop/shop-p0.js` |
 | `i` | `modules/finance/polis-proteksi.js` |
 | `i` | `modules/vehicle/part-crud-s2041.js` |
 | `icon` | `modules/asset/aset.js` |
@@ -9525,6 +9507,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `id` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `id` | `modules/finance/dana-titipan-portfolio-render-b.js` |
 | `id` | `modules/finance/debt-cash-sync.js` |
+| `id` | `modules/shop/shop-p2.js` |
 | `id` | `modules/finance/saldo-negatif-alert.js` |
 | `id` | `modules/finance/polis-proteksi.js` |
 | `id` | `modules/vehicle/service-category-restore-reconciler-s2451.js` |
@@ -9680,7 +9663,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `idx` | `modules/vehicle/servis-c.js` |
 | `idx` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `idx` | `modules/home/renovasi.js` |
-| `idx` | `modules/asset/modal-navigasi.js` |
 | `idx` | `modules/shared/modal-write.js` |
 | `idx` | `modules/shared/segmented-control.js` |
 | `idxAccount` | `modules/shared/backup-restore.js` |
@@ -9697,7 +9679,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `idxMap` | `modules/finance/filter-laporan.js` |
 | `idxNote` | `modules/shared/backup-restore.js` |
 | `idxStr` | `modules/shared/modal-navigasi.js` |
-| `idxStr` | `modules/asset/modal-navigasi.js` |
 | `idxSub` | `modules/shared/backup-restore.js` |
 | `idxTitle` | `modules/shared/backup-restore.js` |
 | `idxVeh` | `modules/shared/backup-restore.js` |
@@ -9786,6 +9767,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `income` | `modules/finance/financial-forecast-api.js` |
 | `income` | `modules/finance/cashflow-projection-api.js` |
 | `income` | `lifeos/ui/life-objects.js` |
+| `income` | `modules/shop/shop-p1.js` |
 | `incomeAvg` | `budget.js` |
 | `incomeBulan` | `modules/finance/pajak-pbb-zakat.js` |
 | `incomeBulan` | `modules/finance/zakat-reminder.js` |
@@ -9843,7 +9825,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `infoEl` | `modules/finance/worthit.js` |
 | `infoEl` | `modules/finance/titipan-expense-ui.js` |
 | `infoM` | `modules/shared/modal-navigasi.js` |
-| `infoM` | `modules/asset/modal-navigasi.js` |
 | `infRaw` | `modules/shared/modules-calc.js` |
 | `inId` | `modules/finance/dana-titipan-owner-movement-api.js` |
 | `inIncome` | `lifeos/lifeos-registry.js` |
@@ -9889,9 +9870,10 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `input` | `modules/finance/dana-titipan-portfolio-render-b.js` |
 | `input` | `modules/finance/titipan-expense-ui.js` |
 | `input` | `modules/finance/finance-tx-sot.js` |
+| `input` | `modules/shop/shop-p0.js` |
+| `input` | `modules/shop/shop-p1.js` |
 | `input` | `modules/shared/ownership-canonical-writer.js` |
 | `input` | `modules/home/renovasi.js` |
-| `input` | `modules/asset/modal-navigasi.js` |
 | `inputEl` | `modules/shared/backup-restore.js` |
 | `inputEl` | `ai-chat.js` |
 | `inputEl` | `sheets-schema.js` |
@@ -10378,6 +10360,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `items` | `modules/shop/business-flow-presenter.js` |
 | `items` | `modules/finance/finance-cross-entity-atomic.js` |
 | `items` | `modules/finance/debt-ledger.js` |
+| `items` | `modules/shop/shop-p2.js` |
 | `items` | `modules/shared/local-snapshots.js` |
 | `items` | `modules/vehicle/part-crud-s2041.js` |
 | `items` | `modules/dashboard-hub/dashboard-hub-overview.js` |
@@ -10534,6 +10517,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `k` | `modules/finance/bill-debt-piutang-reconciler.js` |
 | `k` | `modules/shared/a11y-tabs-worthit.js` |
 | `k` | `modules/shop/preorder.js` |
+| `k` | `modules/shop/shop-p2.js` |
 | `k` | `modules/asset/investasi-price-feed.js` |
 | `k` | `modules/home/renovasi.js` |
 | `k` | `modules/shop/purchase-compare-engine.js` |
@@ -10549,7 +10533,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `kasCls` | `modules/shared/modules-render.js` |
 | `kasir` | `modules/business/kasir.js` |
 | `Kasir` | `modules/business/kasir.js` |
-| `kasirTitle` | `modules/shared/pwa-ux-performance.js` |
 | `kasMinus` | `modules/finance/cash-projection.js` |
 | `kat` | `modules/shop/cobek-etalase.js` |
 | `kat` | `modules/shop/cobek-pricing.js` |
@@ -10738,7 +10721,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `keys` | `modules/vehicle/part-crud-s2041.js` |
 | `keys` | `modules/asset/investasi-price-feed.js` |
 | `keys` | `modules/finance/dana-titipan-owner-movement-api.js` |
-| `keys` | `modules/asset/modal-navigasi.js` |
 | `KEYS` | `modules/shared/local-snapshots.js` |
 | `keywords` | `modules/vehicle/fuel-maintenance-engine.js` |
 | `kf` | `modules/shared/modules-render-b.js` |
@@ -10982,6 +10964,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `laborText` | `modules/vehicle/service-history-sot-review.js` |
 | `lain` | `modules/logistics/logistics-engine.js` |
 | `lainLain` | `modules/business/reset-gaji-mingguan.js` |
+| `landed` | `modules/shop/cobek-tx-cart.js` |
 | `lanjut` | `modules/business/shop-data-io-api.js` |
 | `lanjut` | `modules/business/gaji-bulanan.js` |
 | `lanjut` | `modules/shared/backup-restore.js` |
@@ -11277,6 +11260,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `line` | `modules/vehicle/vehicle-catalog-import.js` |
 | `line` | `ai-chat.js` |
 | `line` | `modules/dashboard-hub/dashboard-hub.js` |
+| `line` | `modules/shop/shop-p2.js` |
 | `line` | `modules/shop/shop-sot-governance.js` |
 | `lines` | `modules/shared/modules-render.js` |
 | `lines` | `modules/shop/cobek-order.js` |
@@ -11510,11 +11494,15 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `list` | `modules/finance/finance-category-sot.js` |
 | `list` | `modules/finance/finance-cross-entity-atomic.js` |
 | `list` | `modules/finance/bill-debt-piutang-canonical-writer.js` |
+| `list` | `modules/asset/account-asset-canonical-writer.js` |
+| `list` | `modules/finance/wealth-target-canonical-writer.js` |
 | `list` | `modules/finance/debt-ledger.js` |
 | `list` | `modules/finance/debt-cash-sync.js` |
 | `list` | `modules/shared/a11y-action-controls.js` |
 | `list` | `modules/shared/a11y-tabs-worthit.js` |
+| `list` | `modules/shop/shop-ui.js` |
 | `list` | `modules/shop/preorder.js` |
+| `list` | `modules/shop/shop-p0.js` |
 | `list` | `modules/shared/local-snapshots.js` |
 | `list` | `modules/vehicle/vehicle-active-sot-s2061.js` |
 | `list` | `modules/vehicle/stock-command-sot.js` |
@@ -11523,7 +11511,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `list` | `modules/asset/investasi-price-view.js` |
 | `list` | `modules/shop/business-intelligence-presenter.js` |
 | `list` | `modules/shop/purchase-compare-ui.js` |
-| `list` | `modules/asset/modal-navigasi.js` |
 | `list` | `modules/finance/advisor-risk-register.js` |
 | `list` | `modules/shared/list-clamp.js` |
 | `list` | `modules/vehicle/honda-oem-service-mapping.js` |
@@ -11766,6 +11753,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `m` | `modules/logistics/logistics-engine.js` |
 | `m` | `modules/shop/shop-business-engine-presenter.js` |
 | `m` | `modules/shop/trip-presenter.js` |
+| `m` | `modules/shop/shop-p2.js` |
 | `m` | `modules/shared/a11y-enhancer.js` |
 | `m` | `modules/shared/local-snapshots.js` |
 | `m` | `modules/shared/feature-lazy-loader.js` |
@@ -11897,6 +11885,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `market` | `economic-intelligence/domain/scoring-formulas.js` |
 | `marketExposure` | `economic-intelligence/domain/scoring-formulas.js` |
 | `marketplaceFee` | `modules/shop/profit-engine.js` |
+| `marketplaceFee` | `modules/shop/shop-p0.js` |
 | `marketplacePct` | `modules/shop/profit-engine.js` |
 | `markGantiBtn` | `modules/vehicle/servis-b.js` |
 | `marks` | `car-notes.js` |
@@ -12040,6 +12029,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `maxLook` | `modules/vehicle/vehicle-catalog-import.js` |
 | `maxOcc` | `modules/finance/tagihan-kalender.js` |
 | `maxQty` | `modules/shop/cobek-order.js` |
+| `maxRefund` | `modules/shop/shop-p2.js` |
 | `maxRem` | `modules/finance/renov-modal-ui.js` |
 | `maxReward` | `modules/self-reward/self-reward-engine.js` |
 | `maxScore` | `modules/finance/finance-intelligence.js` |
@@ -12425,13 +12415,13 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `msg` | `modules/asset/investasi-tx-view.js` |
 | `msg` | `modules/finance/titipan-expense-ui.js` |
 | `msg` | `modules/shop/preorder.js` |
+| `msg` | `modules/shop/shop-p0.js` |
 | `msg` | `modules/asset/investasi-price-view.js` |
 | `msg` | `modules/shared/boot-early.js` |
 | `msg` | `modules/home/renovasi.js` |
 | `msg` | `modules/shared/smoke-test.js` |
 | `msg` | `modules/shop/purchase-reassign-ui.js` |
 | `msgEl` | `modules/shared/modal-navigasi.js` |
-| `msgEl` | `modules/asset/modal-navigasi.js` |
 | `msgLower` | `ai-chat.js` |
 | `msgs` | `self-test.js` |
 | `msgTok` | `modules/shared/a11y-action-controls.js` |
@@ -12550,6 +12540,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `n` | `modules/shared/a11y-pressed-native.js` |
 | `n` | `modules/shared/a11y-tabs-worthit.js` |
 | `n` | `modules/shared/a11y-expanded-toggles.js` |
+| `n` | `modules/shop/shop-p0.js` |
+| `n` | `modules/shop/shop-p1.js` |
 | `n` | `modules/shared/a11y-enhancer.js` |
 | `n` | `modules/shared/feature-lazy-loader.js` |
 | `n` | `modules/finance/renov-modal-flow.js` |
@@ -12751,6 +12743,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `net` | `modules/finance/finance-dashboard.js` |
 | `net` | `modules/finance/financial-risk-dashboard-api.js` |
 | `net` | `modules/dashboard-hub/dashboard-hub.js` |
+| `net` | `modules/shop/shop-p0.js` |
+| `net` | `modules/shop/shop-p2.js` |
 | `net` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `netBox` | `modules/shop/delivery-plan-ui.js` |
 | `netEl` | `modules/shared/modules-calc.js` |
@@ -12813,6 +12807,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `next` | `modules/shop/generic/category-store.js` |
 | `next` | `modules/finance/finance-category-sot.js` |
 | `next` | `modules/finance/bill-debt-piutang-canonical-writer.js` |
+| `next` | `modules/shop/shop-p0.js` |
 | `next` | `modules/shared/local-snapshots.js` |
 | `next` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
 | `next` | `modules/vehicle/stock-command-sot.js` |
@@ -13195,6 +13190,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `o` | `modules/finance/titipan-expense-flow.js` |
 | `o` | `modules/finance/debt-ledger.js` |
 | `o` | `modules/finance/debt-cash-sync.js` |
+| `o` | `modules/shop/shop-p2.js` |
 | `o` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `o` | `modules/home/renovasi.js` |
 | `o` | `modules/vehicle/service-reminder-vehicle-scope-s2015.js` |
@@ -13310,7 +13306,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `ok1` | `modules/home/renovasi.js` |
 | `ok2` | `modules/home/renovasi.js` |
 | `okBtn` | `modules/shared/modal-navigasi.js` |
-| `okBtn` | `modules/asset/modal-navigasi.js` |
 | `okGo` | `modules/finance/titipan-expense-ui.js` |
 | `okGo` | `modules/asset/investasi-price-view.js` |
 | `okTexts` | `modules/shared/smoke-test.js` |
@@ -13376,6 +13371,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `omzet` | `modules/shared/self-test-cases-a.js` |
 | `omzet` | `modules/shop/profit-engine.js` |
 | `omzet` | `modules/shop/business-flow-presenter.js` |
+| `omzet` | `modules/shop/shop-p2.js` |
 | `omzetBulan` | `modules/finance/pajak-pbb-zakat.js` |
 | `omzetTanpaOngkir` | `modules/shop/cobek-order.js` |
 | `on` | `modules/shop/cobek-io.js` |
@@ -13390,7 +13386,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `on` | `modules/home/renovasi.js` |
 | `onAccJenisChange` | `modules/finance/akun.js` |
 | `onAnimEnd` | `modules/shared/modal-navigasi.js` |
-| `onAnimEnd` | `modules/asset/modal-navigasi.js` |
 | `onAsetSearchInput` | `modules/asset/aset.js` |
 | `onBackupPeriodeChange` | `modules/shared/backup-restore.js` |
 | `onBbmHistoryFilterInput` | `modules/shared/modules-render-b.js` |
@@ -13427,7 +13422,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `onDsExtraInput` | `pajak-aset-ui-wrappers.js` |
 | `one` | `modules/shared/modal-write.js` |
 | `onEnd` | `modules/shared/modal-navigasi.js` |
-| `onEnd` | `modules/asset/modal-navigasi.js` |
 | `onErr` | `self-test.js` |
 | `onError` | `modules/vehicle/ride-gps-recorder.js` |
 | `onFiCatTotalToggle` | `modules/shared/modules-calc.js` |
@@ -13461,7 +13455,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `onlyOwner` | `modules/finance/dana-titipan-commitment-return-api.js` |
 | `onlyPen` | `modules/finance/filter-laporan.js` |
 | `onMove` | `modules/shared/modal-navigasi.js` |
-| `onMove` | `modules/asset/modal-navigasi.js` |
 | `onPiutangUtangFilterInput` | `modules/finance/piutang-utang.js` |
 | `onPProdusenChange` | `modules/shop/cobek-tx-cart.js` |
 | `onResume` | `modules/vehicle/vehicle-scanner.js` |
@@ -13479,7 +13472,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `onSimJenisChange` | `modules/vehicle/vehicle-core.js` |
 | `onSparepartCsvImportFileChange` | `modules/vehicle/sparepart-servis-b.js` |
 | `onStart` | `modules/shared/modal-navigasi.js` |
-| `onStart` | `modules/asset/modal-navigasi.js` |
 | `onStateChange` | `modules/vehicle/ride-gps-recorder.js` |
 | `onStgPinDisableToggleChange` | `modules/shared/keamanan-pin.js` |
 | `onTargetAccChange` | `modules/finance/tx-target.js` |
@@ -13512,6 +13504,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `open` | `data-health-check.js` |
 | `open` | `self-test.js` |
 | `open` | `modules/shared/a11y-action-controls.js` |
+| `open` | `modules/shop/shop-ui.js` |
 | `open` | `modules/shop/preorder.js` |
 | `open` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `openAbsensiModal` | `modules/business/gaji-calc.js` |
@@ -13549,11 +13542,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `opening` | `modules/shop/shop-inventory-ledger.js` |
 | `openKmModal` | `modules/vehicle/vehicle-core.js` |
 | `openModal` | `modules/shared/modal-navigasi.js` |
-| `openModal` | `modules/asset/modal-navigasi.js` |
 | `openMonthlyGajiModal` | `modules/business/gaji-bulanan.js` |
 | `openOrderModal` | `modules/shop/cobek-io.js` |
 | `openOverlays` | `modules/shared/modal-navigasi.js` |
-| `openOverlays` | `modules/asset/modal-navigasi.js` |
 | `openPetaRisikoModal` | `modules/finance/financial-risk-dashboard-presenter.js` |
 | `openPiutangModal` | `pajak-aset-ui-wrappers.js` |
 | `openPolisModal` | `modules/finance/polis-proteksi.js` |
@@ -13563,14 +13554,12 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `openProdusenHargaModal` | `modules/shop/cobek-io.js` |
 | `openProdusenModal` | `modules/shop/cobek-io.js` |
 | `openQS` | `modules/shared/modal-navigasi.js` |
-| `openQS` | `modules/asset/modal-navigasi.js` |
 | `openReminderModal` | `modules/finance/transaksi.js` |
 | `openServisModal` | `modules/vehicle/service-history-sot-review.js` |
 | `openServisModal` | `modules/vehicle/sparepart-servis-b.js` |
 | `openShopCsvImportModal` | `modules/business/shop-data-io-api.js` |
 | `openShopJsonModal` | `modules/business/shop-data-io-api.js` |
 | `openShopKatalogDinamis` | `modules/shared/modal-navigasi.js` |
-| `openShopKatalogDinamis` | `modules/asset/modal-navigasi.js` |
 | `openSimModal` | `modules/vehicle/vehicle-core.js` |
 | `openSparepartCsvImportModal` | `modules/vehicle/sparepart-servis-b.js` |
 | `openSparepartModal` | `modules/vehicle/sparepart-servis-b.js` |
@@ -13813,6 +13802,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `out` | `modules/shared/realokasi-sisa-kuota.js` |
 | `out` | `modules/finance/debt-ledger.js` |
 | `out` | `modules/finance/debt-cash-sync.js` |
+| `out` | `modules/shop/shop-p0.js` |
+| `out` | `modules/shop/shop-p2.js` |
 | `out` | `modules/shared/ownership-canonical-writer.js` |
 | `out` | `modules/finance/saldo-negatif-alert.js` |
 | `out` | `modules/finance/renov-modal-flow.js` |
@@ -13863,7 +13854,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `overlay` | `modules/vehicle/vehicle-scanner.js` |
 | `overlay` | `modules/vehicle/sparepart-scanner.js` |
 | `overlay` | `modules/vehicle/servis.js` |
-| `overlay` | `modules/asset/modal-navigasi.js` |
 | `overlayGone` | `modules/shared/scanner-session.js` |
 | `overlayPersistedMaintenanceIntervals` | `modules/vehicle/sparepart-servis.js` |
 | `overpaid` | `modules/home/renovasi.js` |
@@ -14090,6 +14080,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `p` | `modules/shop/business-flow-presenter-inventory.js` |
 | `p` | `modules/finance/dana-titipan-commitment-return-api.js` |
 | `p` | `modules/shop/preorder.js` |
+| `p` | `modules/shop/shop-p1.js` |
+| `p` | `modules/shop/shop-p2.js` |
 | `p` | `modules/finance/renov-modal-flow.js` |
 | `p` | `modules/finance/renov-modal-ui.js` |
 | `p` | `modules/finance/polis-proteksi.js` |
@@ -14135,7 +14127,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `PAGE_NAV_IDX` | `modules/dashboard-hub/dashboard-hub.js` |
 | `pageEl` | `modules/shared/modal-navigasi.js` |
 | `pageEl` | `self-test.js` |
-| `pageEl` | `modules/asset/modal-navigasi.js` |
 | `pageHideHandler` | `modules/vehicle/vehicle-scanner.js` |
 | `pageHideHandler` | `modules/vehicle/sparepart-scanner.js` |
 | `pageNames` | `self-test.js` |
@@ -14147,6 +14138,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `paid` | `car-notes.js` |
 | `paid` | `modules/shop/business-flow-presenter.js` |
 | `paid` | `modules/finance/titipan-reconcile.js` |
+| `paid` | `modules/shop/shop-p0.js` |
+| `paid` | `modules/shop/shop-p2.js` |
 | `paid` | `modules/home/renovasi.js` |
 | `paidCount` | `modules/home/renovasi.js` |
 | `paidDateLabel` | `modules/finance/tagihan-kalender.js` |
@@ -14198,6 +14191,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `panel` | `modules/vehicle/service-history-bulk-identity-editor.js` |
 | `panel` | `modules/vehicle/servis-b.js` |
 | `panel` | `modules/finance/cashflow-projection-presenter.js` |
+| `panel` | `modules/shop/shop-ui.js` |
 | `panel` | `modules/home/renovasi.js` |
 | `panel` | `modules/vehicle/service-history-context-hardening-s2020.js` |
 | `panel` | `modules/vehicle/service-history-evidence-completeness-s2023.js` |
@@ -14407,9 +14401,11 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `payoffPlan` | `modules/finance/debt-optimizer-api.js` |
 | `payoffTx` | `modules/shop/cobek-order.js` |
 | `payoffTxId` | `chat-action-handlers.js` |
+| `payout` | `modules/shop/shop-p0.js` |
 | `payoutDeductions` | `modules/shop/profit-engine.js` |
 | `Payroll` | `modules/business/payroll-absensi.js` |
 | `pays` | `modules/finance/tx-renov.js` |
+| `pb` | `modules/shop/shop-p0.js` |
 | `PBB` | `modules/finance/pajak-pbb-zakat.js` |
 | `pbbBangunan` | `ai-chat.js` |
 | `pbbBumi` | `ai-chat.js` |
@@ -14646,7 +14642,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `pids` | `modules/business/tukang-absensi.js` |
 | `pil` | `modules/shared/modules-render-b.js` |
 | `pilihan` | `modules/shared/modal-navigasi.js` |
-| `pilihan` | `modules/asset/modal-navigasi.js` |
 | `pilihAsetPBB` | `pajak-aset-ui-wrappers.js` |
 | `pin` | `modules/shared/keamanan-pin.js` |
 | `pin` | `modules/shared/onboarding.js` |
@@ -14663,7 +14658,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `pinMatch` | `modules/shared/keamanan-pin.js` |
 | `pinPress` | `modules/shared/keamanan-pin.js` |
 | `pinPrompt` | `modules/shared/modal-navigasi.js` |
-| `pinPrompt` | `modules/asset/modal-navigasi.js` |
 | `pinScreen` | `modules/shared/features-helpers-global-security.js` |
 | `piu` | `modules/home/renovasi.js` |
 | `piutang` | `modules/asset/aset-keluarga.js` |
@@ -14745,7 +14739,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `points` | `modules/vehicle/ride-gps-recorder.js` |
 | `points` | `modules/vehicle/ride-ui.js` |
 | `pointY` | `modules/shared/modal-navigasi.js` |
-| `pointY` | `modules/asset/modal-navigasi.js` |
 | `pokok` | `modules/business/payroll-absensi.js` |
 | `pokok` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `pokokBaru` | `modules/business/payroll-absensi.js` |
@@ -14892,7 +14885,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `prefs` | `modules/shared/features-helpers-global-security.js` |
 | `prefs` | `modules/shared/modal-navigasi.js` |
 | `prefs` | `modules/finance/filter-laporan.js` |
-| `prefs` | `modules/asset/modal-navigasi.js` |
 | `premi` | `modules/finance/cash-projection.js` |
 | `premi` | `modules/finance/polis-proteksi.js` |
 | `Preorder` | `modules/shop/preorder.js` |
@@ -15237,6 +15229,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `projection` | `modules/vehicle/service-session-mutation-s2047.js` |
 | `projection` | `modules/asset/investasi-view.js` |
 | `projection` | `modules/finance/dana-titipan-portfolio-render.js` |
+| `projection` | `modules/shop/shop-p2.js` |
 | `projection` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
 | `projectionFor` | `modules/vehicle/service-category-restore-reconciler-s2451.js` |
 | `projections` | `modules/finance/financial-goal-api.js` |
@@ -15264,7 +15257,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `promise` | `modules/ai/ai-decision-engine.js` |
 | `prompt` | `modules/shop/cobek-order.js` |
 | `promptM` | `modules/shared/modal-navigasi.js` |
-| `promptM` | `modules/asset/modal-navigasi.js` |
 | `prop` | `modules/asset/rental-management-api.js` |
 | `properti` | `modules/asset/aset-reports.js` |
 | `properties` | `modules/asset/property-management-api.js` |
@@ -15310,6 +15302,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `ps` | `modules/shop/business-flow-presenter.js` |
 | `ps` | `modules/finance/renov-modal-flow.js` |
 | `ps` | `modules/finance/dana-titipan-owner-movement-ui.js` |
+| `pSatuanEl` | `modules/shop/cobek-etalase.js` |
 | `pseudoBudget` | `modules/shared/modules-calc.js` |
 | `pt` | `modules/shared/keamanan-pin.js` |
 | `pt` | `modules/finance/tx-bbm.js` |
@@ -15406,6 +15399,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `q` | `modules/shop/business-flow-presenter-inventory.js` |
 | `q` | `modules/finance/finance-event-outbox.js` |
 | `q` | `modules/shop/preorder.js` |
+| `q` | `modules/shop/shop-p0.js` |
+| `q` | `modules/shop/shop-p2.js` |
 | `q` | `modules/vehicle/stock-command-sot.js` |
 | `q` | `modules/finance/dana-titipan-owner-movement-ui.js` |
 | `q` | `modules/shared/boot-early.js` |
@@ -15419,7 +15414,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `qp` | `modules/asset/investasi.js` |
 | `qr` | `modules/vehicle/part-crud-s2041.js` |
 | `qs` | `modules/shared/modal-navigasi.js` |
-| `qs` | `modules/asset/modal-navigasi.js` |
 | `qsAiAnalisaBulanIni` | `modules/shared/action-wrappers.js` |
 | `qsAiCekBisnisShop` | `modules/shared/action-wrappers.js` |
 | `qsAiCekKendaraan` | `modules/shared/action-wrappers.js` |
@@ -15473,6 +15467,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `qty` | `modules/shop/business-flow-presenter-inventory.js` |
 | `qty` | `modules/shop/business-flow-presenter.js` |
 | `qty` | `modules/shop/preorder.js` |
+| `qty` | `modules/shop/shop-p2.js` |
 | `qty` | `modules/vehicle/part-crud-s2041.js` |
 | `qty` | `modules/home/renovasi.js` |
 | `qty` | `modules/shop/purchase-compare-engine.js` |
@@ -15594,6 +15589,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `r` | `modules/finance/debt-cash-sync.js` |
 | `r` | `modules/shared/a11y-action-controls.js` |
 | `r` | `modules/shop/preorder.js` |
+| `r` | `modules/shop/shop-p0.js` |
+| `r` | `modules/shop/shop-p1.js` |
+| `r` | `modules/shop/shop-p2.js` |
 | `r` | `modules/shared/local-snapshots.js` |
 | `r` | `modules/finance/renov-modal-flow.js` |
 | `r` | `modules/finance/renov-modal-ui.js` |
@@ -15640,6 +15638,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `range` | `modules/finance/financial-audit-presenter.js` |
 | `range` | `economic-intelligence/ui/eie-dashboard.js` |
 | `range` | `modules/vehicle/ride-storage.js` |
+| `range` | `modules/shop/shop-p2.js` |
 | `rangeColor` | `car-notes.js` |
 | `rangeHigh` | `modules/finance/cash-projection.js` |
 | `rangeHtml` | `modules/shared/modules-render.js` |
@@ -15768,6 +15767,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `rb` | `modules/finance/budget-recommendation-api.js` |
 | `rb` | `modules/vehicle/part-crud-s2041.js` |
 | `rBulanan` | `modules/finance/edukasi-dana.js` |
+| `rc` | `modules/shop/shop-p2.js` |
 | `rchk` | `modules/finance/transaksi.js` |
 | `rchk` | `modules/finance/transaksi-b.js` |
 | `rd` | `self-test.js` |
@@ -15829,6 +15829,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `rec` | `economic-intelligence/ui/eie-insight-feed.js` |
 | `rec` | `modules/ai/ai-decision-engine.js` |
 | `rec` | `modules/finance/dana-titipan-commitment-return-api.js` |
+| `rec` | `modules/shop/shop-p2.js` |
 | `rec` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
 | `rec` | `modules/vehicle/servis-c.js` |
 | `rec` | `modules/dashboard-hub/dashboard-hub-overview.js` |
@@ -15860,6 +15861,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `recentUniqueStrings` | `modules/finance/transaksi.js` |
 | `recId` | `modules/ai/ai-service.js` |
 | `recId` | `modules/finance/dana-titipan-commitment-return-api.js` |
+| `recId` | `modules/shop/shop-p2.js` |
 | `recLine` | `ai-chat.js` |
 | `recLine` | `economic-intelligence/ui/eie-insight-feed.js` |
 | `recNames` | `modules/vehicle/sparepart-servis-ui.js` |
@@ -15959,7 +15961,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `refreshCarNotesAfterMutation` | `modules/vehicle/service-session-mutation-s2047.js` |
 | `refreshCurrentPage` | `modules/shared/modal-navigasi.js` |
 | `refreshCurrentPage` | `modules/shared/feature-lazy-loader.js` |
-| `refreshCurrentPage` | `modules/asset/modal-navigasi.js` |
 | `refreshed` | `modules/vehicle/service-category-restore-reconciler-s2451.js` |
 | `refreshQueued` | `modules/vehicle/part-crud-s2041.js` |
 | `refreshSelect` | `modules/vehicle/part-crud-s2041.js` |
@@ -15977,6 +15978,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `refs` | `modules/vehicle/service-history-evidence-completeness-s2023.js` |
 | `refs` | `modules/vehicle/service-history-evidence-lifecycle-s2022.js` |
 | `refsTo` | `modules/shared/link-registry.js` |
+| `refund` | `modules/shop/shop-p2.js` |
 | `refYear` | `modules/finance/tagihan-kalender.js` |
 | `reg` | `modules/shared/owner-registry.js` |
 | `reg` | `modules/finance/filter-laporan.js` |
@@ -16031,6 +16033,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `relText` | `modules/shared/backup-health-presenter.js` |
 | `rem` | `modules/business/tukang-absensi.js` |
 | `rem` | `modules/vehicle/service-history-context-s2018.js` |
+| `rem` | `modules/shop/shop-p2.js` |
 | `remain` | `modules/vehicle/sparepart-servis.js` |
 | `remainDays` | `modules/vehicle/vehicle-sot-fleet-integrity.js` |
 | `remainder` | `car-notes.js` |
@@ -16583,6 +16586,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `rest` | `modules/finance/titipan-reconcile.js` |
 | `rest` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `restDays` | `modules/home/hidup-seimbang.js` |
+| `restock` | `modules/shop/shop-p2.js` |
 | `restockIds` | `modules/shared/pwa-ux-performance.js` |
 | `restockLine` | `modules/shop/shop-business-engine-presenter.js` |
 | `restockQty` | `modules/shop/cobek-pricing.js` |
@@ -16877,6 +16881,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `row` | `modules/asset/investasi-list-view.js` |
 | `row` | `modules/finance/bill-debt-piutang-canonical-writer.js` |
 | `row` | `modules/shop/preorder.js` |
+| `row` | `modules/shop/shop-p1.js` |
 | `row` | `modules/finance/renov-modal-flow.js` |
 | `row` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
 | `row` | `modules/vehicle/service-legacy-maintenance.js` |
@@ -16998,6 +17003,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `rows` | `modules/finance/titipan-expense-flow.js` |
 | `rows` | `modules/finance/finance-category-sot.js` |
 | `rows` | `modules/shop/preorder.js` |
+| `rows` | `modules/shop/shop-p0.js` |
+| `rows` | `modules/shop/shop-p1.js` |
+| `rows` | `modules/shop/shop-p2.js` |
 | `rows` | `modules/finance/saldo-negatif-alert.js` |
 | `rows` | `modules/finance/renov-modal-engine.js` |
 | `rows` | `modules/finance/renov-modal-flow.js` |
@@ -17087,7 +17095,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `run` | `modules/shared/feature-lazy-loader.js` |
 | `run` | `modules/finance/renov-modal-flow.js` |
 | `run` | `modules/shop/purchase-reassign-ui.js` |
-| `run` | `modules/asset/modal-navigasi.js` |
 | `runAll` | `modules/shared/pwa-ux-performance.js` |
 | `runBackup` | `modules/shared/backup-restore.js` |
 | `runBatch` | `modules/vehicle/servis-c.js` |
@@ -17203,6 +17210,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `s` | `modules/vehicle/ride-ui.js` |
 | `s` | `modules/finance/finance-category-sot.js` |
 | `s` | `modules/finance/debt-cash-sync.js` |
+| `s` | `modules/shop/shop-p1.js` |
+| `s` | `modules/shop/shop-p2.js` |
 | `s` | `modules/finance/renov-modal-flow.js` |
 | `s` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
 | `s` | `modules/vehicle/service-runtime-projection-sot-s2166.js` |
@@ -17287,6 +17296,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `saldoRunning` | `modules/finance/cash-projection.js` |
 | `saldoSuffix` | `modules/shared/modules-render.js` |
 | `sale` | `modules/shop/business-flow-presenter.js` |
+| `sale` | `modules/shop/shop-p1.js` |
+| `sale` | `modules/shop/shop-p2.js` |
 | `saleByProduct` | `modules/shop/shop-sot-governance.js` |
 | `saleItem` | `modules/shop/shop-sot-governance.js` |
 | `saleLines` | `modules/shop/purchase-reassign-engine.js` |
@@ -17334,6 +17345,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `samples` | `modules/vehicle/fuel-state-estimator.js` |
 | `sat` | `modules/finance/cash-projection.js` |
 | `satuan` | `modules/home/renovasi.js` |
+| `satuanEl` | `modules/shop/cobek-etalase.js` |
 | `saturdays` | `modules/finance/cash-projection.js` |
 | `save` | `modules/shared/features-helpers-global-security.js` |
 | `save` | `modules/vehicle/service-event-lifecycle.js` |
@@ -17555,7 +17567,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `scriptSrc` | `modules/shared/self-test-cases-b.js` |
 | `scrollH` | `modules/shared/self-test-cases-b.js` |
 | `scrollTabBarIntoView` | `modules/shared/modal-navigasi.js` |
-| `scrollTabBarIntoView` | `modules/asset/modal-navigasi.js` |
 | `sd` | `modules/finance/cash-projection.js` |
 | `search` | `modules/shared/pwa-ux-performance.js` |
 | `search` | `modules/shop/cobek-etalase.js` |
@@ -18020,7 +18031,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `setShopTab` | `modules/shop/cobek-io.js` |
 | `setText` | `modules/shared/pwa-ux-performance.js` |
 | `setTheme` | `modules/shared/format-tema.js` |
-| `setTheme` | `modules/asset/format-tema.js` |
 | `setTimeout` | `modules/shared/perf-marks.js` |
 | `setting` | `car-notes.js` |
 | `settings` | `modules/finance/tx-list-cashflow.js` |
@@ -18071,6 +18081,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `sh` | `modules/finance/transaksi-b.js` |
 | `shapeCap` | `modules/shop/cobek-etalase.js` |
 | `share` | `modules/asset/investasi.js` |
+| `share` | `modules/shop/shop-p2.js` |
 | `share` | `modules/dashboard-hub/dashboard-hub-overview.js` |
 | `shareBillWA` | `reminder-notif.js` |
 | `shared` | `modules/finance/cicilan.js` |
@@ -18085,7 +18096,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shareLDRWA` | `reminder-notif.js` |
 | `sheet` | `modules/shared/modal-navigasi.js` |
 | `sheet` | `modules/vehicle/servis.js` |
-| `sheet` | `modules/asset/modal-navigasi.js` |
 | `sheetId` | `sheets-sync.js` |
 | `sheetMetaMap` | `sheets-sync.js` |
 | `sheetName` | `modules/shop/cobek-io.js` |
@@ -18168,6 +18178,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `ShopCanonicalWriter` | `modules/shop/shop-canonical-writer.js` |
 | `ShopCartAdvice` | `modules/shop/cobek-pricing.js` |
 | `shopCartEdit` | `modules/shop/cobek-tx-cart.js` |
+| `ShopChannel` | `modules/shop/shop-p0.js` |
+| `ShopChannelReport` | `modules/shop/shop-p2.js` |
 | `shopCheck` | `modules/ai/ai-service.js` |
 | `shopChk` | `modules/finance/transaksi.js` |
 | `shopCrumb` | `modules/shared/pwa-ux-performance.js` |
@@ -18178,8 +18190,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shopFabOpenOrder` | `modules/shared/action-wrappers.js` |
 | `shopFabOpenProduct` | `modules/shared/action-wrappers.js` |
 | `shopFabToggleMain` | `modules/shared/action-wrappers.js` |
-| `shopHero` | `modules/shared/pwa-ux-performance.js` |
 | `shopHits` | `global-search.js` |
+| `ShopHPP` | `modules/shop/shop-p0.js` |
 | `shopId` | `modules/shop/cobek-tx-cart.js` |
 | `ShopInsight` | `modules/ai/feature-insights.js` |
 | `ShopInventoryLedger` | `modules/shop/shop-inventory-ledger.js` |
@@ -18187,6 +18199,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `ShopKatalogDinamisAPI` | `modules/vehicle/shop-katalog-dinamis-api.js` |
 | `ShopKatalogDinamisPresenter` | `modules/vehicle/shop-katalog-dinamis-presenter.js` |
 | `shopKategoriName` | `modules/shop/cobek-tx-cart.js` |
+| `shopKpis` | `modules/shared/pwa-ux-performance.js` |
 | `shopLaporanFabExportSemua` | `modules/shared/action-wrappers.js` |
 | `shopLaporanFabExportXLSX` | `modules/shared/action-wrappers.js` |
 | `shopLaporanFabToggleMain` | `modules/shared/action-wrappers.js` |
@@ -18196,9 +18209,11 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shopOmzetBulan` | `ai-chat.js` |
 | `shopOmzetThisMonth` | `ai-chat.js` |
 | `shopOrderRowHTML` | `modules/shop/cobek-io.js` |
+| `ShopP2` | `modules/shop/shop-p2.js` |
 | `shopPage` | `modules/shared/pwa-ux-performance.js` |
 | `shopPage` | `modules/shared/modal-navigasi.js` |
 | `shopPanel` | `modules/finance/transaksi.js` |
+| `ShopPayout` | `modules/shop/shop-p1.js` |
 | `ShopPdfImportUI` | `modules/business/shop-pdf-import-ui.js` |
 | `shopPdfImportUiCommit` | `modules/business/shop-pdf-import-ui.js` |
 | `shopPdfImportUiEditField` | `modules/business/shop-pdf-import-ui.js` |
@@ -18208,6 +18223,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shopPdfImportUiRenderPreview` | `modules/business/shop-pdf-import-ui.js` |
 | `shopPdfImportUiSetTarget` | `modules/business/shop-pdf-import-ui.js` |
 | `shopPdfImportUiToggleRow` | `modules/business/shop-pdf-import-ui.js` |
+| `ShopPreset` | `modules/shop/shop-p1.js` |
 | `shopPrimaryBtnFor` | `modules/shop/cobek-io.js` |
 | `shopPrimaryTab` | `modules/shop/cobek-io.js` |
 | `shopProdukStok` | `ai-chat.js` |
@@ -18226,6 +18242,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shopRestockOverdue` | `modules/cross/priority-engine.js` |
 | `shopRestockRelevan` | `modules/shop/cobek-pricing.js` |
 | `ShopRestockReminder` | `modules/shop/shop-restock-reminder.js` |
+| `ShopReturn` | `modules/shop/shop-p2.js` |
 | `shopSaleChk` | `modules/finance/transaksi.js` |
 | `shopSaleHargaEl` | `modules/finance/transaksi.js` |
 | `shopSaleItemsRemaining` | `modules/shop/cobek-tx-cart.js` |
@@ -18242,8 +18259,10 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shopScanUiToggleRow` | `modules/business/shop-scan-ui.js` |
 | `ShopSotGovernance` | `modules/shop/shop-sot-governance.js` |
 | `shopSyncPrimaryTabs` | `modules/shop/cobek-io.js` |
+| `ShopTaxTrack` | `modules/shop/shop-p2.js` |
 | `shopThisMonth` | `ai-chat.js` |
 | `shopTotal` | `ai-chat.js` |
+| `ShopUI` | `modules/shop/shop-ui.js` |
 | `shopUntungThisMonth` | `ai-chat.js` |
 | `shortName` | `modules/asset/aset.js` |
 | `shouldHaveBill` | `modules/finance/piutang-utang.js` |
@@ -18259,7 +18278,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `show` | `modules/finance/dana-titipan-owner-movement-ui.js` |
 | `showAlertModal` | `chat-action-handlers.js` |
 | `showAlertModal` | `modules/shared/modal-navigasi.js` |
-| `showAlertModal` | `modules/asset/modal-navigasi.js` |
 | `showAllBudgetDrillDown` | `budget.js` |
 | `showArchived` | `modules/vehicle/part-crud-s2041.js` |
 | `showBar` | `modules/shop/cobek-order.js` |
@@ -18267,7 +18285,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `showBudgetDrillDown` | `budget.js` |
 | `showChoiceModal` | `chat-action-handlers.js` |
 | `showChoiceModal` | `modules/shared/modal-navigasi.js` |
-| `showChoiceModal` | `modules/asset/modal-navigasi.js` |
 | `showDashCardEl` | `modules/shared/modules-render.js` |
 | `showDue` | `modules/finance/tagihan-kalender.js` |
 | `showFilteredTx` | `modules/finance/filter-laporan.js` |
@@ -18284,13 +18301,10 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `shown` | `modules/shop/purchase-compare-ui.js` |
 | `shownFeats` | `modules/dashboard-hub/dashboard-hub.js` |
 | `showPage` | `modules/shared/modal-navigasi.js` |
-| `showPage` | `modules/asset/modal-navigasi.js` |
 | `showPinPromptModal` | `modules/shared/modal-navigasi.js` |
-| `showPinPromptModal` | `modules/asset/modal-navigasi.js` |
 | `showPinScreen` | `modules/shared/keamanan-pin.js` |
 | `showPromptModal` | `chat-action-handlers.js` |
 | `showPromptModal` | `modules/shared/modal-navigasi.js` |
-| `showPromptModal` | `modules/asset/modal-navigasi.js` |
 | `showQuickScanPicker` | `modules/shared/scan-ocr.js` |
 | `showRemEl` | `modules/vehicle/sparepart-servis.js` |
 | `showRemEl` | `modules/vehicle/sparepart-servis-ui.js` |
@@ -18334,6 +18348,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `sidOf` | `modules/vehicle/service-history-legacy-multicomponent-reload-s2029.js` |
 | `sig` | `modules/vehicle/car-notes-performance.js` |
 | `sig` | `modules/vehicle/service-input-catalog.js` |
+| `sig` | `modules/shop/shop-p1.js` |
 | `sign` | `modules/shared/kalkulator-input.js` |
 | `sign` | `modules/shared/scan-ocr.js` |
 | `sign` | `modules/finance/tx-list-cashflow.js` |
@@ -18468,6 +18483,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `snap` | `modules/finance/titipan-reconcile.js` |
 | `snap` | `modules/finance/finance-cross-entity-atomic.js` |
 | `snap` | `modules/shop/preorder.js` |
+| `snap` | `modules/shop/shop-p0.js` |
+| `snap` | `modules/shop/shop-p1.js` |
+| `snap` | `modules/shop/shop-p2.js` |
 | `snap` | `modules/finance/dana-titipan-owner-movement-api.js` |
 | `snap` | `modules/shop/purchase-reassign-engine.js` |
 | `snapPair` | `modules/shared/data-archive.js` |
@@ -18496,6 +18514,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `snooze` | `modules/vehicle/servis-b.js` |
 | `snowball` | `modules/shared/self-test-cases-b.js` |
 | `sold` | `modules/shop/cobek-pricing.js` |
+| `sold` | `modules/shop/shop-p2.js` |
+| `soldQ` | `modules/shop/shop-p2.js` |
 | `soldQty` | `modules/shop/shop-sot-governance.js` |
 | `soon` | `modules/ai/feature-insights.js` |
 | `soon` | `modules/finance/tagihan-kalender.js` |
@@ -18588,7 +18608,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `span` | `modules/finance/cash-projection.js` |
 | `span` | `modules/vehicle/fuel-gauge-engine.js` |
 | `span` | `modules/asset/investasi.js` |
-| `span` | `modules/asset/format-tema.js` |
 | `Sparepart` | `modules/vehicle/sparepart-servis.js` |
 | `Sparepart` | `modules/vehicle/sparepart-servis-b.js` |
 | `SPAREPART_BRAND_KEYWORDS` | `modules/vehicle/sparepart-ocr-parser.js` |
@@ -18695,7 +18714,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `sr` | `modules/vehicle/sparepart-servis-ui.js` |
 | `sr` | `data-health-check.js` |
 | `sr` | `modules/vehicle/servis-c.js` |
-| `sr` | `modules/asset/modal-navigasi.js` |
 | `src` | `modules/shared/owner-registry.js` |
 | `src` | `modules/shared/owner-registry-settings-ui.js` |
 | `src` | `modules/shared/features-helpers-global-security.js` |
@@ -18710,6 +18728,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `src` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `src` | `modules/vehicle/ride-activity-metrics.js` |
 | `src` | `modules/vehicle/ride-gps-recorder.js` |
+| `src` | `modules/shop/shop-p0.js` |
 | `src` | `modules/shared/boot-early.js` |
 | `src` | `modules/home/renovasi.js` |
 | `src` | `modules/shop/purchase-reassign-ui.js` |
@@ -18775,6 +18794,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `start` | `modules/asset/investasi.js` |
 | `start` | `modules/ai/ai-core.js` |
 | `start` | `modules/vehicle/ride-map.js` |
+| `start` | `modules/shop/shop-p2.js` |
 | `start` | `modules/business/sewakios.js` |
 | `startEditCurKm` | `modules/vehicle/vehicle-core.js` |
 | `startIso` | `modules/finance/cash-projection.js` |
@@ -18783,7 +18803,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `startPage` | `modules/vehicle/honda-oem-catalog-master.js` |
 | `startRow` | `modules/dashboard-hub/dashboard-hub.js` |
 | `startY` | `modules/shared/modal-navigasi.js` |
-| `startY` | `modules/asset/modal-navigasi.js` |
 | `state` | `modules/shared/select-search.js` |
 | `state` | `modules/finance/tx-bbm.js` |
 | `state` | `modules/vehicle/car-notes-performance.js` |
@@ -18827,6 +18846,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `status` | `modules/shop/business-flow-presenter.js` |
 | `status` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `status` | `modules/finance/dana-titipan-portfolio-render-b.js` |
+| `status` | `modules/shop/shop-p2.js` |
 | `status` | `modules/finance/finance-allocation-api.js` |
 | `status` | `modules/business/sewakios.js` |
 | `status` | `modules/shop/shop-sot-governance.js` |
@@ -18984,6 +19004,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `stored` | `modules/shared/debug-console.js` |
 | `stored` | `modules/engine/database-api.js` |
 | `stored` | `modules/vehicle/service-master-database.js` |
+| `stored` | `modules/shop/shop-p0.js` |
 | `stores` | `modules/vehicle/ride-storage.js` |
 | `str` | `modules/vehicle/service-reminder-package-sot.js` |
 | `str` | `modules/vehicle/service-interval-sot.js` |
@@ -19058,6 +19079,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `sub` | `modules/asset/investasi-list-view.js` |
 | `sub` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `sub` | `modules/finance/finance-category-sot.js` |
+| `sub` | `modules/shop/shop-p1.js` |
+| `sub` | `modules/shop/shop-p2.js` |
 | `SUB_RULES` | `modules/finance/finance-category-sot.js` |
 | `subCat` | `modules/finance/transaksi-b.js` |
 | `subCatEditId` | `modules/shared/features-helpers-global-security.js` |
@@ -19341,6 +19364,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `t` | `modules/shared/a11y-action-controls.js` |
 | `t` | `modules/shared/a11y-pressed-native.js` |
 | `t` | `modules/shared/a11y-expanded-toggles.js` |
+| `t` | `modules/shop/shop-ui.js` |
 | `t` | `modules/shared/a11y-enhancer.js` |
 | `t` | `modules/finance/polis-proteksi.js` |
 | `t` | `modules/vehicle/vehicle-car-notes-sot-s2071.js` |
@@ -19355,7 +19379,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `t` | `modules/shop/purchase-reassign-engine.js` |
 | `t` | `modules/shop/purchase-compare-ui.js` |
 | `t` | `modules/shop/purchase-reassign-ui.js` |
-| `t` | `modules/asset/format-tema.js` |
 | `t` | `modules/finance/advisor-risk-register.js` |
 | `t` | `modules/vehicle/service-data-reconciliation-s2161.js` |
 | `t0` | `modules/shared/features-helpers-global-security.js` |
@@ -19670,7 +19693,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `threshold` | `modules/shared/scan-ocr-b.js` |
 | `threshold` | `lifeos/ui/lifeos-home.js` |
 | `THRESHOLD` | `modules/shared/modal-navigasi.js` |
-| `THRESHOLD` | `modules/asset/modal-navigasi.js` |
 | `thresholdKm` | `modules/vehicle/servis-c.js` |
 | `thresholdMs` | `modules/shared/keamanan-pin.js` |
 | `thresholdPct` | `modules/shop/cobek-pricing.js` |
@@ -19703,7 +19725,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `timer` | `modules/shared/pwa-ux-performance.js` |
 | `timer` | `modules/shared/modal-navigasi.js` |
 | `timer` | `modules/asset/investasi-price-feed.js` |
-| `timer` | `modules/asset/modal-navigasi.js` |
 | `timers` | `modules/shared/pwa-ux-performance.js` |
 | `times` | `modules/asset/investasi-price-view.js` |
 | `timestamp` | `modules/vehicle/fuel-state-estimator.js` |
@@ -19787,10 +19808,8 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `toAdd` | `modules/vehicle/sparepart-servis-ui.js` |
 | `toast` | `modules/shared/format-tema.js` |
 | `toast` | `modules/vehicle/service-session-sot.js` |
-| `toast` | `modules/asset/format-tema.js` |
 | `toast` | `modules/vehicle/service-history-multichecklist-s2019.js` |
 | `toastUndo` | `modules/shared/format-tema.js` |
-| `toastUndo` | `modules/asset/format-tema.js` |
 | `toBool` | `modules/vehicle/sparepart-servis-ui.js` |
 | `toCanonicalServiceEvent` | `modules/vehicle/service-event-adapter.js` |
 | `toCSVRow` | `modules/shared/backup-restore.js` |
@@ -19866,7 +19885,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `toggleBillFilterPanel` | `modules/finance/tagihan-kalender.js` |
 | `toggleBillSharedFields` | `modules/finance/tagihan-kalender.js` |
 | `toggleCardCollapse` | `modules/shared/modal-navigasi.js` |
-| `toggleCardCollapse` | `modules/asset/modal-navigasi.js` |
 | `toggleCatExtraFields` | `modules/vehicle/vehicle-catalog-ui.js` |
 | `toggleCatGroup` | `modules/finance/kategori.js` |
 | `toggleCicilanSharedFields` | `modules/finance/cicilan.js` |
@@ -19913,6 +19931,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `tone` | `modules/shared/modules-render.js` |
 | `tone` | `modules/shared/modules-calc.js` |
 | `tone` | `modules/dashboard-hub/dashboard-hub.js` |
+| `tone` | `modules/shop/shop-p2.js` |
 | `toNumber` | `modules/shared/pwa-ux-performance.js` |
 | `toolbar` | `modules/vehicle/vehicle-catalog-ui.js` |
 | `tools` | `modules/shared/pwa-ux-performance.js` |
@@ -19937,7 +19956,6 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `top` | `modules/shop/business-flow-presenter.js` |
 | `top` | `modules/shared/a11y-action-controls.js` |
 | `top` | `modules/dashboard-hub/dashboard-hub-overview.js` |
-| `top` | `modules/asset/modal-navigasi.js` |
 | `topAllocation` | `modules/finance/investment-planner-api.js` |
 | `topCategories` | `modules/finance/financial-audit-engine.js` |
 | `topHtml` | `modules/finance/financial-audit-presenter.js` |
@@ -20324,6 +20342,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `tx` | `modules/finance/finance-tx-sot.js` |
 | `tx` | `modules/finance/finance-cross-entity-atomic.js` |
 | `tx` | `modules/finance/debt-cash-sync.js` |
+| `tx` | `modules/shop/shop-p2.js` |
 | `tx` | `modules/shared/local-snapshots.js` |
 | `tx` | `modules/finance/renov-modal-flow.js` |
 | `tx` | `modules/vehicle/stock-command-sot.js` |
@@ -20396,6 +20415,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `txId` | `modules/finance/tagihan-kalender.js` |
 | `txId` | `modules/vehicle/servis.js` |
 | `txId` | `modules/shared/self-test-cases-b.js` |
+| `txId` | `modules/shop/shop-p2.js` |
 | `txId` | `modules/vehicle/servis-c.js` |
 | `txId` | `modules/home/renovasi.js` |
 | `txIdKey` | `modules/shared/backup-restore.js` |
@@ -20582,6 +20602,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `unit` | `modules/vehicle/sparepart-servis-ui.js` |
 | `unit` | `modules/asset/investasi.js` |
 | `unit` | `modules/asset/investasi-list-view.js` |
+| `unit` | `modules/shop/shop-p2.js` |
 | `unit` | `modules/shop/purchase-compare-ui.js` |
 | `unitCost` | `modules/shop/business-flow-presenter-inventory.js` |
 | `unitCost` | `modules/shop/shop-sot-governance.js` |
@@ -20725,6 +20746,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `used` | `modules/finance/finance-intelligence.js` |
 | `used` | `modules/self-reward/self-reward-engine.js` |
 | `used` | `modules/finance/debt-cash-sync.js` |
+| `used` | `modules/shop/shop-ui.js` |
 | `used` | `modules/shared/local-snapshots.js` |
 | `usedCount` | `modules/shop/cobek-etalase.js` |
 | `usedCount` | `modules/finance/kategori.js` |
@@ -20826,6 +20848,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `v` | `modules/shared/a11y-pressed-state.js` |
 | `v` | `modules/shared/a11y-pressed-native.js` |
 | `v` | `modules/shared/a11y-expanded-toggles.js` |
+| `v` | `modules/shop/shop-p0.js` |
+| `v` | `modules/shop/shop-p1.js` |
+| `v` | `modules/shop/shop-p2.js` |
 | `v` | `modules/finance/renov-modal-engine.js` |
 | `v` | `modules/finance/renov-modal-flow.js` |
 | `v` | `modules/finance/polis-proteksi.js` |
@@ -20863,9 +20888,9 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `val` | `modules/shop/purchase-engine.js` |
 | `val` | `modules/shop/business-flow-presenter.js` |
 | `val` | `modules/finance/debt-cash-sync.js` |
+| `val` | `modules/shop/shop-p2.js` |
 | `val` | `modules/asset/investasi-price-view.js` |
 | `val` | `modules/home/renovasi.js` |
-| `val` | `modules/asset/modal-navigasi.js` |
 | `valBox` | `modules/asset/investasi-list-view.js` |
 | `valCell` | `modules/finance/dana-titipan-portfolio-render.js` |
 | `valEl` | `modules/shared/kalkulator-input.js` |
@@ -20944,6 +20969,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `value` | `modules/shop/generic/product-repository.js` |
 | `value` | `modules/finance/dana-titipan-aggregation-api.js` |
 | `value` | `modules/shared/realokasi-sisa-kuota.js` |
+| `value` | `modules/shop/shop-p0.js` |
 | `value` | `modules/vehicle/vehicle-active-sot-s2061.js` |
 | `value` | `modules/finance/dana-titipan-owner-movement-api.js` |
 | `value` | `modules/shop/purchase-compare-engine.js` |
@@ -21693,6 +21719,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `WBAL_SHOW_LIMIT` | `modules/home/hidup-seimbang.js` |
 | `weakest` | `modules/home/refleksi-selfcare.js` |
 | `WEALTH_SNAPSHOT_SHOW_LIMIT` | `modules/shared/modules-calc.js` |
+| `WealthTargetCanonicalWriter` | `modules/finance/wealth-target-canonical-writer.js` |
 | `weekDays` | `modules/shared/modules-render-b.js` |
 | `weekDays` | `modules/business/reset-gaji-mingguan.js` |
 | `weekDays` | `lifeos/adapters/today-adapter.js` |
@@ -21748,6 +21775,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `whThisWeek` | `ai-chat.js` |
 | `why` | `chat-action-handlers.js` |
 | `why` | `modules/asset/investasi-view.js` |
+| `why` | `modules/shop/shop-p2.js` |
 | `width` | `modules/shared/select-search.js` |
 | `willOpen` | `modules/shop/cobek-pricing.js` |
 | `willOpen` | `modules/shared/action-wrappers.js` |
@@ -21897,6 +21925,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `x` | `economic-intelligence/ui/eie-dashboard.js` |
 | `x` | `modules/shop/profit-engine.js` |
 | `x` | `modules/vehicle/ride-map.js` |
+| `x` | `modules/shop/shop-p0.js` |
 | `x` | `modules/finance/renov-modal-flow.js` |
 | `x` | `modules/finance/renov-modal-ui.js` |
 | `x` | `modules/home/renovasi.js` |
@@ -21936,6 +21965,7 @@ bisa dipanggil sebagai "global" dari file manapun lewat bundel gabungan.
 | `year` | `modules/vehicle/vehicle-service-sot.js` |
 | `year` | `modules/vehicle/vehicle-model-resolver-sot.js` |
 | `year` | `modules/vehicle/fuel-cost-analytics.js` |
+| `year` | `modules/shop/shop-p2.js` |
 | `yearEnd` | `modules/shop/business-intelligence-presenter.js` |
 | `yearly` | `modules/vehicle/fuel-insight-engine.js` |
 | `years` | `modules/shared/modules-calc.js` |

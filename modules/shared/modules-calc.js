@@ -1,6 +1,6 @@
 
 // Dipindah ke modules/shared/modules-calc.js (Sesi 17-18 restrukturisasi folder — lihat docs/FILE-MAP.md & RENCANA-SESI.md; isi & nama file TIDAK berubah, cuma lokasi folder).
-const MODULE_CALC_VERSION='s3410-shop-retur-omzet-3526';
+const MODULE_CALC_VERSION='s3410-shop-retur-omzet-3539';
 // S1845 PERF: reuse the shared transaction-date cache when available. Keep a local
 // fallback so this file remains independently loadable in focused tests/legacy builds.
 function _calcTxDateMs(t){
@@ -1007,15 +1007,15 @@ return (typeof saldoPribadiSafe==='function'?saldoPribadiSafe():totalSaldoAkun()
 saveSnapshot(manual){
 const today=todayStr();
 const nw=Kekayaan.currentNetWorth();
-if(!D.wealthSnapshots)D.wealthSnapshots=[];
+WealthTargetCanonicalWriter.ensure();
 const existing=D.wealthSnapshots.find(s=>s.date===today);
 if(existing){
 existing.netWorth=nw;existing.basis='pribadi-v1';
 if(manual)existing.auto=false;
 } else {
-D.wealthSnapshots.push({id:uid(),date:today,netWorth:nw,auto:!manual,basis:'pribadi-v1'});
+WealthTargetCanonicalWriter.addSnapshot({id:uid(),date:today,netWorth:nw,auto:!manual,basis:'pribadi-v1'});
 }
-D.wealthSnapshots.sort((a,b)=>a.date.localeCompare(b.date));
+WealthTargetCanonicalWriter.sortSnapshots();
 save();
 Kekayaan.renderSnapshots();
 renderFinancialFreedom();
@@ -1023,7 +1023,7 @@ if(typeof AssetInsight!=='undefined')AssetInsight.render();
 if(manual)toast('✅ Snapshot kekayaan tersimpan: '+fmtFull(nw));
 },
 autoSnapshotIfNeeded(){
-if(!D.wealthSnapshots)D.wealthSnapshots=[];
+WealthTargetCanonicalWriter.ensure();
 if(!D.accounts.length&&!(D.assets||[]).length)return;
 const ym=todayStr().slice(0,7);
 if(D.wealthSnapshots.some(s=>s.date.slice(0,7)===ym))return;
@@ -1031,7 +1031,7 @@ Kekayaan.saveSnapshot(false);
 },
 async deleteSnapshot(id){
 if(!await askConfirm('Hapus snapshot kekayaan ini?',{okText:'Ya, Hapus'}))return;
-D.wealthSnapshots=(D.wealthSnapshots||[]).filter(s=>!sameId(s.id,id));
+WealthTargetCanonicalWriter.removeSnapshotById(id);
 save();
 Kekayaan.renderSnapshots();
 renderFinancialFreedom();

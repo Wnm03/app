@@ -22,7 +22,7 @@ test('S1827 scan universal: import hanya menerima item tervalidasi dan target ak
   assert.match(src, /validateUniversalScanItem\(it,getOcrMinConfidence\(\)\/100\)/);
   assert.match(src, /targetAccId:fuzzy\?fuzzy\.id:'__new__'/);
   assert.match(src, /const existing=\(it\.targetAccId&&it\.targetAccId!=='__new__'\)/);
-  assert.match(src, /D\.accounts\.push\(acc\)/);
+  assert.match(src, /AccountAssetCanonicalWriter\.addAccount\(acc\)/);
 });
 
 test('S1827 katalog import: preview/commit melewati VehicleCatalogWriteSOT', () => {

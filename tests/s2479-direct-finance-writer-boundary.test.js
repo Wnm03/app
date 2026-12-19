@@ -11,5 +11,5 @@ test('S2479 saveAcc has rollback boundary around account mutation',()=>{
 test('S2479 Universal OCR account import blocks stale state and rolls back on persistence failure',()=>{
  assert.match(ocr,/_financeMutationBlockedByStaleState/);
  assert.match(ocr,/const _persisted=save\(\);/);
- assert.match(ocr,/if\(_persisted===false\)\{D\.accounts=_snap;return false;\}/);
+ assert.match(ocr,/if\(_persisted===false\)\{AccountAssetCanonicalWriter\.replaceAccounts\(_snap\);return false;\}/);
 });

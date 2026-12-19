@@ -295,7 +295,7 @@ if(bad){_bump(bad);return;}
 const _nilai=it.total||Math.round((it.berat||0)*(it.hargaPerGram||0));
 const _dup=(D.assets||[]).some(x=>x&&x.jenis==='Emas/Logam Mulia'&&x.tanggal===(it.tanggal||todayStr())&&x.goldKadar===it.kadar&&x.goldBeratGram===it.berat&&x.nilai===_nilai&&(x.goldToko||'')===(it.nama||''));
 if(_dup){_bump('duplikat (sudah ada)');return;}
-D.assets.push({
+AccountAssetCanonicalWriter.addAsset({
 id:uid(),
 name:`${it.jenis} emas ${it.kadar}${it.nama?' — '+it.nama:''}`,
 jenis:'Emas/Logam Mulia',
@@ -317,8 +317,8 @@ goldToko:it.nama||''
 });
 count++;
 });
-if(count===0){D.assets=JSON.parse(_snapAssets);toast('⚠️ Tidak ada nota yang lolos validasi: '+Object.keys(_skip).map(k=>k+' ('+_skip[k]+')').join('; '));return;}
-if(save()===false){D.assets=JSON.parse(_snapAssets);toast('❌ Impor emas tidak tersimpan: data dikembalikan');return;}
+if(count===0){AccountAssetCanonicalWriter.replaceAssets(JSON.parse(_snapAssets));toast('⚠️ Tidak ada nota yang lolos validasi: '+Object.keys(_skip).map(k=>k+' ('+_skip[k]+')').join('; '));return;}
+if(save()===false){AccountAssetCanonicalWriter.replaceAssets(JSON.parse(_snapAssets));toast('❌ Impor emas tidak tersimpan: data dikembalikan');return;}
 if(typeof AIBus!=="undefined")AIBus.emit("asset.updated",{imported:count});
 closeModal('goldImportModal');
 Aset.renderList();renderKekayaanBersih();hitungZakatMaal();
