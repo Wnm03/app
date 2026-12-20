@@ -148,7 +148,7 @@ test('Gemini: body = system_instruction + contents + functionDeclarations + mode
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.text, 'halo');
   const k = c._calls[0];
-  assert.strictEqual(k.url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent');
+  assert.strictEqual(k.url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent'); // S3446: chain Gemini diperbarui
   assert.strictEqual(k.init.headers['x-goog-api-key'], 'AIza-x');
   assert.ok(k.url.indexOf('key=') < 0, 'key tidak di query string');
   assert.strictEqual(k.body.system_instruction.parts[0].text, 'LEAN');
@@ -195,14 +195,14 @@ test('Gemini: 404 pada model pertama -> model berikutnya; model yang berhasil di
   const c = makeCtx({
     profile: { aiAgentV2: true },
     respond: (url, i, n) => {
-      if (/gemini-2\.5-flash:/.test(url)) return err(404, 'model tidak ada');
-      return /gemini-2\.5-flash-lite:/.test(url) ? (n === 2 ? gTool('get_account_balances', {}) : gText('ok')) : err(500);
+      if (/gemini-3\.6-flash:/.test(url)) return err(404, 'model tidak ada');
+      return /gemini-3\.5-flash-lite:/.test(url) ? (n === 2 ? gTool('get_account_balances', {}) : gText('ok')) : err(500);
     },
   });
   const r = await c.AIAgentProviders.callWithTools('gemini', 'K', 'L', HIST, {});
   assert.strictEqual(r.ok, true);
   const urls = c._calls.map((x) => x.url.split('/models/')[1]);
-  assert.strictEqual(JSON.stringify(urls), JSON.stringify(['gemini-2.5-flash:generateContent', 'gemini-2.5-flash-lite:generateContent', 'gemini-2.5-flash-lite:generateContent']));
+  assert.strictEqual(JSON.stringify(urls), JSON.stringify(['gemini-3.6-flash:generateContent', 'gemini-3.5-flash-lite:generateContent', 'gemini-3.5-flash-lite:generateContent']));
 });
 test('Gemini: 429 dengan retryDelay pendek diulang 1x pada model yang sama', async () => {
   const c = makeCtx({

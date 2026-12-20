@@ -826,7 +826,9 @@ NAMA PROYEK RENOVASI: ${snap.renov}`;
 // authHint — dipakai caller (chat, RefAI, PriceReko, EduFund) utk kasih saran singkat spesifik
 // per status HTTP, ngikutin pesan yang dulu ditulis manual & beda2 dikit di tiap fitur (skrg disatukan
 // di 1 fungsi supaya konsisten): Claude 401 = API key salah/expired, Gemini 400/403 = cek API key.
-const GEMINI_MODEL_CHAIN=['gemini-2.5-flash','gemini-2.5-flash-lite'];
+// S3446: Google menutup gemini-2.5-flash-lite utk pengguna baru & mengalihkan 3.5-flash ke 3.6-flash (dokumentasi ai.google.dev).
+// Urutan: 3.6-flash (GA) -> 3.5-flash-lite (GA) -> 2.5-flash (hanya utk API key lama). 2.5-flash-lite DIBUANG.
+const GEMINI_MODEL_CHAIN=['gemini-3.6-flash','gemini-3.5-flash-lite','gemini-2.5-flash'];
 function geminiModelChain(){
 const m=(typeof D!=='undefined'&&D.profile&&D.profile.geminiModel)?String(D.profile.geminiModel).trim():'';
 return m?[m].concat(GEMINI_MODEL_CHAIN.filter(x=>x!==m)):GEMINI_MODEL_CHAIN.slice();

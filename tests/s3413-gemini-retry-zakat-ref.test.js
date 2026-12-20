@@ -29,10 +29,10 @@ test('429 dengan retryDelay pendek di-retry di model yang sama', async () => {
 test('429 tanpa delay pendek pindah ke model berikutnya', async () => {
   const c = makeCtx([e429(), ok]);
   const r = await c.callAIProviderRaw('s', [{ role: 'user', content: 'x' }]);
-  assert.strictEqual(r.ok, true); assert.ok(/flash-lite/.test(c.calls[1]) && /2\.5-flash:/.test(c.calls[0]));
+  assert.strictEqual(r.ok, true); assert.ok(/3\.5-flash-lite/.test(c.calls[1]) && /3\.6-flash:/.test(c.calls[0])); // S3446: chain baru
 });
 test('404 model tidak tersedia pindah model; semua gagal -> status terakhir', async () => {
-  const c = makeCtx([{ status: 404, body: { error: { message: 'no' } } }, e429()]);
+  const c = makeCtx([{ status: 404, body: { error: { message: 'no' } } }, e429(), e429()]); // S3446: 3 model di chain
   const r = await c.callAIProviderRaw('s', [{ role: 'user', content: 'x' }]);
   assert.strictEqual(r.ok, false); assert.strictEqual(r.status, 429);
 });

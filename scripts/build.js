@@ -82,6 +82,7 @@ const GROUP_B = [
   'modules/shared/ghost-asset-cleanup-ui.js',
   'modules/shared/custodian-registry.js',
   'modules/asset/asset-ownership-split-presenter.js',
+  'modules/shared/recovery-panel.js', // S3445b: panel pemulihan data (jalan keluar mode pemulihan)
   'modules/shared/features-helpers-global-security.js',
   'modules/shared/a11y-enhancer.js',
   'modules/shared/local-snapshots.js',
@@ -344,9 +345,10 @@ const GROUP_B = [
   'modules/dashboard-hub/dashboard-hub-settings.js',
   'modules/dashboard-hub/dashboard-insight-dedup.js',
   'modules/ai/ai-command-center.js',
-  'modules/ai/ai-tool-adapters.js', // S3436: adaptor alat lintas provider (OpenAI/Claude/Gemini), murni logic; dimuat SEBELUM ai-read-tools
+  'modules/ai/ai-tool-adapters.js', // S3445b: adaptor alat lintas provider (OpenAI/Claude/Gemini), murni logic; dimuat SEBELUM ai-read-tools
   'modules/ai/ai-read-tools.js', // S3434: alat baca AI (read-only) -> AICommandCenter
   'modules/ai/ai-read-tools-extra.js', // S3440: alat baca gelombang 1 (kas, investasi, dana darurat, zakat/pajak); saklar aiExtraTools
+  'modules/ai/ai-read-tools-extra2.js', // S3441: alat baca gelombang 2 (kendaraan, BBM, servis, renovasi); saklar aiExtraTools yang sama
   'modules/ai/ai-write-proposals.js', // S3438: alat propose_action (tidak menulis; hanya usulan -> kartu konfirmasi)
   'modules/ai/ai-tool-loop.js', // S3434: loop function-calling generik
   'modules/ai/ai-failover.js', // S3435: failover antar provider AI + key cadangan

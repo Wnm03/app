@@ -120,8 +120,8 @@ if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return true;
 }catch(e){ /* anggap bukan dev mode kalau gagal deteksi */ }
 return false;
 }
-const APP_BUILD_VERSION = 's3413-gemini-retry-zakat-3557';
-const PRODUCTION_BUILD_SYNCED_VERSION = 's3413-gemini-retry-zakat-3557';
+const APP_BUILD_VERSION = 's3413-gemini-retry-zakat-3568';
+const PRODUCTION_BUILD_SYNCED_VERSION = 's3413-gemini-retry-zakat-3568';
 let D = {
 schemaVersion:SCHEMA_VERSION,
 transactions:[],cobek:[],products:[],produsen:[],cobekKategori:JSON.parse(JSON.stringify(DEFAULT_COBEK_KATEGORI)),targets:[],eduFunds:[],reminders:[],bills:[],billsArchive:[],inventoryTransfers:[],productMovementOverride:{},purchaseOrders:[],purchaseQuotes:[],productStockCorrections:[],
@@ -440,7 +440,7 @@ function _setPersistenceRecoveryRequired(message,details){
   window.__kwPersistenceDiagnostics={...(window.__kwPersistenceDiagnostics||{}),recoveryRequired:true,recoveryReason:message,...(details||{})};
  }
  console.error('[KW Persistence] '+message,details||'');
- if(typeof showAlertModal==='function')showAlertModal(message,{icon:'🛡️',title:'Pemulihan Data Diperlukan'});
+ if(typeof showAlertModal==='function')showAlertModal(message,{icon:'🛡️',title:'Pemulihan Data Diperlukan'});try{if(typeof KWRecoveryPanel!=='undefined'&&KWRecoveryPanel&&typeof KWRecoveryPanel.show==='function')KWRecoveryPanel.show(message);}catch(_e){console.warn('[KW Recovery] panel gagal:',_e);}/* S3445b */
 }// S1765: stale-fallback guard; only the newest failed IDB snapshot may fall back to localStorage.
 function _getSaveSnapshotForVersion(version){
 if(_saveSnapshotVersion===version&&_saveSnapshotJson!==null)return _saveSnapshotJson;

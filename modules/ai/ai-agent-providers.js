@@ -19,7 +19,7 @@ const AIAgentProviders = {
   CLAUDE_MODEL: 'claude-sonnet-4-6', // sama dgn callAIProviderOnce (jangan menebak model lain)
   CLAUDE_URL: 'https://api.anthropic.com/v1/messages',
   GEMINI_BASE: 'https://generativelanguage.googleapis.com/v1beta/models/',
-  _GEMINI_FALLBACK_CHAIN: ['gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+  _GEMINI_FALLBACK_CHAIN: ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'], // S3446: sama dgn GEMINI_MODEL_CHAIN (ai-chat.js)
 
   enabled() { return !!(typeof D !== 'undefined' && D && D.profile && D.profile.aiAgentV2 === true); },
 

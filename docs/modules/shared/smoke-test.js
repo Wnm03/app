@@ -138,6 +138,97 @@
     return ids;
   }
 
+  // S3445b: ID yang DIKETAHUI basi — dirujuk getElementById() tetapi elemennya sudah dihapus dari HTML (UI lama / redesign Dashboard Hub)
+  // dan tidak dibuat oleh kode lain mana pun. Sudah ditriase (docs/TRIASE-67-ID-SMOKE-TEST-S3378.md + docs/AUDIT-66-ID-DOM-HILANG-S3445b.md):
+  // semua pembacanya aman-null (tidak ada risiko crash). Tanpa daftar ini banner merah [DEV] selalu menyala dan menenggelamkan
+  // regresi BARU. ID yang BUKAN di daftar ini tetap dilaporkan sebagai hilang. tests/s3445b-smoke-known-stale-ids.test.js menjaga
+  // daftar ini tetap jujur: ID yang kembali punya definisi di source harus dikeluarkan dari sini.
+  var KNOWN_STALE_DOM_IDS = [
+    'dashAccList',
+    'dashAccTotal',
+    'nextPulang',
+    'ldrCycle',
+    'ldrNum',
+    'ldrSub',
+    'ldrUnit',
+    'ldrFill',
+    'ldrDate',
+    'dashSewaKiosReminderCard',
+    'gdDisconnectBtn',
+    'gsDisconnectBtn',
+    'dashDanaDaruratCard',
+    'pbbTarifScopeHint',
+    'dashBudgetMiniCard',
+    'dashBudgetUsed',
+    'dashBudgetLimit',
+    'dashBudgetPct',
+    'dashBudgetBar',
+    'timelineWCard',
+    'refSyukurSaveBtn',
+    'refSyukurCancelEditBtn',
+    'refCatatanSaveBtn',
+    'refCatatanCancelEditBtn',
+    'tEmergencySuggestBadge',
+    'catatanSaveBtn',
+    'catatanCancelEditBtn',
+    'txHitungKasWrap',
+    'txHitungKas',
+    'txEditServisBtn',
+    'catatanAnakList',
+    'billBanner',
+    'billBannerTitle',
+    'billBannerSub',
+    'backupBanner',
+    'lastBackupDate',
+    'stgTabBadgeNotif',
+    'whPokokProrataLamaBox',
+    'tkAddWorkerBtn',
+    'tkCancelEditWorkerBtn',
+    'cnOfflineStatus',
+    'sparepartRecommendBox',
+    'servisChecklistBody',
+    'servisHistoryCard',
+    'servisActionTypeWrap',
+    'servisActionTypeHint',
+    'servisJobTypeCompact',
+    'servisPhotoThumbs',
+    'servisManualItemWrap',
+    'servisManualItemBtn',
+    'forecastGrid',
+    'vehAlertBody',
+    'vehInsightFeedBody',
+    'vehDecisionBody',
+    'crossDashGrid',
+    'dashHubOwnershipSummaryList',
+    'page-dashboard',
+    'investmentAssetLinkAction'
+  ];
+  // S3445b: ID yang SAH tapi markup-nya dibuat modul yang dimuat belakangan (modal servis = modules/asset/modals.js, modal renovasi = modules/home/renovasi.js),
+  // jadi belum ada di source yang dibaca smoke-test saat halaman baru dibuka. Bukan basi: tes menjaga definisinya tetap ada di file itu.
+  var KNOWN_LAZY_DOM_IDS = [
+    'renovBhSave',
+    'servisPartQtyWrap',
+    'servisCatalogPartQtyWrap',
+    'servisCatalogRecoWrap',
+    'servisCatalogRecoList',
+    'servisItemSuggestBox',
+    'servisCatalogPartialWrap',
+    'servisCatalogPartialList'
+  ];
+
+  function splitKnownStale(missing) {
+    var stale = {}, lazy = {};
+    KNOWN_STALE_DOM_IDS.forEach(function (i) { stale[i] = true; });
+    KNOWN_LAZY_DOM_IDS.forEach(function (i) { lazy[i] = true; });
+    var fresh = [], st = [], lz = [];
+    for (var i = 0; i < missing.length; i++) {
+      if (stale[missing[i]]) st.push(missing[i]);
+      else if (lazy[missing[i]]) lz.push(missing[i]);
+      else fresh.push(missing[i]);
+    }
+    return { fresh: fresh, stale: st, lazy: lz };
+  }
+
   // --- 3. Jalankan pengecekan ----------------------------------------------
   // "Hilang" hanya kalau id TIDAK ada di DOM sekarang DAN TIDAK ditemukan
   // didefinisikan di mana pun di source (HTML statis atau assignment JS).
@@ -256,7 +347,7 @@
     var urls = collectSourceUrls();
 
     fetchAllSources(urls).then(function (src) {
-      var result = { domMissing: [], actionMissing: [], actionDeferred: [], domChecked: 0, actionChecked: 0, skipped: false };
+      var result = { domMissing: [], domStale: [], domLazy: [], actionMissing: [], actionDeferred: [], domChecked: 0, actionChecked: 0, skipped: false };
 
       if (src.failedCount === src.totalCount) {
         // Semua fetch gagal -- biasanya karena dibuka lewat file:// tanpa server lokal
@@ -279,7 +370,10 @@
 
       result.domChecked = ids.length;
       result.actionChecked = Object.keys(actionPaths).length;
-      result.domMissing = checkDomIds(ids, definedIds);
+      var _dm = splitKnownStale(checkDomIds(ids, definedIds));
+      result.domMissing = _dm.fresh;
+      result.domStale = _dm.stale;
+      result.domLazy = _dm.lazy;
       var lazyOwners = extractLazyOwnerNames(src.text);
       var actionCheck = checkDataActionPaths(actionPaths, lazyOwners);
       result.actionMissing = actionCheck.missing;
@@ -298,9 +392,12 @@
         console.log(
           '%c✅ ' + LOG_PREFIX + ' OK — ' + result.domChecked + ' referensi getElementById() & ' +
           (result.actionChecked - result.actionDeferred.length) + ' data-action runtime diperiksa, ' +
-          result.actionDeferred.length + ' aksi lazy ditunda sampai modul dimuat (' + dt + 'ms)',
+          result.actionDeferred.length + ' aksi lazy ditunda sampai modul dimuat (' + dt + 'ms)' +
+          ((result.domStale && result.domStale.length) || (result.domLazy && result.domLazy.length) ? ' · ' + ((result.domStale || []).length) + ' ID basi sudah ditriase + ' + ((result.domLazy || []).length) + ' ID lazy sah (tidak dihitung)' : ''),
           'color:#2ecc71;font-weight:700'
         );
+        if (result.domStale && result.domStale.length) console.debug(LOG_PREFIX + ' ID basi yang sudah ditriase (' + result.domStale.length + '):', result.domStale);
+        if (result.domLazy && result.domLazy.length) console.debug(LOG_PREFIX + ' ID lazy sah (markup dibuat modul yang dimuat belakangan) (' + result.domLazy.length + '):', result.domLazy);
         return;
       }
 

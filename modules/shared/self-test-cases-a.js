@@ -709,19 +709,24 @@ _selfTestAssert(withPreamble&&withPreamble.nisabPenghasilanBulan&&withPreamble.n
 const broken=RefAI._parseJSON('bukan JSON sama sekali, cuma teks biasa');
 _selfTestAssert(broken===null,'RefAI._parseJSON() harus fail-safe (null) kalau teksnya bukan JSON, bukan melempar error');
 }},
-{name:'renderRefCheckReminder(): banner ⚠️ muncul kalau ≥180 hari sejak terakhir cek, disembunyikan kalau baru', fn:()=>{
+{name:'renderRefCheckReminder(): banner ⚠️ muncul kalau ≥14 hari sejak terakhir cek, disembunyikan kalau baru', fn:()=>{
 const before=D.pajakZakat.refCheckedAt;
+const beforeSrc=D.pajakZakat.refSources;
 try{
+// S3446: banner juga muncul kalau TANGGAL SUMBER harga emas tersimpan >45 hari (S3413). Tes ini mengukur aturan "baru dicek",
+// jadi sumber nyata milik pengguna disingkirkan sementara (dipulihkan di finally) agar hasil tidak bergantung pada data pengguna.
+D.pajakZakat.refSources={};
 const old=new Date(); old.setDate(old.getDate()-200);
 D.pajakZakat.refCheckedAt=old.toISOString().split('T')[0];
 renderRefCheckReminder();
 const el=document.getElementById('refCheckReminder');
-if(el)_selfTestAssert(el.style.display==='block','Banner reminder harus tampil kalau sudah ≥180 hari sejak terakhir cek');
+if(el)_selfTestAssert(el.style.display==='block','Banner reminder harus tampil kalau sudah ≥14 hari sejak terakhir cek');
 D.pajakZakat.refCheckedAt=todayStr();
 renderRefCheckReminder();
 if(el)_selfTestAssert(el.style.display==='none','Banner reminder harus tersembunyi kalau baru saja dicek');
 } finally {
 D.pajakZakat.refCheckedAt=before;
+D.pajakZakat.refSources=beforeSrc;
 renderRefCheckReminder();
 }
 }},
